@@ -193,10 +193,16 @@ PSNR average: 34.86 dB
 - JSON Lines 数据源：`npm run data -- --jsonl examples/data/build-stages.jsonl …` → `✓ 4 个数据点 → question/chart · 编译 300 帧`；`tests/csv.test.ts` 覆盖键合并、缺失字段与非法行号。
 - 重排 `--spread`：把剩余空间分到行间距（上限 40px 基准），`tests/relayout.test.ts` 断言 spread 后的元素底边更低且仍可编译；预览 `out/keyframes/relayout-spread-16x9.png`。
 
-## 16. 未验证 / 已知限制
+## 16. Studio 交互验证（已补齐）
+
+- `npx remotion studio src/index.ts --port 3000` 在后台启动，`Server ready - Local: http://localhost:3000`。
+- 在 OpenCode 桌面版内置浏览器打开 `http://localhost:3000/TechShort`：标题为 `TechShort / techshort-engine - Remotion Studio`，预览、时间轴（场景 `hook`、音轨 `music-0 / bgm-calm-120.mp3`）、右侧 Composition 配置（1080×1920、36s、30fps）和 Render 按钮都正常显示。
+- 导航到 `http://localhost:3000/Example-data-story`：标题切换为 `Example-data-story / techshort-engine - Remotion Studio`，预览显示 1920×1080 图表场景，时间轴和配置同步更新。
+- 截图保存在浏览器导出目录（服务器本地，不随仓库分发）。验证完成后关闭标签页并终止 dev server。
+
+## 17. 未验证 / 已知限制
 
 - **真机可读性**：没有在真实手机上播放，只有 390px 缩放静图的目视检查。
-- **Studio 交互**：只用 `remotion compositions` 验证了打包与 composition 列表，没有人工打开 Studio 操作。
 - **语音质量**：SAPI Huihui 是机械音；只在 Windows 可用，其他平台无法复现。
 - **重排质量**：自动流式布局，复杂场景仍需人工检查（已看 16:9 / 1:1 / 横版代码三张关键帧）。
 - **文字碰撞**：浏览器测量检查溢出，但不做完整的自动审美验收。
