@@ -27,9 +27,10 @@ export function actionsOfKind<K extends Action["kind"]>(
 
 export function actionProgress(entry: CompiledAction, frame: number): number {
   const { globalStart, globalEnd, action } = entry;
+  // Zero-duration actions apply exactly at their start frame.
+  if (globalEnd <= globalStart) return frame >= globalStart ? 1 : 0;
   if (frame <= globalStart) return 0;
   if (frame >= globalEnd) return 1;
-  if (globalEnd <= globalStart) return 1;
   return ease(action.easing, (frame - globalStart) / (globalEnd - globalStart));
 }
 

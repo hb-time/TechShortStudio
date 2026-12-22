@@ -98,9 +98,10 @@ describe("action state math", () => {
     expect(cursorAt([click], "ui", rowY, 20, 300, { x: 300, y: 25 }).y).toBe(125);
   });
 
-  it("treats zero-duration actions as an instant step", () => {
+  it("applies zero-duration actions at their start frame", () => {
     const instant = compiled({ kind: "enter", targetId: "e" }, 10, 10);
-    expect(actionProgress(instant, 10)).toBe(0);
+    expect(actionProgress(instant, 9)).toBe(0);
+    expect(actionProgress(instant, 10)).toBe(1);
     expect(actionProgress(instant, 11)).toBe(1);
   });
 });

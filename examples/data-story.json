@@ -168,7 +168,7 @@
           "kind": "chart",
           "targetId": "chart",
           "atFrame": 0,
-          "durationFrames": 20,
+          "durationFrames": 0,
           "payload": {
             "reveal": 4
           }
