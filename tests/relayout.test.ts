@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { relayoutSpec } from "../src/compiler/relayout";
 import { compileSpec } from "../src/compiler/compile";
 import type { Rect } from "../src/schema/common";

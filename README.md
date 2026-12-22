@@ -24,7 +24,7 @@ examples/*.json ──► schema 校验 ──► compiler ──► Timeline �
 | Remotion | 4.0.551（React 19.3.1） |
 | Chrome / Chromium | 首次渲染时 Remotion 自动下载 Headless Shell；本机验证时自动下载成功 |
 | ffmpeg / ffprobe | 仅 `qa` 与 `make-assets` 需要；本仓库在 ffmpeg 7.0 验证 |
-| 字体 | 使用系统中文字体（Noto Sans CJK SC / 微软雅黑 / 苹方等），未下载第三方字体 |
+| 字体 | 系统字体；可选 `npm run fonts` 从本机 Noto Sans SC 生成 CJK 子集（不分发字体文件） |
 
 ## 快速开始
 
@@ -42,6 +42,7 @@ npm run measure -- --spec examples/rest-api.json
 npm run relayout -- --spec examples/rest-api.json --width 1920 --height 1080 --out examples/derived/rest-api-16x9.json
 npm run captions -- --spec examples/rest-api.json --captions examples/captions/rest-api.srt --out out/imported.json
 npm run data -- --csv examples/data/build-stages.csv --spec examples/data-story.json --scene question --element chart --label stage --value seconds --out out/data.json
+npm run fonts
 ```
 
 `still` / `render` 支持的参数：
@@ -161,7 +162,13 @@ techshort-engine/
 | `KineticText` | 中文 / 英文分段依次出现，布局稳定不跳动 |
 | `AudioMixer` | 帧精确音频事件；音乐在旁白区间按预编译音量分段 ducking；无音频可静音渲染 |
 | `DataViz` | 有单位轴、网格、标注、来源说明、逐项揭示与高亮 |
-| 代码分词 | `src/engine/syntax.ts` 的确定性、纯展示分词器（不执行代码），CodeDiff 据此着色 |
+| 代码分词 | Code Hike（`codehike`）在渲染前由 CLI 确定性分词，渲染组件只消费纯数据；Studio 预览回退到内置分词器（`src/engine/syntax.ts`） |
+
+## 字体与主题
+
+- 三套主题：`clean-light`、`clean-dark`、`warm-paper`（可用 `still --theme <id>` 预览）。
+- `npm run fonts` 从本机可再分发的 Noto Sans SC 生成 CJK 子集（默认 `C:\Windows\Fonts\NotoSansSC-VF.ttf`，可 `--font` 指定），输出到 `public/assets/fonts/`（gitignore）。16.9 MB → 约 146 KB / 486 字符。
+- 字体文件存在时渲染使用子集并 `delayRender` 等待加载；不存在时自动回退系统字体。仓库不重新分发任何字体文件。
 
 ## 布局引擎（同内容重排）
 
@@ -208,7 +215,8 @@ techshort-engine/
 ## 已知边界（v0.1）
 
 - 语音是可选的离线 Windows SAPI 流程（`npm run voiceover`），只在 Windows 且有中文语音时可用；派生示例 `rest-api-voice.json` 因此长到 44.7s。生成的 WAV 不随仓库提交。
-- 没有使用 Code Hike：它在 Remotion 里需要异步 token 化与 MDX 约定。引擎改用自带的确定性展示分词器，不执行任何输入代码。
+- Code Hike 在 CLI 侧预分词（`src/prepare/codeTokens.ts`），Remotion 包内不含高亮器；Studio 预览没有预分词时使用内置展示分词器。两者都不执行输入代码。
+- CJK 子集需要本机已有可再分发的字体文件；子集在本地生成、不提交。
 - 文字溢出检查有两层：编译期的字符宽度估算，以及 `npm run measure` 用本机真实浏览器字体度量。
 - 重排是自动流式布局，不是人工精修；关键帧需要人工检查。
 - 尚未在真实手机上播放检查；用 390px 宽的缩放静图近似。

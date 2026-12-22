@@ -5,6 +5,7 @@ import {
   lastActionBefore,
 } from "../engine/actionMath";
 import { tokenizeCodeLine, type TokenKind } from "../engine/syntax";
+import { usePreparedCode } from "../engine/CodeTokensContext";
 import type { Theme } from "../theme/tokens";
 import type { PrimitiveProps } from "../engine/types";
 
@@ -31,6 +32,7 @@ function tokenColor(theme: Theme, kind: TokenKind): string {
 
 export function CodeDiff({ element, ctx }: PrimitiveProps<CodeElement>) {
   const { theme, scale, scene, frame } = ctx;
+  const prepared = usePreparedCode(scene.id, element.id);
   const highlight = lastActionBefore(scene.actions, element.id, "highlight", frame);
   const currentLine = highlight ? highlight.action.payload.line : -1;
 
@@ -162,16 +164,27 @@ export function CodeDiff({ element, ctx }: PrimitiveProps<CodeElement>) {
                 {index + 1}
               </span>
               <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-                {line.tone === "neutral"
-                  ? tokenizeCodeLine(line.text, element.language).map((token, tokenIndex) => (
-                      <span
-                        key={tokenIndex}
-                        style={{ color: tokenColor(theme, token.kind) }}
-                      >
-                        {token.text}
-                      </span>
-                    ))
-                  : line.text || " "}
+                {line.tone !== "neutral" ? (
+                  line.text || " "
+                ) : prepared?.lines[index] ? (
+                  prepared.lines[index]?.map((token, tokenIndex) => (
+                    <span
+                      key={tokenIndex}
+                      style={{ color: token.color ?? theme.colors.text }}
+                    >
+                      {token.text}
+                    </span>
+                  ))
+                ) : (
+                  tokenizeCodeLine(line.text, element.language).map((token, tokenIndex) => (
+                    <span
+                      key={tokenIndex}
+                      style={{ color: tokenColor(theme, token.kind) }}
+                    >
+                      {token.text}
+                    </span>
+                  ))
+                )}
               </span>
             </div>
           );

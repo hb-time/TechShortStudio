@@ -11,10 +11,10 @@
 | `npm install` | 通过（依赖安装成功，`package-lock.json` 已生成） |
 | `npm run typecheck` | 通过，0 错误 |
 | `npm run lint` | 通过，0 错误 0 警告 |
-| `npm test` | 15 个测试文件，118 个测试全部通过 |
+| `npm test` | 17 个测试文件，125 个测试全部通过 |
 | `npx remotion compositions src/index.ts` | 6 个 composition：TechShort + 5 个示例 |
 
-测试覆盖：schema / 编译器 / 拍点 / 焦点 / 动作状态 / 布局 / 媒体 / 模板 / 相机几何 / flow 几何 / 确定性扫描 / 重排 / 字幕 / 代码分词。
+测试覆盖：schema / 编译器 / 拍点 / 焦点 / 动作状态 / 布局 / 媒体 / 模板 / 相机几何 / flow 几何 / 确定性扫描 / 重排 / 字幕 / 代码分词 / CSV / 主题 / Code Hike 准备。
 
 ## 2. 五个主示例校验
 
@@ -158,12 +158,39 @@ PSNR average: 34.86 dB
 6. 点击按钮永久按下态 → 只在点击动画期间按下。
 7. 合成素材电平过低导致响度不达标 → 素材归一化 + 渲染后响度归一化。
 
-## 13. 未验证 / 已知限制
+## 13. Code Hike 适配器
+
+- 包名核实：`@codehike/code` 在 registry 上已不存在，当前包是 `codehike@1.1.0`（`codehike/code` 导出 `highlight`）。
+- 在渲染前由 CLI 分词（`src/prepare/codeTokens.ts`），Remotion 包内不引入高亮器；Studio 无预分词时回退内置分词器。
+- 静图命令输出：`✓ out/keyframes/code-highlight.png · frame 60 · 1080x1920 · scene input · codehike 3 块`。
+- 单测（`tests/codeTokens.test.ts`）：每个 code 元素都被分词、token 拼接后与源码逐行相等、有颜色、两次分词结果完全一致；未知语言退化为纯文本行。
+- 人工检查 `code-highlight.png`：关键字、函数名、数字按 github-dark 主题着色。
+
+## 14. CJK 字体子集与第三主题
+
+字体子集（`npm run fonts`，源字体 NotoSansSC-VF.ttf，SIL OFL 1.1）：
+
+```text
+✓ public/assets/fonts/techshort-sans.woff2
+  源字体: NotoSansSC-VF.ttf (16.9 MB)
+  子集: 146 KB · 486 个字符（ASCII + 示例中全部非 ASCII 字符）
+```
+
+- 同一帧分别用子集字体和系统字体渲染，PNG 哈希不同，证明子集确实生效：
+  - `rest-core-subset.png` SHA256 `3792A055…DCE1D6C`
+  - `rest-core-system.png` SHA256 `2957EFA1…81401B8`
+- 字体文件在本地生成并被 gitignore，仓库不分发字体。
+
+第三主题 `warm-paper`：
+
+- `still --spec examples/comparison.json --frame 60 --theme warm-paper` → `out/keyframes/comparison-warm.png`（暖色纸面 + 橙红强调色）。
+- `tests/themes.test.ts` 覆盖：主题注册唯一、每个主题的 tone / 字体 / 三种比例安全区完整、同一个示例在三套主题下都能编译。
+
+## 15. 未验证 / 已知限制
 
 - **真机可读性**：没有在真实手机上播放，只有 390px 缩放静图的目视检查。
-- **Code Hike**：未集成。它在 Remotion 里需要异步 token 化与 MDX 约定，当前用自带的确定性展示分词器，不执行输入代码。
 - **Studio 交互**：只用 `remotion compositions` 验证了打包与 composition 列表，没有人工打开 Studio 操作。
 - **语音质量**：SAPI Huihui 是机械音；只在 Windows 可用，其他平台无法复现。
 - **重排质量**：自动流式布局，复杂场景仍需人工检查（已看 16:9 / 1:1 / 横版代码三张关键帧）。
 - **文字碰撞**：浏览器测量检查溢出，但不做完整的自动审美验收。
-- 使用系统字体，不同机器字形可能不同。
+- 使用系统字体，不同机器字形可能不同；子集字体需要本机已有可再分发的源字体。

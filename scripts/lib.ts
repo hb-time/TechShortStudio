@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { compileSpec, type CompileResult } from "../src/compiler/compile";
 import { formatDiagnostics } from "../src/schema/diagnostics";
+import { VideoSpecSchema, type VideoSpec } from "../src/schema/spec";
 import type { Timeline } from "../src/compiler/timeline";
 
 export interface CliArgs {
@@ -62,6 +63,11 @@ export function readJson(path: string): unknown {
   const absolute = resolve(path);
   if (!existsSync(absolute)) throw new Error(`文件不存在: ${absolute}`);
   return JSON.parse(readFileSync(absolute, "utf8")) as unknown;
+}
+
+/** Parses and validates a spec file; throws with readable messages. */
+export function readSpec(path: string): VideoSpec {
+  return VideoSpecSchema.parse(readJson(path));
 }
 
 export function compileFile(path: string): CompileResult {

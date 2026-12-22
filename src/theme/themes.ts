@@ -122,9 +122,55 @@ export const cleanDark: Theme = {
   safeArea: lightSafeArea,
 };
 
+export const warmPaper: Theme = {
+  ...cleanLight,
+  id: "warm-paper",
+  name: "Warm Paper",
+  mode: "light",
+  colors: {
+    ...cleanLight.colors,
+    bg: "#FBF3E4",
+    surface: "#FFF9EE",
+    surfaceAlt: "#F1E6D2",
+    text: "#3B2F2A",
+    textMuted: "#8A7A6A",
+    accent: "#C2410C",
+    accentSoft: "#F8E0D0",
+    accentAlt: "#7C3AED",
+    accentAltSoft: "#EDE4FB",
+    success: "#2F7D4F",
+    error: "#B3261E",
+    warning: "#A16207",
+    border: "#E0D2BC",
+    grid: "#EBDFCB",
+    captionBg: "rgba(255, 249, 238, 0.94)",
+    captionText: "#3B2F2A",
+    shadow: "0 8px 24px rgba(59, 47, 42, 0.12)",
+    debug: "#D946EF",
+    syntax: {
+      keyword: "#9A3412",
+      string: "#2F7D4F",
+      number: "#A16207",
+      comment: "#A08E7C",
+      function: "#C2410C",
+      property: "#0E7490",
+      punctuation: "#8A7A6A",
+    },
+  },
+  tones: {
+    neutral: { fg: "#3B2F2A", bg: "#FFF9EE", border: "#E0D2BC" },
+    accent: { fg: "#C2410C", bg: "#F8E0D0", border: "#C2410C" },
+    success: { fg: "#2F7D4F", bg: "#E1F0E6", border: "#2F7D4F" },
+    error: { fg: "#B3261E", bg: "#F8E1DE", border: "#B3261E" },
+    warning: { fg: "#A16207", bg: "#F7ECD4", border: "#A16207" },
+    muted: { fg: "#8A7A6A", bg: "#F1E6D2", border: "#D9C9AF" },
+  },
+};
+
 const THEMES: Record<ThemeId, Theme> = {
   "clean-light": cleanLight,
   "clean-dark": cleanDark,
+  "warm-paper": warmPaper,
 };
 
 export function getTheme(id: ThemeId): Theme {

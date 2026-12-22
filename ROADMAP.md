@@ -9,7 +9,9 @@
 - 跨引用校验：重复 id、未知目标、状态链、flow 到达顺序、动作重叠、越界帧、安全区、素材路径、未引用来源/素材、模板结构规则。
 - Remotion 渲染器：单一 `TechShort` composition + 5 个示例 composition，`calculateMetadata` 从 spec 推导尺寸 / fps / 帧数。
 - 8 个核心原语 + Stage、DataViz；确定性代码分词器。
-- 5 个模板与 5 个可校验 fixture；9:16、16:9 独立安全区；两套主题。
+- 5 个模板与 5 个可校验 fixture；9:16、16:9 独立安全区；三套主题（clean-light、clean-dark、warm-paper）。
+- **Code Hike 适配器**：`codehike` 在渲染前确定性分词，CodeDiff 消费纯 token 数据（Studio 无预分词时回退内置分词器）。
+- **CJK 字体子集**：`npm run fonts` 从本机可再分发字体生成子集（本地生成，不提交）。
 - **语义重排引擎**：同一 spec 输出 9:16 / 16:9 / 1:1，不裁切、不重叠。
 - **真实文本测量**：`npm run measure` 用本机 Chrome/Edge 字体度量检查溢出。
 - **字幕导入**：SRT / WebVTT → narration，并按时间重新关联场景。
@@ -21,12 +23,10 @@
 
 ## 下一步（尚未实现）
 
-- **Code Hike 适配器**：Code Hike 在 Remotion 中需要异步 token 化与 MDX 约定；当前用自带展示分词器替代，未执行代码。
-- **更多主题与可打包 CJK 字体子集**，消除系统字体差异。
 - **真机可读性检查**：在真实手机上播放检查；目前用 390px 缩放静图近似。
 - **布局精修**：重排是流式自动布局，复杂场景需要人工微调或模板级布局规则。
-- **数据源适配**：CSV / JSON 数据导入与真实指标图表。
-- **更多镜头语言**：命名镜头预设、路径动画、更多转场。
+- **更多数据源**：除 CSV 外接入 JSON Lines / 数据库导出。
+- **更多镜头语言**：路径动画与更多转场类型。
 
 ## 探索
 

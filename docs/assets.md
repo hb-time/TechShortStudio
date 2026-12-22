@@ -23,10 +23,10 @@ node scripts/make-assets.mjs
 
 使用系统字体栈，不下载、不分发字体文件：
 
-- 无衬线：`Noto Sans CJK SC → Source Han Sans SC → Microsoft YaHei → PingFang SC`
+- 无衬线：`TechShort Sans（可选子集）→ Noto Sans CJK SC → Source Han Sans SC → Microsoft YaHei → PingFang SC`
 - 等宽：`JetBrains Mono → Cascadia Mono → Consolas → Noto Sans Mono CJK SC`
 
-不同系统上字形可能略有差异，但排版尺寸与断行由引擎控制。需要完全一致的跨机渲染时，应在 v0.2 打包经过许可的字体子集。
+`npm run fonts` 可以用本机已安装的 Noto Sans SC（SIL OFL 1.1）生成 486 字符的 CJK 子集（约 146 KB），输出到 `public/assets/fonts/`（gitignore）。仓库本身不包含任何字体文件；子集缺失时自动回退系统字体。
 
 ## 图片 / 视频 / 模型
 

@@ -1,10 +1,12 @@
-import { mkdirSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { bundle } from "@remotion/bundler";
 import { renderMedia, selectComposition } from "@remotion/renderer";
 import { compileSpec } from "../src/compiler/compile";
+import { prepareCodeTokens } from "../src/prepare/codeTokens";
 import { formatDiagnostics } from "../src/schema/diagnostics";
+import { VideoSpecSchema } from "../src/schema/spec";
 import {
   flagBool,
   flagNumber,
@@ -43,7 +45,21 @@ if (start < 0 || end > timeline.durationInFrames || start >= end) {
 
 const output = resolve(out as string);
 mkdirSync(dirname(output), { recursive: true });
-const inputProps = { spec, debug };
+// Code Hike tokens are prepared here (Node), never inside the Remotion bundle.
+let codeTokens;
+try {
+  codeTokens = await prepareCodeTokens(VideoSpecSchema.parse(spec));
+} catch (error) {
+  console.warn(`Code Hike 分词失败，回退到内置分词器: ${(error as Error).message}`);
+}
+const inputProps = {
+  spec,
+  debug,
+  codeTokens,
+  useSubsetFont:
+    !flagBool(args, "no-subset-font") &&
+    existsSync(resolve("public/assets/fonts/techshort-sans.woff2")),
+};
 const serveUrl = await bundle({
   entryPoint: resolve("src/index.ts"),
   publicDir: resolve("public"),

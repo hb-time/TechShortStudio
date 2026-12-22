@@ -54,6 +54,6 @@ export const TemplateSchema = z.enum([
 ]);
 export type Template = z.infer<typeof TemplateSchema>;
 
-export const THEME_IDS = ["clean-light", "clean-dark"] as const;
+export const THEME_IDS = ["clean-light", "clean-dark", "warm-paper"] as const;
 export const ThemeIdSchema = z.enum(THEME_IDS);
 export type ThemeId = z.infer<typeof ThemeIdSchema>;
