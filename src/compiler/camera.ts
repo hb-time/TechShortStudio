@@ -24,6 +24,14 @@ export function cameraZoom(payload: {
   return CAMERA_PRESETS.detail;
 }
 
+/** Splits a camera path duration into per-step frame counts (remainder first). */
+export function splitPathDuration(durationFrames: number, steps: number): number[] {
+  if (steps <= 0) return [];
+  const base = Math.floor(durationFrames / steps);
+  const remainder = durationFrames % steps;
+  return Array.from({ length: steps }, (_, index) => base + (index < remainder ? 1 : 0));
+}
+
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }

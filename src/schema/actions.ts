@@ -123,6 +123,18 @@ export const CameraActionSchema = z.object({
     preset: z.enum(["overview", "detail", "close"]).optional(),
     /** Explicit zoom wins over the preset. */
     zoom: z.number().min(1).max(3).optional(),
+    /** Sequential shots over durationFrames (path animation). */
+    path: z
+      .array(
+        z.object({
+          targetId: IdSchema,
+          preset: z.enum(["overview", "detail", "close"]).optional(),
+          zoom: z.number().min(1).max(3).optional(),
+        }),
+      )
+      .min(1)
+      .max(4)
+      .optional(),
   }),
 });
 

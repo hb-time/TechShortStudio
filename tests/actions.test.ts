@@ -189,6 +189,65 @@ describe("action validation", () => {
     expectCode(spec, "OUTPUT_COUNT");
   });
 
+  it("compiles a camera path into sequential keyframes", () => {
+    const spec = rest();
+    spec.scenes[2].actions.push({
+      id: "camera-path",
+      kind: "camera",
+      atFrame: 100,
+      durationFrames: 60,
+      easing: "easeInOut",
+      payload: {
+        path: [
+          { targetId: "client", zoom: 1.2 },
+          { targetId: "request-pill", zoom: 1.8 },
+          { targetId: "server", zoom: 2.4 },
+        ],
+      },
+    });
+    const result = compileSpec(spec);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const scene = result.timeline.scenes.find((item) => item.id === "request");
+    expect(scene?.camera.map((keyframe) => keyframe.frame)).toEqual([
+      174, 274, 294, 314, 334,
+    ]);
+    const widths = scene?.camera.map((keyframe) => Math.round(keyframe.viewport.w));
+    expect(widths).toEqual([1080, 1080, 900, 600, 450]);
+  });
+
+  it("rejects a camera path with targetId or a too short duration", () => {
+    const conflicting = rest();
+    conflicting.scenes[2].actions.push({
+      id: "camera-bad",
+      kind: "camera",
+      atFrame: 100,
+      durationFrames: 60,
+      payload: { targetId: "client", path: [{ targetId: "server" }] },
+    });
+    expectCode(conflicting, "CAMERA_PAYLOAD");
+
+    const tooShort = rest();
+    tooShort.scenes[2].actions.push({
+      id: "camera-short",
+      kind: "camera",
+      atFrame: 100,
+      durationFrames: 1,
+      payload: { path: [{ targetId: "client" }, { targetId: "server" }] },
+    });
+    expectCode(tooShort, "CAMERA_DURATION");
+
+    const missing = rest();
+    missing.scenes[2].actions.push({
+      id: "camera-missing",
+      kind: "camera",
+      atFrame: 100,
+      durationFrames: 60,
+      payload: { path: [{ targetId: "nope" }] },
+    });
+    expectCode(missing, "CAMERA_TARGET");
+  });
+
   it("rejects a chart highlight index out of range", () => {
     const spec = clone(EXAMPLES["data-story"]) as any;
     spec.scenes[1].actions[0].payload.highlightIndex = 9;

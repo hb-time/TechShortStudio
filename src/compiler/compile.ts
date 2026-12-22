@@ -5,7 +5,7 @@ import { VideoSpecSchema } from "../schema/spec";
 import type { SceneSpec } from "../schema/scene";
 import { compileAudioEvents } from "./audio";
 import { beatFrames } from "./beats";
-import { canvasViewport, cameraZoom, viewportForTarget } from "./camera";
+import { canvasViewport, cameraZoom, splitPathDuration, viewportForTarget } from "./camera";
 import { compileCaptions } from "./captions";
 import { compileFocus } from "./focus";
 import { parseTemplateProps } from "./templateRules";
@@ -93,30 +93,44 @@ function compileCameraKeyframes(params: {
   for (const entry of cameraActions) {
     const action = entry.action;
     if (action.kind !== "camera") continue;
-    const zoom = cameraZoom(action.payload);
-    const target = action.payload.targetId
-      ? params.elementsById.get(action.payload.targetId)
-      : undefined;
-    const viewport = target
-      ? viewportForTarget(width, height, target.rect, zoom).viewport
-      : viewportForTarget(
-          width,
-          height,
-          { x: width / 2, y: height / 2, w: 0, h: 0 },
-          zoom,
-        ).viewport;
-    const last = keyframes[keyframes.length - 1] as CameraKeyframe;
-    if (entry.globalStart > last.frame) {
-      keyframes.push({
-        frame: entry.globalStart,
-        viewport: last.viewport,
-        easing: "linear",
-      });
-    }
-    keyframes.push({
-      frame: entry.globalEnd,
-      viewport,
-      easing: action.easing,
+    const steps =
+      action.payload.path && action.payload.path.length > 0
+        ? action.payload.path.map((step) => ({
+            targetId: step.targetId,
+            zoom: cameraZoom({
+              zoom: step.zoom ?? action.payload.zoom,
+              preset: step.preset ?? action.payload.preset,
+            }),
+          }))
+        : [
+            {
+              targetId: action.payload.targetId,
+              zoom: cameraZoom(action.payload),
+            },
+          ];
+    const durations = splitPathDuration(
+      Math.max(0, entry.globalEnd - entry.globalStart),
+      steps.length,
+    );
+    let cursor = entry.globalStart;
+    steps.forEach((step, index) => {
+      const target = step.targetId
+        ? params.elementsById.get(step.targetId)
+        : undefined;
+      const viewport = target
+        ? viewportForTarget(width, height, target.rect, step.zoom).viewport
+        : viewportForTarget(
+            width,
+            height,
+            { x: width / 2, y: height / 2, w: 0, h: 0 },
+            step.zoom,
+          ).viewport;
+      const last = keyframes[keyframes.length - 1] as CameraKeyframe;
+      if (cursor > last.frame) {
+        keyframes.push({ frame: cursor, viewport: last.viewport, easing: "linear" });
+      }
+      cursor += durations[index] ?? 0;
+      keyframes.push({ frame: cursor, viewport, easing: action.easing });
     });
   }
 

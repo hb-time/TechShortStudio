@@ -42,6 +42,7 @@ npm run measure -- --spec examples/rest-api.json
 npm run relayout -- --spec examples/rest-api.json --width 1920 --height 1080 --out examples/derived/rest-api-16x9.json
 npm run captions -- --spec examples/rest-api.json --captions examples/captions/rest-api.srt --out out/imported.json
 npm run data -- --csv examples/data/build-stages.csv --spec examples/data-story.json --scene question --element chart --label stage --value seconds --out out/data.json
+npm run data -- --jsonl examples/data/build-stages.jsonl --spec examples/data-story.json --scene question --element chart --label stage --value seconds --out out/data.json
 npm run fonts
 ```
 
@@ -177,11 +178,17 @@ techshort-engine/
 - 标题类文本占满顶部整行，按真实文本高度堆叠；
 - 其余元素按阅读顺序排入网格：竖屏/方形单列，横屏双列；
 - 元素保留原始宽高比，空间不足时整体等比收缩，从不重叠；
+- 加 `--spread` 可把剩余垂直空间分配到行间距（有上限）；
 - 安全区、字幕区、主题按目标画布重新计算；
 - `move` 动作随元素位移同步平移；
 - 场景时长、旁白、来源、素材、动作 id 全部保持不变。
 
 所以同一份 `rest-api.json` 可以产出 9:16、16:9、1:1 三个版本，而不是裁切。
+
+## 转场与镜头
+
+- 转场：`cut`、`fade`、`slide`、`wipe`、`zoom`，`transitionIn.durationFrames` 声明与上一场景的重叠帧数；纯函数 `src/engine/transitions.ts` 有单测。
+- 镜头：`camera` 动作支持命名预设（overview/detail/close）、显式 `zoom`，以及 `path` 多目标连续运镜；关键帧由编译器生成，边界会被钳制到画布内。
 
 ## 数据如何驱动画面
 

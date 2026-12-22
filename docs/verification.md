@@ -186,7 +186,14 @@ PSNR average: 34.86 dB
 - `still --spec examples/comparison.json --frame 60 --theme warm-paper` → `out/keyframes/comparison-warm.png`（暖色纸面 + 橙红强调色）。
 - `tests/themes.test.ts` 覆盖：主题注册唯一、每个主题的 tone / 字体 / 三种比例安全区完整、同一个示例在三套主题下都能编译。
 
-## 15. 未验证 / 已知限制
+## 15. 转场、镜头路径与数据源
+
+- 转场新增 `wipe` 与 `zoom`：纯函数 `src/engine/transitions.ts`，`tests/transitions.test.ts` 覆盖端点、方向与越界钳制；实际渲染 `out/keyframes/transition-wipe.png`（第 86 帧处于 8 帧 wipe 中间）与 `transition-zoom.png`（第 198 帧）。
+- 镜头路径：`camera` 动作的 `path` 在 durationFrames 内依次运镜。`tests/actions.test.ts` 验证键帧序列 `[174, 274, 294, 314, 334]` 与视口宽度 `[1080, 1080, 900, 600, 450]`，并拒绝 targetId+path 冲突、路径步数大于时长、目标不存在。
+- JSON Lines 数据源：`npm run data -- --jsonl examples/data/build-stages.jsonl …` → `✓ 4 个数据点 → question/chart · 编译 300 帧`；`tests/csv.test.ts` 覆盖键合并、缺失字段与非法行号。
+- 重排 `--spread`：把剩余空间分到行间距（上限 40px 基准），`tests/relayout.test.ts` 断言 spread 后的元素底边更低且仍可编译；预览 `out/keyframes/relayout-spread-16x9.png`。
+
+## 16. 未验证 / 已知限制
 
 - **真机可读性**：没有在真实手机上播放，只有 390px 缩放静图的目视检查。
 - **Studio 交互**：只用 `remotion compositions` 验证了打包与 composition 列表，没有人工打开 Studio 操作。

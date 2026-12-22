@@ -39,7 +39,7 @@ export type Easing = z.infer<typeof EasingSchema>;
 
 export const TransitionSchema = z
   .object({
-    type: z.enum(["cut", "fade", "slide"]),
+    type: z.enum(["cut", "fade", "slide", "wipe", "zoom"]),
     durationFrames: z.number().int().min(0).max(60),
   })
   .default({ type: "cut", durationFrames: 0 });

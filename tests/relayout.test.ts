@@ -101,6 +101,23 @@ describe("semantic relayout", () => {
     expect(compiled.durationInFrames).toBe(240);
   });
 
+  it("spreads leftover space when asked", () => {
+    const packed = relayoutSpec(specOf("rest-api"), { width: 1920, height: 1080 });
+    const spread = relayoutSpec(specOf("rest-api"), {
+      width: 1920,
+      height: 1080,
+      spread: true,
+    });
+    const bottom = (spec: VideoSpec) =>
+      Math.max(
+        ...spec.scenes[3]!.elements
+          .filter((element) => !element.bleed && element.type !== "flow")
+          .map((element) => element.rect.y + element.rect.h),
+      );
+    expect(bottom(spread)).toBeGreaterThan(bottom(packed));
+    expect(compileSpec(spread).ok).toBe(true);
+  });
+
   it("translates move actions with the element", () => {
     const spec = structuredClone(EXAMPLES["rest-api"]) as any;
     spec.scenes[0].actions.push({

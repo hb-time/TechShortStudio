@@ -23,7 +23,11 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-const relaid = relayoutSpec(parsed.data, { width, height });
+const relaid = relayoutSpec(parsed.data, {
+  width,
+  height,
+  spread: args.flags["spread"] === true,
+});
 const result = compileSpec(relaid);
 if (!result.ok) {
   console.error(formatDiagnostics(result.diagnostics));

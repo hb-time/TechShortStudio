@@ -3,6 +3,7 @@ import {
   cameraAt,
   cameraTransform,
   cameraZoom,
+  splitPathDuration,
   viewportForTarget,
   worldToScreen,
 } from "../src/compiler/camera";
@@ -59,5 +60,13 @@ describe("camera geometry", () => {
     expect(cameraZoom({ preset: "overview", zoom: 2 })).toBe(2);
     const viewport = viewportForTarget(1080, 1920, { x: 340, y: 760, w: 400, h: 400 }, cameraZoom({ preset: "close" }));
     expect(viewport.viewport.w).toBeCloseTo(1080 / 2.2, 5);
+  });
+
+  it("splits path durations without losing frames", () => {
+    expect(splitPathDuration(100, 3)).toEqual([34, 33, 33]);
+    expect(splitPathDuration(10, 2)).toEqual([5, 5]);
+    expect(splitPathDuration(5, 5)).toEqual([1, 1, 1, 1, 1]);
+    expect(splitPathDuration(0, 2)).toEqual([0, 0]);
+    expect(splitPathDuration(10, 0)).toEqual([]);
   });
 });

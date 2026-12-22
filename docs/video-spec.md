@@ -67,7 +67,7 @@
 | `kind` | 模板 | 与 registry 对应 |
 | `purpose` | string | 这一幕的信息任务（也用于诊断） |
 | `durationFrames` | int > 0 | 场景帧数 |
-| `transitionIn` | `{type: cut｜fade｜slide, durationFrames}` | 首场景必须为 cut/0 |
+| `transitionIn` | `{type: cut｜fade｜slide｜wipe｜zoom, durationFrames}` | 首场景必须为 cut/0 |
 | `focusIds` | id[]，最多 2 | 初始 active 元素 |
 | `contextIds` | id[] | 低干扰上下文 |
 | `visibleLayers` | int[]，可选 | 图层白名单 |
@@ -115,7 +115,7 @@
 | `scroll` | ui | `{offset}` |
 | `caption` | — | `{text}` |
 | `audio` | — | `{assetId, volume}` |
-| `camera` | — | `{targetId?, zoom?: 1–3, preset?: "overview"｜"detail"｜"close"}`；显式 `zoom` 优先于 `preset`（overview=1, detail=1.5, close=2.2） |
+| `camera` | — | `{targetId?, zoom?: 1–3, preset?: "overview"｜"detail"｜"close", path?: [{targetId, zoom?, preset?}]}`；显式 `zoom` 优先于 `preset`（overview=1, detail=1.5, close=2.2）；`path` 在 durationFrames 内依次运镜，不能与 targetId 同时使用 |
 | `chart` | chart | `{reveal?, highlightIndex?}` |
 | `variable` | code | `{name, value}` |
 

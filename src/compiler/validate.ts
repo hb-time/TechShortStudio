@@ -713,29 +713,52 @@ export function validateSpec(
           break;
         }
         case "camera": {
-          if (action.payload.targetId) {
-            const cameraTarget = elementsById.get(action.payload.targetId);
+          const checkShot = (targetId: string | undefined, zoom: number) => {
+            if (!targetId) return;
+            const cameraTarget = elementsById.get(targetId);
             if (!cameraTarget) {
               error(
                 "CAMERA_TARGET",
-                `camera ${action.id} 的目标元素 ${action.payload.targetId} 不存在`,
+                `camera ${action.id} 的目标元素 ${targetId} 不存在`,
                 { sceneId: scene.id, actionId: action.id },
               );
-            } else {
-              const result = viewportForTarget(
-                width,
-                height,
-                cameraTarget.rect,
-                cameraZoom(action.payload),
-              );
-              if (result.clamped) {
-                warn(
-                  "CAMERA_CLAMPED",
-                  `camera ${action.id} 的目标靠近画布边缘，视口会被边界钳制`,
-                  { sceneId: scene.id, actionId: action.id },
-                );
-              }
+              return;
             }
+            const result = viewportForTarget(width, height, cameraTarget.rect, zoom);
+            if (result.clamped) {
+              warn(
+                "CAMERA_CLAMPED",
+                `camera ${action.id} 的目标靠近画布边缘，视口会被边界钳制`,
+                { sceneId: scene.id, actionId: action.id },
+              );
+            }
+          };
+          if (action.payload.path) {
+            if (action.payload.targetId) {
+              error(
+                "CAMERA_PAYLOAD",
+                `camera ${action.id} 不能同时指定 targetId 与 path`,
+                { sceneId: scene.id, actionId: action.id },
+              );
+            }
+            if (action.durationFrames < action.payload.path.length) {
+              error(
+                "CAMERA_DURATION",
+                `camera ${action.id} 的 durationFrames ${action.durationFrames} 小于路径步数 ${action.payload.path.length}`,
+                { sceneId: scene.id, actionId: action.id },
+              );
+            }
+            for (const step of action.payload.path) {
+              checkShot(
+                step.targetId,
+                cameraZoom({
+                  zoom: step.zoom ?? action.payload.zoom,
+                  preset: step.preset ?? action.payload.preset,
+                }),
+              );
+            }
+          } else {
+            checkShot(action.payload.targetId, cameraZoom(action.payload));
           }
           break;
         }

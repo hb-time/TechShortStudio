@@ -6,6 +6,7 @@ import { getTheme } from "../theme/themes";
 import { Camera } from "./Camera";
 import { SceneRegistry } from "./SceneRegistry";
 import { ease } from "./easing";
+import { transitionStyle } from "./transitions";
 
 export function SceneRenderer({
   scene,
@@ -29,20 +30,19 @@ export function SceneRenderer({
   );
 
   const transition = scene.transitionIn;
-  let opacity = 1;
-  let translateX = 0;
+  let style = transitionStyle("cut", 1, scale);
   if (transition.range && localFrame < transition.durationFrames) {
-    const raw = transition.durationFrames <= 0 ? 1 : localFrame / transition.durationFrames;
-    const progress = ease("easeOut", Math.min(1, Math.max(0, raw)));
-    if (transition.type === "fade" || transition.type === "slide") opacity = progress;
-    if (transition.type === "slide") translateX = (1 - progress) * 80 * scale;
+    const progress =
+      transition.durationFrames <= 0 ? 1 : localFrame / transition.durationFrames;
+    style = transitionStyle(transition.type, progress, scale);
   }
 
   return (
     <AbsoluteFill
       style={{
-        opacity,
-        transform: `translateX(${translateX}px)`,
+        opacity: style.opacity,
+        transform: `translateX(${style.translateX}px) scale(${style.scale})`,
+        clipPath: style.clipPath,
       }}
     >
       <Camera

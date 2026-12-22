@@ -8,6 +8,8 @@ import { estimateTextHeight } from "./textMetrics";
 export interface RelayoutOptions {
   width: number;
   height: number;
+  /** Distribute leftover vertical space between rows (or to a single row). */
+  spread?: boolean;
 }
 
 const TEXT_ROLES_IN_HEADER = new Set(["title", "headline", "label", "caption"]);
@@ -109,21 +111,35 @@ function layoutScene(
       Math.max(1, naturalTotal - gap * Math.max(0, rows.length - 1))
     : 1;
 
+  const rowHeights = rows.map((height) => height * factor);
+  const usedHeights =
+    rowHeights.reduce((sum, value) => sum + value, 0) +
+    gap * Math.max(0, rows.length - 1);
+  let extraGap = 0;
+  let singleRowExtra = 0;
+  if (options.spread && rowHeights.length > 0) {
+    const leftover = Math.max(0, available - usedHeights);
+    if (rowHeights.length > 1) {
+      extraGap = Math.min(leftover / (rowHeights.length - 1), 40 * scale);
+    } else {
+      singleRowExtra = leftover;
+    }
+  }
+
   let rowY = gridTop;
   let index = 0;
-  for (const rowHeight of rows) {
-    const height = rowHeight * factor;
+  for (const rowHeight of rowHeights) {
     for (let column = 0; column < columns && index < main.length; column += 1) {
       const element = main[index] as SceneElement;
       nextRects.set(element.id, {
         x: safe.x + column * (columnWidth + gap),
         y: rowY,
         w: columnWidth,
-        h: Math.max(40 * scale, (heights[index] as number) * factor),
+        h: Math.max(40 * scale, (heights[index] as number) * factor + singleRowExtra),
       });
       index += 1;
     }
-    rowY += height + gap;
+    rowY += rowHeight + singleRowExtra + gap + extraGap;
   }
 
   const elements = scene.elements.map((element) => {

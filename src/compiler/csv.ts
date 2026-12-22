@@ -58,6 +58,38 @@ export function parseCsv(text: string): CsvTable {
   return { headers, rows: dataRows };
 }
 
+/** JSON Lines → table: one JSON object per line, keys become headers. */
+export function jsonLinesToTable(text: string): CsvTable {
+  const records: Record<string, unknown>[] = [];
+  text
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .forEach((line, index) => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(trimmed);
+      } catch {
+        throw new Error(`第 ${index + 1} 行不是合法 JSON`);
+      }
+      if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error(`第 ${index + 1} 行必须是 JSON 对象`);
+      }
+      records.push(parsed as Record<string, unknown>);
+    });
+  const headers = [...new Set(records.flatMap((record) => Object.keys(record)))];
+  const rows = records.map((record) => {
+    const row: Record<string, string> = {};
+    for (const header of headers) {
+      const value = record[header];
+      row[header] = value === undefined || value === null ? "" : String(value);
+    }
+    return row;
+  });
+  return { headers, rows };
+}
+
 export interface ChartCategory {
   label: string;
   value: number;
