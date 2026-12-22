@@ -201,9 +201,32 @@ PSNR average: 34.86 dB
 - 导航到 `http://localhost:3000/Example-data-story`：标题切换为 `Example-data-story / techshort-engine - Remotion Studio`，预览显示 1920×1080 图表场景，时间轴和配置同步更新。
 - 截图保存在浏览器导出目录（服务器本地，不随仓库分发）。验证完成后关闭标签页并终止 dev server。
 
-## 17. 未验证 / 已知限制
+## 17. 真机检查（adb，当前阻塞）
 
-- **真机可读性**：没有在真实手机上播放，只有 390px 缩放静图的目视检查。
+已实现 `npm run device:check`（`scripts/device-check.ts`）：
+
+- 校验 adb 设备状态（必须是 `device`，已授权）；没有设备时打印 USB / 无线配对 / tcpip 三种接入方式并以退出码 2 结束；
+- 读取机型、SDK、`wm size`、`wm density`；
+- 推送 MP4 到 `/sdcard/Download/`，用 `am start -a android.intent.action.VIEW` 播放；
+- 按秒截图（默认 0.5s / 中点 / 结尾前 1.5s，可用 `--at "0.5,6,12.9"`）到 `out/device/`，并写 `report.json`；
+- 截图小于 50 KB 视为疑似空白并返回非零退出码。
+
+时间解析抽成纯函数 `src/prepare/deviceTimes.ts`，由 `tests/deviceTimes.test.ts`（5 个用例）覆盖默认值、排序去重、越界钳制、非法输入报告、异常时长回退。
+
+**本轮实测状况**：`adb devices` 为空；历史条目 `farmer-3:5555` 状态 offline，主机 `192.168.2.125` ping 不可达、5555 端口无响应；ARP 表中的其他主机也都没有开放 5555。因此真机截图**尚未采集**，这是唯一需要外部条件的未完成项。
+
+设备上线后执行：
+
+```bash
+adb devices                                   # 确认状态为 device
+npm run device:check -- --file out/rest-api.mp4 --spec examples/rest-api.json --at "0.5,6,12.9"
+```
+
+然后人工查看 `out/device/*.png` 与 `report.json`，确认机制型视频在真机尺寸下字幕、字号与安全区可读。
+
+## 18. 未验证 / 已知限制
+
+- **真机可读性**：`npm run device:check` 已就绪，但当前没有可用的 adb 设备（`farmer-3:5555` offline、主机不可达），所以真机截图尚未采集；现有结论仍来自 390px 缩放静图。
 - **语音质量**：SAPI Huihui 是机械音；只在 Windows 可用，其他平台无法复现。
 - **重排质量**：自动流式布局，复杂场景仍需人工检查（已看 16:9 / 1:1 / 横版代码三张关键帧）。
 - **文字碰撞**：浏览器测量检查溢出，但不做完整的自动审美验收。
