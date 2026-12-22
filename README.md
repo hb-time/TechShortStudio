@@ -40,6 +40,8 @@ npm run render -- --spec examples/rest-api.json --out out/rest-api.mp4
 npm run qa -- --file out/rest-api.mp4 --spec examples/rest-api.json
 npm run measure -- --spec examples/rest-api.json
 npm run relayout -- --spec examples/rest-api.json --width 1920 --height 1080 --out examples/derived/rest-api-16x9.json
+npm run captions -- --spec examples/rest-api.json --captions examples/captions/rest-api.srt --out out/imported.json
+npm run data -- --csv examples/data/build-stages.csv --spec examples/data-story.json --scene question --element chart --label stage --value seconds --out out/data.json
 ```
 
 `still` / `render` 支持的参数：
@@ -139,7 +141,7 @@ techshort-engine/
   examples/                # 5 个可校验 JSON + derived/（重排与语音变体）+ captions/
   public/assets/audio/     # 由 scripts/make-assets.mjs 用 ffmpeg 合成
   public/assets/voice/     # 由 npm run voiceover 生成（不提交）
-  scripts/                 # validate / still / render / qa / measure / relayout / captions / voiceover / assets
+  scripts/                 # validate / still / render / qa / measure / relayout / captions / data / voiceover / assets
   tests/                   # vitest 测试
   docs/                    # 规格、模板指南、素材说明、真实验证报告
   out/                     # 渲染结果（gitignore）

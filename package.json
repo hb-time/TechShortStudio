@@ -17,6 +17,7 @@
     "measure": "tsx scripts/measure-text.ts",
     "relayout": "tsx scripts/relayout.ts",
     "captions": "tsx scripts/import-captions.ts",
+    "data": "tsx scripts/import-data.ts",
     "voiceover": "tsx scripts/make-voiceover.ts",
     "studio": "remotion studio src/index.ts",
     "still": "tsx scripts/still.ts",

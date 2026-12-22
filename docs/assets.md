@@ -32,6 +32,10 @@ node scripts/make-assets.mjs
 
 v0.1 没有使用任何外部图片、视频、模型或图标包。产品界面是 React 合成的虚构界面，并标注「演示界面」；数据图为标注过的演示数据。
 
+## 离线语音（不提交）
+
+`npm run voiceover` 用 Windows SAPI（Microsoft Huihui, zh-CN）在本地合成旁白 WAV，写入 `public/assets/voice/`，该目录已 gitignore。语音是操作系统组件，不随仓库分发；派生 spec `examples/derived/rest-api-voice.json` 记录了这些素材的 id、许可字段与说明。其他平台无法复现，需要换成自己的录音或离线 TTS。
+
 ## 来源引用
 
 每个 `source` 都包含 URL、`checkedAt` 与 `claimNote`，并与具体场景关联。REST 示例：

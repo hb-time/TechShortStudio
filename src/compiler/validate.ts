@@ -3,7 +3,7 @@ import type { Diagnostic } from "../schema/diagnostics";
 import type { SceneSpec } from "../schema/scene";
 import { captionRect, contentScale, isRectInside, rectsIntersect, safeAreaRect } from "../theme/layout";
 import { getTheme } from "../theme/themes";
-import { viewportForTarget } from "./camera";
+import { cameraZoom, viewportForTarget } from "./camera";
 import { beatFrames } from "./beats";
 import { compileFocus } from "./focus";
 import { estimateTextHeight, estimateTextWidth } from "./textMetrics";
@@ -726,7 +726,7 @@ export function validateSpec(
                 width,
                 height,
                 cameraTarget.rect,
-                action.payload.zoom,
+                cameraZoom(action.payload),
               );
               if (result.clamped) {
                 warn(

@@ -115,7 +115,7 @@
 | `scroll` | ui | `{offset}` |
 | `caption` | — | `{text}` |
 | `audio` | — | `{assetId, volume}` |
-| `camera` | — | `{targetId?, zoom: 1–3}` |
+| `camera` | — | `{targetId?, zoom?: 1–3, preset?: "overview"｜"detail"｜"close"}`；显式 `zoom` 优先于 `preset`（overview=1, detail=1.5, close=2.2） |
 | `chart` | chart | `{reveal?, highlightIndex?}` |
 | `variable` | code | `{name, value}` |
 

@@ -7,6 +7,23 @@ export interface ViewportResult {
   clamped: boolean;
 }
 
+export const CAMERA_PRESETS = {
+  overview: 1,
+  detail: 1.5,
+  close: 2.2,
+} as const;
+export type CameraPreset = keyof typeof CAMERA_PRESETS;
+
+/** Resolves the effective zoom of a camera action (explicit zoom wins). */
+export function cameraZoom(payload: {
+  zoom?: number;
+  preset?: CameraPreset;
+}): number {
+  if (payload.zoom !== undefined) return payload.zoom;
+  if (payload.preset) return CAMERA_PRESETS[payload.preset];
+  return CAMERA_PRESETS.detail;
+}
+
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }

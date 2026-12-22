@@ -119,7 +119,10 @@ export const CameraActionSchema = z.object({
   kind: z.literal("camera"),
   payload: z.object({
     targetId: IdSchema.optional(),
-    zoom: z.number().min(1).max(3).default(1.5),
+    /** Named shot: overview = whole canvas, detail = 1.5x, close = 2.2x. */
+    preset: z.enum(["overview", "detail", "close"]).optional(),
+    /** Explicit zoom wins over the preset. */
+    zoom: z.number().min(1).max(3).optional(),
   }),
 });
 

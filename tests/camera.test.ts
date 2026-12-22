@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cameraAt,
   cameraTransform,
+  cameraZoom,
   viewportForTarget,
   worldToScreen,
 } from "../src/compiler/camera";
@@ -48,5 +49,15 @@ describe("camera geometry", () => {
     expect(worldToScreen({ x: 100, y: 200 }, transform)).toEqual({ x: 0, y: 0 });
     expect(worldToScreen({ x: 640, y: 1160 }, transform)).toEqual({ x: 1080, y: 1920 });
     expect(worldToScreen({ x: 370, y: 680 }, transform)).toEqual({ x: 540, y: 960 });
+  });
+
+  it("resolves named camera presets with explicit zoom taking priority", () => {
+    expect(cameraZoom({ preset: "overview" })).toBe(1);
+    expect(cameraZoom({ preset: "detail" })).toBe(1.5);
+    expect(cameraZoom({ preset: "close" })).toBe(2.2);
+    expect(cameraZoom({})).toBe(1.5);
+    expect(cameraZoom({ preset: "overview", zoom: 2 })).toBe(2);
+    const viewport = viewportForTarget(1080, 1920, { x: 340, y: 760, w: 400, h: 400 }, cameraZoom({ preset: "close" }));
+    expect(viewport.viewport.w).toBeCloseTo(1080 / 2.2, 5);
   });
 });

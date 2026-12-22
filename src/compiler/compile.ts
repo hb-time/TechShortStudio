@@ -5,7 +5,7 @@ import { VideoSpecSchema } from "../schema/spec";
 import type { SceneSpec } from "../schema/scene";
 import { compileAudioEvents } from "./audio";
 import { beatFrames } from "./beats";
-import { canvasViewport, viewportForTarget } from "./camera";
+import { canvasViewport, cameraZoom, viewportForTarget } from "./camera";
 import { compileCaptions } from "./captions";
 import { compileFocus } from "./focus";
 import { parseTemplateProps } from "./templateRules";
@@ -93,16 +93,17 @@ function compileCameraKeyframes(params: {
   for (const entry of cameraActions) {
     const action = entry.action;
     if (action.kind !== "camera") continue;
+    const zoom = cameraZoom(action.payload);
     const target = action.payload.targetId
       ? params.elementsById.get(action.payload.targetId)
       : undefined;
     const viewport = target
-      ? viewportForTarget(width, height, target.rect, action.payload.zoom).viewport
+      ? viewportForTarget(width, height, target.rect, zoom).viewport
       : viewportForTarget(
           width,
           height,
           { x: width / 2, y: height / 2, w: 0, h: 0 },
-          action.payload.zoom,
+          zoom,
         ).viewport;
     const last = keyframes[keyframes.length - 1] as CameraKeyframe;
     if (entry.globalStart > last.frame) {

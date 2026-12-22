@@ -11,7 +11,7 @@
 | `npm install` | 通过（依赖安装成功，`package-lock.json` 已生成） |
 | `npm run typecheck` | 通过，0 错误 |
 | `npm run lint` | 通过，0 错误 0 警告 |
-| `npm test` | 14 个测试文件，111 个测试全部通过 |
+| `npm test` | 15 个测试文件，118 个测试全部通过 |
 | `npx remotion compositions src/index.ts` | 6 个 composition：TechShort + 5 个示例 |
 
 测试覆盖：schema / 编译器 / 拍点 / 焦点 / 动作状态 / 布局 / 媒体 / 模板 / 相机几何 / flow 几何 / 确定性扫描 / 重排 / 字幕 / 代码分词。
