@@ -1,0 +1,446 @@
+{
+  "schemaVersion": "0.1",
+  "id": "data-story",
+  "language": "zh-CN",
+  "topic": "一次构建的时间里，哪一段最值得优化",
+  "audience": "关注性能的开发者",
+  "keyQuestion": "构建耗时里最慢的是哪一段？",
+  "takeaway": "先找占比最大的一段，优化后重新测量。",
+  "template": "data",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "format": "mp4"
+  },
+  "themeId": "clean-light",
+  "targetDurationSec": 10,
+  "bpm": 120,
+  "beatOffsetSec": 0,
+  "sources": [],
+  "assets": [],
+  "narration": [
+    {
+      "id": "n1",
+      "text": "一次构建 137 秒，渲染占了 65 秒。",
+      "startMs": 0,
+      "endMs": 3000
+    },
+    {
+      "id": "n2",
+      "text": "它几乎占了一半：先确认瓶颈，再优化。",
+      "startMs": 3000,
+      "endMs": 7000
+    },
+    {
+      "id": "n3",
+      "text": "优化后必须重新测量，不能假设变快。",
+      "startMs": 7000,
+      "endMs": 10000
+    }
+  ],
+  "captions": {
+    "enabled": true,
+    "position": "bottom"
+  },
+  "scenes": [
+    {
+      "id": "question",
+      "kind": "data",
+      "purpose": "先给问题：时间花在哪一段",
+      "durationFrames": 90,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "chart"
+      ],
+      "contextIds": [
+        "title",
+        "note",
+        "metric",
+        "metric-label"
+      ],
+      "elements": [
+        {
+          "id": "title",
+          "type": "text",
+          "layer": 4,
+          "role": "headline",
+          "content": "构建时间花在哪？",
+          "tone": "neutral",
+          "align": "left",
+          "animation": "fade",
+          "rect": {
+            "x": 100,
+            "y": 100,
+            "w": 1200,
+            "h": 100
+          }
+        },
+        {
+          "id": "note",
+          "type": "text",
+          "layer": 4,
+          "role": "label",
+          "content": "演示数据 · 单一构建样本",
+          "tone": "muted",
+          "align": "left",
+          "animation": "fade",
+          "rect": {
+            "x": 100,
+            "y": 200,
+            "w": 1200,
+            "h": 60
+          }
+        },
+        {
+          "id": "chart",
+          "type": "chart",
+          "layer": 2,
+          "rect": {
+            "x": 100,
+            "y": 280,
+            "w": 1180,
+            "h": 500
+          },
+          "chartType": "bar",
+          "unit": "秒",
+          "axisMax": 80,
+          "synthetic": true,
+          "sourceNote": "演示数据（合成）：TechShort 渲染流水线示意，非实测基准",
+          "categories": [
+            {
+              "label": "安装依赖",
+              "value": 42
+            },
+            {
+              "label": "打包",
+              "value": 18
+            },
+            {
+              "label": "渲染",
+              "value": 65
+            },
+            {
+              "label": "上传",
+              "value": 12
+            }
+          ]
+        },
+        {
+          "id": "metric",
+          "type": "text",
+          "layer": 4,
+          "role": "metric",
+          "content": "137s",
+          "tone": "accent",
+          "align": "left",
+          "animation": "fade",
+          "rect": {
+            "x": 1340,
+            "y": 300,
+            "w": 480,
+            "h": 180
+          }
+        },
+        {
+          "id": "metric-label",
+          "type": "text",
+          "layer": 4,
+          "role": "body",
+          "content": "一次完整构建",
+          "tone": "muted",
+          "align": "left",
+          "animation": "fade",
+          "rect": {
+            "x": 1340,
+            "y": 480,
+            "w": 480,
+            "h": 90
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "data-reveal",
+          "kind": "chart",
+          "targetId": "chart",
+          "atFrame": 0,
+          "durationFrames": 20,
+          "payload": {
+            "reveal": 4
+          }
+        }
+      ],
+      "narrationIds": [
+        "n1"
+      ],
+      "sourceIds": [],
+      "props": {
+        "showSource": true
+      }
+    },
+    {
+      "id": "baseline",
+      "kind": "data",
+      "purpose": "指出占比最大的那一段",
+      "durationFrames": 120,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "chart"
+      ],
+      "contextIds": [
+        "title",
+        "note",
+        "metric",
+        "metric-label"
+      ],
+      "elements": [
+        {
+          "id": "title",
+          "type": "text",
+          "layer": 4,
+          "role": "headline",
+          "content": "渲染是主要瓶颈",
+          "tone": "neutral",
+          "align": "left",
+          "animation": "fade",
+          "rect": {
+            "x": 100,
+            "y": 100,
+            "w": 1200,
+            "h": 100
+          }
+        },
+        {
+          "id": "note",
+          "type": "text",
+          "layer": 4,
+          "role": "label",
+          "content": "65 / 137 秒 · 演示数据",
+          "tone": "muted",
+          "align": "left",
+          "animation": "fade",
+          "rect": {
+            "x": 100,
+            "y": 200,
+            "w": 1200,
+            "h": 60
+          }
+        },
+        {
+          "id": "chart",
+          "type": "chart",
+          "layer": 2,
+          "rect": {
+            "x": 100,
+            "y": 280,
+            "w": 1180,
+            "h": 500
+          },
+          "chartType": "bar",
+          "unit": "秒",
+          "axisMax": 80,
+          "synthetic": true,
+          "sourceNote": "演示数据（合成）：TechShort 渲染流水线示意，非实测基准",
+          "categories": [
+            {
+              "label": "安装依赖",
+              "value": 42
+            },
+            {
+              "label": "打包",
+              "value": 18
+            },
+            {
+              "label": "渲染",
+              "value": 65
+            },
+            {
+              "label": "上传",
+              "value": 12
+            }
+          ]
+        },
+        {
+          "id": "metric",
+          "type": "text",
+          "layer": 4,
+          "role": "metric",
+          "content": "47%",
+          "tone": "accent",
+          "align": "left",
+          "animation": "fade",
+          "rect": {
+            "x": 1340,
+            "y": 300,
+            "w": 480,
+            "h": 180
+          }
+        },
+        {
+          "id": "metric-label",
+          "type": "text",
+          "layer": 4,
+          "role": "body",
+          "content": "渲染占构建时间",
+          "tone": "muted",
+          "align": "left",
+          "animation": "fade",
+          "rect": {
+            "x": 1340,
+            "y": 480,
+            "w": 480,
+            "h": 90
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "data-highlight",
+          "kind": "chart",
+          "targetId": "chart",
+          "atFrame": 10,
+          "durationFrames": 40,
+          "payload": {
+            "reveal": 4,
+            "highlightIndex": 2
+          }
+        }
+      ],
+      "narrationIds": [
+        "n2"
+      ],
+      "sourceIds": [],
+      "props": {
+        "showSource": true
+      }
+    },
+    {
+      "id": "conclusion",
+      "kind": "data",
+      "purpose": "回扣方法：优化后重新测量",
+      "durationFrames": 90,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "chart"
+      ],
+      "contextIds": [
+        "title",
+        "note",
+        "conclusion-text"
+      ],
+      "elements": [
+        {
+          "id": "title",
+          "type": "text",
+          "layer": 4,
+          "role": "headline",
+          "content": "先优化最慢的一段",
+          "tone": "neutral",
+          "align": "left",
+          "animation": "fade",
+          "rect": {
+            "x": 100,
+            "y": 100,
+            "w": 1200,
+            "h": 100
+          }
+        },
+        {
+          "id": "note",
+          "type": "text",
+          "layer": 4,
+          "role": "label",
+          "content": "优化前后用同一命令测量 · 演示数据",
+          "tone": "muted",
+          "align": "left",
+          "animation": "fade",
+          "rect": {
+            "x": 100,
+            "y": 200,
+            "w": 1200,
+            "h": 60
+          }
+        },
+        {
+          "id": "chart",
+          "type": "chart",
+          "layer": 2,
+          "rect": {
+            "x": 100,
+            "y": 280,
+            "w": 1180,
+            "h": 500
+          },
+          "chartType": "bar",
+          "unit": "秒",
+          "axisMax": 80,
+          "synthetic": true,
+          "sourceNote": "演示数据（合成）：TechShort 渲染流水线示意，非实测基准",
+          "categories": [
+            {
+              "label": "安装依赖",
+              "value": 42
+            },
+            {
+              "label": "打包",
+              "value": 18
+            },
+            {
+              "label": "渲染",
+              "value": 65
+            },
+            {
+              "label": "上传",
+              "value": 12
+            }
+          ]
+        },
+        {
+          "id": "conclusion-text",
+          "type": "text",
+          "layer": 4,
+          "role": "body",
+          "content": "优化后再测一次：数字不会自己变好。",
+          "tone": "accent",
+          "align": "left",
+          "animation": "kinetic",
+          "rect": {
+            "x": 1340,
+            "y": 600,
+            "w": 480,
+            "h": 160
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "data-final",
+          "kind": "chart",
+          "targetId": "chart",
+          "atFrame": 0,
+          "durationFrames": 30,
+          "payload": {
+            "highlightIndex": 2
+          }
+        }
+      ],
+      "narrationIds": [
+        "n3"
+      ],
+      "sourceIds": [],
+      "props": {
+        "showSource": true
+      }
+    }
+  ]
+}

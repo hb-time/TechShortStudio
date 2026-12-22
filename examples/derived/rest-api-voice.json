@@ -1,0 +1,1598 @@
+{
+  "schemaVersion": "0.1",
+  "id": "rest-api",
+  "language": "zh-CN",
+  "topic": "一次 GET /users 请求如何变成页面上的用户列表",
+  "audience": "中文开发者与产品技术观众",
+  "keyQuestion": "浏览器里的用户列表，数据到底是怎么来的？",
+  "takeaway": "路由决定服务器处理哪段逻辑；拿到响应之后，界面才会更新。",
+  "template": "mechanism",
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "format": "mp4"
+  },
+  "themeId": "clean-light",
+  "targetDurationSec": 44.7,
+  "bpm": 120,
+  "beatOffsetSec": 0,
+  "sources": [
+    {
+      "id": "mdn-get",
+      "title": "MDN: HTTP GET",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods/GET",
+      "checkedAt": "2026-12-22",
+      "claimNote": "GET 用于请求目标资源的表示，是安全方法之一。"
+    },
+    {
+      "id": "mdn-200",
+      "title": "MDN: HTTP 200 OK",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/200",
+      "checkedAt": "2026-12-22",
+      "claimNote": "200 表示请求成功，响应中包含结果表示。"
+    },
+    {
+      "id": "mdn-404",
+      "title": "MDN: HTTP 404 Not Found",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404",
+      "checkedAt": "2026-12-22",
+      "claimNote": "404 表示服务器找不到与请求 URL 匹配的资源。"
+    },
+    {
+      "id": "rfc9110",
+      "title": "RFC 9110: HTTP Semantics",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110",
+      "checkedAt": "2026-12-22",
+      "claimNote": "HTTP 方法与状态码语义的标准定义。"
+    }
+  ],
+  "assets": [
+    {
+      "id": "bgm-calm",
+      "localPath": "assets/audio/bgm-calm-120.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "TechShort Engine 合成音轨（ffmpeg 正弦波，无第三方采样）",
+      "synthetic": true
+    },
+    {
+      "id": "sfx-click",
+      "localPath": "assets/audio/click.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "TechShort Engine 合成音效",
+      "synthetic": true
+    },
+    {
+      "id": "sfx-send",
+      "localPath": "assets/audio/send.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "TechShort Engine 合成音效",
+      "synthetic": true
+    },
+    {
+      "id": "sfx-arrive",
+      "localPath": "assets/audio/arrive.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "TechShort Engine 合成音效",
+      "synthetic": true
+    },
+    {
+      "id": "sfx-error",
+      "localPath": "assets/audio/error.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "TechShort Engine 合成音效",
+      "synthetic": true
+    },
+    {
+      "id": "sfx-success",
+      "localPath": "assets/audio/success.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "TechShort Engine 合成音效",
+      "synthetic": true
+    },
+    {
+      "id": "voice-n1",
+      "localPath": "assets/voice/rest-api-n1.wav",
+      "type": "audio",
+      "license": "system-voice (local use)",
+      "attribution": "Windows SAPI 离线合成语音（Microsoft Huihui zh-CN），不随仓库分发原始语音模型",
+      "synthetic": true
+    },
+    {
+      "id": "voice-n2",
+      "localPath": "assets/voice/rest-api-n2.wav",
+      "type": "audio",
+      "license": "system-voice (local use)",
+      "attribution": "Windows SAPI 离线合成语音（Microsoft Huihui zh-CN），不随仓库分发原始语音模型",
+      "synthetic": true
+    },
+    {
+      "id": "voice-n3",
+      "localPath": "assets/voice/rest-api-n3.wav",
+      "type": "audio",
+      "license": "system-voice (local use)",
+      "attribution": "Windows SAPI 离线合成语音（Microsoft Huihui zh-CN），不随仓库分发原始语音模型",
+      "synthetic": true
+    },
+    {
+      "id": "voice-n4",
+      "localPath": "assets/voice/rest-api-n4.wav",
+      "type": "audio",
+      "license": "system-voice (local use)",
+      "attribution": "Windows SAPI 离线合成语音（Microsoft Huihui zh-CN），不随仓库分发原始语音模型",
+      "synthetic": true
+    },
+    {
+      "id": "voice-n5",
+      "localPath": "assets/voice/rest-api-n5.wav",
+      "type": "audio",
+      "license": "system-voice (local use)",
+      "attribution": "Windows SAPI 离线合成语音（Microsoft Huihui zh-CN），不随仓库分发原始语音模型",
+      "synthetic": true
+    },
+    {
+      "id": "voice-n6",
+      "localPath": "assets/voice/rest-api-n6.wav",
+      "type": "audio",
+      "license": "system-voice (local use)",
+      "attribution": "Windows SAPI 离线合成语音（Microsoft Huihui zh-CN），不随仓库分发原始语音模型",
+      "synthetic": true
+    },
+    {
+      "id": "voice-n7",
+      "localPath": "assets/voice/rest-api-n7.wav",
+      "type": "audio",
+      "license": "system-voice (local use)",
+      "attribution": "Windows SAPI 离线合成语音（Microsoft Huihui zh-CN），不随仓库分发原始语音模型",
+      "synthetic": true
+    }
+  ],
+  "narration": [
+    {
+      "id": "n1",
+      "text": "先看结果：用户列表已经出现在页面上。",
+      "startMs": 200,
+      "endMs": 5053,
+      "audioAssetId": "voice-n1"
+    },
+    {
+      "id": "n2",
+      "text": "但这只是界面。数据其实来自另一台服务器。",
+      "startMs": 5867,
+      "endMs": 11520,
+      "audioAssetId": "voice-n2"
+    },
+    {
+      "id": "n3",
+      "text": "客户端发出 GET /users，请求一个用户列表。",
+      "startMs": 12133,
+      "endMs": 17311,
+      "audioAssetId": "voice-n3"
+    },
+    {
+      "id": "n4",
+      "text": "服务器按路由找到处理函数，把它变成 JSON。",
+      "startMs": 18133,
+      "endMs": 23926,
+      "audioAssetId": "voice-n4"
+    },
+    {
+      "id": "n5",
+      "text": "只把路由改成 /user，服务器就返回 404。",
+      "startMs": 26133,
+      "endMs": 31386,
+      "audioAssetId": "voice-n5"
+    },
+    {
+      "id": "n6",
+      "text": "拿到 200 和 JSON，界面才更新成列表。",
+      "startMs": 32200,
+      "endMs": 37478,
+      "audioAssetId": "voice-n6"
+    },
+    {
+      "id": "n7",
+      "text": "所以：路由决定处理逻辑，响应之后界面才变。",
+      "startMs": 38300,
+      "endMs": 44128,
+      "audioAssetId": "voice-n7"
+    }
+  ],
+  "music": {
+    "assetId": "bgm-calm",
+    "volume": 0.5,
+    "duckTo": 0.12
+  },
+  "captions": {
+    "enabled": true,
+    "position": "bottom"
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "kind": "product",
+      "purpose": "0–2 秒先给出结果：页面上的用户列表",
+      "durationFrames": 170,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "ui-panel"
+      ],
+      "contextIds": [
+        "title",
+        "note"
+      ],
+      "elements": [
+        {
+          "id": "title",
+          "layer": 5,
+          "rect": {
+            "x": 72,
+            "y": 170,
+            "w": 828,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "headline",
+          "content": "页面先出现，数据随后到",
+          "align": "left",
+          "tone": "neutral",
+          "animation": "fade"
+        },
+        {
+          "id": "ui-panel",
+          "layer": 3,
+          "rect": {
+            "x": 96,
+            "y": 400,
+            "w": 780,
+            "h": 500
+          },
+          "bleed": false,
+          "type": "ui",
+          "variant": "app",
+          "title": "用户列表",
+          "rows": [
+            {
+              "kind": "nav",
+              "label": "用户",
+              "value": "4 位",
+              "tone": "neutral"
+            },
+            {
+              "kind": "item",
+              "label": "Ada",
+              "value": "管理员",
+              "tone": "neutral"
+            },
+            {
+              "kind": "item",
+              "label": "Lin",
+              "value": "编辑",
+              "tone": "neutral"
+            },
+            {
+              "kind": "item",
+              "label": "Mia",
+              "value": "只读",
+              "tone": "neutral"
+            },
+            {
+              "kind": "item",
+              "label": "Kai",
+              "value": "只读",
+              "tone": "neutral"
+            },
+            {
+              "kind": "result",
+              "label": "共 4 个用户",
+              "value": "200 OK",
+              "tone": "neutral"
+            }
+          ],
+          "initialState": "idle",
+          "states": [
+            "idle"
+          ],
+          "synthetic": true
+        },
+        {
+          "id": "note",
+          "layer": 4,
+          "rect": {
+            "x": 96,
+            "y": 1120,
+            "w": 780,
+            "h": 70
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "label",
+          "content": "教学示意 · 本地 mock 服务",
+          "align": "left",
+          "tone": "muted",
+          "animation": "fade"
+        }
+      ],
+      "actions": [
+        {
+          "id": "hook-click",
+          "atFrame": 8,
+          "durationFrames": 8,
+          "easing": "easeInOut",
+          "kind": "audio",
+          "payload": {
+            "assetId": "sfx-click",
+            "volume": 0.3
+          }
+        }
+      ],
+      "narrationIds": [
+        "n1"
+      ],
+      "sourceIds": [],
+      "props": {
+        "showCursor": true
+      }
+    },
+    {
+      "id": "problem",
+      "kind": "mechanism",
+      "purpose": "2–6 秒：界面之外还有客户端和服务器",
+      "durationFrames": 194,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "page"
+      ],
+      "contextIds": [
+        "title",
+        "flow-main",
+        "client",
+        "server"
+      ],
+      "elements": [
+        {
+          "id": "title",
+          "layer": 5,
+          "rect": {
+            "x": 72,
+            "y": 170,
+            "w": 828,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "headline",
+          "content": "数据从哪里来？",
+          "align": "left",
+          "tone": "neutral",
+          "animation": "fade"
+        },
+        {
+          "id": "flow-main",
+          "layer": 1,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "flow",
+          "edges": [
+            {
+              "fromId": "client",
+              "toId": "server"
+            },
+            {
+              "fromId": "server",
+              "toId": "page"
+            }
+          ],
+          "tone": "accent"
+        },
+        {
+          "id": "client",
+          "layer": 3,
+          "rect": {
+            "x": 72,
+            "y": 380,
+            "w": 828,
+            "h": 150
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "浏览器",
+          "subtitle": "发起请求",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "server",
+          "layer": 3,
+          "rect": {
+            "x": 72,
+            "y": 660,
+            "w": 828,
+            "h": 150
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "服务器",
+          "subtitle": "处理请求",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "page",
+          "layer": 3,
+          "rect": {
+            "x": 72,
+            "y": 940,
+            "w": 828,
+            "h": 150
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "页面",
+          "subtitle": "展示用户列表",
+          "tone": "accent",
+          "variant": "card"
+        }
+      ],
+      "actions": [
+        {
+          "id": "problem-focus-server",
+          "atFrame": 40,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "server"
+            ],
+            "mode": "active"
+          }
+        },
+        {
+          "id": "problem-click",
+          "atFrame": 40,
+          "durationFrames": 8,
+          "easing": "easeInOut",
+          "kind": "audio",
+          "payload": {
+            "assetId": "sfx-click",
+            "volume": 0.3
+          }
+        },
+        {
+          "id": "problem-focus-client",
+          "atFrame": 80,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "client"
+            ],
+            "mode": "active"
+          }
+        }
+      ],
+      "narrationIds": [
+        "n2"
+      ],
+      "sourceIds": [],
+      "props": {
+        "legend": false
+      }
+    },
+    {
+      "id": "request",
+      "kind": "mechanism",
+      "purpose": "6–12 秒：请求从客户端发往服务器",
+      "durationFrames": 180,
+      "transitionIn": {
+        "type": "fade",
+        "durationFrames": 6
+      },
+      "focusIds": [
+        "request-pill"
+      ],
+      "contextIds": [
+        "title",
+        "flow-main",
+        "client",
+        "server"
+      ],
+      "elements": [
+        {
+          "id": "title",
+          "layer": 5,
+          "rect": {
+            "x": 72,
+            "y": 170,
+            "w": 828,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "headline",
+          "content": "客户端发出请求",
+          "align": "left",
+          "tone": "neutral",
+          "animation": "fade"
+        },
+        {
+          "id": "flow-main",
+          "layer": 1,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "flow",
+          "edges": [
+            {
+              "fromId": "client",
+              "toId": "request-pill"
+            },
+            {
+              "fromId": "request-pill",
+              "toId": "server"
+            }
+          ],
+          "tone": "accent"
+        },
+        {
+          "id": "client",
+          "layer": 3,
+          "rect": {
+            "x": 72,
+            "y": 360,
+            "w": 828,
+            "h": 150
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "浏览器",
+          "subtitle": "客户端",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "request-pill",
+          "layer": 4,
+          "rect": {
+            "x": 190,
+            "y": 590,
+            "w": 700,
+            "h": 130
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "GET /users",
+          "subtitle": "HTTP 请求",
+          "tone": "accent",
+          "variant": "pill"
+        },
+        {
+          "id": "server",
+          "layer": 3,
+          "rect": {
+            "x": 72,
+            "y": 820,
+            "w": 828,
+            "h": 150
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "服务器",
+          "subtitle": "接收请求",
+          "tone": "neutral",
+          "variant": "card"
+        }
+      ],
+      "actions": [
+        {
+          "id": "request-client-state",
+          "atFrame": 30,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "targetId": "client",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "已发送"
+          }
+        },
+        {
+          "id": "request-send-sfx",
+          "atFrame": 30,
+          "durationFrames": 10,
+          "easing": "easeInOut",
+          "kind": "audio",
+          "payload": {
+            "assetId": "sfx-send",
+            "volume": 0.5
+          }
+        },
+        {
+          "id": "request-flow",
+          "atFrame": 30,
+          "durationFrames": 45,
+          "easing": "easeInOut",
+          "targetId": "flow-main",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "client",
+            "toNodeId": "server"
+          }
+        },
+        {
+          "id": "request-server-state",
+          "atFrame": 75,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "targetId": "server",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "处理中"
+          }
+        },
+        {
+          "id": "request-focus-server",
+          "atFrame": 75,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "server"
+            ],
+            "mode": "active"
+          }
+        }
+      ],
+      "narrationIds": [
+        "n3"
+      ],
+      "sourceIds": [
+        "mdn-get"
+      ],
+      "props": {
+        "legend": false
+      }
+    },
+    {
+      "id": "server",
+      "kind": "mechanism",
+      "purpose": "12–20 秒：服务器按路由找到处理函数并生成 JSON",
+      "durationFrames": 240,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "server-node"
+      ],
+      "contextIds": [
+        "title",
+        "flow-main",
+        "route",
+        "handler",
+        "json"
+      ],
+      "elements": [
+        {
+          "id": "title",
+          "layer": 5,
+          "rect": {
+            "x": 72,
+            "y": 170,
+            "w": 828,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "headline",
+          "content": "按路由找到处理函数",
+          "align": "left",
+          "tone": "neutral",
+          "animation": "fade"
+        },
+        {
+          "id": "flow-main",
+          "layer": 1,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "flow",
+          "edges": [
+            {
+              "fromId": "server-node",
+              "toId": "route"
+            },
+            {
+              "fromId": "route",
+              "toId": "handler"
+            },
+            {
+              "fromId": "handler",
+              "toId": "json"
+            }
+          ],
+          "tone": "accent"
+        },
+        {
+          "id": "server-node",
+          "layer": 3,
+          "rect": {
+            "x": 72,
+            "y": 330,
+            "w": 828,
+            "h": 130
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "服务器",
+          "subtitle": "收到 GET /users",
+          "tone": "accent",
+          "variant": "card"
+        },
+        {
+          "id": "route",
+          "layer": 3,
+          "rect": {
+            "x": 72,
+            "y": 530,
+            "w": 828,
+            "h": 130
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "/users",
+          "subtitle": "路由表命中",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "handler",
+          "layer": 3,
+          "rect": {
+            "x": 72,
+            "y": 730,
+            "w": 828,
+            "h": 130
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "处理函数",
+          "subtitle": "读取用户数据",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "json",
+          "layer": 3,
+          "rect": {
+            "x": 72,
+            "y": 930,
+            "w": 828,
+            "h": 130
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "JSON 响应",
+          "subtitle": "[{ id, name }, …]",
+          "tone": "neutral",
+          "variant": "card"
+        }
+      ],
+      "actions": [
+        {
+          "id": "server-flow-1",
+          "atFrame": 20,
+          "durationFrames": 30,
+          "easing": "easeInOut",
+          "targetId": "flow-main",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "server-node",
+            "toNodeId": "route"
+          }
+        },
+        {
+          "id": "server-route-state",
+          "atFrame": 50,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "targetId": "route",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "命中"
+          }
+        },
+        {
+          "id": "server-arrive-1",
+          "atFrame": 50,
+          "durationFrames": 6,
+          "easing": "easeInOut",
+          "kind": "audio",
+          "payload": {
+            "assetId": "sfx-arrive",
+            "volume": 0.35
+          }
+        },
+        {
+          "id": "server-focus-route",
+          "atFrame": 50,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "route"
+            ],
+            "mode": "active"
+          }
+        },
+        {
+          "id": "server-flow-2",
+          "atFrame": 55,
+          "durationFrames": 35,
+          "easing": "easeInOut",
+          "targetId": "flow-main",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "route",
+            "toNodeId": "handler"
+          }
+        },
+        {
+          "id": "server-handler-state",
+          "atFrame": 90,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "targetId": "handler",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "执行"
+          }
+        },
+        {
+          "id": "server-arrive-2",
+          "atFrame": 90,
+          "durationFrames": 6,
+          "easing": "easeInOut",
+          "kind": "audio",
+          "payload": {
+            "assetId": "sfx-arrive",
+            "volume": 0.35
+          }
+        },
+        {
+          "id": "server-focus-handler",
+          "atFrame": 90,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "handler"
+            ],
+            "mode": "active"
+          }
+        },
+        {
+          "id": "server-flow-3",
+          "atFrame": 95,
+          "durationFrames": 40,
+          "easing": "easeInOut",
+          "targetId": "flow-main",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "handler",
+            "toNodeId": "json"
+          }
+        },
+        {
+          "id": "server-json-state",
+          "atFrame": 135,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "targetId": "json",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "已生成"
+          }
+        },
+        {
+          "id": "server-arrive-3",
+          "atFrame": 135,
+          "durationFrames": 6,
+          "easing": "easeInOut",
+          "kind": "audio",
+          "payload": {
+            "assetId": "sfx-arrive",
+            "volume": 0.35
+          }
+        },
+        {
+          "id": "server-focus-json",
+          "atFrame": 135,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "json"
+            ],
+            "mode": "active"
+          }
+        },
+        {
+          "id": "server-camera-in",
+          "atFrame": 150,
+          "durationFrames": 30,
+          "easing": "easeInOut",
+          "kind": "camera",
+          "payload": {
+            "targetId": "handler",
+            "zoom": 1.4
+          }
+        },
+        {
+          "id": "server-camera-out",
+          "atFrame": 200,
+          "durationFrames": 24,
+          "easing": "easeInOut",
+          "kind": "camera",
+          "payload": {
+            "zoom": 1
+          }
+        }
+      ],
+      "narrationIds": [
+        "n4"
+      ],
+      "sourceIds": [
+        "mdn-get"
+      ],
+      "props": {
+        "legend": false
+      }
+    },
+    {
+      "id": "notfound",
+      "kind": "mechanism",
+      "purpose": "20–26 秒：反例只改变路由这一个条件",
+      "durationFrames": 182,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "server-node"
+      ],
+      "contextIds": [
+        "title",
+        "note",
+        "flow-main",
+        "route",
+        "response"
+      ],
+      "elements": [
+        {
+          "id": "title",
+          "layer": 5,
+          "rect": {
+            "x": 72,
+            "y": 170,
+            "w": 828,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "headline",
+          "content": "反例：只改一个字符",
+          "align": "left",
+          "tone": "neutral",
+          "animation": "fade"
+        },
+        {
+          "id": "note",
+          "layer": 5,
+          "rect": {
+            "x": 72,
+            "y": 300,
+            "w": 828,
+            "h": 70
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "mono",
+          "content": "GET /users  →  GET /user",
+          "align": "left",
+          "tone": "muted",
+          "animation": "fade"
+        },
+        {
+          "id": "flow-main",
+          "layer": 1,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "flow",
+          "edges": [
+            {
+              "fromId": "server-node",
+              "toId": "route"
+            },
+            {
+              "fromId": "server-node",
+              "toId": "response"
+            }
+          ],
+          "tone": "accent"
+        },
+        {
+          "id": "server-node",
+          "layer": 3,
+          "rect": {
+            "x": 72,
+            "y": 430,
+            "w": 828,
+            "h": 140
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "服务器",
+          "subtitle": "同一个服务",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "route",
+          "layer": 3,
+          "rect": {
+            "x": 72,
+            "y": 760,
+            "w": 390,
+            "h": 210
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "/user",
+          "subtitle": "没有匹配的路由",
+          "tone": "error",
+          "variant": "card"
+        },
+        {
+          "id": "response",
+          "layer": 3,
+          "rect": {
+            "x": 498,
+            "y": 760,
+            "w": 390,
+            "h": 210
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "404",
+          "subtitle": "Not Found",
+          "tone": "error",
+          "variant": "card"
+        }
+      ],
+      "actions": [
+        {
+          "id": "nf-flow-1",
+          "atFrame": 20,
+          "durationFrames": 30,
+          "easing": "easeInOut",
+          "targetId": "flow-main",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "server-node",
+            "toNodeId": "route"
+          }
+        },
+        {
+          "id": "nf-route-state",
+          "atFrame": 50,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "targetId": "route",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "未匹配"
+          }
+        },
+        {
+          "id": "nf-error-sfx",
+          "atFrame": 50,
+          "durationFrames": 10,
+          "easing": "easeInOut",
+          "kind": "audio",
+          "payload": {
+            "assetId": "sfx-error",
+            "volume": 0.45
+          }
+        },
+        {
+          "id": "nf-focus-route",
+          "atFrame": 50,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "route"
+            ],
+            "mode": "active"
+          }
+        },
+        {
+          "id": "nf-flow-2",
+          "atFrame": 65,
+          "durationFrames": 30,
+          "easing": "easeInOut",
+          "targetId": "flow-main",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "server-node",
+            "toNodeId": "response"
+          }
+        },
+        {
+          "id": "nf-response-state",
+          "atFrame": 95,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "targetId": "response",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "404"
+          }
+        },
+        {
+          "id": "nf-focus-response",
+          "atFrame": 95,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "response"
+            ],
+            "mode": "active"
+          }
+        }
+      ],
+      "narrationIds": [
+        "n5"
+      ],
+      "sourceIds": [
+        "mdn-404"
+      ],
+      "props": {
+        "legend": false
+      }
+    },
+    {
+      "id": "response",
+      "kind": "mechanism",
+      "purpose": "26–32 秒：响应返回后界面才更新",
+      "durationFrames": 183,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "server-node"
+      ],
+      "contextIds": [
+        "title",
+        "flow-main",
+        "json",
+        "ui"
+      ],
+      "elements": [
+        {
+          "id": "title",
+          "layer": 5,
+          "rect": {
+            "x": 72,
+            "y": 170,
+            "w": 828,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "headline",
+          "content": "响应回来，界面才更新",
+          "align": "left",
+          "tone": "neutral",
+          "animation": "fade"
+        },
+        {
+          "id": "flow-main",
+          "layer": 1,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "flow",
+          "edges": [
+            {
+              "fromId": "server-node",
+              "toId": "json"
+            },
+            {
+              "fromId": "json",
+              "toId": "ui"
+            }
+          ],
+          "tone": "accent"
+        },
+        {
+          "id": "server-node",
+          "layer": 3,
+          "rect": {
+            "x": 72,
+            "y": 340,
+            "w": 828,
+            "h": 130
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "服务器",
+          "subtitle": "GET /users → 200",
+          "tone": "accent",
+          "variant": "card"
+        },
+        {
+          "id": "json",
+          "layer": 3,
+          "rect": {
+            "x": 72,
+            "y": 540,
+            "w": 828,
+            "h": 150
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "JSON 响应",
+          "subtitle": "4 条用户记录",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "ui",
+          "layer": 3,
+          "rect": {
+            "x": 72,
+            "y": 790,
+            "w": 828,
+            "h": 150
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "用户界面",
+          "subtitle": "列表更新",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "text-json",
+          "layer": 4,
+          "rect": {
+            "x": 72,
+            "y": 1010,
+            "w": 828,
+            "h": 180
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "mono",
+          "content": "HTTP/1.1 200 OK\n[{\"id\":1,\"name\":\"Ada\"}, …]\nContent-Type: application/json",
+          "align": "left",
+          "tone": "muted",
+          "animation": "fade"
+        }
+      ],
+      "actions": [
+        {
+          "id": "resp-flow-1",
+          "atFrame": 10,
+          "durationFrames": 25,
+          "easing": "easeInOut",
+          "targetId": "flow-main",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "server-node",
+            "toNodeId": "json"
+          }
+        },
+        {
+          "id": "resp-json-state",
+          "atFrame": 35,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "targetId": "json",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "已返回"
+          }
+        },
+        {
+          "id": "resp-arrive-sfx",
+          "atFrame": 35,
+          "durationFrames": 8,
+          "easing": "easeInOut",
+          "kind": "audio",
+          "payload": {
+            "assetId": "sfx-arrive",
+            "volume": 0.35
+          }
+        },
+        {
+          "id": "resp-focus-json",
+          "atFrame": 35,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "text-json"
+            ],
+            "mode": "active"
+          }
+        },
+        {
+          "id": "resp-flow-2",
+          "atFrame": 45,
+          "durationFrames": 30,
+          "easing": "easeInOut",
+          "targetId": "flow-main",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "json",
+            "toNodeId": "ui"
+          }
+        },
+        {
+          "id": "resp-ui-state",
+          "atFrame": 75,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "targetId": "ui",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "已更新"
+          }
+        },
+        {
+          "id": "resp-success-sfx",
+          "atFrame": 75,
+          "durationFrames": 12,
+          "easing": "easeInOut",
+          "kind": "audio",
+          "payload": {
+            "assetId": "sfx-success",
+            "volume": 0.4
+          }
+        },
+        {
+          "id": "resp-focus-ui",
+          "atFrame": 75,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "ui"
+            ],
+            "mode": "active"
+          }
+        }
+      ],
+      "narrationIds": [
+        "n6"
+      ],
+      "sourceIds": [
+        "mdn-200",
+        "rfc9110"
+      ],
+      "props": {
+        "legend": false
+      }
+    },
+    {
+      "id": "conclusion",
+      "kind": "mechanism",
+      "purpose": "32–36 秒：回扣结论",
+      "durationFrames": 199,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "takeaway"
+      ],
+      "contextIds": [
+        "title",
+        "flow-main",
+        "req",
+        "res"
+      ],
+      "elements": [
+        {
+          "id": "title",
+          "layer": 5,
+          "rect": {
+            "x": 72,
+            "y": 170,
+            "w": 828,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "headline",
+          "content": "记住这条因果链",
+          "align": "left",
+          "tone": "neutral",
+          "animation": "fade"
+        },
+        {
+          "id": "takeaway",
+          "layer": 4,
+          "rect": {
+            "x": 72,
+            "y": 320,
+            "w": 828,
+            "h": 430
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "title",
+          "content": "路由决定\n处理逻辑；\n响应之后\n界面才变。",
+          "align": "left",
+          "tone": "neutral",
+          "animation": "kinetic"
+        },
+        {
+          "id": "flow-main",
+          "layer": 1,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "flow",
+          "edges": [
+            {
+              "fromId": "req",
+              "toId": "res"
+            }
+          ],
+          "tone": "accent"
+        },
+        {
+          "id": "req",
+          "layer": 3,
+          "rect": {
+            "x": 72,
+            "y": 900,
+            "w": 828,
+            "h": 130
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "请求先到服务器",
+          "subtitle": "GET /users",
+          "tone": "accent",
+          "variant": "card"
+        },
+        {
+          "id": "res",
+          "layer": 3,
+          "rect": {
+            "x": 72,
+            "y": 1100,
+            "w": 828,
+            "h": 130
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "响应再更新界面",
+          "subtitle": "200 OK + JSON",
+          "tone": "success",
+          "variant": "card"
+        }
+      ],
+      "actions": [
+        {
+          "id": "concl-success-sfx",
+          "atFrame": 0,
+          "durationFrames": 12,
+          "easing": "easeInOut",
+          "kind": "audio",
+          "payload": {
+            "assetId": "sfx-success",
+            "volume": 0.35
+          }
+        },
+        {
+          "id": "concl-flow",
+          "atFrame": 20,
+          "durationFrames": 30,
+          "easing": "easeInOut",
+          "targetId": "flow-main",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "req",
+            "toNodeId": "res"
+          }
+        },
+        {
+          "id": "concl-focus-both",
+          "atFrame": 70,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "req",
+              "res"
+            ],
+            "mode": "active"
+          }
+        }
+      ],
+      "narrationIds": [
+        "n7"
+      ],
+      "sourceIds": [],
+      "props": {
+        "legend": false
+      }
+    }
+  ]
+}

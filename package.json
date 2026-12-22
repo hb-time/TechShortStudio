@@ -1,0 +1,46 @@
+{
+  "name": "techshort-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TechShort Engine v0.1 - a data-driven, locally verifiable Remotion engine for Chinese technical short videos.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "validate": "tsx scripts/validate.ts",
+    "assets": "node scripts/make-assets.mjs",
+    "measure": "tsx scripts/measure-text.ts",
+    "relayout": "tsx scripts/relayout.ts",
+    "captions": "tsx scripts/import-captions.ts",
+    "voiceover": "tsx scripts/make-voiceover.ts",
+    "studio": "remotion studio src/index.ts",
+    "still": "tsx scripts/still.ts",
+    "render": "tsx scripts/render.ts",
+    "qa": "tsx scripts/qa.ts"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.551",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@remotion/bundler": "^4.0.551",
+    "@remotion/cli": "^4.0.551",
+    "@remotion/renderer": "^4.0.551",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.17.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}

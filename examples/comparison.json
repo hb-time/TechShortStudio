@@ -1,0 +1,287 @@
+{
+  "schemaVersion": "0.1",
+  "id": "comparison",
+  "language": "zh-CN",
+  "topic": "串行等待与并发请求",
+  "audience": "正在学习异步编程的开发者",
+  "keyQuestion": "同样 3 个慢请求，为什么并发更快？",
+  "takeaway": "并发不是让单个请求变快，而是让等待重叠。",
+  "template": "comparison",
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "format": "mp4"
+  },
+  "themeId": "clean-dark",
+  "targetDurationSec": 10,
+  "bpm": 120,
+  "beatOffsetSec": 0,
+  "sources": [
+    {
+      "id": "mdn-promise-all",
+      "title": "MDN: Promise.all()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all",
+      "checkedAt": "2026-12-22",
+      "claimNote": "Promise.all 等待全部 Promise 完成，总耗时不会小于最慢的单个请求。"
+    }
+  ],
+  "assets": [],
+  "narration": [
+    {
+      "id": "n1",
+      "text": "同样 3 个 300ms 的请求：串行要等 900ms，并发只需约 320ms。",
+      "startMs": 0,
+      "endMs": 5000
+    },
+    {
+      "id": "n2",
+      "text": "差别不在速度，而在等待是否重叠。",
+      "startMs": 5000,
+      "endMs": 10000
+    }
+  ],
+  "captions": {
+    "enabled": true,
+    "position": "bottom"
+  },
+  "scenes": [
+    {
+      "id": "setup",
+      "kind": "comparison",
+      "purpose": "给出同一任务下的两种等待方式",
+      "durationFrames": 90,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "cmp"
+      ],
+      "contextIds": [
+        "title"
+      ],
+      "elements": [
+        {
+          "id": "title",
+          "type": "text",
+          "layer": 4,
+          "role": "headline",
+          "content": "3 个请求，两种等法",
+          "tone": "neutral",
+          "align": "left",
+          "animation": "fade",
+          "rect": {
+            "x": 72,
+            "y": 170,
+            "w": 828,
+            "h": 110
+          }
+        },
+        {
+          "id": "cmp",
+          "type": "compare",
+          "layer": 2,
+          "rect": {
+            "x": 72,
+            "y": 420,
+            "w": 828,
+            "h": 640
+          },
+          "unit": "ms",
+          "scaleMax": 1000,
+          "synthetic": true,
+          "optionA": {
+            "label": "串行：一个一个等",
+            "value": 900,
+            "detail": "3 × 300ms，等待完全叠加"
+          },
+          "optionB": {
+            "label": "并发：同时发出",
+            "value": 320,
+            "detail": "最慢的 1 个 300ms + 调度开销"
+          },
+          "verdict": "同一任务、同一单位，比较的是总等待时间。"
+        }
+      ],
+      "actions": [],
+      "narrationIds": [
+        "n1"
+      ],
+      "sourceIds": [],
+      "props": {
+        "emphasizeScale": true
+      }
+    },
+    {
+      "id": "evidence",
+      "kind": "comparison",
+      "purpose": "统一条件与单位，说明数字来源",
+      "durationFrames": 120,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "cmp"
+      ],
+      "contextIds": [
+        "title",
+        "note"
+      ],
+      "elements": [
+        {
+          "id": "title",
+          "type": "text",
+          "layer": 4,
+          "role": "headline",
+          "content": "同一任务，同一单位",
+          "tone": "neutral",
+          "align": "left",
+          "animation": "fade",
+          "rect": {
+            "x": 72,
+            "y": 170,
+            "w": 828,
+            "h": 110
+          }
+        },
+        {
+          "id": "note",
+          "type": "text",
+          "layer": 4,
+          "role": "label",
+          "content": "每个请求固定 300ms · 演示数据",
+          "tone": "muted",
+          "align": "left",
+          "animation": "fade",
+          "rect": {
+            "x": 72,
+            "y": 300,
+            "w": 828,
+            "h": 70
+          }
+        },
+        {
+          "id": "cmp",
+          "type": "compare",
+          "layer": 2,
+          "rect": {
+            "x": 72,
+            "y": 420,
+            "w": 828,
+            "h": 640
+          },
+          "unit": "ms",
+          "scaleMax": 1000,
+          "synthetic": true,
+          "optionA": {
+            "label": "串行：一个一个等",
+            "value": 900,
+            "detail": "3 × 300ms，等待完全叠加"
+          },
+          "optionB": {
+            "label": "并发：同时发出",
+            "value": 320,
+            "detail": "最慢的 1 个 300ms + 调度开销"
+          },
+          "verdict": "Promise.all 也至少要等最慢的那个请求。"
+        }
+      ],
+      "actions": [],
+      "narrationIds": [
+        "n1"
+      ],
+      "sourceIds": [
+        "mdn-promise-all"
+      ],
+      "props": {
+        "emphasizeScale": true
+      }
+    },
+    {
+      "id": "verdict",
+      "kind": "comparison",
+      "purpose": "给出选择条件与结论",
+      "durationFrames": 90,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "cmp"
+      ],
+      "contextIds": [
+        "title",
+        "conclusion"
+      ],
+      "elements": [
+        {
+          "id": "title",
+          "type": "text",
+          "layer": 4,
+          "role": "headline",
+          "content": "什么时候选哪个",
+          "tone": "neutral",
+          "align": "left",
+          "animation": "fade",
+          "rect": {
+            "x": 72,
+            "y": 170,
+            "w": 828,
+            "h": 110
+          }
+        },
+        {
+          "id": "cmp",
+          "type": "compare",
+          "layer": 2,
+          "rect": {
+            "x": 72,
+            "y": 380,
+            "w": 828,
+            "h": 640
+          },
+          "unit": "ms",
+          "scaleMax": 1000,
+          "synthetic": true,
+          "optionA": {
+            "label": "串行：一个一个等",
+            "value": 900,
+            "detail": "请求之间有依赖时仍然必要"
+          },
+          "optionB": {
+            "label": "并发：同时发出",
+            "value": 320,
+            "detail": "彼此独立时才安全"
+          },
+          "verdict": "先确认请求之间没有依赖，再并发。"
+        },
+        {
+          "id": "conclusion",
+          "type": "text",
+          "layer": 4,
+          "role": "body",
+          "content": "等待可以重叠，结果不能乱序。",
+          "tone": "accent",
+          "align": "left",
+          "animation": "kinetic",
+          "rect": {
+            "x": 72,
+            "y": 1280,
+            "w": 828,
+            "h": 120
+          }
+        }
+      ],
+      "actions": [],
+      "narrationIds": [
+        "n2"
+      ],
+      "sourceIds": [],
+      "props": {
+        "emphasizeScale": true
+      }
+    }
+  ]
+}

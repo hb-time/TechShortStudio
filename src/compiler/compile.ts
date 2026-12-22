@@ -1,0 +1,313 @@
+import type { Action, VideoSpec } from "../schema";
+import type { Diagnostic } from "../schema/diagnostics";
+import { hasErrors } from "../schema/diagnostics";
+import { VideoSpecSchema } from "../schema/spec";
+import type { SceneSpec } from "../schema/scene";
+import { compileAudioEvents } from "./audio";
+import { beatFrames } from "./beats";
+import { canvasViewport, viewportForTarget } from "./camera";
+import { compileCaptions } from "./captions";
+import { compileFocus } from "./focus";
+import { parseTemplateProps } from "./templateRules";
+import type {
+  CameraKeyframe,
+  CompiledAction,
+  CompiledScene,
+  FrameRange,
+  Timeline,
+} from "./timeline";
+import { computeSceneRanges, validateSpec } from "./validate";
+
+export type CompileResult =
+  | { ok: true; timeline: Timeline; diagnostics: Diagnostic[] }
+  | { ok: false; diagnostics: Diagnostic[] };
+
+function readRaw(raw: unknown, path: PropertyKey[]): unknown {
+  let node: unknown = raw;
+  for (const key of path) {
+    if (node === null || typeof node !== "object") return undefined;
+    node = (node as Record<PropertyKey, unknown>)[key];
+  }
+  return node;
+}
+
+function contextForPath(
+  raw: unknown,
+  path: PropertyKey[],
+): Pick<Diagnostic, "sceneId" | "actionId" | "elementId"> {
+  const context: Pick<Diagnostic, "sceneId" | "actionId" | "elementId"> = {};
+  if (path[0] !== "scenes" || typeof path[1] !== "number") return context;
+  const sceneIndex = path[1];
+  const scene = readRaw(raw, ["scenes", sceneIndex]) as Record<string, unknown> | undefined;
+  if (!scene || typeof scene !== "object") return context;
+  if (typeof scene.id === "string") context.sceneId = scene.id;
+  const actionIndex = path.indexOf("actions");
+  const actionAt = actionIndex >= 0 ? path[actionIndex + 1] : undefined;
+  if (actionIndex >= 0 && typeof actionAt === "number") {
+    const action = readRaw(scene, ["actions", actionAt]) as
+      | Record<string, unknown>
+      | undefined;
+    if (action && typeof action.id === "string") context.actionId = action.id;
+  }
+  const elementIndex = path.indexOf("elements");
+  const elementAt = elementIndex >= 0 ? path[elementIndex + 1] : undefined;
+  if (elementIndex >= 0 && typeof elementAt === "number") {
+    const element = readRaw(scene, ["elements", elementAt]) as
+      | Record<string, unknown>
+      | undefined;
+    if (element && typeof element.id === "string") context.elementId = element.id;
+  }
+  return context;
+}
+
+function parseSpec(raw: unknown): { spec: VideoSpec } | { diagnostics: Diagnostic[] } {
+  const parsed = VideoSpecSchema.safeParse(raw);
+  if (parsed.success) return { spec: parsed.data };
+  return {
+    diagnostics: parsed.error.issues.map((issue) => ({
+      severity: "error" as const,
+      code: "SCHEMA",
+      message: issue.message,
+      path: issue.path.map(String).join(".") || "(root)",
+      ...contextForPath(raw, issue.path),
+    })),
+  };
+}
+
+function compileCameraKeyframes(params: {
+  start: number;
+  end: number;
+  width: number;
+  height: number;
+  actions: CompiledAction[];
+  elementsById: Map<string, SceneSpec["elements"][number]>;
+}): CameraKeyframe[] {
+  const { start, width, height } = params;
+  const keyframes: CameraKeyframe[] = [
+    { frame: start, viewport: canvasViewport(width, height), easing: "linear" },
+  ];
+  const cameraActions = params.actions
+    .filter((entry) => entry.action.kind === "camera")
+    .sort((a, b) => a.globalStart - b.globalStart);
+
+  for (const entry of cameraActions) {
+    const action = entry.action;
+    if (action.kind !== "camera") continue;
+    const target = action.payload.targetId
+      ? params.elementsById.get(action.payload.targetId)
+      : undefined;
+    const viewport = target
+      ? viewportForTarget(width, height, target.rect, action.payload.zoom).viewport
+      : viewportForTarget(
+          width,
+          height,
+          { x: width / 2, y: height / 2, w: 0, h: 0 },
+          action.payload.zoom,
+        ).viewport;
+    const last = keyframes[keyframes.length - 1] as CameraKeyframe;
+    if (entry.globalStart > last.frame) {
+      keyframes.push({
+        frame: entry.globalStart,
+        viewport: last.viewport,
+        easing: "linear",
+      });
+    }
+    keyframes.push({
+      frame: entry.globalEnd,
+      viewport,
+      easing: action.easing,
+    });
+  }
+
+  const deduped: CameraKeyframe[] = [];
+  for (const keyframe of keyframes.sort((a, b) => a.frame - b.frame)) {
+    const last = deduped[deduped.length - 1];
+    if (last && last.frame === keyframe.frame) deduped[deduped.length - 1] = keyframe;
+    else deduped.push(keyframe);
+  }
+  return deduped;
+}
+
+function buildTimeline(
+  spec: VideoSpec,
+  ranges: FrameRange[],
+  totalFrames: number,
+): Timeline {
+  const fps = spec.output.fps;
+  const scenes: CompiledScene[] = [];
+  const allActions: CompiledAction[] = [];
+  const captionActions: { id: string; frame: number; durationFrames: number; text: string }[] = [];
+  const audioActions: {
+    id: string;
+    frame: number;
+    durationFrames: number;
+    assetId: string;
+    volume: number;
+  }[] = [];
+
+  spec.scenes.forEach((scene, index) => {
+    const range = ranges[index] as FrameRange;
+    const actions: CompiledAction[] = scene.actions.map((action: Action) => ({
+      sceneId: scene.id,
+      action,
+      globalStart: range.start + action.atFrame,
+      globalEnd: range.start + action.atFrame + action.durationFrames,
+    }));
+    allActions.push(...actions);
+    const elementsById = new Map(scene.elements.map((element) => [element.id, element]));
+
+    for (const entry of actions) {
+      if (entry.action.kind === "caption") {
+        captionActions.push({
+          id: entry.action.id,
+          frame: entry.globalStart,
+          durationFrames: entry.action.durationFrames,
+          text: entry.action.payload.text,
+        });
+      }
+      if (entry.action.kind === "audio") {
+        audioActions.push({
+          id: entry.action.id,
+          frame: entry.globalStart,
+          durationFrames: entry.action.durationFrames,
+          assetId: entry.action.payload.assetId,
+          volume: entry.action.payload.volume,
+        });
+      }
+    }
+
+    const focus = compileFocus({
+      start: range.start,
+      end: range.end,
+      focusIds: scene.focusIds,
+      contextIds: scene.contextIds,
+      elementIds: scene.elements.map((element) => element.id),
+      events: actions
+        .filter((entry) => entry.action.kind === "focus")
+        .map((entry) => {
+          const action = entry.action;
+          if (action.kind !== "focus") throw new Error("unreachable");
+          return {
+            frame: entry.globalStart,
+            ids: action.payload.ids,
+            mode: action.payload.mode,
+            actionId: action.id,
+          };
+        }),
+    });
+
+    const templateProps = parseTemplateProps(scene, `scenes[${index}]`);
+
+    scenes.push({
+      id: scene.id,
+      kind: scene.kind,
+      index,
+      range,
+      transitionIn: {
+        type: scene.transitionIn.type,
+        durationFrames: scene.transitionIn.durationFrames,
+        range:
+          scene.transitionIn.durationFrames > 0
+            ? {
+                start: range.start,
+                end: range.start + scene.transitionIn.durationFrames,
+              }
+            : null,
+      },
+      purpose: scene.purpose,
+      elements: scene.elements,
+      actions,
+      focusRanges: focus.ranges,
+      camera: compileCameraKeyframes({
+        start: range.start,
+        end: range.end,
+        width: spec.output.width,
+        height: spec.output.height,
+        actions,
+        elementsById,
+      }),
+      props: templateProps.props,
+      sourceIds: scene.sourceIds,
+      narrationIds: scene.narrationIds,
+    });
+  });
+
+  const captions = compileCaptions({
+    fps,
+    durationInFrames: totalFrames,
+    narration: spec.narration,
+    captionActions,
+    enabled: spec.captions.enabled,
+  });
+
+  const audio = compileAudioEvents({
+    fps,
+    durationInFrames: totalFrames,
+    narration: spec.narration,
+    music: spec.music,
+    audioActions,
+  }).events;
+
+  const beatFramesList = beatFrames(totalFrames, {
+    bpm: spec.bpm,
+    beatOffsetSec: spec.beatOffsetSec,
+    fps,
+  });
+
+  return {
+    specId: spec.id,
+    language: spec.language,
+    topic: spec.topic,
+    audience: spec.audience,
+    keyQuestion: spec.keyQuestion,
+    takeaway: spec.takeaway,
+    template: spec.template,
+    themeId: spec.themeId,
+    width: spec.output.width,
+    height: spec.output.height,
+    fps,
+    bpm: spec.bpm,
+    beatOffsetSec: spec.beatOffsetSec,
+    durationInFrames: totalFrames,
+    beatFrames: beatFramesList,
+    scenes,
+    actions: allActions,
+    captions,
+    audio,
+    sources: spec.sources,
+    assets: spec.assets,
+    narration: spec.narration,
+    music: spec.music,
+    captionPosition: spec.captions.position,
+    stats: {
+      sceneCount: scenes.length,
+      elementCount: scenes.reduce((sum, scene) => sum + scene.elements.length, 0),
+      actionCount: allActions.length,
+      captionCount: captions.length,
+      audioEventCount: audio.length,
+      beatCount: beatFramesList.length,
+      totalFrames,
+      durationSec: totalFrames / fps,
+    },
+  };
+}
+
+/**
+ * Pure entry point: no network, no React, no file I/O, no randomness.
+ * Parses an unknown JSON value, validates it and compiles the frame timeline.
+ */
+export function compileSpec(raw: unknown): CompileResult {
+  const parsed = parseSpec(raw);
+  if ("diagnostics" in parsed) return { ok: false, diagnostics: parsed.diagnostics };
+  const spec = parsed.spec;
+
+  const rangesResult = computeSceneRanges(spec.scenes);
+  const diagnostics: Diagnostic[] = [...rangesResult.diagnostics];
+  diagnostics.push(...validateSpec(spec, rangesResult.ranges, rangesResult.totalFrames));
+
+  if (hasErrors(diagnostics)) return { ok: false, diagnostics };
+
+  const timeline = buildTimeline(spec, rangesResult.ranges, rangesResult.totalFrames);
+  return { ok: true, timeline, diagnostics };
+}
+

@@ -1,0 +1,216 @@
+# TechShort Engine v0.1
+
+一个**数据驱动、本地可验证**的 Remotion 技术短视频引擎：同一套代码读取不同的 `VideoSpec` JSON 和本地素材，编译出整数帧时间轴，并渲染成中文技术短视频。
+
+它不是一个视频模板，也不是 SaaS 卡片生成器。内容 → 编译 → 渲染三个边界是分开的：
+
+```text
+examples/*.json ──► schema 校验 ──► compiler ──► Timeline ──► Remotion 组件 ──► PNG / MP4
+                                    (纯函数)       (整数帧)      (只读 Timeline)
+```
+
+- **Authoring**：版本化 JSON（`VideoSpec` + `SceneSpec` + 元素 / 动作 / 素材 / 来源）
+- **Compiler**：Zod 运行时校验、跨引用与时间轴校验、拍点 / 焦点 / 镜头 / 音频 / 字幕编译
+- **Renderer**：Remotion composition、按 `kind` 注册的模板、主题 tokens、安全区布局、本地渲染
+
+完整规则见根目录 [AGENTS.md](./AGENTS.md)。
+
+## 环境要求
+
+| 依赖 | 版本 / 说明 |
+|---|---|
+| Node.js | ≥ 20（本仓库在 Node 24.24.0 验证） |
+| npm | 本仓库使用 npm，并用 `package-lock.json` 锁定（本机 npm 11.12.0） |
+| Remotion | 4.0.551（React 19.3.1） |
+| Chrome / Chromium | 首次渲染时 Remotion 自动下载 Headless Shell；本机验证时自动下载成功 |
+| ffmpeg / ffprobe | 仅 `qa` 与 `make-assets` 需要；本仓库在 ffmpeg 7.0 验证 |
+| 字体 | 使用系统中文字体（Noto Sans CJK SC / 微软雅黑 / 苹方等），未下载第三方字体 |
+
+## 快速开始
+
+```bash
+npm install
+npm run typecheck
+npm run lint
+npm test
+npm run validate -- examples/rest-api.json
+npm run studio
+npm run still -- --spec examples/rest-api.json --frame 30 --out out/hook.png
+npm run render -- --spec examples/rest-api.json --out out/rest-api.mp4
+npm run qa -- --file out/rest-api.mp4 --spec examples/rest-api.json
+npm run measure -- --spec examples/rest-api.json
+npm run relayout -- --spec examples/rest-api.json --width 1920 --height 1080 --out examples/derived/rest-api-16x9.json
+```
+
+`still` / `render` 支持的参数：
+
+| 参数 | 说明 |
+|---|---|
+| `--spec <path>` | VideoSpec JSON（必填；也可作为第一个位置参数） |
+| `--out <path>` | 输出 PNG / MP4 |
+| `--frame <n>` | `still` 的帧号，范围 `[0, durationInFrames)` |
+| `--from <n>` / `--to <n>` | `render` 只渲染 `[from, to)`，用于 6 秒样片 |
+| `--crf <n>` | H.264 CRF，默认 19 |
+| `--concurrency <n>` | 渲染并发，默认 2 |
+| `--no-loudnorm` | 关闭渲染后的响度归一化（默认归一化到 -15 LUFS / -1.5 dBTP） |
+| `--debug` | 打开安全区 / 焦点 / 拍点调试覆盖层 |
+
+含音频的输出默认经过确定性的响度归一化：ebur128 实测 → 增益 + 真峰值限制器 → 复测（最多 3 轮），视频流直接复制。
+`qa` 可加 `--no-loudness` 跳过响度检查，或用 `--from/--to` 检查片段。
+
+## 五个示例
+
+| 文件 | 模板 | 画布 | 主题 | 时长 | 音频 |
+|---|---|---|---|---|---|
+| `examples/rest-api.json` | mechanism | 1080×1920 9:16 | clean-light | 1080 帧 / 36s | 合成音乐 + 音效，无真人旁白 |
+| `examples/comparison.json` | comparison | 1080×1920 9:16 | clean-dark | 300 帧 / 10s | 静音 |
+| `examples/code-execution.json` | code | 1080×1920 9:16 | clean-dark | 240 帧 / 8s | 静音 |
+| `examples/product-demo.json` | product | 1080×1920 9:16 | clean-light | 300 帧 / 10s | 合成音乐 + 音效 |
+| `examples/data-story.json` | data | 1920×1080 16:9 | clean-light | 300 帧 / 10s | 静音 |
+
+`examples/derived/` 是由工具生成的变体（同样的内容，不同画布或语音）：
+
+| 文件 | 来源 | 生成命令 |
+|---|---|---|
+| `rest-api-16x9.json` | rest-api 重排为 1920×1080 | `npm run relayout -- …` |
+| `rest-api-1x1.json` | rest-api 重排为 1080×1080 | `npm run relayout -- …` |
+| `data-story-9x16.json` | data-story 重排为竖屏 | `npm run relayout -- …` |
+| `code-execution-16x9.json` | code-execution 重排为横屏 | `npm run relayout -- …` |
+| `rest-api-voice.json` | rest-api + 离线中文语音，场景按语音重算（1342 帧 / 44.7s） | `npm run voiceover -- …` |
+
+`rest-api` 是主示例：36 秒、120 BPM、30fps，7 个场景中有一个 6 帧的显式转场重叠，所以场景时长之和是 1086，编译后正好 1080 帧。它是教学示意，服务端行为是本地 mock，不宣称所有 API 行为一致。
+
+所有演示数据（对比数值、产品界面、图表）都显式标注「演示数据 / 演示界面」。
+
+## VideoSpec 最小例子
+
+```json
+{
+  "schemaVersion": "0.1",
+  "id": "hello",
+  "language": "zh-CN",
+  "topic": "示例主题",
+  "audience": "开发者",
+  "keyQuestion": "它如何工作？",
+  "takeaway": "一句可复述的结论。",
+  "template": "mechanism",
+  "output": { "width": 1080, "height": 1920, "fps": 30, "format": "mp4" },
+  "themeId": "clean-light",
+  "targetDurationSec": 10,
+  "bpm": 120,
+  "scenes": [
+    {
+      "id": "intro",
+      "kind": "mechanism",
+      "purpose": "先展示结果",
+      "durationFrames": 300,
+      "focusIds": ["client", "server"],
+      "elements": [
+        { "id": "client", "type": "node", "title": "客户端", "rect": { "x": 72, "y": 380, "w": 828, "h": 150 } },
+        { "id": "server", "type": "node", "title": "服务器", "rect": { "x": 72, "y": 660, "w": 828, "h": 150 } },
+        { "id": "flow-main", "type": "flow", "bleed": true, "rect": { "x": 0, "y": 0, "w": 1080, "h": 1920 }, "edges": [{ "fromId": "client", "toId": "server" }] }
+      ],
+      "actions": []
+    }
+  ]
+}
+```
+
+完整字段说明见 [docs/video-spec.md](./docs/video-spec.md)。
+
+## 工程结构
+
+```text
+techshort-engine/
+  AGENTS.md                # 产品 / 导演 / 工程规范
+  README.md
+  ROADMAP.md
+  package.json             # npm scripts 与锁定依赖
+  tsconfig.json            # TS strict + noUncheckedIndexedAccess
+  remotion.config.ts
+  eslint.config.js
+  src/
+    schema/                # Zod 数据契约（VideoSpec / Scene / Element / Action）
+    compiler/              # 纯函数：校验、拍点、焦点、镜头、音频、字幕、Timeline
+    theme/                 # tokens、两套主题、安全区与纵横布局
+    engine/                # Root、Stage、Camera、SceneRegistry、AudioMixer、调试层
+    primitives/            # FocusMask、FlowPath、CodeDiff、Compare、UIAction、KineticText、DataViz …
+    templates/             # mechanism / comparison / code / product / data
+  examples/                # 5 个可校验 JSON + derived/（重排与语音变体）+ captions/
+  public/assets/audio/     # 由 scripts/make-assets.mjs 用 ffmpeg 合成
+  public/assets/voice/     # 由 npm run voiceover 生成（不提交）
+  scripts/                 # validate / still / render / qa / measure / relayout / captions / voiceover / assets
+  tests/                   # vitest 测试
+  docs/                    # 规格、模板指南、素材说明、真实验证报告
+  out/                     # 渲染结果（gitignore）
+```
+
+## 核心职责
+
+| 组件 | 行为 |
+|---|---|
+| `Stage` | 全画布背景、裁剪边界；安全区由 `theme/layout` 计算 |
+| `Camera` | 有限边界缩放 / 平移，世界坐标 → 屏幕坐标只应用一次（`cameraTransform` 有单测） |
+| `FocusMask` | `hidden` 完全不渲染、`context` 低干扰、`active` 强调、`resolved` 回归；支持双焦点 |
+| `FlowPath` | SVG 路径进度、真实有向路径、节点中心连线、数据包随进度移动；不穿无关节点 |
+| `CodeDiff` | 受控文本差异、当前行高亮、变量状态、输出逐行揭示；不执行输入代码 |
+| `Compare` | 同任务 / 同单位 / 同尺度双轨 A/B、差值、条件说明 |
+| `UIAction` | 可测试的 cursor / typing / click / scroll；点击后状态变化；合成界面明确标注 |
+| `KineticText` | 中文 / 英文分段依次出现，布局稳定不跳动 |
+| `AudioMixer` | 帧精确音频事件；音乐在旁白区间按预编译音量分段 ducking；无音频可静音渲染 |
+| `DataViz` | 有单位轴、网格、标注、来源说明、逐项揭示与高亮 |
+| 代码分词 | `src/engine/syntax.ts` 的确定性、纯展示分词器（不执行代码），CodeDiff 据此着色 |
+
+## 布局引擎（同内容重排）
+
+`src/compiler/relayout.ts` 把任意 spec 重新排版到目标画布：
+
+- 标题类文本占满顶部整行，按真实文本高度堆叠；
+- 其余元素按阅读顺序排入网格：竖屏/方形单列，横屏双列；
+- 元素保留原始宽高比，空间不足时整体等比收缩，从不重叠；
+- 安全区、字幕区、主题按目标画布重新计算；
+- `move` 动作随元素位移同步平移；
+- 场景时长、旁白、来源、素材、动作 id 全部保持不变。
+
+所以同一份 `rest-api.json` 可以产出 9:16、16:9、1:1 三个版本，而不是裁切。
+
+## 数据如何驱动画面
+
+- **时间单位只有帧**。`durationFrames`、`atFrame` 都是整数帧；毫秒（旁白）和拍点统一换算，拍点用绝对时间 `round((offsetSec + i*60/BPM) * fps)`，不逐拍累加误差。
+- **区间是 `[start, end)`**。场景默认首尾相接；只有 `transitionIn.durationFrames > 0` 时才允许与上一场景重叠，总帧数由编译结果导出。
+- **焦点即可见性**。元素不在 `focusIds`、`contextIds`、任何 focus action 或历史焦点里，就完全不渲染，而不是调暗。
+- **动作相对于场景**。编译时转成全局帧；`targetId` 必须指向同场景元素，`from/to` 状态链、flow 到达顺序、动作重叠都会被校验。
+- **渲染只读 Timeline**。`compile()` 不访问网络、不依赖 React、不做 I/O、不含随机数；相同输入得到相同关键帧。
+
+## 扩展场景 / 模板
+
+1. 在 `src/schema/common.ts` 的 `TemplateSchema` 增加 kind。
+2. 在 `src/compiler/templateRules.ts` 写结构规则与 `props` 的 strict schema。
+3. 在 `src/templates/` 实现组件，并在 `src/templates/index.ts` 注册。
+4. 在 `examples/` 增加 fixture，在 `tests/` 增加至少一个合法与一个非法用例。
+5. 运行 `npm test`、`npm run validate -- examples/<new>.json`，再渲染关键帧人工检查。
+
+详细步骤见 [docs/template-guide.md](./docs/template-guide.md)。
+
+## 素材与许可
+
+- 所有音频由 `scripts/make-assets.mjs` 使用 ffmpeg 正弦波现场合成，许可为 CC0-1.0，无第三方采样。
+- 字体使用系统字体，不随仓库分发。
+- 没有下载任何模型、图片、音乐或字体。
+- 重新生成音频：`node scripts/make-assets.mjs`（需要 ffmpeg）。
+
+## 确定性约束
+
+渲染代码中禁止 `Math.random`、`Date.now`、`new Date`、`setTimeout`、`setInterval`、`requestAnimationFrame`、`fetch`、CSS animation / transition。`tests/determinism.test.ts` 会扫描源码强制检查；动画一律由 `useCurrentFrame` + 编译后的数据计算。
+
+## 已知边界（v0.1）
+
+- 语音是可选的离线 Windows SAPI 流程（`npm run voiceover`），只在 Windows 且有中文语音时可用；派生示例 `rest-api-voice.json` 因此长到 44.7s。生成的 WAV 不随仓库提交。
+- 没有使用 Code Hike：它在 Remotion 里需要异步 token 化与 MDX 约定。引擎改用自带的确定性展示分词器，不执行任何输入代码。
+- 文字溢出检查有两层：编译期的字符宽度估算，以及 `npm run measure` 用本机真实浏览器字体度量。
+- 重排是自动流式布局，不是人工精修；关键帧需要人工检查。
+- 尚未在真实手机上播放检查；用 390px 宽的缩放静图近似。
+- 只支持本地 CLI / Studio，不含数据库、账号、云渲染或发布。
+- 修改 `output.fps` 会改变同一份帧数对应的真实秒数；需要保持秒数时应按比例重写场景帧数。
+
+验证与真实渲染记录见 [docs/verification.md](./docs/verification.md)。

@@ -1,0 +1,182 @@
+import { z } from "zod";
+import { EasingSchema, IdSchema } from "./common";
+
+const actionBase = {
+  id: IdSchema,
+  /** Scene-relative frame. The compiler converts it to a global frame. */
+  atFrame: z.number().int().min(0),
+  durationFrames: z.number().int().min(0).default(0),
+  easing: EasingSchema.default("easeInOut"),
+};
+
+const target = { targetId: IdSchema };
+
+export const EnterActionSchema = z.object({
+  ...actionBase,
+  ...target,
+  kind: z.literal("enter"),
+});
+
+export const ExitActionSchema = z.object({
+  ...actionBase,
+  ...target,
+  kind: z.literal("exit"),
+});
+
+export const MoveActionSchema = z.object({
+  ...actionBase,
+  ...target,
+  kind: z.literal("move"),
+  payload: z.object({
+    to: z.object({ x: z.number().finite(), y: z.number().finite() }),
+  }),
+});
+
+export const StateActionSchema = z.object({
+  ...actionBase,
+  ...target,
+  kind: z.literal("state"),
+  payload: z.object({
+    from: z.string().min(1),
+    to: z.string().min(1),
+  }),
+});
+
+export const FocusActionSchema = z.object({
+  ...actionBase,
+  kind: z.literal("focus"),
+  payload: z.object({
+    ids: z.array(IdSchema).min(1).max(2),
+    mode: z.enum(["active", "context", "resolved", "hidden"]),
+  }),
+});
+
+export const FlowActionSchema = z.object({
+  ...actionBase,
+  ...target,
+  kind: z.literal("flow"),
+  payload: z.object({
+    fromNodeId: IdSchema,
+    toNodeId: IdSchema,
+  }),
+});
+
+export const HighlightActionSchema = z.object({
+  ...actionBase,
+  ...target,
+  kind: z.literal("highlight"),
+  payload: z.object({ line: z.number().int().min(0) }),
+});
+
+export const OutputActionSchema = z.object({
+  ...actionBase,
+  ...target,
+  kind: z.literal("output"),
+  payload: z.object({ count: z.number().int().min(0) }),
+});
+
+export const TypeActionSchema = z.object({
+  ...actionBase,
+  ...target,
+  kind: z.literal("type"),
+  payload: z.object({
+    rowIndex: z.number().int().min(0),
+    text: z.string().min(1),
+  }),
+});
+
+export const ClickActionSchema = z.object({
+  ...actionBase,
+  ...target,
+  kind: z.literal("click"),
+  payload: z.object({ rowIndex: z.number().int().min(0) }),
+});
+
+export const ScrollActionSchema = z.object({
+  ...actionBase,
+  ...target,
+  kind: z.literal("scroll"),
+  payload: z.object({ offset: z.number().finite() }),
+});
+
+export const CaptionActionSchema = z.object({
+  ...actionBase,
+  kind: z.literal("caption"),
+  payload: z.object({ text: z.string().min(1) }),
+});
+
+export const AudioActionSchema = z.object({
+  ...actionBase,
+  kind: z.literal("audio"),
+  payload: z.object({
+    assetId: IdSchema,
+    volume: z.number().min(0).max(1).default(0.6),
+  }),
+});
+
+export const CameraActionSchema = z.object({
+  ...actionBase,
+  kind: z.literal("camera"),
+  payload: z.object({
+    targetId: IdSchema.optional(),
+    zoom: z.number().min(1).max(3).default(1.5),
+  }),
+});
+
+export const ChartActionSchema = z.object({
+  ...actionBase,
+  ...target,
+  kind: z.literal("chart"),
+  payload: z.object({
+    reveal: z.number().int().min(0).optional(),
+    highlightIndex: z.number().int().min(0).optional(),
+  }),
+});
+
+export const VariableActionSchema = z.object({
+  ...actionBase,
+  ...target,
+  kind: z.literal("variable"),
+  payload: z.object({
+    name: z.string().min(1),
+    value: z.string(),
+  }),
+});
+
+export const ActionSchema = z.discriminatedUnion("kind", [
+  EnterActionSchema,
+  ExitActionSchema,
+  MoveActionSchema,
+  StateActionSchema,
+  FocusActionSchema,
+  FlowActionSchema,
+  HighlightActionSchema,
+  OutputActionSchema,
+  TypeActionSchema,
+  ClickActionSchema,
+  ScrollActionSchema,
+  CaptionActionSchema,
+  AudioActionSchema,
+  CameraActionSchema,
+  ChartActionSchema,
+  VariableActionSchema,
+]);
+
+export type Action = z.infer<typeof ActionSchema>;
+export type ActionKind = Action["kind"];
+
+/** Action kinds that need a targetId pointing at a scene element. */
+export const TARGETED_ACTION_KINDS = [
+  "enter",
+  "exit",
+  "move",
+  "state",
+  "flow",
+  "highlight",
+  "output",
+  "type",
+  "click",
+  "scroll",
+  "chart",
+  "variable",
+] as const;

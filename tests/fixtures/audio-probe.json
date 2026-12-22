@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "0.1",
+  "id": "audio-probe",
+  "language": "zh-CN",
+  "topic": "音频事件帧对齐探针",
+  "audience": "engine tests",
+  "keyQuestion": "音效是否落在声明的帧上？",
+  "takeaway": "测试用探针，不用于发布。",
+  "template": "mechanism",
+  "output": { "width": 360, "height": 640, "fps": 30, "format": "mp4" },
+  "themeId": "clean-light",
+  "targetDurationSec": 1,
+  "bpm": 120,
+  "beatOffsetSec": 0,
+  "sources": [],
+  "assets": [
+    {
+      "id": "sfx-arrive",
+      "localPath": "assets/audio/arrive.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "TechShort Engine 合成音效",
+      "synthetic": true
+    }
+  ],
+  "narration": [],
+  "captions": { "enabled": false, "position": "bottom" },
+  "scenes": [
+    {
+      "id": "probe",
+      "kind": "mechanism",
+      "purpose": "在第 10 帧播放一个音效",
+      "durationFrames": 30,
+      "transitionIn": { "type": "cut", "durationFrames": 0 },
+      "focusIds": ["a"],
+      "contextIds": ["flow"],
+      "elements": [
+        {
+          "id": "a",
+          "type": "node",
+          "layer": 3,
+          "title": "A",
+          "rect": { "x": 24, "y": 120, "w": 276, "h": 60 }
+        },
+        {
+          "id": "b",
+          "type": "node",
+          "layer": 3,
+          "title": "B",
+          "rect": { "x": 24, "y": 320, "w": 276, "h": 60 }
+        },
+        {
+          "id": "flow",
+          "type": "flow",
+          "layer": 1,
+          "bleed": true,
+          "rect": { "x": 0, "y": 0, "w": 360, "h": 640 },
+          "edges": [{ "fromId": "a", "toId": "b" }]
+        }
+      ],
+      "actions": [
+        {
+          "id": "probe-sfx",
+          "kind": "audio",
+          "atFrame": 10,
+          "durationFrames": 10,
+          "payload": { "assetId": "sfx-arrive", "volume": 1 }
+        }
+      ],
+      "narrationIds": [],
+      "sourceIds": [],
+      "props": { "legend": false }
+    }
+  ]
+}
