@@ -201,32 +201,32 @@ PSNR average: 34.86 dB
 - 导航到 `http://localhost:3000/Example-data-story`：标题切换为 `Example-data-story / techshort-engine - Remotion Studio`，预览显示 1920×1080 图表场景，时间轴和配置同步更新。
 - 截图保存在浏览器导出目录（服务器本地，不随仓库分发）。验证完成后关闭标签页并终止 dev server。
 
-## 17. 真机检查（adb，当前阻塞）
+## 17. 真机检查（adb，已完成）
 
-已实现 `npm run device:check`（`scripts/device-check.ts`）：
+命令：`npm run device:check -- --file out/rest-api.mp4 --spec examples/rest-api.json --serial <设备> --at "0.5,6,12.9"`
 
-- 校验 adb 设备状态（必须是 `device`，已授权）；没有设备时打印 USB / 无线配对 / tcpip 三种接入方式并以退出码 2 结束；
-- 读取机型、SDK、`wm size`、`wm density`；
-- 推送 MP4 到 `/sdcard/Download/`，用 `am start -a android.intent.action.VIEW` 播放；
-- 按秒截图（默认 0.5s / 中点 / 结尾前 1.5s，可用 `--at "0.5,6,12.9"`）到 `out/device/`，并写 `report.json`；
-- 截图小于 50 KB 视为疑似空白并返回非零退出码。
+脚本行为：唤醒并解锁 → 推送 MP4 → **按 `cmd package query-activities` 打分选择真正的播放器**（避开 ROM 的 resolver / 分享类应用）→ 用 `-n` 显式启动 → 从启动时刻计时按秒截图 → 写 `out/device/<机型-序列号>/report.json`。截图 < 50 KB 判定疑似空白并返回非零。
 
-时间解析抽成纯函数 `src/prepare/deviceTimes.ts`，由 `tests/deviceTimes.test.ts`（5 个用例）覆盖默认值、排序去重、越界钳制、非法输入报告、异常时长回退。
+两台真实设备结果（机制型 `rest-api.mp4`，36s，1080×1920@30）：
 
-**本轮实测状况**：`adb devices` 为空；历史条目 `farmer-3:5555` 状态 offline，主机 `192.168.2.125` ping 不可达、5555 端口无响应；ARP 表中的其他主机也都没有开放 5555。因此真机截图**尚未采集**，这是唯一需要外部条件的未完成项。
+| 设备 | 系统 | 屏幕 | 播放适配 | 结果 |
+|---|---|---|---|---|
+| PHK110（一加） | Android 16 (SDK 36) | 1240×2772 @560dpi (19.5:9) | contain 上下各留边 284px；cover 每侧裁 111px | 3 张截图（0.5s / 6.6s / 13.5s），标题、列表行、`GET /users` 胶囊、字幕均清晰可读 |
+| BKL-AL20（华为） | Android 10 (SDK 29) | 1080×2160 @480dpi (18:9) | contain 上下各留边 120px；cover 每侧裁 60px | 2 张截图（1.0s / 13.5s），播放器为 `com.huawei.himovie/…FullscreenActivity`，内容与字幕清晰 |
 
-设备上线后执行：
+真机截图（本地生成，gitignore）：`out/device/PHK110-farmer-2_5555/*.png`、`out/device/BKL-AL20-farmer-3_5555/*.png`，`report.json` 记录机型、SDK、`wm size`、`wm density`、适配数学与每张截图的目标/实测秒数。
 
-```bash
-adb devices                                   # 确认状态为 device
-npm run device:check -- --file out/rest-api.mp4 --spec examples/rest-api.json --at "0.5,6,12.9"
-```
+关键发现：
 
-然后人工查看 `out/device/*.png` 与 `report.json`，确认机制型视频在真机尺寸下字幕、字号与安全区可读。
+1. **真机比 9:16 更细长**（19.5:9 / 18:9）。默认播放器用 contain（上下留黑边），内容完整、无裁切；若平台用 cover 铺满，19.5:9 每侧裁 111px，会超过左侧安全区 72px 切到文字。这是平台播放模式问题，不是排版问题；结论已写入文档。
+2. 播放器自带控件会盖住画面上下边缘（顶部标题栏约 120px、底部进度/控制条约 250px、右侧悬浮按钮），但字幕位于安全区底部之上，未被遮挡。
+3. 早期截图全黑是设备息屏导致，脚本已加入 `KEYCODE_WAKEUP` + `wm dismiss-keyguard`；播放器复用上次进度的问题通过 `am force-stop` + 显式组件启动解决。
+
+纯函数测试：`src/prepare/deviceFit.ts`（contain/cover 数学）与 `src/prepare/deviceTimes.ts`（截图时刻）共 10 个用例。
 
 ## 18. 未验证 / 已知限制
 
-- **真机可读性**：`npm run device:check` 已就绪，但当前没有可用的 adb 设备（`farmer-3:5555` offline、主机不可达），所以真机截图尚未采集；现有结论仍来自 390px 缩放静图。
+- **真机可读性**：已在 PHK110（Android 16，19.5:9）与 BKL-AL20（Android 10，18:9）上验证机制型视频，截图见 `out/device/`；尚未覆盖覆盖式（cover）全屏播放下每侧 111px 的裁切场景，也未在抖音/视频号等 App 内实际预览。
 - **语音质量**：SAPI Huihui 是机械音；只在 Windows 可用，其他平台无法复现。
 - **重排质量**：自动流式布局，复杂场景仍需人工检查（已看 16:9 / 1:1 / 横版代码三张关键帧）。
 - **文字碰撞**：浏览器测量检查溢出，但不做完整的自动审美验收。

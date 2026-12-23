@@ -2,8 +2,8 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { compileSpec } from "../src/compiler/compile";
-import { parseScreenshotTimes } from "../src/prepare/deviceTimes";
-import { formatDiagnostics } from "../src/schema/diagnostics";
+import { phoneFit } from "../src/prepare/deviceFit";
+import { parseScreenshotTimes } from "../src/prepare/deviceTimes";import { formatDiagnostics } from "../src/schema/diagnostics";
 import { flagString, parseArgs, readJson, requireCli } from "./lib";
 
 /**
@@ -24,6 +24,7 @@ interface Screenshot {
   atSec: number;
   path: string;
   bytes: number;
+  measuredSec?: number;
 }
 
 function adb(args: string[], encoding: "utf8" | "buffer" = "utf8") {
@@ -51,6 +52,8 @@ if (!existsSync(absolute)) {
 }
 
 let durationSec = 36;
+let videoWidth = 1080;
+let videoHeight = 1920;
 if (specPath) {
   const compiled = compileSpec(readJson(specPath as string));
   if (!compiled.ok) {
@@ -58,8 +61,10 @@ if (specPath) {
     process.exit(1);
   }
   durationSec = compiled.timeline.stats.durationSec;
+  videoWidth = compiled.timeline.width;
+  videoHeight = compiled.timeline.height;
   console.log(
-    `spec ${compiled.timeline.specId}: ${compiled.timeline.width}x${compiled.timeline.height}@${compiled.timeline.fps} · ${durationSec.toFixed(2)}s · ${compiled.timeline.scenes.length} 场景`,
+    `spec ${compiled.timeline.specId}: ${videoWidth}x${videoHeight}@${compiled.timeline.fps} · ${durationSec.toFixed(2)}s · ${compiled.timeline.scenes.length} 场景`,
   );
 }
 
@@ -107,7 +112,11 @@ if (ready.length === 0) {
   );
   process.exit(2);
 }
-const serial = (ready[0] as string).split("\t")[0] as string;
+const serial = flagString(args, "serial") ?? (ready[0] as string).split("\t")[0] as string;
+if (!ready.some((line) => line.startsWith(`${serial}\t`))) {
+  console.error(`指定的设备 ${serial} 不在已连接列表中: ${ready.map((line) => line.split("\t")[0]).join(", ")}`);
+  process.exit(2);
+}
 console.log(`设备: ${serial}`);
 
 // 2. Device screen facts.
@@ -118,16 +127,102 @@ const sdk = (adb(["-s", serial, "shell", "getprop", "ro.build.version.sdk"]) as 
 console.log(`机型: ${model} · SDK ${sdk}`);
 console.log(`${screenSize} · ${density}`);
 
-// 3. Push and play.
+// Aspect-fit math: how a 9:16 clip lands on a taller phone screen.
+const physical = /(\d+)x(\d+)/.exec(screenSize);
+const phoneW = physical ? Number(physical[1]) : 0;
+const phoneH = physical ? Number(physical[2]) : 0;
+const fit = phoneFit(phoneW, phoneH, videoWidth, videoHeight);
+if (fit) {
+  console.log(
+    `适配: 手机 ${phoneW}x${phoneH} (${fit.phoneAspect.toFixed(3)}) · 视频 ${videoWidth}x${videoHeight} (${fit.videoAspect.toFixed(3)})`,
+  );
+  console.log(
+    `  contain（完整显示）: 上下各留边约 ${Math.round(fit.contain.barPx / 2)}px`,
+  );
+  console.log(
+    `  cover（铺满屏幕）: 左右共裁 ${fit.cover.croppedTotalPx}px，每侧约 ${fit.cover.croppedEachSidePx}px，可见宽度 ${(fit.cover.visibleFraction * 100).toFixed(1)}%`,
+  );
+  if (fit.cover.croppedEachSidePx >= 72) {
+    console.log(
+      `  ⚠ cover 模式下每侧裁切超过左侧安全区 72px，全屏播放会切到左侧文字；播放器默认 contain 时无此问题。`,
+    );
+  }
+}
+
+// 3. Wake, unlock, push and play.
+console.log("唤醒并解锁屏幕");
+adb(["-s", serial, "shell", "input", "keyevent", "KEYCODE_WAKEUP"]);
+adb(["-s", serial, "shell", "wm", "dismiss-keyguard"]);
+spawnSync("powershell", ["-NoProfile", "-Command", "Start-Sleep -Milliseconds 800"]);
 const remote = `/sdcard/Download/${basename(absolute)}`;
 console.log(`推送 → ${remote}`);
 adb(["-s", serial, "push", absolute, remote]);
+// Restart playback from 0: some players resume the previous position.
+for (const pkg of [
+  "com.coloros.video",
+  "com.miui.video",
+  "com.google.android.apps.photos",
+  "com.android.gallery3d",
+  "com.miui.gallery",
+  "com.oplus.gallery",
+]) {
+  spawnSync("adb", ["-s", serial, "shell", "am", "force-stop", pkg]);
+}
+spawnSync("powershell", ["-NoProfile", "-Command", "Start-Sleep -Milliseconds 400"]);
+// Pick a real player: resolve-activity often returns the ROM's resolver, so
+// list candidates and prefer packages/activities that look like video players.
+function pickPlayer(): string | null {
+  try {
+    const listing = adb([
+      "-s", serial, "shell", "cmd", "package", "query-activities", "--brief",
+      "-a", "android.intent.action.VIEW",
+      "-d", `file://${remote}`,
+      "-t", "video/mp4",
+    ]) as string;
+    const candidates = listing
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => /^[a-z0-9._]+\/[A-Za-z0-9._$]+$/.test(line))
+      .filter((line) => !/resolver|chooser|intentresolver/i.test(line));
+    const scored = candidates.map((line) => {
+      const lower = line.toLowerCase();
+      let score = 0;
+      if (/video|movie|player|mediacenter|gallery/.test(lower)) score += 3;
+      if (/fullscreen|playback|playeractivity/.test(lower)) score += 2;
+      if (/share|send|jump|redirect|cloud|filemanager|office|music/.test(lower)) score -= 5;
+      return { line, score };
+    });
+    scored.sort((a, b) => b.score - a.score);
+    for (const line of scored) if (line.score >= 3) return line.line;
+    const resolved = adb([
+      "-s", serial, "shell", "cmd", "package", "resolve-activity", "--brief",
+      "-a", "android.intent.action.VIEW",
+      "-d", `file://${remote}`,
+      "-t", "video/mp4",
+    ]) as string;
+    const resolvedLine = resolved
+      .split(/\r?\n/)
+      .map((entry) => entry.trim())
+      .filter((entry) => /^[a-z0-9._]+\/[A-Za-z0-9._$]+$/.test(entry))
+      .filter((entry) => !/resolver|chooser/i.test(entry))
+      .pop();
+    return resolvedLine ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const component = pickPlayer();
+if (component) console.log(`播放器: ${component}`);
+else console.warn("无法确定播放器，使用通用 VIEW intent（部分 ROM 会弹选择框）");
+
 adb([
   "-s",
   serial,
   "shell",
   "am",
   "start",
+  ...(component ? ["-n", component] : []),
   "-a",
   "android.intent.action.VIEW",
   "-d",
@@ -136,23 +231,26 @@ adb([
   "video/mp4",
 ]);
 
-// 4. Capture screenshots at the requested times.
-const outDir = resolve("out/device");
+// 4. Capture screenshots at the requested times, measured from launch.
+const safeName = `${model || "device"}-${serial}`.replace(/[^A-Za-z0-9._-]/g, "_");
+const outDir = resolve("out/device", safeName);
 mkdirSync(outDir, { recursive: true });
 const shots: Screenshot[] = [];
-let previous = 0.0;
+const launchAt = Date.now();
 for (const atSec of times.times) {
-  const pauseMs = Math.max(0, Math.round((atSec - previous) * 1000));
-  if (pauseMs > 0) {
-    spawnSync("powershell", ["-NoProfile", "-Command", `Start-Sleep -Milliseconds ${pauseMs}`]);
+  const waitMs = Math.max(0, Math.round(atSec * 1000 - (Date.now() - launchAt)));
+  if (waitMs > 0) {
+    spawnSync("powershell", ["-NoProfile", "-Command", `Start-Sleep -Milliseconds ${waitMs}`]);
   }
-  previous = atSec;
+  const measuredSec = (Date.now() - launchAt) / 1000;
   const png = adb(["-s", serial, "exec-out", "screencap", "-p"], "buffer") as unknown as Buffer;
   const name = `${basename(absolute, ".mp4")}-t${atSec.toFixed(1)}s.png`;
   const path = resolve(outDir, name);
   writeFileSync(path, png);
-  shots.push({ atSec, path, bytes: png.length });
-  console.log(`截图 ${atSec}s → out/device/${name} (${(png.length / 1024).toFixed(0)} KB)`);
+  shots.push({ atSec, path, bytes: png.length, measuredSec: Math.round(measuredSec * 10) / 10 });
+  console.log(
+    `截图 目标 ${atSec}s（实测启动后 ${measuredSec.toFixed(1)}s）→ out/device/${safeName}/${name} (${(png.length / 1024).toFixed(0)} KB)`,
+  );
 }
 
 // 5. Record facts next to the captures for review.
@@ -160,6 +258,7 @@ const report = {
   device: { serial, model, sdk, screenSize, density },
   video: basename(absolute),
   spec: specPath ?? null,
+  fit,
   shots,
   capturedAt: new Date().toISOString(),
 };
@@ -169,5 +268,5 @@ const blanks = shots.filter((shot) => shot.bytes < 50 * 1024);
 console.log(
   `\n${blanks.length === 0 ? "✓" : "✗"} 真机截图 ${shots.length} 张，${blanks.length} 张疑似空白（<50KB）`,
 );
-console.log("请人工查看 out/device/ 下的截图，确认字幕、字号与安全区在真机尺寸下可读。");
+console.log(`请人工查看 out/device/${safeName}/ 下的截图，确认字幕、字号与安全区在真机尺寸下可读。`);
 process.exit(blanks.length > 0 ? 1 : 0);

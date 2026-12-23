@@ -39,4 +39,12 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "off",
     },
   },
+  {
+    // Device capture measures real wall-clock playback offsets; it never
+    // runs inside the Remotion renderer, so wall-clock timing is legitimate.
+    files: ["scripts/device-check.ts"],
+    rules: {
+      "no-restricted-syntax": "off",
+    },
+  },
 );
