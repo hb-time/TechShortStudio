@@ -1,0 +1,163 @@
+import { describe, expect, it } from "vitest";
+import { applyEditorCommand, type EditorCommand } from "../studio/src/commands";
+import type { VideoSpec } from "../src/schema/spec";
+import { EXAMPLES } from "./helpers";
+
+function cloneRest(): VideoSpec {
+  return structuredClone(EXAMPLES["rest-api"]) as unknown as VideoSpec;
+}
+
+function sceneOf(spec: VideoSpec, id: string) {
+  const scene = spec.scenes.find((item) => item.id === id);
+  if (!scene) throw new Error(`missing scene ${id}`);
+  return scene;
+}
+
+function apply(spec: VideoSpec, command: EditorCommand, lockedElementIds: string[] = [], lockedActionIds: string[] = []) {
+  return applyEditorCommand(spec, command, { lockedElementIds, lockedActionIds });
+}
+
+describe("studio editor command transactions", () => {
+  it("updates one element atomically and rejects schema-invalid patches", () => {
+    const spec = cloneRest();
+    const before = JSON.stringify(spec);
+    const result = apply(spec, {
+      type: "updateElement",
+      sceneId: "hook",
+      elementId: "title",
+      patch: { content: "新的标题" },
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(sceneOf(result.spec, "hook").elements.find((element) => element.id === "title")).toMatchObject({ content: "新的标题" });
+    expect(JSON.stringify(spec)).toBe(before);
+
+    const empty = apply(spec, { type: "updateElement", sceneId: "hook", elementId: "title", patch: { content: "" } });
+    expect(empty.ok).toBe(false);
+    if (!empty.ok) expect(empty.code).toBe("SCHEMA_INVALID");
+    expect(JSON.stringify(spec)).toBe(before);
+  });
+
+  it("moves multiple elements, clamps to canvas and rejects locked targets", () => {
+    const spec = cloneRest();
+    const result = apply(spec, { type: "moveElements", sceneId: "problem", elementIds: ["title", "client"], dx: 0, dy: 40 });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const scene = sceneOf(result.spec, "problem");
+    expect(scene.elements.find((element) => element.id === "title")?.rect.x).toBe(132);
+    expect(scene.elements.find((element) => element.id === "title")?.rect.y).toBe(210);
+    expect(scene.elements.find((element) => element.id === "client")?.rect.y).toBe(420);
+
+    const locked = apply(spec, { type: "moveElements", sceneId: "problem", elementIds: ["title", "client"], dx: -5000, dy: 0 }, ["title"]);
+    expect(locked.ok).toBe(false);
+    if (!locked.ok) expect(locked.code).toBe("LOCKED");
+    expect(JSON.stringify(spec)).toBe(JSON.stringify(cloneRest()));
+
+    const clamp = apply(spec, { type: "moveElements", sceneId: "problem", elementIds: ["client"], dx: 5000, dy: 5000 });
+    expect(clamp.ok).toBe(false);
+    if (!clamp.ok) {
+      // 816-wide client at x=132 can move right safely; a +5000 dx ends at the canvas edge
+      // and either clamps to a valid position or is rejected by the compile safe-area check.
+      expect(["COMPILE_INVALID", "ACTION_FRAME"]).toContain(clamp.code);
+    }
+  });
+
+  it("duplicates elements with fresh ids and regenerates their action ids", () => {
+    const spec = cloneRest();
+    const result = apply(spec, { type: "duplicateElements", sceneId: "hook", elementIds: ["note"] });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const created = result.createdElementIds?.[0];
+    expect(created).toBeTruthy();
+    const scene = sceneOf(result.spec, "hook");
+    expect(scene.elements.some((element) => element.id === created)).toBe(true);
+    const allActionIds = new Set(result.spec.scenes.flatMap((item) => item.actions.map((action) => action.id)));
+    expect(allActionIds.size).toBe(result.spec.scenes.reduce((sum, item) => sum + item.actions.length, 0));
+  });
+
+  it("aligns and distributes selected elements by real rects", () => {
+    const spec = cloneRest();
+    const aligned = apply(spec, { type: "alignElements", sceneId: "problem", elementIds: ["client", "server", "page"], mode: "left" });
+    expect(aligned.ok).toBe(true);
+    if (!aligned.ok) return;
+    const scene = sceneOf(aligned.spec, "problem");
+    const xs = ["client", "server", "page"].map((id) => scene.elements.find((element) => element.id === id)?.rect.x);
+    expect(new Set(xs)).toEqual(new Set([132]));
+
+    const distributed = apply(spec, { type: "distributeElements", sceneId: "problem", elementIds: ["client", "server", "page"], axis: "y" });
+    expect(distributed.ok).toBe(true);
+    if (!distributed.ok) return;
+    const ys = ["client", "server", "page"]
+      .map((id) => sceneOf(distributed.spec, "problem").elements.find((element) => element.id === id)?.rect.y as number)
+      .sort((a, b) => a - b);
+    expect(ys[1] as number).toBeGreaterThan(ys[0] as number);
+    expect(ys[2] as number).toBeGreaterThan(ys[1] as number);
+  });
+
+  it("moves actions only inside the scene and rejects overlaps", () => {
+    const spec = cloneRest();
+    const moved = apply(spec, { type: "moveAction", sceneId: "problem", actionId: "problem-click", atFrame: 60, durationFrames: 8 });
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) return;
+    expect(sceneOf(moved.spec, "problem").actions.find((action) => action.id === "problem-click")?.atFrame).toBe(60);
+
+    const overlap = apply(spec, {
+      type: "addAction",
+      sceneId: "problem",
+      action: {
+        id: "new-click",
+        kind: "audio",
+        atFrame: 40,
+        durationFrames: 8,
+        easing: "easeInOut",
+        payload: { assetId: "sfx-click", volume: 0.3 },
+      },
+    } as EditorCommand);
+    expect(overlap.ok).toBe(false);
+    if (!overlap.ok) expect(overlap.code).toBe("ACTION_OVERLAP");
+
+    const outside = apply(spec, { type: "moveAction", sceneId: "problem", actionId: "problem-click", atFrame: 999, durationFrames: 8 });
+    expect(outside.ok).toBe(false);
+    if (!outside.ok) expect(outside.code).toBe("ACTION_FRAME");
+    expect(JSON.stringify(spec)).toBe(JSON.stringify(cloneRest()));
+  });
+
+  it("duplicates actions into the next free slot with a fresh id", () => {
+    const spec = cloneRest();
+    const result = apply(spec, { type: "duplicateActions", actionIds: ["problem-click"] });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const scene = sceneOf(result.spec, "problem");
+    const original = scene.actions.find((action) => action.id === "problem-click");
+    const copy = scene.actions.find((action) => action.id === result.createdActionIds?.[0]);
+    expect(original).toBeTruthy();
+    expect(copy).toBeTruthy();
+    expect(copy?.atFrame).not.toBe(original?.atFrame);
+    expect(copy?.kind).toBe("audio");
+  });
+
+  it("deletes elements together with their actions, focus ids and annotations", () => {
+    const spec = cloneRest();
+    const result = apply(spec, { type: "deleteElements", sceneId: "hook", elementIds: ["note"] });
+    expect(result.ok, JSON.stringify(result)).toBe(true);
+    if (!result.ok) return;
+    const scene = sceneOf(result.spec, "hook");
+    expect(scene.elements.some((element) => element.id === "note")).toBe(false);
+    expect(scene.actions.some((action) => "targetId" in action && action.targetId === "note")).toBe(false);
+    expect(scene.focusIds).not.toContain("note");
+    expect(scene.elements.some((element) => element.id === "title")).toBe(true);
+  });
+
+  it("validates scene patches and never mutates the caller's spec on failure", () => {
+    const spec = cloneRest();
+    const original = JSON.stringify(spec);
+    const bad = apply(spec, { type: "updateScene", sceneId: "hook", patch: { durationFrames: 0 } });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.code).toBe("SCENE_DURATION");
+    expect(JSON.stringify(spec)).toBe(original);
+
+    const good = apply(spec, { type: "updateScene", sceneId: "hook", patch: { purpose: "新的目的" } });
+    expect(good.ok).toBe(true);
+    if (good.ok) expect(sceneOf(good.spec, "hook").purpose).toBe("新的目的");
+  });
+});

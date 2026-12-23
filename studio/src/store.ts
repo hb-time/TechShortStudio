@@ -1,6 +1,7 @@
 import type { PlayerRef } from "@remotion/player";
 import { api, ApiError, mediaUrl } from "./api";
-import { analyze, assertSpec, clampSceneDuration, defaultAction, findActionOverlap, sceneAtFrame } from "./model";
+import { applyEditorCommand, selectionAfterCommand, type EditorCommand } from "./commands";
+import { analyze, assertSpec, clampSceneDuration, defaultAction, sceneAtFrame } from "./model";
 import { createScene, duplicateScene, uniqueId } from "./model";
 import { analyze as recompute } from "./model";
 import { relayoutSpec } from "../../src/compiler/relayout";
@@ -27,7 +28,11 @@ export interface Toast {
 export interface Selection {
   sceneId: string | null;
   elementId: string | null;
+  /** Multi-selection of elements; elementId is the primary (Inspector) element. */
+  elementIds?: string[];
   actionId: string | null;
+  /** Multi-selection of actions/keyframes. */
+  actionIds?: string[];
 }
 
 export interface StudioState {
@@ -641,7 +646,9 @@ export class StudioStore {
     const activeSceneId = stillExists ? selection.sceneId : spec.scenes[0]?.id ?? null;
     const scene = spec.scenes.find((s) => s.id === activeSceneId);
     const elementId = scene?.elements.some((e) => e.id === selection.elementId) ? selection.elementId : null;
+    const elementIds = (selection.elementIds ?? []).filter((id) => scene?.elements.some((e) => e.id === id));
     const actionId = scene?.actions.some((a) => a.id === selection.actionId) ? selection.actionId : null;
+    const actionIds = (selection.actionIds ?? []).filter((id) => scene?.actions.some((a) => a.id === id));
     this.set({
       spec,
       dirty: savedJson === null ? true : JSON.stringify(spec) !== savedJson,
@@ -654,7 +661,7 @@ export class StudioStore {
       missingAssets: missing,
       undoCount: this.undoStack.length,
       redoCount: this.redoStack.length,
-      selection: { sceneId: activeSceneId, elementId, actionId },
+      selection: { sceneId: activeSceneId, elementId, elementIds, actionId, actionIds },
     });
     void label;
     this.clearRecoveryWhenClean(spec);
@@ -674,6 +681,41 @@ export class StudioStore {
   /** Non-undoable variant for continuous drags (used only when committing final state). */
   commitSpec(next: VideoSpec, label?: string): boolean {
     return this.setSpecWithHistory(next, true, label);
+  }
+
+  /**
+   * Unified editor transaction: one validated command → at most one history
+   * entry. Drag/gesture code calls this once on release; preview stays local.
+   */
+  executeCommand(command: EditorCommand, opts: { silent?: boolean } = {}): boolean {
+    const current = this.state.spec;
+    if (!current) return false;
+    const result = applyEditorCommand(current, command, {
+      lockedElementIds: this.state.editorLocked,
+      lockedActionIds: this.state.editorLocked,
+    });
+    if (!result.ok) {
+      if (!opts.silent) this.toast("warn", pick(this.state.lang, `未应用：${result.error}`, `Not applied: ${result.error}`));
+      return false;
+    }
+    const applied = this.setSpecWithHistory(result.spec, true, command.type);
+    if (!applied) return false;
+    const selection = selectionAfterCommand(command, result);
+    if (selection) {
+      this.set({
+        selection: {
+          sceneId: selection.sceneId ?? this.state.selection.sceneId,
+          elementId: selection.elementId,
+          elementIds: selection.elementIds,
+          actionId: selection.actionId,
+          actionIds: selection.actionIds,
+        },
+      });
+    }
+    if (result.message && !opts.silent && command.type !== "updateElement" && command.type !== "updateAction" && command.type !== "moveAction") {
+      this.toast("ok", result.message);
+    }
+    return true;
   }
 
   undo(): void {
@@ -820,24 +862,40 @@ export class StudioStore {
     if (!spec) return;
     const scene = spec.scenes.find((s) => s.id === sceneId);
     if (!scene) return;
-    const index = spec.scenes.findIndex((s) => s.id === sceneId);
-    this.set({ selection: { sceneId, elementId: null, actionId: null } });
+    this.set({ selection: { sceneId, elementId: null, elementIds: [], actionId: null, actionIds: [] } });
     if (seek) {
       const range = timeline?.scenes.find((s) => s.id === sceneId)?.range;
       this.seekTo(range ? range.start : 0);
     }
-    void index;
   }
 
-  selectElement(elementId: string | null): void {
+  selectElement(elementId: string | null, additive = false): void {
     const selection = this.state.selection;
-    this.set({ selection: { ...selection, elementId, actionId: null } });
+    if (!elementId) {
+      this.set({ selection: { ...selection, elementId: null, elementIds: [] } });
+      return;
+    }
+    if (!additive) {
+      this.set({ selection: { ...selection, elementId, elementIds: [elementId], actionId: null, actionIds: [] } });
+      return;
+    }
+    const current = selection.elementIds ?? (selection.elementId ? [selection.elementId] : []);
+    const next = current.includes(elementId) ? current.filter((id) => id !== elementId) : [...current, elementId];
+    this.set({
+      selection: {
+        ...selection,
+        elementId: next.includes(elementId) ? elementId : (next[next.length - 1] ?? null),
+        elementIds: next,
+        actionId: null,
+        actionIds: [],
+      },
+    });
   }
 
-  selectAction(actionId: string | null, sceneId: string | null = null): void {
+  selectAction(actionId: string | null, sceneId: string | null = null, additive = false): void {
     const spec = this.state.spec;
     if (!actionId || !spec) {
-      this.set({ selection: { ...this.state.selection, actionId: null } });
+      this.set({ selection: { ...this.state.selection, actionId: null, actionIds: [] } });
       return;
     }
     for (const scene of spec.scenes) {
@@ -846,14 +904,28 @@ export class StudioStore {
       if (action) {
         const targetId = "targetId" in action ? action.targetId : null;
         const exists = targetId && scene.elements.some((e) => e.id === targetId);
-        this.set({ selection: { sceneId: scene.id, elementId: exists && targetId ? targetId : this.state.selection.elementId, actionId } });
+        const current = this.state.selection.actionIds ?? (this.state.selection.actionId ? [this.state.selection.actionId] : []);
+        const actionIds = additive
+          ? current.includes(actionId)
+            ? current.filter((id) => id !== actionId)
+            : [...current, actionId]
+          : [actionId];
+        this.set({
+          selection: {
+            sceneId: scene.id,
+            elementId: exists && targetId ? targetId : this.state.selection.elementId,
+            elementIds: exists && targetId ? [targetId] : this.state.selection.elementIds ?? [],
+            actionId: actionIds.includes(actionId) ? actionId : (actionIds[actionIds.length - 1] ?? null),
+            actionIds,
+          },
+        });
         return;
       }
     }
   }
 
   clearSelection(): void {
-    this.set({ selection: { ...this.state.selection, elementId: null, actionId: null } });
+    this.set({ selection: { ...this.state.selection, elementId: null, elementIds: [], actionId: null, actionIds: [] } });
   }
 
   // ---------- scene/element/action structural operations ----------
@@ -917,12 +989,12 @@ export class StudioStore {
   }
 
   setSceneDuration(sceneId: string, requested: number): void {
-    this.updateSpec((draft) => {
-      const index = draft.scenes.findIndex((s) => s.id === sceneId);
-      if (index < 0) return;
-      const scene = draft.scenes[index] as SceneSpec;
-      scene.durationFrames = clampSceneDuration(draft, index, requested);
-    }, "scene-duration");
+    const spec = this.state.spec;
+    if (!spec) return;
+    const index = spec.scenes.findIndex((scene) => scene.id === sceneId);
+    if (index < 0) return;
+    const durationFrames = clampSceneDuration(spec, index, requested);
+    this.executeCommand({ type: "updateScene", sceneId, patch: { durationFrames } }, { silent: true });
   }
 
   addElement(kind: "text" | "node" | "annotation" | "image" | "shape"): void {
@@ -931,90 +1003,56 @@ export class StudioStore {
     if (!spec) return;
     const scene = spec.scenes.find((s) => s.id === selection.sceneId) ?? spec.scenes[0];
     if (!scene) return;
-    const existing = new Set(scene.elements.map((e) => e.id));
-    this.updateSpec((draft) => {
-      const target = draft.scenes.find((s) => s.id === scene.id);
-      if (!target) return;
-      const ids = new Set(target.elements.map((e) => e.id));
-      while (ids.has(`element-${ids.size}`)) ids.add(`x${ids.size}`);
-      void existing;
-      const id = uniqueId(kind, ids);
-      const index = target.elements.length;
-      const y = 160 + (index % 8) * 70;
-      const base = { id, layer: 5, bleed: false, rect: { x: 160, y, w: 520, h: 100 } };
-      if (kind === "text") {
-        target.elements.push({ ...base, type: "text", role: "body", content: "新文本", tone: "neutral", align: "left", animation: "fade" });
-      } else if (kind === "node") {
-        target.elements.push({ ...base, type: "node", title: "新节点", subtitle: "说明", tone: "neutral", variant: "card" });
-      } else if (kind === "shape") {
-        target.elements.push({ ...base, type: "shape", shape: "rect", tone: "accent", fill: false, direction: "right" });
-      } else if (kind === "annotation") {
-        const targetEl = target.elements.find((e) => e.type !== "flow" && e.type !== "annotation" && !e.bleed);
-        if (!targetEl) {
-          this.toast("warn", pick(this.state.lang, "当前场景没有可指向的元素。", "No element to point at."));
+    const id = uniqueId(kind, new Set(scene.elements.map((e) => e.id)));
+    const index = scene.elements.length;
+    const y = 160 + (index % 8) * 70;
+    const base = { id, layer: 5, bleed: false, rect: { x: 160, y, w: 520, h: 100 } };
+    let element: import("../../src/schema/elements").SceneElement;
+    let asset: import("../../src/schema/scene").Asset | undefined;
+    if (kind === "text") {
+      element = { ...base, type: "text", role: "body", content: "新文本", tone: "neutral", align: "left", animation: "fade" };
+    } else if (kind === "node") {
+      element = { ...base, type: "node", title: "新节点", subtitle: "说明", tone: "neutral", variant: "card" };
+    } else if (kind === "shape") {
+      element = { ...base, type: "shape", shape: "rect", tone: "accent", fill: false, direction: "right" };
+    } else if (kind === "annotation") {
+      const targetEl = scene.elements.find((e) => e.type !== "flow" && e.type !== "annotation" && !e.bleed);
+      if (!targetEl) {
+        this.toast("warn", pick(this.state.lang, "当前场景没有可指向的元素。", "No element to point at."));
+        return;
+      }
+      element = { ...base, type: "annotation", targetId: targetEl.id, label: "标注", tone: "accent", side: "right" };
+    } else {
+      // image element: reuse a declared image asset or register one from the local asset library.
+      const declared = spec.assets.find((a) => a.type === "image" && this.state.assets.some((record) => record.path === a.localPath));
+      if (declared) {
+        element = { ...base, type: "image", assetId: declared.id, fit: "contain", radius: 12, border: false };
+      } else {
+        const library = this.state.assets.find((a) => a.kind === "image");
+        if (!library) {
+          this.toast("warn", pick(this.state.lang, "还没有图片素材，请先在素材库上传。", "No image asset yet; upload one in the asset library first."));
           return;
         }
-        target.elements.push({ ...base, type: "annotation", targetId: targetEl.id, label: "标注", tone: "accent", side: "right" });
-      } else {
-        // image element: reuse an image declared in the spec or register one from the library.
-        const resolveAssetId = (): string | null => {
-          const declared = draft.assets.find((a) => a.type === "image");
-          if (declared && this.state.assets.some((a) => a.path === declared.localPath)) return declared.id;
-          const library = this.state.assets.find((a) => a.kind === "image");
-          if (!library) {
-            this.toast("warn", pick(this.state.lang, "还没有图片素材，请先在素材库上传。", "No image asset yet; upload one in the asset library first."));
-            return null;
-          }
-          const baseName = library.name.replace(/\.[^.]+$/, "");
-          const assetId = uniqueId(baseName, new Set(draft.assets.map((a) => a.id)));
-          draft.assets.push({
-            id: assetId,
-            localPath: library.path,
-            type: "image",
-            license: "CC0-1.0",
-            attribution: `Studio 导入 ${library.name}`,
-            synthetic: true,
-          });
-          return assetId;
+        const baseName = library.name.replace(/\.[^.]+$/, "");
+        const assetId = uniqueId(baseName, new Set(spec.assets.map((a) => a.id)));
+        asset = {
+          id: assetId,
+          localPath: library.path,
+          type: "image",
+          license: "CC0-1.0",
+          attribution: `Studio 导入 ${library.name}`,
+          synthetic: true,
         };
-        const assetId = resolveAssetId();
-        if (!assetId) return;
-        target.elements.push({ ...base, type: "image", assetId, fit: "contain", radius: 12, border: false });
+        element = { ...base, type: "image", assetId, fit: "contain", radius: 12, border: false };
       }
-      const addedId = id;
-      this.set({ selection: { sceneId: target.id, elementId: addedId, actionId: null } });
-    }, "add-element");
+    }
+    this.executeCommand({ type: "addElement", sceneId: scene.id, element, asset });
   }
 
   duplicateElement(elementId: string): void {
-    const spec = this.state.spec;
     const sceneId = this.state.selection.sceneId;
-    if (!spec || !sceneId) return;
-    const scene = spec.scenes.find((s) => s.id === sceneId);
-    const source = scene?.elements.find((e) => e.id === elementId);
-    if (!source) return;
-    let newId: string | null = null;
-    this.updateSpec((draft) => {
-      const target = draft.scenes.find((s) => s.id === sceneId);
-      const src = target?.elements.find((e) => e.id === elementId);
-      if (!target || !src) return;
-      const id = uniqueId(elementId, new Set(target.elements.map((e) => e.id)));
-      const copy = structuredClone(src) as typeof src;
-      copy.id = id;
-      copy.rect = { ...copy.rect, x: copy.rect.x + 24, y: copy.rect.y + 24 };
-      if (copy.type === "annotation" || copy.type === "flow") {
-        // keep target references valid; duplicated annotation still points at the same target
-      }
-      target.elements.push(copy);
-      for (const action of target.actions) {
-        if ("targetId" in action && action.targetId === elementId) {
-          action.targetId = id;
-          action.id = uniqueId(`${action.kind}`, new Set(draft.scenes.flatMap((s) => s.actions.map((a) => a.id))));
-        }
-      }
-      newId = id;
-    }, "duplicate-element");
-    if (newId) this.set({ selection: { sceneId, elementId: newId, actionId: null } });
+    if (!sceneId) return;
+    this.executeCommand({ type: "duplicateElements", sceneId, elementIds: [elementId] });
   }
 
   pasteElement(source: import("../../src/schema/elements").SceneElement): void {
@@ -1023,55 +1061,29 @@ export class StudioStore {
     if (!sceneId || !spec) return;
     const scene = spec.scenes.find((s) => s.id === sceneId);
     if (!scene) return;
-    let newId: string | null = null;
-    const lockedSourceId = source.id;
-    this.updateSpec((draft) => {
-      const target = draft.scenes.find((s) => s.id === sceneId);
-      if (!target) return;
-      const id = uniqueId(lockedSourceId, new Set(target.elements.map((e) => e.id)));
-      const copy = structuredClone(source) as typeof source;
-      copy.id = id;
-      copy.rect = { ...copy.rect, x: Math.min(this.state.spec!.output.width - copy.rect.w, copy.rect.x + 24), y: Math.min(this.state.spec!.output.height - copy.rect.h, copy.rect.y + 24) };
-      if (copy.type === "annotation" && !target.elements.some((e) => e.id === copy.targetId)) {
-        return;
-      }
-      target.elements.push(copy);
-      newId = id;
-    }, "paste-element");
-    if (newId) this.set({ selection: { sceneId, elementId: newId, actionId: null } });
+    const copy = structuredClone(source) as typeof source;
+    copy.id = uniqueId(copy.id, new Set(scene.elements.map((element) => element.id)));
+    copy.rect = { ...copy.rect, x: Math.min(spec.output.width - copy.rect.w, copy.rect.x + 24), y: Math.min(spec.output.height - copy.rect.h, copy.rect.y + 24) };
+    this.executeCommand({ type: "addElement", sceneId, element: copy });
   }
 
   removeElement(elementId: string): void {
     const sceneId = this.state.selection.sceneId;
     if (!sceneId) return;
-    const locked = this.state.editorLocked.includes(elementId);
-    if (locked) {
-      this.toast("warn", pick(this.state.lang, "元素已锁定，解锁后才能删除。", "Element is locked; unlock it first."));
-      return;
-    }
-    this.updateSpec((draft) => {
-      const scene = draft.scenes.find((s) => s.id === sceneId);
-      if (!scene) return;
-      scene.elements = scene.elements.filter(
-        (e) => e.id !== elementId && !(e.type === "annotation" && e.targetId === elementId),
-      );
-      // also remove actions that pointed at it
-      scene.actions = scene.actions.filter((a) => !("targetId" in a && a.targetId === elementId));
-      scene.focusIds = scene.focusIds.filter((id) => id !== elementId).slice(0, 2);
-      scene.contextIds = scene.contextIds.filter((id) => id !== elementId);
-      if (scene.elements.length === 0) {
-        scene.elements.push({ id: "title", type: "text", layer: 3, bleed: false, role: "headline", content: "场景", tone: "neutral", align: "left", animation: "fade", rect: { x: 100, y: 150, w: 600, h: 100 } });
-      }
-    }, "remove-element");
-    this.clearSelection();
+    this.executeCommand({ type: "deleteElements", sceneId, elementIds: [elementId] });
   }
 
   moveElementLayer(elementId: string, delta: 1 | -1): void {
-    this.updateSpec((draft) => {
-      const scene = draft.scenes.find((s) => s.id === this.state.selection.sceneId);
-      const element = scene?.elements.find((e) => e.id === elementId);
-      if (element) element.layer = Math.max(0, Math.min(99, element.layer + delta));
-    }, "layer");
+    const spec = this.state.spec;
+    const scene = spec?.scenes.find((s) => s.id === this.state.selection.sceneId);
+    const element = scene?.elements.find((e) => e.id === elementId);
+    if (!scene || !element) return;
+    this.executeCommand({
+      type: "updateElement",
+      sceneId: scene.id,
+      elementId,
+      patch: { layer: Math.max(0, Math.min(99, element.layer + delta)) },
+    });
   }
 
   addAction(kind: import("../../src/schema/actions").Action["kind"]): void {
@@ -1081,117 +1093,153 @@ export class StudioStore {
     if (!spec || !sceneId) return;
     const scene = spec.scenes.find((s) => s.id === sceneId);
     if (!scene) return;
-    if (kind === "focus") {
-      let newId: string | null = null;
-      this.updateSpec((draft) => {
-        const target = draft.scenes.find((s) => s.id === sceneId);
-        if (!target) return;
-        const localFrame = Math.max(0, Math.min(target.durationFrames - 1, this.state.playhead - (this.state.timeline?.scenes.find((s) => s.id === sceneId)?.range.start ?? 0)));
-        const id = uniqueId("focus", new Set(draft.scenes.flatMap((s) => s.actions.map((a) => a.id))));
-        target.actions.push({
-          id,
-          kind: "focus",
-          atFrame: localFrame,
-          durationFrames: 0,
-          easing: "easeInOut",
-          payload: { ids: elementId ? [elementId] : target.focusIds.length > 0 ? [target.focusIds[0]!] : target.contextIds.slice(0, 1).length > 0 ? [target.contextIds[0]!] : [], mode: "active" },
-        });
-        newId = id;
-      }, "add-focus");
-      if (newId) this.selectAction(newId, sceneId);
-      return;
-    }
-    if (kind === "camera") {
-      let newId: string | null = null;
-      this.updateSpec((draft) => {
-        const target = draft.scenes.find((s) => s.id === sceneId);
-        if (!target) return;
-        const localFrame = Math.max(0, Math.min(target.durationFrames - 1, this.state.playhead - (this.state.timeline?.scenes.find((s) => s.id === sceneId)?.range.start ?? 0)));
-        const id = uniqueId("camera", new Set(draft.scenes.flatMap((s) => s.actions.map((a) => a.id))));
-        target.actions.push({
-          id,
-          kind: "camera",
-          atFrame: localFrame,
-          durationFrames: 24,
-          easing: "easeInOut",
-          payload: elementId ? { targetId: elementId, preset: "detail" } : { preset: "overview" },
-        });
-        newId = id;
-      }, "add-camera");
-      if (newId) this.selectAction(newId, sceneId);
-      return;
-    }
-    if (kind === "caption" || kind === "audio") {
-      let newId: string | null = null;
-      this.updateSpec((draft) => {
-        const target = draft.scenes.find((s) => s.id === sceneId);
-        if (!target) return;
-        const localFrame = Math.max(0, Math.min(target.durationFrames - 1, this.state.playhead - (this.state.timeline?.scenes.find((s) => s.id === sceneId)?.range.start ?? 0)));
-        const id = uniqueId(kind, new Set(draft.scenes.flatMap((s) => s.actions.map((a) => a.id))));
-        if (kind === "caption") {
-          target.actions.push({ id, kind: "caption", atFrame: localFrame, durationFrames: 60, easing: "easeInOut", payload: { text: "字幕文本" } });
-        } else {
-          const audioAsset = spec.assets.find((a) => a.type === "audio");
-          if (!audioAsset) {
-            this.toast("warn", pick(this.state.lang, "还没有音频素材，请先在素材库上传或使用示例音频。", "No audio asset yet; upload one in the asset library first."));
-            return;
-          }
-          target.actions.push({
-            id,
-            kind: "audio",
-            atFrame: localFrame,
-            durationFrames: Math.max(1, Math.min(20, target.durationFrames - localFrame)),
-            easing: "easeInOut",
-            payload: { assetId: audioAsset.id, volume: 0.35 },
-          });
-        }
-        newId = id;
-      }, `add-${kind}`);
-      if (newId) this.selectAction(newId, sceneId);
-      return;
-    }
-    void this.state.lang;
-    const element = scene.elements.find((e) => e.id === elementId);
-    if (!element) {
-      this.toast("warn", pick(this.state.lang, "请先在画布或图层中选中一个元素，再添加该动作。", "Select an element on the canvas or layer list first."));
-      return;
-    }
-    const localFrame = Math.max(0, Math.min(scene.durationFrames - 1, this.state.playhead - (this.state.timeline?.scenes.find((s) => s.id === sceneId)?.range.start ?? 0)));
-    const action = defaultAction(kind, element.id, localFrame, element);
-    if (!action) {
-      this.toast("warn", pick(this.state.lang, `当前元素类型（${element.type}）不支持动作 ${kind}。`, `Element type ${element.type} does not support action ${kind}.`));
-      return;
-    }
+    const localFrame = Math.max(
+      0,
+      Math.min(scene.durationFrames - 1, this.state.playhead - (this.state.timeline?.scenes.find((s) => s.id === sceneId)?.range.start ?? 0)),
+    );
     const existingIds = new Set(spec.scenes.flatMap((s) => s.actions.map((a) => a.id)));
-    action.id = uniqueId(`${element.id}-${kind}`, existingIds);
-    if (action.kind === "move") {
-      action.payload = { to: { x: element.rect.x, y: element.rect.y + 40 } };
+    let action: import("../../src/schema/actions").Action;
+
+    if (kind === "focus") {
+      const ids = elementId
+        ? [elementId]
+        : scene.focusIds.length > 0
+          ? [scene.focusIds[0] as string]
+          : scene.contextIds.length > 0
+            ? [scene.contextIds[0] as string]
+            : [];
+      if (ids.length === 0) {
+        this.toast("warn", pick(this.state.lang, "当前场景没有可聚焦的元素。", "No focusable element in this scene."));
+        return;
+      }
+      action = {
+        id: uniqueId("focus", existingIds),
+        kind: "focus",
+        atFrame: localFrame,
+        durationFrames: 0,
+        easing: "easeInOut",
+        payload: { ids, mode: "active" },
+      };
+    } else if (kind === "camera") {
+      action = {
+        id: uniqueId("camera", existingIds),
+        kind: "camera",
+        atFrame: localFrame,
+        durationFrames: Math.max(1, Math.min(24, scene.durationFrames - localFrame)),
+        easing: "easeInOut",
+        payload: elementId ? { targetId: elementId, preset: "detail" } : { preset: "overview" },
+      };
+    } else if (kind === "caption") {
+      action = {
+        id: uniqueId("caption", existingIds),
+        kind: "caption",
+        atFrame: localFrame,
+        durationFrames: Math.max(1, Math.min(60, scene.durationFrames - localFrame)),
+        easing: "easeInOut",
+        payload: { text: "字幕文本" },
+      };
+    } else if (kind === "audio") {
+      const audioAsset = spec.assets.find((a) => a.type === "audio");
+      if (!audioAsset) {
+        this.toast("warn", pick(this.state.lang, "还没有音频素材，请先在素材库上传或使用示例音频。", "No audio asset yet; upload one in the asset library first."));
+        return;
+      }
+      action = {
+        id: uniqueId("audio", existingIds),
+        kind: "audio",
+        atFrame: localFrame,
+        durationFrames: Math.max(1, Math.min(60, scene.durationFrames - localFrame)),
+        easing: "easeInOut",
+        payload: { assetId: audioAsset.id, volume: 0.35 },
+      };
+    } else {
+      const element = scene.elements.find((e) => e.id === elementId);
+      if (!element) {
+        this.toast("warn", pick(this.state.lang, "请先在画布或图层中选中一个元素，再添加该动作。", "Select an element on the canvas or layer list first."));
+        return;
+      }
+      const generated = defaultAction(kind, element.id, localFrame, element);
+      if (!generated) {
+        this.toast("warn", pick(this.state.lang, `当前元素类型（${element.type}）不支持动作 ${kind}。`, `Element type ${element.type} does not support action ${kind}.`));
+        return;
+      }
+      action = generated;
+      action.id = uniqueId(`${element.id}-${kind}`, existingIds);
+      if (action.kind === "move") action.payload = { to: { x: element.rect.x, y: element.rect.y + 40 } };
+      if (action.atFrame + action.durationFrames > scene.durationFrames) {
+        action.atFrame = Math.max(0, scene.durationFrames - action.durationFrames);
+      }
     }
-    if (action.atFrame + action.durationFrames > scene.durationFrames) {
-      action.atFrame = Math.max(0, scene.durationFrames - action.durationFrames);
-    }
-    const targetId = "targetId" in action ? action.targetId : null;
-    const overlap = findActionOverlap(scene, action.kind, targetId, action.atFrame, action.durationFrames);
-    if (overlap) {
-      this.toast("warn", pick(this.state.lang, `与已有动作 ${overlap.id} 重叠，未添加。`, `Overlaps existing action ${overlap.id}; not added.`));
-      return;
-    }
-    this.updateSpec((draft) => {
-      const target = draft.scenes.find((s) => s.id === sceneId);
-      target?.actions.push(action);
-    }, `add-${kind}`);
-    this.selectAction(action.id, sceneId);
+    this.executeCommand({ type: "addAction", sceneId, action });
   }
 
   removeAction(actionId: string): void {
-    this.updateSpec((draft) => {
-      for (const scene of draft.scenes) {
-        scene.actions = scene.actions.filter((a) => a.id !== actionId);
-      }
-    }, "remove-action");
-    if (this.state.selection.actionId === actionId) {
-      this.set({ selection: { ...this.state.selection, actionId: null } });
-    }
+    this.executeCommand({ type: "deleteActions", actionIds: [actionId] });
+  }
+
+  selectedElementIds(): string[] {
+    const selection = this.state.selection;
+    return selection.elementIds && selection.elementIds.length > 0
+      ? selection.elementIds
+      : selection.elementId
+        ? [selection.elementId]
+        : [];
+  }
+
+  selectedActionIds(): string[] {
+    const selection = this.state.selection;
+    return selection.actionIds && selection.actionIds.length > 0
+      ? selection.actionIds
+      : selection.actionId
+        ? [selection.actionId]
+        : [];
+  }
+
+  deleteSelectedElements(): void {
+    const sceneId = this.state.selection.sceneId;
+    const elementIds = this.selectedElementIds();
+    if (!sceneId || elementIds.length === 0) return;
+    this.executeCommand({ type: "deleteElements", sceneId, elementIds });
+  }
+
+  duplicateSelectedElements(): void {
+    const sceneId = this.state.selection.sceneId;
+    const elementIds = this.selectedElementIds();
+    if (!sceneId || elementIds.length === 0) return;
+    this.executeCommand({ type: "duplicateElements", sceneId, elementIds });
+  }
+
+  moveSelectedElements(dx: number, dy: number): void {
+    const sceneId = this.state.selection.sceneId;
+    const elementIds = this.selectedElementIds();
+    if (!sceneId || elementIds.length === 0) return;
+    this.executeCommand({ type: "moveElements", sceneId, elementIds, dx, dy });
+  }
+
+  alignSelectedElements(mode: "left" | "hcenter" | "right" | "top" | "vcenter" | "bottom"): void {
+    const sceneId = this.state.selection.sceneId;
+    const elementIds = this.selectedElementIds();
+    if (!sceneId || elementIds.length < 2) return;
+    this.executeCommand({ type: "alignElements", sceneId, elementIds, mode });
+  }
+
+  distributeSelectedElements(axis: "x" | "y"): void {
+    const sceneId = this.state.selection.sceneId;
+    const elementIds = this.selectedElementIds();
+    if (!sceneId || elementIds.length < 3) return;
+    this.executeCommand({ type: "distributeElements", sceneId, elementIds, axis });
+  }
+
+  deleteSelectedActions(): void {
+    const actionIds = this.selectedActionIds();
+    if (actionIds.length === 0) return;
+    this.executeCommand({ type: "deleteActions", actionIds });
+  }
+
+  duplicateSelectedActions(): void {
+    const actionIds = this.selectedActionIds();
+    if (actionIds.length === 0) return;
+    this.executeCommand({ type: "duplicateActions", actionIds });
   }
 
   applyRelayout(): void {

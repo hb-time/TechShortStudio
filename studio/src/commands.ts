@@ -1,0 +1,519 @@
+import type { Action } from "../../src/schema/actions";
+import type { SceneElement } from "../../src/schema/elements";
+import type { Asset, SceneSpec } from "../../src/schema/scene";
+import { VideoSpecSchema, type VideoSpec } from "../../src/schema/spec";
+import { compileSpec } from "../../src/compiler/compile";
+import { formatDiagnostics } from "../../src/schema/diagnostics";
+import { findActionOverlap } from "./model";
+
+/**
+ * Pure command/patch layer for the Studio editor.
+ *
+ * Commands receive the current VideoSpec and return a new validated spec or a
+ * concrete error. They never mutate the input. The store applies one command
+ * per undo transaction, so invalid frame ranges / overlaps / locked objects
+ * cannot leave a half-applied edit behind.
+ */
+
+export interface CommandContext {
+  /** Element ids locked in the editor; any command touching them is rejected. */
+  lockedElementIds?: string[];
+  /** Action ids locked in the editor. */
+  lockedActionIds?: string[];
+}
+
+export type AlignMode = "left" | "hcenter" | "right" | "top" | "vcenter" | "bottom";
+
+export type EditorCommand =
+  | { type: "addElement"; sceneId: string; element: SceneElement; asset?: Asset }
+  | { type: "updateElement"; sceneId: string; elementId: string; patch: Record<string, unknown> }
+  | { type: "moveElements"; sceneId: string; elementIds: string[]; dx: number; dy: number }
+  | { type: "deleteElements"; sceneId: string; elementIds: string[] }
+  | { type: "duplicateElements"; sceneId: string; elementIds: string[]; offset?: { x: number; y: number } }
+  | { type: "alignElements"; sceneId: string; elementIds: string[]; mode: AlignMode }
+  | { type: "distributeElements"; sceneId: string; elementIds: string[]; axis: "x" | "y" }
+  | { type: "addAction"; sceneId: string; action: Action }
+  | { type: "updateAction"; sceneId: string; actionId: string; patch: Record<string, unknown> }
+  | { type: "moveAction"; sceneId: string; actionId: string; atFrame?: number; durationFrames?: number }
+  | { type: "deleteActions"; actionIds: string[] }
+  | { type: "duplicateActions"; actionIds: string[] }
+  | { type: "updateScene"; sceneId: string; patch: Record<string, unknown> };
+
+export type CommandResult =
+  | {
+      ok: true;
+      spec: VideoSpec;
+      createdElementIds?: string[];
+      createdActionIds?: string[];
+      message?: string;
+    }
+  | { ok: false; code: string; error: string };
+
+function fail(code: string, error: string): CommandResult {
+  return { ok: false, code, error };
+}
+
+function clone<T>(value: T): T {
+  return structuredClone(value) as T;
+}
+
+function findScene(spec: VideoSpec, sceneId: string): SceneSpec | undefined {
+  return spec.scenes.find((scene) => scene.id === sceneId);
+}
+
+function findAction(spec: VideoSpec, actionId: string, sceneId?: string): { scene: SceneSpec; action: Action; index: number } | null {
+  for (const scene of spec.scenes) {
+    if (sceneId && scene.id !== sceneId) continue;
+    const index = scene.actions.findIndex((action) => action.id === actionId);
+    if (index >= 0) return { scene, action: scene.actions[index] as Action, index };
+  }
+  return null;
+}
+
+function allActionIds(spec: VideoSpec): Set<string> {
+  return new Set(spec.scenes.flatMap((scene) => scene.actions.map((action) => action.id)));
+}
+
+function allElementIds(spec: VideoSpec): Set<string> {
+  return new Set(spec.scenes.flatMap((scene) => scene.elements.map((element) => element.id)));
+}
+
+function uniqueId(base: string, used: Set<string>): string {
+  let candidate = base;
+  let index = 1;
+  while (used.has(candidate)) {
+    candidate = `${base}-${index}`;
+    index += 1;
+  }
+  used.add(candidate);
+  return candidate;
+}
+
+function isLocked(context: CommandContext, elementIds: string[] = [], actionIds: string[] = []): string | null {
+  const lockedElements = new Set(context.lockedElementIds ?? []);
+  const lockedActions = new Set(context.lockedActionIds ?? []);
+  for (const id of elementIds) if (lockedElements.has(id)) return `元素 ${id} 已锁定`;
+  for (const id of actionIds) if (lockedActions.has(id)) return `动作 ${id} 已锁定`;
+  return null;
+}
+
+function overlapsOtherAction(
+  scene: SceneSpec,
+  action: Action,
+  excludeId?: string,
+): string | null {
+  const targetId = "targetId" in action ? action.targetId : null;
+  const overlap = findActionOverlap(
+    scene,
+    action.kind,
+    targetId,
+    action.atFrame,
+    action.durationFrames,
+    excludeId,
+  );
+  if (overlap) {
+    return `与已有动作 ${overlap.id}（${overlap.kind}）在 [${overlap.atFrame}, ${overlap.atFrame + Math.max(1, overlap.durationFrames)} ) 帧重叠`;
+  }
+  return null;
+}
+
+function actionFrameError(scene: SceneSpec, action: Action): string | null {
+  if (!Number.isInteger(action.atFrame) || action.atFrame < 0) return `起始帧 ${action.atFrame} 必须是非负整数`;
+  if (!Number.isInteger(action.durationFrames) || action.durationFrames < 0) return `时长 ${action.durationFrames} 必须是整数`;
+  if (action.atFrame >= scene.durationFrames) {
+    return `起始帧 ${action.atFrame} 必须小于场景时长 ${scene.durationFrames}`;
+  }
+  if (action.atFrame + action.durationFrames > scene.durationFrames) {
+    return `结束帧 ${action.atFrame + action.durationFrames} 超出场景时长 ${scene.durationFrames}`;
+  }
+  return null;
+}
+
+function actionTargetError(scene: SceneSpec, action: Action): string | null {
+  if (!("targetId" in action)) return null;
+  if (!scene.elements.some((element) => element.id === action.targetId)) {
+    return `动作目标 ${action.targetId} 不存在`;
+  }
+  return null;
+}
+
+function clampRect(spec: VideoSpec, element: SceneElement, dx: number, dy: number): SceneElement {
+  const next = clone(element);
+  next.rect = {
+    ...next.rect,
+    x: Math.max(0, Math.min(spec.output.width - next.rect.w, Math.round(next.rect.x + dx))),
+    y: Math.max(0, Math.min(spec.output.height - next.rect.h, Math.round(next.rect.y + dy))),
+  };
+  return next;
+}
+
+function validateResult(spec: VideoSpec, beforeCompiled: boolean, command: string): CommandResult {
+  const parsed = VideoSpecSchema.safeParse(spec);
+  if (!parsed.success) {
+    return fail("SCHEMA_INVALID", `${command}: ${parsed.error.issues.map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`).join("; ")}`);
+  }
+  const compiled = compileSpec(parsed.data);
+  if (!compiled.ok && beforeCompiled) {
+    return fail("COMPILE_INVALID", `${command}: ${formatDiagnostics(compiled.diagnostics)}`);
+  }
+  return { ok: true, spec: parsed.data };
+}
+
+export interface CommandSelection {
+  sceneId: string | null;
+  elementId: string | null;
+  elementIds: string[];
+  actionId: string | null;
+  actionIds: string[];
+}
+
+function selectionForElements(sceneId: string, elementIds: string[], actionIds: string[] = []): CommandSelection {
+  return {
+    sceneId,
+    elementId: elementIds[0] ?? null,
+    elementIds,
+    actionId: actionIds[0] ?? null,
+    actionIds,
+  };
+}
+
+/** Applies exactly one editor command to a cloned spec. */
+export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, context: CommandContext = {}): CommandResult {
+  // Copy/paste is a normal command: the store never leaves partial mutations.
+  const draft = clone(spec);
+  const beforeCompiled = compileSpec(spec).ok;
+
+  switch (command.type) {
+    case "updateElement": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const element = scene.elements.find((item) => item.id === command.elementId);
+      if (!element) return fail("ELEMENT_NOT_FOUND", `元素 ${command.elementId} 不存在`);
+      const locked = isLocked(context, [command.elementId]);
+      if (locked) return fail("LOCKED", locked);
+      if (typeof command.patch.id === "string" && command.patch.id !== element.id) return fail("ID_IMMUTABLE", "不能通过属性补丁修改元素 id");
+      if (typeof command.patch.type === "string" && command.patch.type !== element.type) return fail("TYPE_IMMUTABLE", "不能修改元素类型");
+      Object.assign(element, command.patch);
+      return validateResult(draft, beforeCompiled, "updateElement");
+    }
+    case "addElement": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      if (scene.elements.some((element) => element.id === command.element.id)) {
+        return fail("DUPLICATE_ELEMENT_ID", `元素 id 已存在: ${command.element.id}`);
+      }
+      const element = command.element;
+      if (command.asset) {
+        const existing = draft.assets.find((asset) => asset.id === command.asset?.id);
+        if (existing && existing.localPath !== command.asset.localPath) {
+          return fail("ASSET_ID_CONFLICT", `素材 id ${command.asset.id} 已指向 ${existing.localPath}`);
+        }
+        if (!existing) draft.assets.push(command.asset);
+      }
+      if (element.type === "annotation" && !scene.elements.some((existing) => existing.id === element.targetId)) {
+        return fail("TARGET_MISSING", `标注目标 ${element.targetId} 不存在`);
+      }
+      if (element.type === "image") {
+        const asset = draft.assets.find((item) => item.id === element.assetId);
+        if (!asset || asset.type !== "image") return fail("ASSET_MISSING", `图片素材 ${element.assetId} 未在 assets 中声明`);
+      }
+      scene.elements.push(element);
+      const result = validateResult(draft, beforeCompiled, "addElement");
+      return result.ok ? { ...result, createdElementIds: [element.id] } : result;
+    }
+    case "moveElements": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      if (command.elementIds.length === 0) return fail("EMPTY_SELECTION", "没有要移动的元素");
+      if (!Number.isFinite(command.dx) || !Number.isFinite(command.dy)) return fail("INVALID_DELTA", "位移必须是有限数字");
+      const locked = isLocked(context, command.elementIds);
+      if (locked) return fail("LOCKED", locked);
+      let moved = false;
+      for (const elementId of command.elementIds) {
+        const element = scene.elements.find((item) => item.id === elementId);
+        if (!element) return fail("ELEMENT_NOT_FOUND", `元素 ${elementId} 不存在`);
+        const next = clampRect(draft, element, command.dx, command.dy);
+        moved = moved || next.rect.x !== element.rect.x || next.rect.y !== element.rect.y;
+        element.rect = next.rect;
+      }
+      if (!moved) return { ok: true, spec: draft, message: "位置未变化" };
+      const result = validateResult(draft, beforeCompiled, "moveElements");
+      return result.ok ? { ...result, message: `移动 ${command.elementIds.length} 个元素` } : result;
+    }
+    case "deleteElements": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      if (command.elementIds.length === 0) return fail("EMPTY_SELECTION", "没有要删除的元素");
+      const locked = isLocked(context, command.elementIds);
+      if (locked) return fail("LOCKED", locked);
+      const ids = new Set(command.elementIds);
+      for (const id of ids) {
+        if (!scene.elements.some((element) => element.id === id)) return fail("ELEMENT_NOT_FOUND", `元素 ${id} 不存在`);
+      }
+      const remaining = scene.elements
+        .filter((element) => !ids.has(element.id) && !(element.type === "annotation" && ids.has(element.targetId)))
+        .flatMap((element): SceneElement[] => {
+          if (element.type !== "flow") return [element];
+          const edges = element.edges.filter((edge) => !ids.has(edge.fromId) && !ids.has(edge.toId));
+          return edges.length > 0 ? [{ ...element, edges }] : [];
+        });
+      if (remaining.length === 0) return fail("SCENE_EMPTY", "场景至少需要保留一个元素");
+      scene.elements = remaining;
+      scene.actions = scene.actions.flatMap((action): Action[] => {
+        if ("targetId" in action && ids.has(action.targetId)) return [];
+        if (action.kind === "focus") {
+          const remainingIds = action.payload.ids.filter((id) => !ids.has(id));
+          if (remainingIds.length === 0) return [];
+          return [{ ...action, payload: { ...action.payload, ids: remainingIds } }];
+        }
+        if (action.kind === "camera") {
+          const payload = { ...action.payload };
+          if (payload.targetId && ids.has(payload.targetId)) delete payload.targetId;
+          if (payload.path) {
+            const steps = payload.path.filter((step) => !ids.has(step.targetId));
+            if (steps.length === 0) delete payload.path;
+            else payload.path = steps;
+          }
+          return [{ ...action, payload }];
+        }
+        if (action.kind === "flow" && (ids.has(action.payload.fromNodeId) || ids.has(action.payload.toNodeId))) return [];
+        return [action];
+      });
+      scene.focusIds = scene.focusIds.filter((id) => !ids.has(id));
+      scene.contextIds = scene.contextIds.filter((id) => !ids.has(id));
+      const result = validateResult(draft, beforeCompiled, "deleteElements");
+      return result.ok ? { ...result, message: `删除 ${command.elementIds.length} 个元素` } : result;
+    }
+    case "duplicateElements": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      if (command.elementIds.length === 0) return fail("EMPTY_SELECTION", "没有要复制的元素");
+      const locked = isLocked(context, command.elementIds);
+      if (locked) return fail("LOCKED", locked);
+      const used = allElementIds(draft);
+      const actionIds = allActionIds(draft);
+      const offset = command.offset ?? { x: 24, y: 24 };
+      const created: string[] = [];
+      for (const sourceId of command.elementIds) {
+        const source = scene.elements.find((element) => element.id === sourceId);
+        if (!source) return fail("ELEMENT_NOT_FOUND", `元素 ${sourceId} 不存在`);
+        const copy = clone(source);
+        copy.id = uniqueId(`${source.id}-copy`, used);
+        copy.rect = {
+          ...copy.rect,
+          x: Math.max(0, Math.min(draft.output.width - copy.rect.w, copy.rect.x + offset.x)),
+          y: Math.max(0, Math.min(draft.output.height - copy.rect.h, copy.rect.y + offset.y)),
+        };
+        if (copy.type === "annotation" && !scene.elements.some((element) => element.id === copy.targetId)) {
+          return fail("TARGET_MISSING", `标注目标 ${copy.targetId} 不存在`);
+        }
+        scene.elements.push(copy);
+        created.push(copy.id);
+        // Duplicate actions that target this element when copying an element.
+        for (const action of scene.actions) {
+          if (!("targetId" in action) || action.targetId !== sourceId) continue;
+          const copyAction = clone(action) as Action;
+          const id = uniqueId(`${action.id}-copy`, actionIds);
+          copyAction.id = id;
+          if ("targetId" in copyAction) copyAction.targetId = copy.id;
+          scene.actions.push(copyAction);
+        }
+      }
+      const result = validateResult(draft, beforeCompiled, "duplicateElements");
+      return result.ok ? { ...result, createdElementIds: created, message: `复制 ${created.length} 个元素` } : result;
+    }
+    case "alignElements": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      if (command.elementIds.length < 2) return fail("SELECTION_TOO_SMALL", "对齐至少需要两个元素");
+      const locked = isLocked(context, command.elementIds);
+      if (locked) return fail("LOCKED", locked);
+      const targets = scene.elements.filter((element) => command.elementIds.includes(element.id));
+      if (targets.length !== command.elementIds.length) return fail("ELEMENT_NOT_FOUND", "部分选中元素不存在");
+      const minX = Math.min(...targets.map((element) => element.rect.x));
+      const maxX = Math.max(...targets.map((element) => element.rect.x + element.rect.w));
+      const minY = Math.min(...targets.map((element) => element.rect.y));
+      const maxY = Math.max(...targets.map((element) => element.rect.y + element.rect.h));
+      for (const element of targets) {
+        if (command.mode === "left") element.rect.x = minX;
+        if (command.mode === "right") element.rect.x = maxX - element.rect.w;
+        if (command.mode === "hcenter") element.rect.x = (minX + maxX) / 2 - element.rect.w / 2;
+        if (command.mode === "top") element.rect.y = minY;
+        if (command.mode === "bottom") element.rect.y = maxY - element.rect.h;
+        if (command.mode === "vcenter") element.rect.y = (minY + maxY) / 2 - element.rect.h / 2;
+        element.rect.x = Math.round(element.rect.x);
+        element.rect.y = Math.round(element.rect.y);
+      }
+      const result = validateResult(draft, beforeCompiled, "alignElements");
+      return result.ok ? { ...result, message: `对齐 ${targets.length} 个元素` } : result;
+    }
+    case "distributeElements": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      if (command.elementIds.length < 3) return fail("SELECTION_TOO_SMALL", "分布至少需要三个元素");
+      const locked = isLocked(context, command.elementIds);
+      if (locked) return fail("LOCKED", locked);
+      const targets = scene.elements
+        .filter((element) => command.elementIds.includes(element.id))
+        .sort((a, b) => (command.axis === "x" ? a.rect.x - b.rect.x : a.rect.y - b.rect.y));
+      if (targets.length !== command.elementIds.length) return fail("ELEMENT_NOT_FOUND", "部分选中元素不存在");
+      const first = targets[0] as SceneElement;
+      const last = targets[targets.length - 1] as SceneElement;
+      const span =
+        command.axis === "x"
+          ? last.rect.x + last.rect.w - first.rect.x
+          : last.rect.y + last.rect.h - first.rect.y;
+      const totalSize = targets.reduce(
+        (sum, element) => sum + (command.axis === "x" ? element.rect.w : element.rect.h),
+        0,
+      );
+      const gap = (span - totalSize) / (targets.length - 1);
+      let cursor = command.axis === "x" ? first.rect.x : first.rect.y;
+      for (const element of targets) {
+        if (command.axis === "x") element.rect.x = Math.round(cursor);
+        else element.rect.y = Math.round(cursor);
+        cursor += (command.axis === "x" ? element.rect.w : element.rect.h) + gap;
+      }
+      const result = validateResult(draft, beforeCompiled, "distributeElements");
+      return result.ok ? { ...result, message: `分布 ${targets.length} 个元素` } : result;
+    }
+    case "addAction": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      if (allActionIds(draft).has(command.action.id)) return fail("DUPLICATE_ACTION_ID", `动作 id 已存在: ${command.action.id}`);
+      const frameError = actionFrameError(scene, command.action);
+      if (frameError) return fail("ACTION_FRAME", frameError);
+      if (actionTargetError(scene, command.action)) return fail("ACTION_TARGET", actionTargetError(scene, command.action) as string);
+      if (isLocked(context, [], [command.action.id])) return fail("LOCKED", `动作 ${command.action.id} 已锁定`);
+      const overlap = overlapsOtherAction(scene, command.action);
+      if (overlap) return fail("ACTION_OVERLAP", overlap);
+      scene.actions.push(command.action);
+      const result = validateResult(draft, beforeCompiled, "addAction");
+      return result.ok ? { ...result, createdActionIds: [command.action.id] } : result;
+    }
+    case "updateAction": {
+      const found = findAction(draft, command.actionId, command.sceneId);
+      if (!found) return fail("ACTION_NOT_FOUND", `动作 ${command.actionId} 不存在`);
+      const locked = isLocked(context, [], [command.actionId]);
+      if (locked) return fail("LOCKED", locked);
+      if (typeof command.patch.id === "string" && command.patch.id !== found.action.id) return fail("ID_IMMUTABLE", "不能通过属性补丁修改动作 id");
+      if (typeof command.patch.kind === "string" && command.patch.kind !== found.action.kind) return fail("KIND_IMMUTABLE", "不能修改动作 kind");
+      Object.assign(found.action, command.patch);
+      const frameError = actionFrameError(found.scene, found.action);
+      if (frameError) return fail("ACTION_FRAME", frameError);
+      const overlap = overlapsOtherAction(found.scene, found.action, found.action.id);
+      if (overlap) return fail("ACTION_OVERLAP", overlap);
+      return validateResult(draft, beforeCompiled, "updateAction");
+    }
+    case "moveAction": {
+      const found = findAction(draft, command.actionId, command.sceneId);
+      if (!found) return fail("ACTION_NOT_FOUND", `动作 ${command.actionId} 不存在`);
+      const locked = isLocked(context, [], [command.actionId]);
+      if (locked) return fail("LOCKED", locked);
+      if (command.atFrame !== undefined) found.action.atFrame = Math.round(command.atFrame);
+      if (command.durationFrames !== undefined) found.action.durationFrames = Math.round(command.durationFrames);
+      const frameError = actionFrameError(found.scene, found.action);
+      if (frameError) return fail("ACTION_FRAME", frameError);
+      const overlap = overlapsOtherAction(found.scene, found.action, found.action.id);
+      if (overlap) return fail("ACTION_OVERLAP", overlap);
+      return validateResult(draft, beforeCompiled, "moveAction");
+    }
+    case "deleteActions": {
+      if (command.actionIds.length === 0) return fail("EMPTY_SELECTION", "没有要删除的动作");
+      const locked = isLocked(context, [], command.actionIds);
+      if (locked) return fail("LOCKED", locked);
+      for (const actionId of command.actionIds) {
+        const found = findAction(draft, actionId);
+        if (!found) return fail("ACTION_NOT_FOUND", `动作 ${actionId} 不存在`);
+        found.scene.actions.splice(found.index, 1);
+      }
+      const result = validateResult(draft, beforeCompiled, "deleteActions");
+      return result.ok ? { ...result, message: `删除 ${command.actionIds.length} 个动作` } : result;
+    }
+    case "duplicateActions": {
+      if (command.actionIds.length === 0) return fail("EMPTY_SELECTION", "没有要复制的动作");
+      const used = allActionIds(draft);
+      const created: string[] = [];
+      for (const actionId of command.actionIds) {
+        const found = findAction(draft, actionId);
+        if (!found) return fail("ACTION_NOT_FOUND", `动作 ${actionId} 不存在`);
+        const locked = isLocked(context, [], [actionId]);
+        if (locked) return fail("LOCKED", locked);
+        const source = found.action;
+        const copy = clone(source) as Action;
+        copy.id = uniqueId(`${source.id}-copy`, used);
+        let placed = false;
+        const startOffset = Math.max(1, source.durationFrames);
+        for (let offset = startOffset; offset < found.scene.durationFrames; offset += Math.max(1, source.durationFrames || 1)) {
+          const candidateAt = source.atFrame + offset;
+          copy.atFrame = candidateAt;
+          const frameError = actionFrameError(found.scene, copy);
+          if (frameError) break;
+          if (!overlapsOtherAction(found.scene, copy)) {
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) {
+          copy.atFrame = source.atFrame;
+          const frameError = actionFrameError(found.scene, copy);
+          if (frameError) return fail("ACTION_FRAME", `无法放置动作副本：${frameError}`);
+          return fail("ACTION_OVERLAP", `动作 ${source.id} 的副本没有可用的不重叠位置`);
+        }
+        found.scene.actions.push(copy);
+        created.push(copy.id);
+      }
+      const result = validateResult(draft, beforeCompiled, "duplicateActions");
+      return result.ok ? { ...result, createdActionIds: created, message: `复制 ${created.length} 个动作` } : result;
+    }
+    case "updateScene": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      if (typeof command.patch.id === "string" && command.patch.id !== scene.id) return fail("ID_IMMUTABLE", "不能修改场景 id");
+      if (Object.prototype.hasOwnProperty.call(command.patch, "durationFrames")) {
+        const duration = Number(command.patch.durationFrames);
+        if (!Number.isInteger(duration) || duration <= 0) return fail("SCENE_DURATION", "场景时长必须是正整数");
+      }
+      Object.assign(scene, command.patch);
+      const result = validateResult(draft, beforeCompiled, "updateScene");
+      return result.ok ? { ...result, message: `更新场景 ${scene.id}` } : result;
+    }
+    default: {
+      const exhaustive: never = command;
+      return fail("UNKNOWN_COMMAND", `未知命令: ${String(exhaustive)}`);
+    }
+  }
+}
+
+/** Selection metadata for commands that create objects. */
+export function selectionAfterCommand(command: EditorCommand, result: CommandResult): CommandSelection | null {
+  if (!result.ok) return null;
+  if (command.type === "duplicateElements" && result.createdElementIds) {
+    return selectionForElements(command.sceneId, result.createdElementIds);
+  }
+  if (command.type === "addElement" && result.createdElementIds) {
+    return selectionForElements(command.sceneId, result.createdElementIds);
+  }
+  if (command.type === "addAction" && result.createdActionIds) {
+    return {
+      sceneId: command.sceneId,
+      elementId: null,
+      elementIds: [],
+      actionId: result.createdActionIds[0] ?? null,
+      actionIds: result.createdActionIds,
+    };
+  }
+  if (command.type === "duplicateActions" && result.createdActionIds) {
+    return {
+      sceneId: null,
+      elementId: null,
+      elementIds: [],
+      actionId: result.createdActionIds[0] ?? null,
+      actionIds: result.createdActionIds,
+    };
+  }
+  if (command.type === "moveElements" || command.type === "alignElements" || command.type === "distributeElements") {
+    return selectionForElements(command.sceneId, command.elementIds);
+  }
+  return null;
+}

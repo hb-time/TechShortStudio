@@ -177,6 +177,7 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
     const specScene = activeSpec.scenes.find((sc) => sc.id === sceneId);
     const specEl = specScene?.elements.find((e) => e.id === element.id);
     if (!specScene || !specEl) return;
+    const activeSceneId = specScene.id;
     const base: Rect = { ...specEl.rect };
     const session: DragSession = { id: specEl.id, mode, startX: event.clientX, startY: event.clientY, base, scale: scaleRef.current };
     const widthC = activeSpec.output.width;
@@ -249,11 +250,22 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
       setDragPreview(null);
       const finalRect = latest.rect;
       if (finalRect.x === base.x && finalRect.y === base.y && finalRect.w === base.w && finalRect.h === base.h) return;
-      store.updateSpec((draft) => {
-        const sc = draft.scenes.find((item) => item.id === sceneId);
-        const el = sc?.elements.find((item) => item.id === session.id);
-        if (el) el.rect = { ...finalRect };
-      }, "drag-element");
+      if (session.mode === "move") {
+        store.executeCommand({
+          type: "moveElements",
+          sceneId: activeSceneId,
+          elementIds: store.selectedElementIds().includes(session.id) ? store.selectedElementIds() : [session.id],
+          dx: finalRect.x - base.x,
+          dy: finalRect.y - base.y,
+        });
+      } else {
+        store.executeCommand({
+          type: "updateElement",
+          sceneId: activeSceneId,
+          elementId: session.id,
+          patch: { rect: { ...finalRect } },
+        });
+      }
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);

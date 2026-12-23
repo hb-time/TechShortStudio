@@ -267,13 +267,7 @@ export function TimelineView() {
         return;
       }
       if (cur.previewAt === cur.baseAt && cur.previewDur === cur.baseDur) return;
-      store.updateSpec((draft) => {
-        const sc = draft.scenes.find((s) => s.id === cur.sceneId);
-        const a = sc?.actions.find((item) => item.id === cur.actionId);
-        if (!a) return;
-        a.atFrame = cur.previewAt;
-        if (mode === "resize") a.durationFrames = cur.previewDur;
-      }, `action-${mode}`);
+      store.executeCommand({ type: "moveAction", sceneId: cur.sceneId, actionId: cur.actionId, atFrame: cur.previewAt, durationFrames: cur.previewDur });
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
