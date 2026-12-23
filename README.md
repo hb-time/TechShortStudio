@@ -45,6 +45,7 @@ npm run data -- --csv examples/data/build-stages.csv --spec examples/data-story.
 npm run data -- --jsonl examples/data/build-stages.jsonl --spec examples/data-story.json --scene question --element chart --label stage --value seconds --out out/data.json
 npm run fonts
 npm run device:check -- --file out/rest-api.mp4 --spec examples/rest-api.json --at "0.5,6,12.9"
+npm run device:cover -- --file out/rest-api.mp4 --spec examples/rest-api.json --serial farmer-2:5555 --at "1,7,14"
 ```
 
 `still` / `render` 支持的参数：
@@ -243,7 +244,7 @@ techshort-engine/
 - CJK 子集需要本机已有可再分发的字体文件；子集在本地生成、不提交。
 - 文字溢出检查有两层：编译期的字符宽度估算，以及 `npm run measure` 用本机真实浏览器字体度量。
 - 重排是自动流式布局，不是人工精修；关键帧需要人工检查。
-- 尚未在真实手机上播放检查；`npm run device:check` 已实现（adb 推送 / 播放 / 按秒截图），但没有可用设备时会在接入方式提示后以退出码 2 结束。
+- 真机验证：`npm run device:check`（contain/默认播放）与 `npm run device:cover`（点击播放器全屏控件，cover 铺满）已在 PHK110（Android 16，19.5:9）实测；BKL-AL20（Android 10，18:9）做了 contain 验证。`device:cover` 的全屏控件坐标按 ColorOS 16 推算，其他 ROM 可用 `--fullscreen-x/--fullscreen-y` 覆盖。尚未在抖音/视频号等第三方 App 内实际预览。
 - 只支持本地 CLI / Studio，不含数据库、账号、云渲染或发布。
 - 修改 `output.fps` 会改变同一份帧数对应的真实秒数；需要保持秒数时应按比例重写场景帧数。
 

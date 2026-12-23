@@ -21,6 +21,7 @@
     "voiceover": "tsx scripts/make-voiceover.ts",
     "fonts": "tsx scripts/make-font-subset.ts",
     "device:check": "tsx scripts/device-check.ts",
+    "device:cover": "tsx scripts/device-cover-check.ts",
     "studio": "remotion studio src/index.ts",
     "still": "tsx scripts/still.ts",
     "render": "tsx scripts/render.ts",

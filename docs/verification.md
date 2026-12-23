@@ -251,9 +251,33 @@ PSNR average: 34.86 dB
 结果: 14 通过, 0 失败
 ```
 
-## 20. 未验证 / 已知限制
+## 20. 真机 cover（铺满）模式实测
 
-- **真机可读性**：已在 PHK110（Android 16，19.5:9）与 BKL-AL20（Android 10，18:9）上验证机制型视频，截图见 `out/device/`；尚未覆盖覆盖式（cover）全屏播放下每侧 111px 的裁切场景，也未在抖音/视频号等 App 内实际预览。
+命令：`npm run device:cover -- --file out/rest-api.mp4 --spec examples/rest-api.json --serial farmer-2:5555 --at "1,7,14"`
+
+脚本流程：唤醒/解锁 → 推送到 `/sdcard/Download/` → 启动系统视频播放器 → 唤出控件并点击右上角全屏控件 → 用 ffmpeg 采样 letterbox 区域（屏幕 y≈8.7% 处）的像素亮度判定是否已进入 cover（黑边为 0，视频内容 >12）→ 进入 cover 后按 +1s / +7s / +14s 截图 → 写 `cover-report.json`。
+
+PHK110（1240×2772，19.5:9）实测输出：
+
+```text
+cover 预期（视频坐标）: 每侧裁 111px，可见 x=111–969，可见宽度 79.5%
+播放器: com.coloros.video/com.oplus.video.ui.LocalVideoPlayActivity
+尝试 1: 点击全屏 (1161, 215) → 黑边区域像素亮度 149 （已进入 cover）
+截图 cover 后 +1s  → rest-api-cover+1s.png  · 黑边位置像素 顶 238 / 底 238
+截图 cover 后 +7s  → rest-api-cover+7s.png  · 黑边位置像素 顶 238 / 底 238
+截图 cover 后 +14s → rest-api-cover+14s.png · 黑边位置像素 顶 238 / 底 238
+✓ 已在真机进入 cover/全屏模式（黑边区域显示视频内容）
+```
+
+人工检查三张 cover 截图（`out/device/PHK110-farmer-2_5555-cover/`）：
+
+- 视频铺满整屏、无上下黑边 → 左右各被裁 110.5px（视频坐标），与 `phoneFit` 预测的 111px 一致；
+- 「数据从哪里来?」「客户端发出请求」标题、节点 `#1 浏览器 / #2 服务器 / #3 页面 / #2 GET /users`、以及底部字幕框全部完整可见，文字距屏幕边缘约 21px（视频坐标 132 − 111）；
+- 结论：132px cover-safe 安全区在真机实际 cover 裁切下有效，没有被切字。
+
+## 21. 未验证 / 已知限制
+
+- **真机 cover 模式**：PHK110 上已通过 ColorOS 播放器全屏控件实测（见第 20 节），文字无裁切；BKL-AL20 的华为视频全屏控件坐标未适配，其他 ROM 需要 `--fullscreen-x/--fullscreen-y`。未在抖音/视频号等 App 内预览。
 - **语音质量**：SAPI Huihui 是机械音；只在 Windows 可用，其他平台无法复现。
 - **重排质量**：自动流式布局，复杂场景仍需人工检查（已看 16:9 / 1:1 / 横版代码三张关键帧）。
 - **文字碰撞**：浏览器测量检查溢出，但不做完整的自动审美验收。
