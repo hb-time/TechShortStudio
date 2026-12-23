@@ -1,5 +1,8 @@
 {
-  "ranAt": "2026-12-23T14:13:53.698Z",
+  "ranAt": "2026-12-23T14:56:12.487Z",
+  "browser": "edge",
+  "browserVersion": "159.0.4402.72",
+  "allowedConsoleIssues": [],
   "checks": 129,
   "checkNames": [
     "JSON id/topic edit marks project dirty",
@@ -28,7 +31,7 @@
     "caption remains at least one frame",
     "timeline ruler visible",
     "split-caption button enabled inside selected caption",
-    "caption split into two stable action ids (got 2: [{\"id\":\"caption\",\"atFrame\":38,\"durationFrames\":11,\"easing\":\"easeInOut\",\"kind\":\"caption\",\"payload\":{\"text\":\"字幕文本\"}},{\"id\":\"caption-b\",\"atFrame\":49,\"durationFrames\":11,\"easing\":\"easeInOut\",\"kind\":\"caption\",\"payload\":{\"text\":\"字幕文本\"}}]; toasts: )",
+    "caption split into two stable action ids (got 2: [{\"id\":\"caption\",\"atFrame\":32,\"durationFrames\":14,\"easing\":\"easeInOut\",\"kind\":\"caption\",\"payload\":{\"text\":\"字幕文本\"}},{\"id\":\"caption-b\",\"atFrame\":46,\"durationFrames\":14,\"easing\":\"easeInOut\",\"kind\":\"caption\",\"payload\":{\"text\":\"字幕文本\"}}]; toasts: )",
     "split halves both at least one frame",
     "caption text edit persists to JSON",
     "caption lane and both split clips are visible",
@@ -40,7 +43,7 @@
     "scaled group keeps both stable caption ids",
     "group scale anchors the first action start",
     "first caption duration halves",
-    "second caption start scales toward the anchor (49 → 44)",
+    "second caption start scales toward the anchor (46 → 39)",
     "second caption duration halves",
     "undo restores the whole group scale exactly",
     "audio asset drag creates a new audio action with stable id",
@@ -128,7 +131,7 @@
     "export evidence copy is byte-identical",
     "trim beyond source/timeline boundary is rejected without half update",
     "invalid trim gives a real rejection message",
-    "no console errors/warnings during editing E2E (0)",
+    "no unexpected console errors/warnings during editing E2E (0)",
     "no uncaught page errors (0)",
     "editing summary written"
   ],
@@ -141,14 +144,14 @@
   "captions": [
     {
       "id": "caption",
-      "atFrame": 38,
-      "durationFrames": 11,
+      "atFrame": 32,
+      "durationFrames": 14,
       "text": "字幕文本"
     },
     {
       "id": "caption-b",
-      "atFrame": 49,
-      "durationFrames": 11,
+      "atFrame": 46,
+      "durationFrames": 14,
       "text": "拆分后的字幕文本"
     }
   ],

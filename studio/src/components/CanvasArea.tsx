@@ -419,6 +419,7 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
     }
     const path = event.dataTransfer.getData("application/x-techshort-asset") || event.dataTransfer.getData("text/plain");
     if (!path) return;
+    if (!store.state.assets.some((asset) => asset.path === path && asset.kind === "image")) return;
     const frame = frameRef.current;
     if (!frame) return;
     const rect = frame.getBoundingClientRect();
@@ -612,7 +613,8 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
             style={{ width: displayW, height: displayH }}
             onClick={(e) => e.stopPropagation()}
             onDragOver={(e) => {
-              if (Array.from(e.dataTransfer.types).includes("application/x-techshort-asset")) {
+              const types = Array.from(e.dataTransfer.types);
+              if (types.includes("application/x-techshort-asset") || types.includes("text/plain")) {
                 e.preventDefault();
                 e.dataTransfer.dropEffect = "copy";
               }

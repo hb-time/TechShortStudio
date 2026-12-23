@@ -1,0 +1,27 @@
+{
+  "browser": "firefox",
+  "version": "162.0.1",
+  "executablePath": null,
+  "checks": 13,
+  "checkNames": [
+    "project list rendered",
+    "example project opened through the real UI",
+    "Player mount has a real size",
+    "canvas overlays render selection boxes",
+    "opened example is clean",
+    "statusbar exposes an integer playhead (0)",
+    "timeline ruler visible",
+    "ruler click seeks near frame 45 (45)",
+    "Player frame matches the shared playhead",
+    "ArrowRight advances or holds at the last frame (45 → 46)",
+    "screenshot docs/studio/07-browser-firefox-1366.png",
+    "no unexpected console errors/warnings in firefox (0)",
+    "no uncaught page errors in firefox (0)"
+  ],
+  "seekedFrame": 45,
+  "screenshot": "docs/studio/07-browser-firefox-1366.png",
+  "consoleIssues": [],
+  "allowedConsoleIssues": [],
+  "pageErrors": [],
+  "ranAt": "2026-12-23T14:44:18.110Z"
+}

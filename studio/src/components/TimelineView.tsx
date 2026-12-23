@@ -229,13 +229,18 @@ export function TimelineView() {
     );
     const max = Math.max(min, 12 * 60 * 30);
     const state: DragState = { kind: "scene", sceneId, startX: ev.clientX, baseDuration, min, max, preview: baseDuration };
+    dragRef.current = state;
     setDragging(state);
     const move = (e: PointerEvent) => {
       const rawFrames = baseDuration + Math.round((e.clientX - state.startX) / ppf);
       const snapped = e.altKey ? rawFrames : snapGlobalFrame(rawFrames, timeline, player.playhead);
       const next = Math.max(min, Math.min(max, Math.round(snapped)));
       const cur = dragRef.current;
-      if (cur && cur.kind === "scene") setDragging({ ...cur, preview: next });
+      if (cur && cur.kind === "scene") {
+        const updated = { ...cur, preview: next };
+        dragRef.current = updated;
+        setDragging(updated);
+      }
     };
     const up = () => {
       window.removeEventListener("pointermove", move);
@@ -283,6 +288,7 @@ export function TimelineView() {
       invalid: false,
       reason: null,
     };
+    dragRef.current = state;
     setDragging(state);
     const sceneDur = located.scene.durationFrames;
     const ownerStart = located.sceneStart;
@@ -329,13 +335,15 @@ export function TimelineView() {
       const outOfBounds = at < 0 || at >= sceneDur || at + Math.max(0, dur) > sceneDur;
       const cur = dragRef.current;
       if (cur && cur.kind === "action") {
-        setDragging({
+        const updated = {
           ...cur,
           previewAt: at,
           previewDur: dur,
           invalid: Boolean(overlap) || tooShort || outOfBounds,
           reason: overlap ? `与 ${overlap} 重叠` : tooShort ? "最短为 1 帧" : outOfBounds ? "超出场景范围" : null,
-        });
+        };
+        dragRef.current = updated;
+        setDragging(updated);
       }
     };
     const up = () => {
@@ -409,6 +417,7 @@ export function TimelineView() {
       invalid: false,
       reason: null,
     };
+    dragRef.current = state;
     setDragging(state);
     const sceneDur = located.scene.durationFrames;
     const ownerStart = located.sceneStart;
@@ -437,13 +446,15 @@ export function TimelineView() {
       }
       const cur = dragRef.current;
       if (cur && cur.kind === "camera") {
-        setDragging({
+        const updated = {
           ...cur,
           previewAt: at,
           previewDur: dur,
           invalid: Boolean(overlapId) || outOfBounds,
           reason: overlapId ? `与 ${overlapId} 重叠` : outOfBounds ? "超出场景范围" : null,
-        });
+        };
+        dragRef.current = updated;
+        setDragging(updated);
       }
     };
     const up = () => {
@@ -1086,7 +1097,8 @@ export function TimelineView() {
               onLaneDragOver={
                 kind === "sfx"
                   ? (e) => {
-                      if (Array.from(e.dataTransfer.types).includes("application/x-techshort-asset")) {
+                      const types = Array.from(e.dataTransfer.types);
+                      if (types.includes("application/x-techshort-asset") || types.includes("text/plain")) {
                         e.preventDefault();
                         e.dataTransfer.dropEffect = "copy";
                       }
@@ -1099,6 +1111,8 @@ export function TimelineView() {
                       e.preventDefault();
                       const path = e.dataTransfer.getData("application/x-techshort-asset") || e.dataTransfer.getData("text/plain");
                       if (!path) return;
+                      // WebKit only exposes text/plain for asset rows; ignore arbitrary text.
+                      if (!spec.assets.some((asset) => asset.localPath === path)) return;
                       const globalFrame = frameFromClientX(e.clientX);
                       store.addAudioAssetAt(path, globalFrame);
                     }

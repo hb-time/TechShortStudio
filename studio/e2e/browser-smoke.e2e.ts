@@ -2,10 +2,10 @@
  * TechShort Studio cross-browser smoke — opens the real workspace, loads a real
  * example project, seeks on the timeline and screenshots the rendered Player.
  *
- * Run:  STUDIO_E2E_BROWSER=chromium node node_modules/tsx/dist/cli.mjs studio/e2e/browser-smoke.e2e.ts
+ * Run:  STUDIO_E2E_BROWSER=edge|chromium|firefox|webkit node node_modules/tsx/dist/cli.mjs studio/e2e/browser-smoke.e2e.ts
  *        (defaults to the local Edge install; reports the actual browser version)
  */
-import { chromium, type Browser, type Page } from "playwright-core";
+import { chromium, firefox, webkit, type Browser, type BrowserType, type Page } from "playwright-core";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createStudioServer, type StudioServerHandle } from "../server/server";
@@ -14,11 +14,16 @@ const ROOT = resolve(".");
 const PORT = Number(process.env.STUDIO_SMOKE_PORT ?? 4327);
 const BASE = `http://127.0.0.1:${PORT}`;
 const DOCS_DIR = resolve(ROOT, "docs/studio");
-const choice = process.env.STUDIO_E2E_BROWSER === "chromium" ? "chromium" : "edge";
+type Choice = "edge" | "chromium" | "firefox" | "webkit";
+const rawChoice = process.env.STUDIO_E2E_BROWSER ?? "edge";
+const choice: Choice = rawChoice === "chromium" || rawChoice === "firefox" || rawChoice === "webkit" ? rawChoice : "edge";
+const launcher: BrowserType = choice === "firefox" ? firefox : choice === "webkit" ? webkit : chromium;
 const executablePath =
-  choice === "chromium"
-    ? "C:\\Users\\12523\\AppData\\Local\\ms-playwright\\chromium-1097\\chrome-win\\chrome.exe"
-    : "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+  choice === "edge"
+    ? "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+    : choice === "chromium"
+      ? "C:\\Users\\12523\\AppData\\Local\\ms-playwright\\chromium-1097\\chrome-win\\chrome.exe"
+      : null;
 const checks: string[] = [];
 
 function check(value: unknown, message: string): asserts value {
@@ -29,15 +34,15 @@ function check(value: unknown, message: string): asserts value {
 
 async function main(): Promise<void> {
   if (!existsSync(resolve(ROOT, "studio/dist/index.html"))) throw new Error("请先运行 npm run studio:build");
-  if (!existsSync(executablePath)) throw new Error(`Browser not found: ${executablePath}`);
+  if (executablePath && !existsSync(executablePath)) throw new Error(`Browser not found: ${executablePath}`);
   mkdirSync(DOCS_DIR, { recursive: true });
   let handle: StudioServerHandle | null = null;
   let browser: Browser | null = null;
   try {
     handle = createStudioServer({ root: ROOT, port: PORT, host: "127.0.0.1", quiet: true });
     await handle.ready;
-    browser = await chromium.launch({ executablePath, headless: true });
-    console.log(`[smoke] browser=${choice} version=${browser.version()} path=${executablePath}`);
+    browser = await launcher.launch({ ...(executablePath ? { executablePath } : {}), headless: true });
+    console.log(`[smoke] browser=${choice} version=${browser.version()}${executablePath ? ` path=${executablePath}` : ""}`);
     const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });
     const page: Page = await context.newPage();
     page.setDefaultTimeout(20000);
@@ -94,8 +99,11 @@ async function main(): Promise<void> {
     const shot = `docs/studio/07-browser-${choice}-1366.png`;
     await page.screenshot({ path: resolve(ROOT, shot) });
     check(existsSync(resolve(ROOT, shot)), `screenshot ${shot}`);
-    check(consoleIssues.length === 0, `no console errors/warnings in ${choice} (${consoleIssues.length})`);
-    check(pageErrors.length === 0, `no uncaught page errors in ${choice} (${pageErrors.length})`);
+    const allowed = choice === "webkit" ? ["AudioContext is not supported in this browser"] : [];
+    const unexpected = consoleIssues.filter((issue) => !allowed.some((pattern) => issue.includes(pattern)));
+    const allowedIssues = consoleIssues.filter((issue) => !unexpected.includes(issue));
+    check(unexpected.length === 0, `no unexpected console errors/warnings in ${choice} (${unexpected.length})${unexpected.length ? `: ${unexpected.join(" | ").slice(0, 900)}` : ""}`);
+    check(pageErrors.length === 0, `no uncaught page errors in ${choice} (${pageErrors.length})${pageErrors.length ? `: ${pageErrors.join(" | ").slice(0, 900)}` : ""}`);
 
     const summary = {
       browser: choice,
@@ -106,6 +114,7 @@ async function main(): Promise<void> {
       seekedFrame: seeked,
       screenshot: shot,
       consoleIssues,
+      allowedConsoleIssues: allowedIssues,
       pageErrors,
       ranAt: new Date().toISOString(),
     };

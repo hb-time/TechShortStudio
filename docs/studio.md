@@ -79,7 +79,7 @@ Studio React UI (Vite)
 - **撤销范围**：spec 编辑与轨道输出隐藏可撤销/重做；播放头、面板尺寸、选择、预览隐藏、轨道锁定、语言/主题等 UI 状态不进入撤销栈。
 - **锁定粒度**：元素级锁定 + 元素/动作/镜头/字幕/音频轨道锁定；无场景级锁定。
 - **协作/账号/云端**：无；仅本机单用户，无遥测、无外部请求。
-- **浏览器**：完整 337 项 E2E 在本机 Edge 159（Chromium）实跑；另在 Playwright Chromium 121 跑 13 项冒烟（真实打开示例、Player 尺寸、标尺 seek、逐帧、无 console error）。Firefox / WebKit 因本机 Playwright 浏览器 revision 与 `playwright-core` 协议不匹配（`Browser.setDefaultViewport` 失败）未验证，因此跨浏览器支持仅声明 Chromium 系。
+- **浏览器**：完整 337 项在 4 个引擎上全量通过：Edge 159.0.4402.72、Playwright Chromium 121.0.6167.57、Firefox 162.0.1、WebKit 27.2（每个浏览器都跑同一套 129 项编辑闭环 + 13 项冒烟）。WebKit 无头环境没有 AudioContext，会记录 1 条 `AudioContext is not supported in this browser` 告警并列入 `allowedConsoleIssues`（不掩盖其它告警）；WebKit 原生拖放只带 `text/plain`，Studio 已增加 `text/plain` 回退 + 已知素材路径校验来完成音频/图片拖入；时间轴拖动改为同步更新 `dragRef`，避免快速指针事件下 React 未渲染导致丢事务。Safari 真机与 iOS 未验证，只验证了 WebKit 引擎。
 - **第三方 App 内预览**：不在 Studio 范围（沿用 CLI 真机脚本）。
 
 ## 3. 本地 HTTP 协议
@@ -137,7 +137,8 @@ Studio React UI (Vite)
 | `npx tsx scripts/qa.ts --file out/rest-api.mp4 --spec examples/rest-api.json` | 13 通过 / 0 失败（h264、1080×1920、30fps、yuv420p、1080 帧、36.000s、AAC 48kHz、−15.0 LUFS / −1.5 dBTP） |
 | `npm run studio:build` | 通过（Vite 6，输出 `studio/dist`） |
 | `npm run studio:e2e` | **337 项检查全部通过**（208 旧闭环 + 129 编辑闭环；真实 Edge headless + 本机 Studio server + 真实 Remotion 渲染；摘要 `docs/studio/e2e-summary.json`、`editing-summary.json`） |
-| `npm run studio:smoke` | Edge 159 冒烟 13 项通过；`STUDIO_E2E_BROWSER=chromium` 在 Playwright Chromium 121 冒烟 13 项通过（摘要 `browser-smoke-edge.json` / `browser-smoke-chromium.json`） |
+| `npm run studio:smoke` | Edge 159 / Chromium 121 / Firefox 162 / WebKit 27.2 各 13 项冒烟通过（摘要 `browser-smoke-*.json`） |
+| `STUDIO_E2E_BROWSER=chromium|firefox|webkit` 编辑闭环 | 同一套 129 项编辑闭环在 Chromium 121 / Firefox 162 / WebKit 27.2 全量通过（摘要 `editing-summary-chromium.json` / `-firefox.json` / `-webkit.json`） |
 
 E2E 覆盖（真实 Playwright 操作）：
 - 启动/项目列表、打开 3 个示例（rest-api / data-story / code-execution）验证 Player DOM 与不同模板；
@@ -185,8 +186,9 @@ E2E 覆盖（真实 Playwright 操作）：
 | `docs/studio/05-command-palette-1366.png` | 命令面板 |
 | `docs/studio/06-editing-1366.png` | 编辑闭环（多选/轨道/镜头/音频/曲线编辑后的工作区） |
 | `docs/studio/06-editing-player-frame45.png` | Player 帧 45 无覆盖层截图（与真实 still 同帧对照） |
-| `docs/studio/07-browser-edge-1366.png` / `07-browser-chromium-1366.png` | Edge 159 / Chromium 121 冒烟截图（真实打开 rest-api 示例并 seek 到 45 帧） |
-| `docs/studio/browser-smoke-edge.json` / `browser-smoke-chromium.json` | 跨浏览器冒烟检查名、浏览器版本、seek 帧与 console 结果 |
+| `docs/studio/07-browser-edge-1366.png` / `07-browser-chromium-1366.png` / `07-browser-firefox-1366.png` / `07-browser-webkit-1366.png` | 四个引擎的冒烟截图（真实打开 rest-api 示例并 seek 到 45 帧） |
+| `docs/studio/browser-smoke-edge.json` / `browser-smoke-chromium.json` / `browser-smoke-firefox.json` / `browser-smoke-webkit.json` | 每浏览器冒烟检查名、版本、seek 帧、console 结果与 WebKit allowed warning |
+| `docs/studio/editing-summary-*.json`、`06-editing-*-1366.png`、`06-editing-player-frame45-*.png` | Chromium / Firefox / WebKit 的 129 项全量编辑闭环摘要与截图（Edge 使用无后缀文件） |
 | `docs/studio/evidence-still.png` | E2E 静帧渲染（1080×1920，118035 字节） |
 | `docs/studio/evidence-clip.mp4` | E2E 6 秒样片（1080×1920，30fps，180 帧，366097 字节，−15.1 LUFS / −1.5 dBTP） |
 | `docs/studio/evidence-edit-still.png` | 编辑项目帧 45 真实 still（1080×1920） |

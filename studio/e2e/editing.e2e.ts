@@ -4,7 +4,7 @@
  * multi-select/lock, inline text, track locks/output hide, cubic-bezier UI,
  * save/reopen persistence and preview vs real render evidence.
  */
-import { chromium, type Browser, type Page } from "playwright-core";
+import { chromium, firefox, webkit, type Browser, type BrowserType, type Page } from "playwright-core";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -98,14 +98,19 @@ async function main(): Promise<void> {
   try {
     handle = createStudioServer({ root: ROOT, port: PORT, host: "127.0.0.1", quiet: true });
     await handle.ready;
-    const browserChoice = process.env.STUDIO_E2E_BROWSER === "chromium" ? "chromium" : "edge";
+    const rawBrowser = process.env.STUDIO_E2E_BROWSER ?? "edge";
+    const browserChoice = rawBrowser === "chromium" || rawBrowser === "firefox" || rawBrowser === "webkit" ? rawBrowser : "edge";
+    const launcher: BrowserType = browserChoice === "firefox" ? firefox : browserChoice === "webkit" ? webkit : chromium;
     const browserPath =
       browserChoice === "chromium"
         ? "C:\\Users\\12523\\AppData\\Local\\ms-playwright\\chromium-1097\\chrome-win\\chrome.exe"
-        : "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
-    if (!existsSync(browserPath)) throw new Error(`E2E browser not found: ${browserPath} (STUDIO_E2E_BROWSER=${browserChoice})`);
-    console.log(`[edit-e2e] browser=${browserChoice} ${browserPath}`);
-    browser = await chromium.launch({ executablePath: browserPath, headless: true });
+        : browserChoice === "edge"
+          ? "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+          : null;
+    if (browserPath && !existsSync(browserPath)) throw new Error(`E2E browser not found: ${browserPath} (STUDIO_E2E_BROWSER=${browserChoice})`);
+    console.log(`[edit-e2e] browser=${browserChoice}${browserPath ? ` ${browserPath}` : ""}`);
+    const browserSuffix = browserChoice === "edge" ? "" : `-${browserChoice}`;
+    browser = await launcher.launch({ ...(browserPath ? { executablePath: browserPath } : {}), headless: true });
     console.log(`[edit-e2e] browser version ${browser.version()}`);
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
     const page: Page = await context.newPage();
@@ -271,6 +276,7 @@ async function main(): Promise<void> {
     const camStart = page.locator(`.tl-key[data-action-id="${camera.id}"][data-camera-role="shot-start"]`).first();
     check((await camStart.count()) === 1, "compiled camera keyframe has stable action id + shot-start role");
     await revealInTimeline(camStart);
+    await page.waitForFunction(() => Array.from(document.querySelectorAll(".tl-key")).some((el) => el.classList.contains("is-selected")), undefined, { timeout: 10000 });
     let b = await camStart.boundingBox();
     check(Boolean(b), "camera shot-start marker visible");
     await page.mouse.move(b!.x + b!.width / 2, b!.y + b!.height / 2);
@@ -335,6 +341,9 @@ async function main(): Promise<void> {
     // 3. Caption action: add, trim, split, text edit
     // ============================================================
     console.log("\n[3] Caption actions");
+    await resetTimelineScroll();
+    await page.locator(".timeline-toolbar input[type=range]").fill("8");
+    await page.waitForTimeout(200);
     await propsTab();
     await page.locator(".right-panel button", { hasText: /字幕动作|Caption/ }).first().click();
     await page.waitForTimeout(400);
@@ -458,9 +467,24 @@ async function main(): Promise<void> {
     const sfxLane = page.locator(".tl-row").filter({ hasText: /音效|SFX/ }).last().locator(".tl-lane");
     await revealInTimeline(sfxLane);
     const audioAsset = page.locator(".asset-row", { hasText: "click.mp3" }).first();
+    await page.evaluate(() => {
+      const w = window as unknown as { __dnd: string[] };
+      w.__dnd = [];
+      for (const type of ["dragstart", "dragenter", "dragover", "drop"]) {
+        window.addEventListener(
+          type,
+          (e) => {
+            const de = e as DragEvent;
+            w.__dnd.push(`${type}:${Array.from(de.dataTransfer?.types ?? []).join(",")}:plain=${de.dataTransfer?.getData("text/plain") ?? ""}:custom=${de.dataTransfer?.getData("application/x-techshort-asset") ?? ""}:${(e.target as HTMLElement)?.className ?? ""}`);
+          },
+          true,
+        );
+      }
+    });
     const beforeAudioIds = new Set(scene(await readSpec(), "request").actions.filter((item: any) => item.kind === "audio").map((item: any) => item.id));
     await audioAsset.dragTo(sfxLane, { targetPosition: { x: 300 * 8, y: 10 } });
     await page.waitForTimeout(600);
+    console.log("PROBE dnd", JSON.stringify(await page.evaluate(() => (window as unknown as { __dnd?: string[] }).__dnd ?? [])));
     spec = await readSpec();
     const newAudio = scene(spec, "request").actions.find((item: any) => item.kind === "audio" && !beforeAudioIds.has(item.id));
     check(Boolean(newAudio), "audio asset drag creates a new audio action with stable id");
@@ -863,9 +887,9 @@ async function main(): Promise<void> {
     await page.locator(".canvas-toolbar button", { hasText: /选框|Boxes/ }).click();
     await page.waitForTimeout(250);
     await seekFrame(45);
-    await page.locator('[data-testid="player-frame"]').screenshot({ path: resolve(DOCS_DIR, "06-editing-player-frame45.png") });
-    check(existsSync(resolve(DOCS_DIR, "06-editing-player-frame45.png")), "player frame screenshot at frame 45");
-    await screenshot("docs/studio/06-editing-1366.png");
+    await page.locator('[data-testid="player-frame"]').screenshot({ path: resolve(DOCS_DIR, `06-editing-player-frame45${browserSuffix}.png`) });
+    check(existsSync(resolve(DOCS_DIR, `06-editing-player-frame45${browserSuffix}.png`)), "player frame screenshot at frame 45");
+    await screenshot(`docs/studio/06-editing${browserSuffix}-1366.png`);
 
     const openRes = await api("/api/projects/open", { method: "POST", body: JSON.stringify({ path: PROJECT_PATH }) });
     check(openRes.status === 200 && openRes.body.spec?.id === PROJECT_ID, "server opens persisted edit project");
@@ -912,11 +936,17 @@ async function main(): Promise<void> {
     check(afterInvalid.atFrame === beforeInvalid.atFrame && afterInvalid.durationFrames === beforeInvalid.durationFrames, "trim beyond source/timeline boundary is rejected without half update");
     check((await page.locator(".toast-stack").innerText()).match(/未应用|Not applied|超出|minimum|最短/) !== null, "invalid trim gives a real rejection message");
 
-    check(consoleIssues.length === 0, `no console errors/warnings during editing E2E (${consoleIssues.length})`);
+    const allowedConsole = browserChoice === "webkit" ? ["AudioContext is not supported in this browser"] : [];
+    const unexpectedConsole = consoleIssues.filter((issue) => !allowedConsole.some((pattern) => issue.includes(pattern)));
+    const allowedConsoleIssues = consoleIssues.filter((issue) => !unexpectedConsole.includes(issue));
+    check(unexpectedConsole.length === 0, `no unexpected console errors/warnings during editing E2E (${unexpectedConsole.length})${unexpectedConsole.length ? `: ${unexpectedConsole.join(" | ").slice(0, 900)}` : ""}`);
     check(pageErrors.length === 0, `no uncaught page errors (${pageErrors.length})`);
 
     const summary = {
       ranAt: new Date().toISOString(),
+      browser: browserChoice,
+      browserVersion: browser.version(),
+      allowedConsoleIssues,
       checks: checks.length + 1,
       checkNames: [...checks, "editing summary written"],
       project: PROJECT_PATH,
@@ -928,11 +958,11 @@ async function main(): Promise<void> {
       bezier: action(spec, "hook-click")?.easingBezier,
       still: { path: "docs/studio/evidence-edit-still.png", metadata: stillJob.metadata },
       clip: { path: "docs/studio/evidence-edit-clip.mp4", metadata: clipJob.metadata },
-      screenshots: ["docs/studio/06-editing-player-frame45.png", "docs/studio/06-editing-1366.png"],
+      screenshots: [`docs/studio/06-editing-player-frame45${browserSuffix}.png`, `docs/studio/06-editing${browserSuffix}-1366.png`],
       dialogs,
     };
-    writeFileSync(resolve(DOCS_DIR, "editing-summary.json"), `${JSON.stringify(summary, null, 2)}\n`, "utf8");
-    check(existsSync(resolve(DOCS_DIR, "editing-summary.json")), "editing E2E summary written");
+    writeFileSync(resolve(DOCS_DIR, `editing-summary${browserSuffix}.json`), `${JSON.stringify(summary, null, 2)}\n`, "utf8");
+    check(existsSync(resolve(DOCS_DIR, `editing-summary${browserSuffix}.json`)), "editing E2E summary written");
     succeeded = true;
   } finally {
     if (browser) await browser.close().catch(() => undefined);

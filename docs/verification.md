@@ -399,10 +399,14 @@ npm run validate -- examples/*.json   → 6 示例通过，0 警告
 npx tsx scripts/qa.ts --file out/rest-api.mp4 --spec examples/rest-api.json
                                       → 13 通过 / 0 失败
 npm run studio:build                  → 通过
-npm run studio:e2e                    → 337 checks passed（208 原有闭环 + 129 编辑闭环）
-npm run studio:smoke                  → Edge 159 → 13 checks passed
-STUDIO_E2E_BROWSER=chromium node node_modules/tsx/dist/cli.mjs studio/e2e/browser-smoke.e2e.ts
-                                      → Chromium 121 → 13 checks passed
+npm run studio:e2e                    → 337 checks passed（Edge 159：208 + 129）
+$env:STUDIO_E2E_BROWSER="chromium"; node node_modules/tsx/dist/cli.mjs studio/e2e/editing.e2e.ts
+                                      → Chromium 121 → 129 checks passed
+$env:STUDIO_E2E_BROWSER="firefox"; node node_modules/tsx/dist/cli.mjs studio/e2e/editing.e2e.ts
+                                      → Firefox 162 → 129 checks passed
+$env:STUDIO_E2E_BROWSER="webkit"; node node_modules/tsx/dist/cli.mjs studio/e2e/editing.e2e.ts
+                                      → WebKit 27.2 → 129 checks passed（1 条 AudioContext 告警按 allowlist 记录）
+npm run studio:smoke                  → Edge / Chromium / Firefox / WebKit 各 13 checks passed
 ```
 
 **编辑闭环 E2E 实测**（`docs/studio/editing-summary.json`）
@@ -419,12 +423,12 @@ STUDIO_E2E_BROWSER=chromium node node_modules/tsx/dist/cli.mjs studio/e2e/browse
 - 画布三元素对齐/分布：Shift 选中 title/ui-panel/note 后点工具栏「垂直居中」→ 三元素中心共线且 title/note 均发生真实位移，undo 精确还原；「垂直分布」→ 中间元素位移、上下间距 170/170、两端锚点不动，undo 精确还原。
 - 批量复制/删除：复制三元素生成 `title-copy` 等 3 个新稳定 id，副本自动进入源元素的 focus/context 层（否则编译为 hidden）并被夹在安全区；删除只移除副本、原始元素保留；先撤销删除恢复副本，再撤销复制回 3 元素 —— 说明复制/删除各自是单事务。
 - 播放时提交编辑：真实播放 30→38，对齐命令提交后播放头停在 39（继续等 800ms 不前进），按钮回 ▶、rect 已写入 JSON，undo 可还原。
-- 跨浏览器冒烟：Edge 159 与 Playwright Chromium 121 均 13/13 通过（真实打开 rest-api、Player 尺寸、标尺 seek 45、逐帧、0 console/page error）；Firefox/WebKit 因浏览器 revision 与 `playwright-core` 协议不匹配未能启动，未声称通过。
+- 跨浏览器：同一套 129 项编辑闭环在 Edge 159、Chromium 121、Firefox 162、WebKit 27.2 全量通过，另各 13 项冒烟（真实打开 rest-api、Player 尺寸、标尺 seek 45、逐帧）。WebKit 无头没有 AudioContext，1 条对应告警写入 `allowedConsoleIssues`，其它 console/page error 仍为 0；WebKit 原生拖放只暴露 `text/plain`，通过 `text/plain` 回退 + 已知素材路径校验后音频拖入成功；快速指针事件下时间轴拖动改为同步 `dragRef`，四引擎均能提交同一事务。Safari 真机未验证。
 - 轨道：预览隐藏不写 spec、仅移除编辑器选框且 Player 内容不变；对象输出隐藏写 `hideElements=true` 使同源 Player 跳过这些元素，undo 恢复；字幕输出隐藏关闭 captions；动作轨锁定后拖动被拒绝且 atFrame 不变。
 - cubic-bezier：Inspector 切换 custom，拖动控制柄提交 `[0.51,0.31,0.58,1]`；x 控制点保持 [0,1]；元素动作与相机共用 `easeBezier`；单元测试覆盖 0/1、极端控制点、重复帧、不同 FPS。
 - 保存→刷新→重开：镜头、两个字幕半段与文本、音频 source+音量+淡入淡出、图片、内联文本、贝塞尔曲线全部一致，项目启动为已保存。
 - 同帧 45 的 Player 截图 `06-editing-player-frame45.png` 与真实 still `evidence-edit-still.png`（1080×1920）内容一致；2 秒导出 `evidence-edit-clip.mp4` 为 60 帧 H.264+AAC（−15.0 LUFS / −3.3 dBTP）。
 - 越界左裁剪被事务拒绝，JSON 保持原值并提示；无异常 console/page error。
 
-**仍未实现 / 只读**：镜头 path 中间 step、narration 字幕、音乐/旁白轨只读；曲线按单 action 配置（无多关键帧曲线图）；内联编辑只限 text；无音频录制/波形编辑；跨浏览器仅验证 Chromium 系（Edge 159 全量、Chromium 121 冒烟），Firefox/Safari 因 Playwright revision 不匹配未验证。
+**仍未实现 / 只读**：镜头 path 中间 step、narration 字幕、音乐/旁白轨只读；曲线按单 action 配置（无多关键帧曲线图）；内联编辑只限 text；无音频录制/波形编辑；Safari 真机与 iOS 未验证（WebKit 引擎已在无头环境全量通过，但移动端音频/触摸行为需真机）。
 

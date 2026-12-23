@@ -15,12 +15,13 @@
     "Player frame matches the shared playhead",
     "ArrowRight advances or holds at the last frame (45 → 46)",
     "screenshot docs/studio/07-browser-edge-1366.png",
-    "no console errors/warnings in edge (0)",
+    "no unexpected console errors/warnings in edge (0)",
     "no uncaught page errors in edge (0)"
   ],
   "seekedFrame": 45,
   "screenshot": "docs/studio/07-browser-edge-1366.png",
   "consoleIssues": [],
+  "allowedConsoleIssues": [],
   "pageErrors": [],
-  "ranAt": "2026-12-23T13:36:31.604Z"
+  "ranAt": "2026-12-23T14:44:08.132Z"
 }
