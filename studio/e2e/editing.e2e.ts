@@ -525,6 +525,7 @@ async function main(): Promise<void> {
     await page.locator('[data-testid="track-hide-objects"]').click();
     await page.waitForTimeout(250);
     check((await page.locator(".el-box").count()) === 0, "preview-hide objects removes editor boxes");
+    check((await page.locator('[data-testid="player-frame"]').innerText()).includes("失焦提交的内联标题"), "preview-hide leaves the rendered Player content untouched");
     const hiddenPreviewSpec = await readSpec();
     check(hiddenPreviewSpec.scenes[0].hideElements === undefined, "preview-hide does not write hideElements to the spec");
     await propsTab();
@@ -534,6 +535,7 @@ async function main(): Promise<void> {
     spec = await readSpec();
     check(spec.scenes[0].hideElements === true, "output-hide writes hideElements=true to the video spec");
     check((await page.locator(".el-box").count()) === 0, "output-hidden elements are not shown in the editor preview");
+    check(!(await page.locator('[data-testid="player-frame"]').innerText()).includes("失焦提交的内联标题"), "output-hidden elements are skipped by the same Player renderer used for export");
     await page.keyboard.press("Control+z");
     await page.waitForTimeout(300);
     spec = await readSpec();

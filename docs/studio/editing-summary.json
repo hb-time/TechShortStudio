@@ -1,6 +1,6 @@
 {
-  "ranAt": "2026-12-23T12:44:31.179Z",
-  "checks": 79,
+  "ranAt": "2026-12-23T12:50:20.233Z",
+  "checks": 81,
   "checkNames": [
     "JSON id/topic edit marks project dirty",
     "studio-e2e-edit project file created",
@@ -48,9 +48,11 @@
     "Enter commits inline text into the VideoSpec",
     "blur commits inline text into the VideoSpec",
     "preview-hide objects removes editor boxes",
+    "preview-hide leaves the rendered Player content untouched",
     "preview-hide does not write hideElements to the spec",
     "output-hide writes hideElements=true to the video spec",
     "output-hidden elements are not shown in the editor preview",
+    "output-hidden elements are skipped by the same Player renderer used for export",
     "undo restores visible output for objects track",
     "output-hide captions disables captions in the compiled preview",
     "locked action track rejects timeline drag without moving the action",

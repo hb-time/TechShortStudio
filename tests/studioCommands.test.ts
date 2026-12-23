@@ -278,5 +278,16 @@ describe("studio editor command transactions", () => {
     const movedCamera = movedCompiled.timeline.scenes.find((scene) => scene.id === "problem")?.camera ?? [];
     expect(movedCamera.find((keyframe) => keyframe.id === "camera-test-start")?.frame).toBe(104);
     expect(movedCamera.find((keyframe) => keyframe.id === "camera-test-end")?.frame).toBe(124);
+
+    const duplicated = apply(moved.spec, { type: "duplicateActions", actionIds: ["camera-test"] });
+    expect(duplicated.ok, JSON.stringify(duplicated)).toBe(true);
+    if (!duplicated.ok) return;
+    const copyId = duplicated.createdActionIds?.[0];
+    expect(copyId).toBeTruthy();
+    expect(sceneOf(duplicated.spec, "problem").actions.filter((item) => item.kind === "camera")).toHaveLength(2);
+    const deleted = apply(duplicated.spec, { type: "deleteActions", actionIds: [copyId as string] });
+    expect(deleted.ok).toBe(true);
+    if (!deleted.ok) return;
+    expect(sceneOf(deleted.spec, "problem").actions.filter((item) => item.kind === "camera")).toHaveLength(1);
   });
 });
