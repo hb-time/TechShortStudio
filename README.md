@@ -1,5 +1,10 @@
 ﻿# TechShort Engine（v0.3）：Remotion 技术短视频引擎 + 本地 Studio
 
+[![CI](https://github.com/hb-time/TechShortStudio/actions/workflows/ci.yml/badge.svg)](https://github.com/hb-time/TechShortStudio/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+
+仓库：<https://github.com/hb-time/TechShortStudio>
+
 一个**数据驱动、本地可验证**的 Remotion 技术短视频引擎：同一套代码读取不同的 `VideoSpec` JSON 和本地素材，编译出整数帧时间轴，并渲染成中文技术短视频。v0.3 在同一引擎之上增加本地可视化 **Remotion Studio 工作台**（`npm run studio:web`）。
 
 它不是一个视频模板，也不是 SaaS 卡片生成器。内容 → 编译 → 渲染三个边界是分开的：
