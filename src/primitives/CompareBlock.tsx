@@ -1,5 +1,6 @@
 import type { CompareElement } from "../schema";
 import { formatNumber, niceMax } from "../engine/scale";
+import { scaleTicks } from "../engine/templateMath";
 import type { PrimitiveProps } from "../engine/types";
 
 function clamp01(value: number): number {
@@ -145,6 +146,24 @@ export function CompareBlock({ element, ctx }: PrimitiveProps<CompareElement>) {
         theme.colors.accentAlt,
         theme.colors.accentAltSoft,
       )}
+
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          borderTop: `${theme.stroke.thin}px dashed ${theme.colors.border}`,
+          paddingTop: 6 * scale,
+          fontFamily: theme.typography.families.mono,
+          fontSize: theme.typography.roles.label.size * 0.62 * scale,
+          color: theme.colors.textMuted,
+        }}
+      >
+        {scaleTicks(scaleMax).map((tick) => (
+          <span key={tick}>
+            {formatNumber(tick)}
+          </span>
+        ))}
+      </div>
 
       <div
         style={{

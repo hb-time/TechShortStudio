@@ -1,5 +1,6 @@
 import type { NodeElement } from "../schema";
 import { statusTone } from "../engine/actionMath";
+import { flowOrder } from "../engine/templateMath";
 import type { PrimitiveProps } from "../engine/types";
 
 export function NodeBlock({ element, ctx }: PrimitiveProps<NodeElement>) {
@@ -8,6 +9,10 @@ export function NodeBlock({ element, ctx }: PrimitiveProps<NodeElement>) {
   const tone = theme.tones[toneId];
   const status = motion.status;
   const showStatus = status !== "idle" && status !== "";
+  const step =
+    ctx.scene.kind === "mechanism"
+      ? flowOrder(ctx.scene.elements).get(element.id) ?? null
+      : null;
 
   return (
     <div
@@ -52,9 +57,23 @@ export function NodeBlock({ element, ctx }: PrimitiveProps<NodeElement>) {
             whiteSpace: "nowrap",
             overflow: "hidden",
             textOverflow: "ellipsis",
+            display: "flex",
+            alignItems: "baseline",
+            gap: 10 * scale,
           }}
         >
-          {element.title}
+          {step ? (
+            <span
+              style={{
+                fontFamily: theme.typography.families.mono,
+                fontSize: theme.typography.roles.nodeSub.size * 0.9 * scale,
+                color: theme.colors.textMuted,
+              }}
+            >
+              #{step}
+            </span>
+          ) : null}
+          <span>{element.title}</span>
         </div>
         {showStatus ? (
           <div

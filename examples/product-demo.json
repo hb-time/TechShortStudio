@@ -7,12 +7,21 @@
   "keyQuestion": "一个筛选操作应该怎样给出反馈？",
   "takeaway": "输入、点击、结果更新是一条可观察的因果链。",
   "template": "product",
-  "output": { "width": 1080, "height": 1920, "fps": 30, "format": "mp4" },
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "format": "mp4"
+  },
   "themeId": "clean-light",
   "targetDurationSec": 10,
   "bpm": 120,
   "beatOffsetSec": 0,
-  "music": { "assetId": "bgm-calm", "volume": 0.5, "duckTo": 0.12 },
+  "music": {
+    "assetId": "bgm-calm",
+    "volume": 0.5,
+    "duckTo": 0.12
+  },
   "sources": [],
   "assets": [
     {
@@ -52,16 +61,27 @@
       "endMs": 10000
     }
   ],
-  "captions": { "enabled": true, "position": "bottom" },
+  "captions": {
+    "enabled": true,
+    "position": "bottom"
+  },
   "scenes": [
     {
       "id": "pain",
       "kind": "product",
       "purpose": "展示痛点：任务太多，无法快速定位",
       "durationFrames": 60,
-      "transitionIn": { "type": "cut", "durationFrames": 0 },
-      "focusIds": ["app"],
-      "contextIds": ["title", "note"],
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "app"
+      ],
+      "contextIds": [
+        "title",
+        "note"
+      ],
       "elements": [
         {
           "id": "title",
@@ -72,31 +92,95 @@
           "tone": "neutral",
           "align": "left",
           "animation": "fade",
-          "rect": { "x": 72, "y": 170, "w": 828, "h": 110 }
+          "rect": {
+            "x": 132,
+            "y": 170,
+            "w": 816,
+            "h": 110
+          }
         },
         {
           "id": "app",
           "type": "ui",
           "layer": 3,
-          "rect": { "x": 96, "y": 380, "w": 780, "h": 800 },
+          "rect": {
+            "x": 132,
+            "y": 380,
+            "w": 780,
+            "h": 800
+          },
           "variant": "app",
           "title": "任务面板",
           "synthetic": true,
           "initialState": "idle",
-          "states": ["idle", "filtered"],
+          "states": [
+            "idle",
+            "filtered"
+          ],
           "cursorLabel": "演示操作",
           "rows": [
-            { "kind": "nav", "label": "任务面板", "value": "4 项" },
-            { "kind": "input", "label": "搜索任务", "value": "输入任务名…" },
-            { "kind": "button", "label": "只看进行中" },
-            { "kind": "item", "label": "写周报", "value": "进行中", "disappearAtState": "filtered" },
-            { "kind": "item", "label": "修 Bug", "value": "进行中", "disappearAtState": "filtered" },
-            { "kind": "item", "label": "登录页", "value": "待办", "disappearAtState": "filtered" },
-            { "kind": "item", "label": "评审", "value": "待办", "disappearAtState": "filtered" },
-            { "kind": "result", "label": "4 个结果", "value": "全部", "disappearAtState": "filtered" },
-            { "kind": "result", "label": "2 个结果", "value": "已筛选", "appearAtState": "filtered" },
-            { "kind": "item", "label": "登录页", "value": "进行中", "appearAtState": "filtered" },
-            { "kind": "item", "label": "登录修复", "value": "进行中", "appearAtState": "filtered" }
+            {
+              "kind": "nav",
+              "label": "任务面板",
+              "value": "4 项"
+            },
+            {
+              "kind": "input",
+              "label": "搜索任务",
+              "value": "输入任务名…"
+            },
+            {
+              "kind": "button",
+              "label": "只看进行中"
+            },
+            {
+              "kind": "item",
+              "label": "写周报",
+              "value": "进行中",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "修 Bug",
+              "value": "进行中",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "登录页",
+              "value": "待办",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "评审",
+              "value": "待办",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "result",
+              "label": "4 个结果",
+              "value": "全部",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "result",
+              "label": "2 个结果",
+              "value": "已筛选",
+              "appearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "登录页",
+              "value": "进行中",
+              "appearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "登录修复",
+              "value": "进行中",
+              "appearAtState": "filtered"
+            }
           ]
         },
         {
@@ -108,22 +192,39 @@
           "tone": "muted",
           "align": "left",
           "animation": "fade",
-          "rect": { "x": 96, "y": 1240, "w": 780, "h": 90 }
+          "rect": {
+            "x": 132,
+            "y": 1240,
+            "w": 780,
+            "h": 90
+          }
         }
       ],
       "actions": [],
-      "narrationIds": ["n1"],
+      "narrationIds": [
+        "n1"
+      ],
       "sourceIds": [],
-      "props": { "showCursor": true }
+      "props": {
+        "showCursor": true
+      }
     },
     {
       "id": "action",
       "kind": "product",
       "purpose": "输入关键字并点击筛选，观察反馈",
       "durationFrames": 150,
-      "transitionIn": { "type": "cut", "durationFrames": 0 },
-      "focusIds": ["app"],
-      "contextIds": ["title", "note"],
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "app"
+      ],
+      "contextIds": [
+        "title",
+        "note"
+      ],
       "elements": [
         {
           "id": "title",
@@ -134,31 +235,95 @@
           "tone": "neutral",
           "align": "left",
           "animation": "fade",
-          "rect": { "x": 72, "y": 170, "w": 828, "h": 110 }
+          "rect": {
+            "x": 132,
+            "y": 170,
+            "w": 816,
+            "h": 110
+          }
         },
         {
           "id": "app",
           "type": "ui",
           "layer": 3,
-          "rect": { "x": 96, "y": 380, "w": 780, "h": 800 },
+          "rect": {
+            "x": 132,
+            "y": 380,
+            "w": 780,
+            "h": 800
+          },
           "variant": "app",
           "title": "任务面板",
           "synthetic": true,
           "initialState": "idle",
-          "states": ["idle", "filtered"],
+          "states": [
+            "idle",
+            "filtered"
+          ],
           "cursorLabel": "演示操作",
           "rows": [
-            { "kind": "nav", "label": "任务面板", "value": "4 项" },
-            { "kind": "input", "label": "搜索任务", "value": "输入任务名…" },
-            { "kind": "button", "label": "只看进行中" },
-            { "kind": "item", "label": "写周报", "value": "进行中", "disappearAtState": "filtered" },
-            { "kind": "item", "label": "修 Bug", "value": "进行中", "disappearAtState": "filtered" },
-            { "kind": "item", "label": "登录页", "value": "待办", "disappearAtState": "filtered" },
-            { "kind": "item", "label": "评审", "value": "待办", "disappearAtState": "filtered" },
-            { "kind": "result", "label": "4 个结果", "value": "全部", "disappearAtState": "filtered" },
-            { "kind": "result", "label": "2 个结果", "value": "已筛选", "appearAtState": "filtered" },
-            { "kind": "item", "label": "登录页", "value": "进行中", "appearAtState": "filtered" },
-            { "kind": "item", "label": "登录修复", "value": "进行中", "appearAtState": "filtered" }
+            {
+              "kind": "nav",
+              "label": "任务面板",
+              "value": "4 项"
+            },
+            {
+              "kind": "input",
+              "label": "搜索任务",
+              "value": "输入任务名…"
+            },
+            {
+              "kind": "button",
+              "label": "只看进行中"
+            },
+            {
+              "kind": "item",
+              "label": "写周报",
+              "value": "进行中",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "修 Bug",
+              "value": "进行中",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "登录页",
+              "value": "待办",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "评审",
+              "value": "待办",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "result",
+              "label": "4 个结果",
+              "value": "全部",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "result",
+              "label": "2 个结果",
+              "value": "已筛选",
+              "appearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "登录页",
+              "value": "进行中",
+              "appearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "登录修复",
+              "value": "进行中",
+              "appearAtState": "filtered"
+            }
           ]
         },
         {
@@ -170,7 +335,12 @@
           "tone": "muted",
           "align": "left",
           "animation": "fade",
-          "rect": { "x": 96, "y": 1240, "w": 780, "h": 90 }
+          "rect": {
+            "x": 132,
+            "y": 1240,
+            "w": 780,
+            "h": 90
+          }
         }
       ],
       "actions": [
@@ -180,14 +350,20 @@
           "targetId": "app",
           "atFrame": 20,
           "durationFrames": 30,
-          "payload": { "rowIndex": 1, "text": "登录" }
+          "payload": {
+            "rowIndex": 1,
+            "text": "登录"
+          }
         },
         {
           "id": "prod-type-sfx",
           "kind": "audio",
           "atFrame": 20,
           "durationFrames": 8,
-          "payload": { "assetId": "sfx-click", "volume": 0.25 }
+          "payload": {
+            "assetId": "sfx-click",
+            "volume": 0.25
+          }
         },
         {
           "id": "prod-click",
@@ -195,14 +371,19 @@
           "targetId": "app",
           "atFrame": 62,
           "durationFrames": 12,
-          "payload": { "rowIndex": 2 }
+          "payload": {
+            "rowIndex": 2
+          }
         },
         {
           "id": "prod-click-sfx",
           "kind": "audio",
           "atFrame": 62,
           "durationFrames": 10,
-          "payload": { "assetId": "sfx-click", "volume": 0.35 }
+          "payload": {
+            "assetId": "sfx-click",
+            "volume": 0.35
+          }
         },
         {
           "id": "prod-state",
@@ -210,21 +391,36 @@
           "targetId": "app",
           "atFrame": 74,
           "durationFrames": 0,
-          "payload": { "from": "idle", "to": "filtered" }
+          "payload": {
+            "from": "idle",
+            "to": "filtered"
+          }
         }
       ],
-      "narrationIds": ["n2"],
+      "narrationIds": [
+        "n2"
+      ],
       "sourceIds": [],
-      "props": { "showCursor": true }
+      "props": {
+        "showCursor": true
+      }
     },
     {
       "id": "result",
       "kind": "product",
       "purpose": "展示筛选后的结果与反馈",
       "durationFrames": 90,
-      "transitionIn": { "type": "cut", "durationFrames": 0 },
-      "focusIds": ["app"],
-      "contextIds": ["title", "note"],
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "app"
+      ],
+      "contextIds": [
+        "title",
+        "note"
+      ],
       "elements": [
         {
           "id": "title",
@@ -235,31 +431,95 @@
           "tone": "neutral",
           "align": "left",
           "animation": "fade",
-          "rect": { "x": 72, "y": 170, "w": 828, "h": 110 }
+          "rect": {
+            "x": 132,
+            "y": 170,
+            "w": 816,
+            "h": 110
+          }
         },
         {
           "id": "app",
           "type": "ui",
           "layer": 3,
-          "rect": { "x": 96, "y": 380, "w": 780, "h": 800 },
+          "rect": {
+            "x": 132,
+            "y": 380,
+            "w": 780,
+            "h": 800
+          },
           "variant": "app",
           "title": "任务面板",
           "synthetic": true,
           "initialState": "filtered",
-          "states": ["idle", "filtered"],
+          "states": [
+            "idle",
+            "filtered"
+          ],
           "cursorLabel": "演示操作",
           "rows": [
-            { "kind": "nav", "label": "任务面板", "value": "4 项" },
-            { "kind": "input", "label": "搜索任务", "value": "登录" },
-            { "kind": "button", "label": "只看进行中" },
-            { "kind": "item", "label": "写周报", "value": "进行中", "disappearAtState": "filtered" },
-            { "kind": "item", "label": "修 Bug", "value": "进行中", "disappearAtState": "filtered" },
-            { "kind": "item", "label": "登录页", "value": "待办", "disappearAtState": "filtered" },
-            { "kind": "item", "label": "评审", "value": "待办", "disappearAtState": "filtered" },
-            { "kind": "result", "label": "4 个结果", "value": "全部", "disappearAtState": "filtered" },
-            { "kind": "result", "label": "2 个结果", "value": "已筛选", "appearAtState": "filtered" },
-            { "kind": "item", "label": "登录页", "value": "进行中", "appearAtState": "filtered" },
-            { "kind": "item", "label": "登录修复", "value": "进行中", "appearAtState": "filtered" }
+            {
+              "kind": "nav",
+              "label": "任务面板",
+              "value": "4 项"
+            },
+            {
+              "kind": "input",
+              "label": "搜索任务",
+              "value": "登录"
+            },
+            {
+              "kind": "button",
+              "label": "只看进行中"
+            },
+            {
+              "kind": "item",
+              "label": "写周报",
+              "value": "进行中",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "修 Bug",
+              "value": "进行中",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "登录页",
+              "value": "待办",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "评审",
+              "value": "待办",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "result",
+              "label": "4 个结果",
+              "value": "全部",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "result",
+              "label": "2 个结果",
+              "value": "已筛选",
+              "appearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "登录页",
+              "value": "进行中",
+              "appearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "登录修复",
+              "value": "进行中",
+              "appearAtState": "filtered"
+            }
           ]
         },
         {
@@ -271,13 +531,22 @@
           "tone": "muted",
           "align": "left",
           "animation": "fade",
-          "rect": { "x": 96, "y": 1240, "w": 780, "h": 90 }
+          "rect": {
+            "x": 132,
+            "y": 1240,
+            "w": 780,
+            "h": 90
+          }
         }
       ],
       "actions": [],
-      "narrationIds": ["n3"],
+      "narrationIds": [
+        "n3"
+      ],
       "sourceIds": [],
-      "props": { "showCursor": true }
+      "props": {
+        "showCursor": true
+      }
     }
   ]
 }

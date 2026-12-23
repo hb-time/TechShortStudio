@@ -23,10 +23,15 @@ const stroke = { thin: 1.5, normal: 2.5, thick: 4 };
 const motion = { enterFrames: 10, switchFrames: 8, staggerFrames: 4 };
 
 const lightSafeArea = {
-  portrait: { left: 72, right: 180, top: 140, bottom: 300 },
+  // Portrait margins are symmetric and cover-safe: a 21:9 phone in cover mode
+  // crops ~129px per side, so 132 keeps all text visible in both play modes.
+  portrait: { left: 132, right: 132, top: 140, bottom: 300 },
   landscape: { left: 100, right: 100, top: 80, bottom: 110 },
   square: { left: 90, right: 90, top: 90, bottom: 150 },
 };
+
+/** 21:9 phones crop ~129px (portrait sides / landscape top-bottom) at 1080 scale. */
+const coverMargins = { portrait: 132, square: 132, landscape: 132 };
 
 export const cleanLight: Theme = {
   id: "clean-light",
@@ -75,6 +80,7 @@ export const cleanLight: Theme = {
     muted: { fg: "#6B7280", bg: "#F0EDE5", border: "#CFC8B8" },
   },
   safeArea: lightSafeArea,
+  coverMargins,
 };
 
 export const cleanDark: Theme = {
@@ -120,6 +126,7 @@ export const cleanDark: Theme = {
     muted: { fg: "#9AA3B2", bg: "#1A1F26", border: "#2A313B" },
   },
   safeArea: lightSafeArea,
+  coverMargins,
 };
 
 export const warmPaper: Theme = {

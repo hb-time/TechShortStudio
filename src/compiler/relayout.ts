@@ -1,7 +1,7 @@
 import type { SceneElement, VideoSpec } from "../schema";
 import type { SceneSpec } from "../schema/scene";
 import type { Rect } from "../schema/common";
-import { aspectClass, captionRect, contentScale, safeAreaRect } from "../theme/layout";
+import { aspectClass, captionRect, contentScale, coverSafeRect } from "../theme/layout";
 import { getTheme } from "../theme/themes";
 import { estimateTextHeight } from "./textMetrics";
 
@@ -54,7 +54,7 @@ function layoutScene(
   const theme = getTheme(spec.themeId);
   const { width, height } = options;
   const scale = contentScale(width, height);
-  const safe = safeAreaRect(theme, width, height);
+  const safe = coverSafeRect(theme, width, height);
   const caption = captionRect(theme, width, height);
   const gap = 20 * scale;
   const columns = aspectClass(width, height) === "landscape" ? 2 : 1;

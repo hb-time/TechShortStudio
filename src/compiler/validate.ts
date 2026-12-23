@@ -1,7 +1,7 @@
 import type { Action, SceneElement, VideoSpec } from "../schema";
 import type { Diagnostic } from "../schema/diagnostics";
 import type { SceneSpec } from "../schema/scene";
-import { captionRect, contentScale, isRectInside, rectsIntersect, safeAreaRect } from "../theme/layout";
+import { aspectClass, captionRect, contentScale, coverSafeRect, isRectInside, rectsIntersect, safeAreaRect } from "../theme/layout";
 import { getTheme } from "../theme/themes";
 import { cameraZoom, viewportForTarget } from "./camera";
 import { beatFrames } from "./beats";
@@ -113,8 +113,20 @@ const OVERLAP_CHECKED_KINDS = new Set<Action["kind"]>([
   "camera",
 ]);
 
-function isSafeLocalPath(path: string): boolean {
-  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(path)) return false;
+const TEXT_BEARING_TYPES = new Set<SceneElement["type"]>([
+  "text",
+  "code",
+  "chart",
+  "ui",
+  "compare",
+  "node",
+]);
+
+function textBearingElement(element: SceneElement): boolean {
+  return TEXT_BEARING_TYPES.has(element.type);
+}
+
+function isSafeLocalPath(path: string): boolean {  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(path)) return false;
   if (path.startsWith("/") || path.startsWith("\\")) return false;
   if (/^[a-zA-Z]:/.test(path)) return false;
   if (path.includes("..")) return false;
@@ -145,6 +157,12 @@ export function validateSpec(
   const scale = contentScale(width, height);
   const safe = safeAreaRect(theme, width, height);
   const caption = captionRect(theme, width, height);
+  // Only portrait (sides) and landscape (top/bottom) get the cover-safe rule;
+  // a square clip cannot survive a 20:9 cover crop with any margin.
+  const coverSafe =
+    aspectClass(width, height) === "square"
+      ? null
+      : coverSafeRect(theme, width, height);
   const durationMs = (totalFrames / fps) * 1000;
 
   if (width % 2 !== 0 || height % 2 !== 0) {
@@ -229,6 +247,14 @@ export function validateSpec(
         error(
           "ELEMENT_OUT_OF_SAFE_AREA",
           `元素 ${element.id} 越过安全区（left ${safe.x}, top ${safe.y}, right ${safe.x + safe.w}, bottom ${safe.y + safe.h}）`,
+          { sceneId: scene.id, elementId: element.id },
+        );
+      }
+      // Text-bearing content must also survive cover-mode playback (side crop).
+      if (coverSafe && textBearingElement(element) && !element.bleed && !isRectInside(rect, coverSafe)) {
+        error(
+          "ELEMENT_OUT_OF_COVER_SAFE",
+          `元素 ${element.id} 在 cover（铺满屏幕）播放时会被裁切：允许 x=${coverSafe.x}–${coverSafe.x + coverSafe.w}、y=${coverSafe.y}–${coverSafe.y + coverSafe.h}，元素 x=${Math.round(rect.x)}–${Math.round(rect.x + rect.w)}、y=${Math.round(rect.y)}–${Math.round(rect.y + rect.h)}`,
           { sceneId: scene.id, elementId: element.id },
         );
       }

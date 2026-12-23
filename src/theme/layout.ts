@@ -38,6 +38,47 @@ export function safeAreaInsets(
   };
 }
 
+/**
+ * Insets that survive cover-mode playback (fill screen, crop the outside).
+ * - portrait on a taller phone: cover crops left/right;
+ * - landscape on a wider phone: cover crops top/bottom;
+ * - square: no realistic margin survives a 20:9 cover crop, so unchanged.
+ */
+export function coverSafeInsets(
+  theme: Theme,
+  width: number,
+  height: number,
+): EdgeInsets {
+  const base = safeAreaInsets(theme, width, height);
+  const cls = aspectClass(width, height);
+  const margin = Math.round(theme.coverMargins[cls] * safeAreaScale(width, height));
+  if (cls === "portrait") {
+    return {
+      ...base,
+      left: Math.max(base.left, margin),
+      right: Math.max(base.right, margin),
+    };
+  }
+  if (cls === "landscape") {
+    return {
+      ...base,
+      top: Math.max(base.top, margin),
+      bottom: Math.max(base.bottom, margin),
+    };
+  }
+  return base;
+}
+
+export function coverSafeRect(theme: Theme, width: number, height: number): Rect {
+  const insets = coverSafeInsets(theme, width, height);
+  return {
+    x: insets.left,
+    y: insets.top,
+    w: width - insets.left - insets.right,
+    h: height - insets.top - insets.bottom,
+  };
+}
+
 export function safeAreaRect(theme: Theme, width: number, height: number): Rect {
   const insets = safeAreaInsets(theme, width, height);
   return {
@@ -50,7 +91,8 @@ export function safeAreaRect(theme: Theme, width: number, height: number): Rect 
 
 /** Region reserved for subtitles, just above the platform UI area. */
 export function captionRect(theme: Theme, width: number, height: number): Rect {
-  const insets = safeAreaInsets(theme, width, height);
+  // Subtitles must also survive cover cropping, so use the cover-safe margins.
+  const insets = coverSafeInsets(theme, width, height);
   const scale = contentScale(width, height);
   const h = Math.round(150 * scale);
   const w = width - insets.left - insets.right;

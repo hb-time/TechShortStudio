@@ -2,6 +2,7 @@ import type { ChartElement } from "../schema";
 import { actionProgress, lastActionBefore } from "../engine/actionMath";
 import { partialPathData, type Point } from "../engine/flow";
 import { formatNumber, niceMax } from "../engine/scale";
+import { baselineValue } from "../engine/templateMath";
 import type { PrimitiveProps } from "../engine/types";
 
 function clamp01(value: number): number {
@@ -104,6 +105,35 @@ export function DataViz({ element, ctx }: PrimitiveProps<ChartElement>) {
             </g>
           );
         })}
+
+        {element.chartType === "bar" ? (() => {
+          const baseline = baselineValue(element.categories);
+          if (baseline === null) return null;
+          const y = marginTop + plotH - (baseline / max) * plotH;
+          return (
+            <g opacity={Math.min(1, revealProgress)}>
+              <line
+                x1={marginLeft}
+                y1={y}
+                x2={marginLeft + plotW}
+                y2={y}
+                stroke={theme.colors.textMuted}
+                strokeWidth={theme.stroke.thin}
+                strokeDasharray="8 8"
+              />
+              <text
+                x={marginLeft + plotW}
+                y={y - 8 * scale}
+                textAnchor="end"
+                fontFamily={theme.typography.families.mono}
+                fontSize={labelSize * 0.85}
+                fill={theme.colors.textMuted}
+              >
+                基线 {formatNumber(baseline)}
+              </text>
+            </g>
+          );
+        })() : null}
 
         {element.chartType === "bar"
           ? element.categories.map((category, index) => {

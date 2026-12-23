@@ -144,7 +144,7 @@ if (fit) {
   );
   if (fit.cover.croppedEachSidePx >= 72) {
     console.log(
-      `  ⚠ cover 模式下每侧裁切超过左侧安全区 72px，全屏播放会切到左侧文字；播放器默认 contain 时无此问题。`,
+      `  cover 模式下每侧裁切 ${fit.cover.croppedEachSidePx}px；竖屏安全区为 132px，${fit.cover.croppedEachSidePx <= 132 ? "当前内容在 cover 下不会被切字" : "会切到文字"}。`,
     );
   }
 }
@@ -170,7 +170,21 @@ for (const pkg of [
 }
 spawnSync("powershell", ["-NoProfile", "-Command", "Start-Sleep -Milliseconds 400"]);
 // Pick a real player: resolve-activity often returns the ROM's resolver, so
-// list candidates and prefer packages/activities that look like video players.
+// list candidates and prefer known system video players; file managers and
+// third-party explorers are penalised (they tend to exit or show ads).
+const SYSTEM_PLAYERS = [
+  "com.coloros.video",
+  "com.oplus.video",
+  "com.miui.video",
+  "com.huawei.himovie",
+  "com.huawei.himovie.local",
+  "com.google.android.apps.photos",
+  "com.samsung.android.video",
+  "com.sec.android.gallery3d",
+  "com.android.gallery3d",
+  "com.motorola.motovideo",
+  "com.lenovo.videoplayer",
+];
 function pickPlayer(): string | null {
   try {
     const listing = adb([
@@ -186,10 +200,12 @@ function pickPlayer(): string | null {
       .filter((line) => !/resolver|chooser|intentresolver/i.test(line));
     const scored = candidates.map((line) => {
       const lower = line.toLowerCase();
+      const pkg = lower.split("/")[0] ?? "";
       let score = 0;
+      if (SYSTEM_PLAYERS.includes(pkg)) score += 10;
       if (/video|movie|player|mediacenter|gallery/.test(lower)) score += 3;
       if (/fullscreen|playback|playeractivity/.test(lower)) score += 2;
-      if (/share|send|jump|redirect|cloud|filemanager|office|music/.test(lower)) score -= 5;
+      if (/share|send|jump|redirect|cloud|filemanager|manager|office|music|explorer/.test(lower)) score -= 8;
       return { line, score };
     });
     scored.sort((a, b) => b.score - a.score);

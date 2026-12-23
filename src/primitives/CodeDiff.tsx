@@ -5,6 +5,7 @@ import {
   lastActionBefore,
 } from "../engine/actionMath";
 import { tokenizeCodeLine, type TokenKind } from "../engine/syntax";
+import { diffMarker } from "../engine/templateMath";
 import { usePreparedCode } from "../engine/CodeTokensContext";
 import type { Theme } from "../theme/tokens";
 import type { PrimitiveProps } from "../engine/types";
@@ -162,6 +163,17 @@ export function CodeDiff({ element, ctx }: PrimitiveProps<CodeElement>) {
                 }}
               >
                 {index + 1}
+              </span>
+              <span
+                style={{
+                  width: 20 * scale,
+                  flexShrink: 0,
+                  textAlign: "center",
+                  color: theme.tones[line.tone].fg,
+                  fontWeight: 700,
+                }}
+              >
+                {diffMarker(line.tone)}
               </span>
               <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
                 {line.tone !== "neutral" ? (

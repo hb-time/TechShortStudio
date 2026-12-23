@@ -12,7 +12,9 @@
 - 5 个模板与 5 个可校验 fixture；9:16、16:9 独立安全区；三套主题（clean-light、clean-dark、warm-paper）。
 - **Code Hike 适配器**：`codehike` 在渲染前确定性分词，CodeDiff 消费纯 token 数据（Studio 无预分词时回退内置分词器）。
 - **CJK 字体子集**：`npm run fonts` 从本机可再分发字体生成子集（本地生成，不提交）。
-- **语义重排引擎**：同一 spec 输出 9:16 / 16:9 / 1:1，不裁切、不重叠。
+- **语义重排引擎**：同一 spec 输出 9:16 / 16:9 / 1:1，不裁切、不重叠；输出使用 cover-safe 安全区。
+- **cover-safe 安全区**：竖屏左右、横屏上下 132px 基准边距，覆盖 21:9 手机 cover 播放的单侧裁切；编译器拒绝越界文本（`ELEMENT_OUT_OF_COVER_SAFE`）。
+- **模板加深**：mechanism 步骤编号、code diff 标记、comparison 刻度尺、product 状态徽标、data 基线虚线。
 - **真实文本测量**：`npm run measure` 用本机 Chrome/Edge 字体度量检查溢出。
 - **字幕导入**：SRT / WebVTT → narration，并按时间重新关联场景。
 - **离线中文语音**：Windows SAPI（Huihui zh-CN），语音优先重算场景时长与旁白区间。

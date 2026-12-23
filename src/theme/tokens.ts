@@ -76,6 +76,12 @@ export interface Theme {
   tones: Record<Tone, ToneToken>;
   /** Reference px at 1080-wide portrait / 1920-wide landscape / 1080 square. */
   safeArea: { portrait: EdgeInsets; landscape: EdgeInsets; square: EdgeInsets };
+  /**
+   * Extra horizontal margin required when a platform plays the clip in cover
+   * mode (fill screen, crop the sides). Derived from a 21:9 phone: a 9:16 clip
+   * loses ~129px per side at 1080 wide, so 132 covers the widest phones.
+   */
+  coverMargins: { portrait: number; square: number; landscape: number };
 }
 
 export const FONT_SANS =

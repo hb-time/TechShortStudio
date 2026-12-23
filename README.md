@@ -172,8 +172,24 @@ techshort-engine/
 - `npm run fonts` 从本机可再分发的 Noto Sans SC 生成 CJK 子集（默认 `C:\Windows\Fonts\NotoSansSC-VF.ttf`，可 `--font` 指定），输出到 `public/assets/fonts/`（gitignore）。16.9 MB → 约 146 KB / 486 字符。
 - 字体文件存在时渲染使用子集并 `delayRender` 等待加载；不存在时自动回退系统字体。仓库不重新分发任何字体文件。
 
-## 布局引擎（同内容重排）
+## 品牌与安全区
 
+- 竖屏安全区为对称 cover-safe：`left 132 / right 132 / top 140 / bottom 300`（1080×1920）。21:9 手机在 cover（铺满）播放时单侧裁 ~129px，132 保证两种播放模式都不切字；横屏同样校验上下 132px。
+- 带文字的元素越出 cover-safe 窗口会被编译器拒绝（`ELEMENT_OUT_OF_COVER_SAFE`），`tests/coverSafe.test.ts` 对全部示例断言。
+
+## 模板加深（每个模板的数据驱动特征）
+
+| 模板 | 特征 | 实现 |
+|---|---|---|
+| mechanism | 节点按 flow 顺序显示 `#1 #2 #3` 步骤编号 | `flowOrder()` → `NodeBlock` |
+| code | 行号旁显示 diff 标记（success → `+`，error → `-`） | `diffMarker()` → `CodeDiff` |
+| comparison | 双条下方显示同尺度刻度尺（0–max） | `scaleTicks()` → `CompareBlock` |
+| product | 状态变化时面板标题栏显示 `state: <新状态>` 徽标 | `UIAction` |
+| data | 柱状图以第一个分类值画虚线基线并标注「基线 N」 | `baselineValue()` → `DataViz` |
+
+纯函数在 `src/engine/templateMath.ts`，由 `tests/templateMath.test.ts` 覆盖。
+
+## 布局引擎（同内容重排）
 `src/compiler/relayout.ts` 把任意 spec 重新排版到目标画布：
 
 - 标题类文本占满顶部整行，按真实文本高度堆叠；

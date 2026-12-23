@@ -224,7 +224,34 @@ PSNR average: 34.86 dB
 
 纯函数测试：`src/prepare/deviceFit.ts`（contain/cover 数学）与 `src/prepare/deviceTimes.ts`（截图时刻）共 10 个用例。
 
-## 18. 未验证 / 已知限制
+## 19. cover-safe 修复、模板加深与音频对齐自动化
+
+**cover-safe（真机裁切修复）**
+
+- 真机实测 PHK110（19.5:9）cover 模式每侧裁 111px，旧竖屏安全区左 72px 会被切字。
+- 修复：竖屏安全区改为对称 `132/132/140/300`；新增 `coverSafeRect()` 与 `coverMargins=132`（对应 21:9 手机单侧裁 ~129px）；竖屏校验左右、横屏校验上下；字幕使用 cover-safe 边距；重排引擎改用 cover-safe 矩形。
+- 编译器新增错误 `ELEMENT_OUT_OF_COVER_SAFE`（带允许与实际的 x/y 范围）。
+- 四个竖屏示例共迁移 52 个元素到 `x∈[132, 948]`；`data-story` 三个标题下移到 y=132。
+- 测试：`tests/coverSafe.test.ts` 4 项（全部文本元素在 cover 窗口内、竖屏示例无该诊断、字幕在窗口内、故意越界的 spec 被拒绝）；`tests/layout.test.ts` 断言 132 覆盖 21:9 的单侧裁切 126.9px。
+- `measure-text` 复核：5 个示例 70 个文本项 0 溢出。
+- 重新渲染（rest-api / 6s 片段 / 语音版 / code / comparison / product / data）并 QA：全部通过。
+- 真机复查（新 `rest-api.mp4`）：
+  - PHK110：`播放器: com.coloros.video/com.oplus.video.ui.LocalVideoPlayActivity`；截图 0.5s / 6.6s / 13.5s，0 张空白。12.9s 截图中节点显示 `#1 #2 #3 #4` 步骤编号，标题、节点、字幕均在 132px 安全区内；cover 每侧裁 111px < 132px，不再切字。工具输出：`cover 模式下每侧裁切 111px；竖屏安全区为 132px，当前内容在 cover 下不会被切字`。
+  - BKL-AL20：截图 0.5s / 12.9s，播放器 `com.huawei.himovie/...FullscreenActivity`。
+  - 采集期间发现播放器选择器在 PHK110 上误选第三方文件管理器（黑屏），已修正为优先系统视频应用并排除 explorer/manager 类包。
+
+**模板加深**（`src/engine/templateMath.ts` + 5 个模板特征，见 README 表）
+
+**音频起点对齐自动化**（`scripts/qa.ts`）
+
+在只有独立 SFX、无音乐/旁白的片段上，用 `silencedetect` 测第一个可听起点并与时间轴比较（容差 1 帧）。`out/audio-probe.mp4` 结果：
+
+```text
+✓ 音效起点对齐: 期望 0.333s ± 1 帧 (0.033s)，实际 0.338s
+结果: 14 通过, 0 失败
+```
+
+## 20. 未验证 / 已知限制
 
 - **真机可读性**：已在 PHK110（Android 16，19.5:9）与 BKL-AL20（Android 10，18:9）上验证机制型视频，截图见 `out/device/`；尚未覆盖覆盖式（cover）全屏播放下每侧 111px 的裁切场景，也未在抖音/视频号等 App 内实际预览。
 - **语音质量**：SAPI Huihui 是机械音；只在 Windows 可用，其他平台无法复现。

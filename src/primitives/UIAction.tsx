@@ -266,6 +266,22 @@ export function UIAction({ element, ctx }: PrimitiveProps<UiElement>) {
         ) : (
           <span style={{ flex: 1 }} />
         )}
+        {uiState !== element.initialState ? (
+          <span
+            style={{
+              fontFamily: theme.typography.families.mono,
+              fontSize: small * 0.78,
+              color: theme.colors.accent,
+              background: theme.colors.accentSoft,
+              border: `${theme.stroke.thin}px solid ${theme.colors.accent}`,
+              borderRadius: theme.radii.pill,
+              padding: `${2 * scale}px ${10 * scale}px`,
+              whiteSpace: "nowrap",
+            }}
+          >
+            state: {uiState}
+          </span>
+        ) : null}
         {element.synthetic ? (
           <span
             style={{

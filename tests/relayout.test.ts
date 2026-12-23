@@ -120,13 +120,14 @@ describe("semantic relayout", () => {
 
   it("translates move actions with the element", () => {
     const spec = structuredClone(EXAMPLES["rest-api"]) as any;
+    const panel = (spec.scenes[0].elements.find((e: any) => e.id === "ui-panel") as any).rect;
     spec.scenes[0].actions.push({
       id: "hook-move",
       kind: "move",
       targetId: "ui-panel",
       atFrame: 10,
       durationFrames: 10,
-      payload: { to: { x: 120, y: 420 } },
+      payload: { to: { x: panel.x + 24, y: panel.y + 20 } },
     });
     const relaid = relayoutSpec(spec, { width: 1920, height: 1080 });
     const scene = relaid.scenes[0]!;

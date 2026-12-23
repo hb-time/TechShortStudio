@@ -7,7 +7,12 @@
   "keyQuestion": "filter 和 reduce 到底对数组做了什么？",
   "takeaway": "filter 保留通过条件的元素，reduce 把它们折叠成一个值：total = 87。",
   "template": "code",
-  "output": { "width": 1080, "height": 1920, "fps": 30, "format": "mp4" },
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "format": "mp4"
+  },
   "themeId": "clean-dark",
   "targetDurationSec": 8,
   "bpm": 120,
@@ -43,15 +48,23 @@
       "endMs": 8000
     }
   ],
-  "captions": { "enabled": true, "position": "bottom" },
+  "captions": {
+    "enabled": true,
+    "position": "bottom"
+  },
   "scenes": [
     {
       "id": "input",
       "kind": "code",
       "purpose": "展示输入数组和两个数组方法",
       "durationFrames": 90,
-      "transitionIn": { "type": "cut", "durationFrames": 0 },
-      "focusIds": ["code-main"],
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "code-main"
+      ],
       "contextIds": [],
       "elements": [
         {
@@ -63,28 +76,67 @@
           "tone": "neutral",
           "align": "left",
           "animation": "kinetic",
-          "rect": { "x": 72, "y": 170, "w": 828, "h": 120 }
+          "rect": {
+            "x": 132,
+            "y": 170,
+            "w": 816,
+            "h": 120
+          }
         },
         {
           "id": "code-main",
           "type": "code",
           "layer": 2,
-          "rect": { "x": 72, "y": 360, "w": 828, "h": 760 },
+          "rect": {
+            "x": 132,
+            "y": 360,
+            "w": 816,
+            "h": 760
+          },
           "filename": "total.ts",
           "language": "ts",
           "executionMode": "verified",
           "lines": [
-            { "text": "const prices = [12, 45, 8, 30];", "tone": "neutral" },
-            { "text": "const total = prices", "tone": "neutral" },
-            { "text": "  .filter((p) => p >= 10)", "tone": "accent" },
-            { "text": "  .reduce((sum, p) => sum + p, 0);", "tone": "accent" },
-            { "text": "console.log(total);", "tone": "neutral" }
+            {
+              "text": "const prices = [12, 45, 8, 30];",
+              "tone": "neutral"
+            },
+            {
+              "text": "const total = prices",
+              "tone": "neutral"
+            },
+            {
+              "text": "  .filter((p) => p >= 10)",
+              "tone": "accent"
+            },
+            {
+              "text": "  .reduce((sum, p) => sum + p, 0);",
+              "tone": "accent"
+            },
+            {
+              "text": "console.log(total);",
+              "tone": "neutral"
+            }
           ],
-          "output": [{ "text": "87", "tone": "success" }],
+          "output": [
+            {
+              "text": "87",
+              "tone": "success"
+            }
+          ],
           "variables": [
-            { "name": "prices", "value": "[12, 45, 8, 30]" },
-            { "name": "kept", "value": "0 个" },
-            { "name": "total", "value": "0" }
+            {
+              "name": "prices",
+              "value": "[12, 45, 8, 30]"
+            },
+            {
+              "name": "kept",
+              "value": "0 个"
+            },
+            {
+              "name": "total",
+              "value": "0"
+            }
           ]
         }
       ],
@@ -96,20 +148,31 @@
           "atFrame": 24,
           "durationFrames": 20,
           "easing": "easeOut",
-          "payload": { "line": 0 }
+          "payload": {
+            "line": 0
+          }
         }
       ],
-      "narrationIds": ["n1"],
+      "narrationIds": [
+        "n1"
+      ],
       "sourceIds": [],
-      "props": { "showVariables": true }
+      "props": {
+        "showVariables": true
+      }
     },
     {
       "id": "execute",
       "kind": "code",
       "purpose": "逐行执行过滤和累加，变量同步变化",
       "durationFrames": 106,
-      "transitionIn": { "type": "fade", "durationFrames": 6 },
-      "focusIds": ["code-main"],
+      "transitionIn": {
+        "type": "fade",
+        "durationFrames": 6
+      },
+      "focusIds": [
+        "code-main"
+      ],
       "contextIds": [],
       "elements": [
         {
@@ -121,28 +184,67 @@
           "tone": "neutral",
           "align": "left",
           "animation": "fade",
-          "rect": { "x": 72, "y": 170, "w": 828, "h": 110 }
+          "rect": {
+            "x": 132,
+            "y": 170,
+            "w": 816,
+            "h": 110
+          }
         },
         {
           "id": "code-main",
           "type": "code",
           "layer": 2,
-          "rect": { "x": 72, "y": 360, "w": 828, "h": 760 },
+          "rect": {
+            "x": 132,
+            "y": 360,
+            "w": 816,
+            "h": 760
+          },
           "filename": "total.ts",
           "language": "ts",
           "executionMode": "verified",
           "lines": [
-            { "text": "const prices = [12, 45, 8, 30];", "tone": "neutral" },
-            { "text": "const total = prices", "tone": "neutral" },
-            { "text": "  .filter((p) => p >= 10)", "tone": "accent" },
-            { "text": "  .reduce((sum, p) => sum + p, 0);", "tone": "accent" },
-            { "text": "console.log(total);", "tone": "neutral" }
+            {
+              "text": "const prices = [12, 45, 8, 30];",
+              "tone": "neutral"
+            },
+            {
+              "text": "const total = prices",
+              "tone": "neutral"
+            },
+            {
+              "text": "  .filter((p) => p >= 10)",
+              "tone": "accent"
+            },
+            {
+              "text": "  .reduce((sum, p) => sum + p, 0);",
+              "tone": "accent"
+            },
+            {
+              "text": "console.log(total);",
+              "tone": "neutral"
+            }
           ],
-          "output": [{ "text": "87", "tone": "success" }],
+          "output": [
+            {
+              "text": "87",
+              "tone": "success"
+            }
+          ],
           "variables": [
-            { "name": "prices", "value": "[12, 45, 8, 30]" },
-            { "name": "kept", "value": "0 个" },
-            { "name": "total", "value": "0" }
+            {
+              "name": "prices",
+              "value": "[12, 45, 8, 30]"
+            },
+            {
+              "name": "kept",
+              "value": "0 个"
+            },
+            {
+              "name": "total",
+              "value": "0"
+            }
           ]
         }
       ],
@@ -153,7 +255,9 @@
           "targetId": "code-main",
           "atFrame": 0,
           "durationFrames": 24,
-          "payload": { "line": 1 }
+          "payload": {
+            "line": 1
+          }
         },
         {
           "id": "a-hl-2",
@@ -161,7 +265,9 @@
           "targetId": "code-main",
           "atFrame": 24,
           "durationFrames": 24,
-          "payload": { "line": 2 }
+          "payload": {
+            "line": 2
+          }
         },
         {
           "id": "a-var-kept",
@@ -169,7 +275,10 @@
           "targetId": "code-main",
           "atFrame": 40,
           "durationFrames": 0,
-          "payload": { "name": "kept", "value": "3 个" }
+          "payload": {
+            "name": "kept",
+            "value": "3 个"
+          }
         },
         {
           "id": "a-hl-3",
@@ -177,7 +286,9 @@
           "targetId": "code-main",
           "atFrame": 48,
           "durationFrames": 24,
-          "payload": { "line": 3 }
+          "payload": {
+            "line": 3
+          }
         },
         {
           "id": "a-var-total",
@@ -185,7 +296,10 @@
           "targetId": "code-main",
           "atFrame": 66,
           "durationFrames": 0,
-          "payload": { "name": "total", "value": "87" }
+          "payload": {
+            "name": "total",
+            "value": "87"
+          }
         },
         {
           "id": "a-hl-4",
@@ -193,7 +307,9 @@
           "targetId": "code-main",
           "atFrame": 72,
           "durationFrames": 20,
-          "payload": { "line": 4 }
+          "payload": {
+            "line": 4
+          }
         },
         {
           "id": "a-output",
@@ -201,42 +317,93 @@
           "targetId": "code-main",
           "atFrame": 82,
           "durationFrames": 12,
-          "payload": { "count": 1 }
+          "payload": {
+            "count": 1
+          }
         }
       ],
-      "narrationIds": ["n1"],
-      "sourceIds": ["mdn-filter", "mdn-reduce"],
-      "props": { "showVariables": true }
+      "narrationIds": [
+        "n1"
+      ],
+      "sourceIds": [
+        "mdn-filter",
+        "mdn-reduce"
+      ],
+      "props": {
+        "showVariables": true
+      }
     },
     {
       "id": "result",
       "kind": "code",
       "purpose": "给出可复述的结论",
       "durationFrames": 56,
-      "transitionIn": { "type": "fade", "durationFrames": 6 },
-      "focusIds": ["result-text"],
-      "contextIds": ["code-main", "result-sub"],
+      "transitionIn": {
+        "type": "fade",
+        "durationFrames": 6
+      },
+      "focusIds": [
+        "result-text"
+      ],
+      "contextIds": [
+        "code-main",
+        "result-sub"
+      ],
       "elements": [
         {
           "id": "code-main",
           "type": "code",
           "layer": 1,
-          "rect": { "x": 72, "y": 320, "w": 828, "h": 560 },
+          "rect": {
+            "x": 132,
+            "y": 320,
+            "w": 816,
+            "h": 560
+          },
           "filename": "total.ts",
           "language": "ts",
           "executionMode": "verified",
           "lines": [
-            { "text": "const prices = [12, 45, 8, 30];", "tone": "muted" },
-            { "text": "const total = prices", "tone": "muted" },
-            { "text": "  .filter((p) => p >= 10)", "tone": "muted" },
-            { "text": "  .reduce((sum, p) => sum + p, 0);", "tone": "muted" },
-            { "text": "console.log(total);", "tone": "neutral" }
+            {
+              "text": "const prices = [12, 45, 8, 30];",
+              "tone": "muted"
+            },
+            {
+              "text": "const total = prices",
+              "tone": "muted"
+            },
+            {
+              "text": "  .filter((p) => p >= 10)",
+              "tone": "muted"
+            },
+            {
+              "text": "  .reduce((sum, p) => sum + p, 0);",
+              "tone": "muted"
+            },
+            {
+              "text": "console.log(total);",
+              "tone": "neutral"
+            }
           ],
-          "output": [{ "text": "87", "tone": "success" }],
+          "output": [
+            {
+              "text": "87",
+              "tone": "success"
+            }
+          ],
           "variables": [
-            { "name": "prices", "value": "[12, 45, 8, 30]" },
-            { "name": "kept", "value": "3 个" },
-            { "name": "total", "value": "87" }
+            {
+              "name": "prices",
+              "value": "[12, 45, 8, 30]"
+            },
+            {
+              "name": "kept",
+              "value": "3 个"
+            },
+            {
+              "name": "total",
+              "value": "87"
+            }
           ]
         },
         {
@@ -248,7 +415,12 @@
           "tone": "success",
           "align": "left",
           "animation": "kinetic",
-          "rect": { "x": 72, "y": 1000, "w": 828, "h": 140 }
+          "rect": {
+            "x": 132,
+            "y": 1000,
+            "w": 816,
+            "h": 140
+          }
         },
         {
           "id": "result-sub",
@@ -259,7 +431,12 @@
           "tone": "muted",
           "align": "left",
           "animation": "fade",
-          "rect": { "x": 72, "y": 1160, "w": 828, "h": 140 }
+          "rect": {
+            "x": 132,
+            "y": 1160,
+            "w": 816,
+            "h": 140
+          }
         }
       ],
       "actions": [
@@ -269,12 +446,18 @@
           "targetId": "code-main",
           "atFrame": 0,
           "durationFrames": 6,
-          "payload": { "count": 1 }
+          "payload": {
+            "count": 1
+          }
         }
       ],
-      "narrationIds": ["n2"],
+      "narrationIds": [
+        "n2"
+      ],
       "sourceIds": [],
-      "props": { "showVariables": true }
+      "props": {
+        "showVariables": true
+      }
     }
   ]
 }

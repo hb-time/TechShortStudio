@@ -167,6 +167,38 @@ if (audioExpected) {
     check("整体响度", lufs >= -17 && lufs <= -13, "-15 ±2 LUFS-I", Number.isNaN(lufs) ? "?" : lufs.toFixed(1));
     check("真峰值", peak <= -1, "≤ -1 dBTP", Number.isNaN(peak) ? "?" : peak.toFixed(1));
   }
+
+  // Audio onset alignment: when the clip has only isolated SFX, measure the
+  // first audible onset with ffmpeg silencedetect and compare to the timeline.
+  if (audio) {
+    const nonSfx = timeline.audio.some((event) => event.kind !== "sfx");
+    const sfxEvents = timeline.audio
+      .filter((event) => event.kind === "sfx" && event.range.start >= start && event.range.start < end)
+      .sort((a, b) => a.range.start - b.range.start);
+    if (!nonSfx && sfxEvents.length > 0 && sfxEvents[0]) {
+      const first = sfxEvents[0];
+      const expectedSec = (first.range.start - start) / timeline.fps;
+      const detect = spawnSync(
+        "ffmpeg",
+        ["-hide_banner", "-nostats", "-i", absolute, "-af", "silencedetect=noise=-40dB:d=0.02", "-f", "null", "-"],
+        { encoding: "utf8" },
+      );
+      const onset = detect.stderr.match(/silence_end:\s*([\d.]+)/);
+      const measuredSec = onset ? Number(onset[1]) : NaN;
+      const toleranceSec = 1 / timeline.fps;
+      check(
+        "音效起点对齐",
+        Number.isFinite(measuredSec) && Math.abs(measuredSec - expectedSec) <= toleranceSec,
+        `${expectedSec.toFixed(3)}s ± 1 帧 (${toleranceSec.toFixed(3)}s)`,
+        Number.isFinite(measuredSec) ? `${measuredSec.toFixed(3)}s` : "未检测到起点",
+      );
+      if (Number.isFinite(measuredSec)) {
+        console.log(
+          `· 音效 ${first.id} 期望 ${expectedSec.toFixed(3)}s，实测 ${measuredSec.toFixed(3)}s，误差 ${(Math.abs(measuredSec - expectedSec) * timeline.fps).toFixed(3)} 帧`,
+        );
+      }
+    }
+  }
 } else {
   console.log("· 该区间没有音频事件，允许无音轨");
 }
