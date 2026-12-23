@@ -4,6 +4,11 @@ out/
 *.log
 .DS_Store
 Thumbs.db
+*.tsbuildinfo
+coverage/
+.env
+.env.*
+!.env.example
 public/assets/voice/
 public/assets/fonts/
 

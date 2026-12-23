@@ -1,4 +1,4 @@
-﻿# TechShort Engine（引擎 v0.2 · Studio 工作台 v0.3）
+﻿# TechShort Engine（v0.3）：Remotion 技术短视频引擎 + 本地 Studio
 
 一个**数据驱动、本地可验证**的 Remotion 技术短视频引擎：同一套代码读取不同的 `VideoSpec` JSON 和本地素材，编译出整数帧时间轴，并渲染成中文技术短视频。v0.3 在同一引擎之上增加本地可视化 **Remotion Studio 工作台**（`npm run studio:web`）。
 
@@ -29,12 +29,14 @@ examples/*.json ──► schema 校验 ──► compiler ──► Timeline �
 ## 快速开始
 
 ```bash
-npm install
+npm ci                  # 或 npm install；CI/复现使用 npm ci（锁文件已提交）
 npm run typecheck
 npm run lint
+npm run format:check
 npm test
 npm run validate -- examples/rest-api.json
-npm run lint:design -- examples/rest-api.json examples/v02-features.json --max-warnings 0
+npm run lint:design -- examples/rest-api.json examples/v02-features.json
+npm run lint:design:strict -- examples/rest-api.json   # 警告也视为失败
 npm run storyboard -- --spec examples/rest-api.json --out out/storyboards/rest-api.md
 npm run captions:export -- --spec examples/rest-api.json --out out/rest-api.srt
 npm run new -- --template mechanism --id my-video --out examples/my-video.json
@@ -116,7 +118,7 @@ npm run studio:smoke     # 四浏览器冒烟（默认本机 Edge；STUDIO_E2E_B
 | `image` 元素 | `{ type: "image", assetId, fit: "cover｜contain", radius?, border?, alt? }`，素材类型必须是 `image` |
 | 字幕样式 | `captions: { style: "boxed｜plain", maxLines: 1｜2 }` |
 | 布局提示 | `scenes[].layout: { columns: 1｜2｜3, density: "compact｜normal｜roomy" }`；`relayout --columns --density` 可覆盖 |
-| 设计审查 | `npm run lint:design -- <spec…> [--max-warnings 0] [--contrast] [--json]`：对比度、文本重叠、字幕超行、过短可见、从未可见、小字 |
+| 设计审查 | `npm run lint:design -- <spec…>`；`npm run lint:design:strict -- <spec…>` 把警告也当失败。对比度、文本重叠、字幕超行、过短可见、从未可见、小字 |
 | 分镜文档 | `npm run storyboard -- --spec x.json [--out x.md]` → Markdown 分镜（场景表、旁白、来源、素材、统计） |
 | 字幕导出 | `npm run captions:export -- --spec x.json --out x.srt`（与 `npm run captions` 导入可往返） |
 | 脚手架 | `npm run new -- --template mechanism --id my-video [--topic …] [--theme …] [--out …]`，5 个模板均生成 0 警告可编译 spec |
@@ -195,10 +197,20 @@ techshort-engine/
   AGENTS.md                # 产品 / 导演 / 工程规范
   README.md
   ROADMAP.md
+  CHANGELOG.md             # 已验证版本变更
+  CONTRIBUTING.md          # 开发、测试、提交与浏览器 E2E 约定
+  THIRD_PARTY_NOTICES.md   # 依赖 / 素材 / 字体许可指针
+  LICENSE                  # MIT（版权主体待确认）
+  .env.example             # 环境变量清单（不自动加载 .env）
+  .gitattributes           # 文本 LF 与二进制标记
+  .editorconfig
+  .github/workflows/ci.yml # Node 20/24 检查 + Studio 构建 + Chromium 冒烟
   package.json             # npm scripts 与锁定依赖
+  package-lock.json
   tsconfig.json            # TS strict + noUncheckedIndexedAccess
   remotion.config.ts
   eslint.config.js
+  scripts/check-format.ts  # LF / 末尾换行 / 尾随空白 / Tab 检查
   src/
     schema/                # Zod 数据契约（VideoSpec / Scene / Element / Action）
     compiler/              # 纯函数：校验、拍点、焦点、镜头、音频、字幕、Timeline
@@ -206,7 +218,7 @@ techshort-engine/
     engine/                # Root、Stage、Camera、SceneRegistry、AudioMixer、调试层
     primitives/            # FocusMask、FlowPath、CodeDiff、Compare、UIAction、KineticText、DataViz …
     templates/             # mechanism / comparison / code / product / data
-  examples/                # 5 个可校验 JSON + derived/（重排与语音变体）+ captions/
+  examples/                # 6 个可校验 JSON + derived/（重排与语音变体）+ captions/
   public/assets/audio/     # 由 scripts/make-assets.mjs 用 ffmpeg 合成
   public/assets/voice/     # 由 npm run voiceover 生成（不提交）
   scripts/                 # validate / still / render / qa / measure / relayout / captions / data / voiceover / assets
@@ -214,6 +226,7 @@ techshort-engine/
   tests/                   # vitest 测试
   docs/                    # 规格、模板指南、素材说明、真实验证报告
   out/                     # 渲染结果（gitignore）
+  studio/projects|cache|renders|recovery|snapshots|exports|dist/  # 运行时（gitignore）
 ```
 
 ## 核心职责
@@ -317,3 +330,30 @@ techshort-engine/
 - 修改 `output.fps` 会改变同一份帧数对应的真实秒数；需要保持秒数时应按比例重写场景帧数。
 
 验证与真实渲染记录见 [docs/verification.md](./docs/verification.md)。
+
+## 配置与环境变量
+
+服务默认只读本机环境变量，**不会自动加载 `.env`**。可用 `.env.example` 作为清单，在 shell 中设置，或用 `node --env-file=.env` 启动脚本：
+
+| 变量 | 默认 | 用途 |
+|---|---|---|
+| `PORT` | `4310` | 本地 Studio 服务端口（仅绑定 `127.0.0.1`；`npm run studio:web -- --port 4311` 也可） |
+| `STUDIO_E2E_BROWSER` | `edge` | E2E/冒烟浏览器：`edge` / `chromium` / `firefox` / `webkit` |
+| `STUDIO_EDGE_PATH` / `STUDIO_CHROMIUM_PATH` | 本机默认路径 | 显式指定浏览器可执行文件（CI 或非默认安装） |
+| `STUDIO_E2E_PORT` / `STUDIO_EDIT_E2E_PORT` / `STUDIO_SMOKE_PORT` | `4325` / `4326` / `4327` | 三套 E2E 各自端口，避免冲突 |
+| `TECHSHORT_BROWSER` | 自动探测 | `npm run measure` 使用的本机浏览器路径 |
+
+不提供任何云服务、账号或 API Key 配置；渲染不读取网络。
+
+## 许可证与第三方
+
+- 代码使用 [MIT](./LICENSE)。版权主体尚未确认，`LICENSE` 中标记为 `<COPYRIGHT HOLDER — TO BE CONFIRMED>`，请由权利人填写后发布。
+- 第三方依赖、音频/图片素材、字体与语音的许可说明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) 与 [docs/assets.md](./docs/assets.md)。
+- 仓库中**没有** “No Code / No Decode” 或类似附加限制；也没有自行添加任何与 MIT 冲突的条款。若权利人需要附加条款，应先给出准确文本并确认与 MIT 兼容。
+
+## 参与贡献与变更记录
+
+- 开发、测试、提交规范与浏览器 E2E 运行方式见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
+- 版本变更见 [CHANGELOG.md](./CHANGELOG.md)；后续计划见 [ROADMAP.md](./ROADMAP.md)。
+- 内容/设计/工程硬性规则见 [AGENTS.md](./AGENTS.md)。
+

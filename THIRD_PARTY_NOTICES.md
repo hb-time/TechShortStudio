@@ -1,0 +1,66 @@
+# Third-party notices
+
+This repository contains original code and locally generated demo assets. It
+does not vendor or redistribute third-party source code, fonts, or media.
+
+## npm dependencies
+
+Dependencies are installed from npm and are **not** committed to this
+repository. Each package keeps its own license in `node_modules` and in the
+lockfile metadata. Check the exact license of every package before publishing
+or redistributing artifacts.
+
+Notable licenses observed in `package.json` / package metadata at the time of
+writing:
+
+| Package | License |
+|---|---|
+| `remotion`, `@remotion/player`, `@remotion/cli`, `@remotion/bundler`, `@remotion/renderer` | Remotion License (`SEE LICENSE IN LICENSE.md`, not MIT). Read `node_modules/remotion/LICENSE.md` and <https://www.remotion.dev/license>. Company usage may require a paid license. |
+| `react`, `react-dom`, `zod`, `codehike`, `vite`, `vitest`, `eslint` | MIT |
+| `typescript`, `playwright-core` | Apache-2.0 |
+| `subset-font` | BSD-3-Clause |
+
+`typescript-eslint` and `@eslint/js` keep their own upstream licenses; consult
+their package metadata. This table is a pointer, not a replacement for the
+license texts shipped with each package.
+
+## Audio
+
+All audio files in `public/assets/audio/` are generated locally by
+`scripts/make-bgm.mjs` and `scripts/make-assets.mjs` (sine/chirp synthesis, no
+third-party samples) and are released as **CC0-1.0**. Details:
+[docs/assets.md](./docs/assets.md).
+
+## Images
+
+`public/assets/images/techshort-mark.svg` is an original vector mark created
+for this project and released as **CC0-1.0**.
+
+## Fonts
+
+Fonts are **not distributed** in this repository. `npm run fonts` can generate a
+local Noto Sans SC subset (SIL Open Font License 1.1) into
+`public/assets/fonts/`, which is git-ignored. If you commit generated font
+files, keep the OFL license and attribution with them.
+
+## Voice-over WAV files
+
+`npm run voiceover` writes Windows SAPI output to `public/assets/voice/`
+(git-ignored). The voice is an operating-system component and is not
+redistributed here. `examples/derived/rest-api-voice.json` references those
+local-only files; rendering it requires generating your own replacement audio.
+
+## External references
+
+Examples cite MDN and RFC documents through `sources[].url` / `checkedAt`.
+Only short factual references and citations are stored; no external page text
+is bundled. Demo UIs, charts, and data are synthetic and labelled as such in
+the specs.
+
+## "No Code" / "No Decode"
+
+No such additional license restriction is present in this repository, and none
+has been added. MIT is the only project license. If the copyright holder wants
+an extra restriction, the exact clauses must be supplied and their
+compatibility with MIT confirmed before changing `LICENSE`; do not append
+restrictions that contradict MIT.

@@ -1,0 +1,86 @@
+# Changelog
+
+All notable changes are listed here. Dates use the local development date.
+This file records verified behavior, not planned work; see
+[ROADMAP.md](./ROADMAP.md) for future candidates.
+
+## Unreleased
+
+### Added
+
+- Repository packaging: MIT `LICENSE` (copyright holder pending confirmation),
+  `CONTRIBUTING.md`, `THIRD_PARTY_NOTICES.md`, `.env.example`,
+  `.gitattributes`, `.editorconfig`, and `npm run format:check`.
+- CI job for the Studio build and a Chromium smoke run on Ubuntu.
+- Portable E2E browser selection via `STUDIO_EDGE_PATH` / `STUDIO_CHROMIUM_PATH`.
+
+### Changed
+
+- Studio 129-check editing suite is executed on Chromium 121, Firefox 162, and
+  WebKit 27.2 in addition to Edge 159. WebKit records one allowed headless
+  `AudioContext is not supported` warning; other console/page errors remain 0.
+- WebKit drag-and-drop accepts the browser-normalized `text/plain` payload and
+  validates against known assets. Timeline drags update `dragRef` synchronously
+  so fast pointer streams still commit one transaction.
+
+## 0.3.2 — 2026-12-23
+
+### Added
+
+- Timeline marquee selection on action, caption, and SFX lanes (Shift adds).
+- Group duration scaling for selected actions: ×0.5 / ×0.75 / ×1.5 / ×2,
+  anchored at the earliest start, integer frames, audio `sourceOutFrame`
+  synchronization, and whole-command rejection for cross-scene, locked,
+  out-of-range, or overlapping results.
+- Canvas batch align/distribute, batch duplicate/delete, and edit-pauses-playback
+  checks in the real E2E suite.
+- Camera-lane marquee E2E and preview-vs-output hiding checks.
+
+### Fixed
+
+- Duplicated elements now join the source focus/context layer (previously they
+  compiled as hidden) and are clamped into the safe area.
+- Scene switching during playback prunes stale multi-selection ids.
+- Editor commits pause playback and keep the committed frame.
+
+## 0.3.1 — 2026-12-23
+
+### Added
+
+- Pure `applyEditorCommand` command/patch layer with one undo transaction per
+  gesture; schema, compile, frame-range, overlap, lock, and immutable-id checks.
+- Editable camera keyframes (add/drag/copy/delete/Shift multi-select), caption
+  trim/split/text edit/duplicate, audio source-window trims, volume, frame-driven
+  fades.
+- Canvas Shift/marquee multi-select, group move/copy/delete, align/distribute,
+  inline text editing, image/audio asset drops.
+- Track locks, preview-hide vs output-hide, cubic-bezier easing editor used by
+  both element and camera actions.
+- 112 -> 129 editing E2E checks plus unit coverage for commands and easing.
+
+## 0.3.0 — 2026-12-23
+
+### Added
+
+- Local TechShort Studio workbench: Vite/React 19 + `@remotion/player`, local
+  Node server, project/snapshot/recovery management, real still thumbnails,
+  render queue with ffprobe metadata, command palette, theming, i18n.
+- 208-check real browser E2E with real Remotion rendering and evidence in
+  `docs/studio/`.
+
+## 0.2.0 — 2026-12-23
+
+### Added
+
+- v0.2 features: annotations, images, relayout (9:16 / 16:9 / 1:1), captions
+  styling, code tokens, audio ducking, design lint, device checks, SRT import/
+  export, storyboard, migration from 0.1.
+- `v02-features` example and verification docs.
+
+## 0.1.0 — 2026-12-23
+
+### Added
+
+- Initial deterministic Remotion engine: strict `VideoSpec` schema, compiler to
+  integer-frame `Timeline`, five templates (mechanism, comparison, code,
+  product, data), local assets, CLI validate/still/render/qa, unit tests.

@@ -20,6 +20,23 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run format:check
       - run: npm test
       - run: npm run validate -- examples/rest-api.json examples/comparison.json examples/code-execution.json examples/product-demo.json examples/data-story.json examples/v02-features.json
-      - run: npm run lint:design -- examples/rest-api.json examples/comparison.json examples/code-execution.json examples/product-demo.json examples/data-story.json examples/v02-features.json --max-warnings 0
+      - run: npm run lint:design:strict -- examples/rest-api.json examples/comparison.json examples/code-execution.json examples/product-demo.json examples/data-story.json examples/v02-features.json
+      - run: npm run studio:build
+
+  studio-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: node node_modules/playwright-core/cli.js install --with-deps chromium
+      - run: npm run studio:build
+      - run: npm run studio:smoke
+        env:
+          STUDIO_E2E_BROWSER: chromium

@@ -1,19 +1,21 @@
 {
   "name": "techshort-engine",
-  "version": "0.1.0",
+  "version": "0.3.2",
   "private": true,
   "type": "module",
-  "description": "TechShort Engine v0.1 - a data-driven, locally verifiable Remotion engine for Chinese technical short videos.",
+  "description": "Data-driven, locally verifiable Remotion engine and local Studio workbench for Chinese technical short videos (v0.3).",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "format:check": "tsx scripts/check-format.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "validate": "tsx scripts/validate.ts",
     "lint:design": "tsx scripts/design-lint.ts",
+    "lint:design:strict": "tsx scripts/design-lint.ts --max-warnings 0",
     "assets": "node scripts/make-bgm.mjs && node scripts/make-assets.mjs",
     "measure": "tsx scripts/measure-text.ts",
     "relayout": "tsx scripts/relayout.ts",

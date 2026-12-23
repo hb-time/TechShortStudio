@@ -101,11 +101,13 @@ async function main(): Promise<void> {
     const rawBrowser = process.env.STUDIO_E2E_BROWSER ?? "edge";
     const browserChoice = rawBrowser === "chromium" || rawBrowser === "firefox" || rawBrowser === "webkit" ? rawBrowser : "edge";
     const launcher: BrowserType = browserChoice === "firefox" ? firefox : browserChoice === "webkit" ? webkit : chromium;
+    const defaultEdge = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+    const edgePath = process.env.STUDIO_EDGE_PATH ?? (existsSync(defaultEdge) ? defaultEdge : null);
     const browserPath =
-      browserChoice === "chromium"
-        ? "C:\\Users\\12523\\AppData\\Local\\ms-playwright\\chromium-1097\\chrome-win\\chrome.exe"
-        : browserChoice === "edge"
-          ? "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+      browserChoice === "edge"
+        ? edgePath
+        : browserChoice === "chromium"
+          ? (process.env.STUDIO_CHROMIUM_PATH ?? null)
           : null;
     if (browserPath && !existsSync(browserPath)) throw new Error(`E2E browser not found: ${browserPath} (STUDIO_E2E_BROWSER=${browserChoice})`);
     console.log(`[edit-e2e] browser=${browserChoice}${browserPath ? ` ${browserPath}` : ""}`);

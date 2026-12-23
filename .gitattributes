@@ -1,0 +1,20 @@
+# Normalize text files to LF so Windows and Unix checkouts match.
+* text=auto eol=lf
+
+# Binary assets must not be normalized or diffed as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.mp4 binary
+*.webm binary
+*.mp3 binary
+*.wav binary
+*.m4a binary
+*.ogg binary
+*.woff2 binary
+*.woff binary
+*.ttf binary
+*.otf binary
+*.zip binary

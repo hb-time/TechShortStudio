@@ -18,12 +18,10 @@ type Choice = "edge" | "chromium" | "firefox" | "webkit";
 const rawChoice = process.env.STUDIO_E2E_BROWSER ?? "edge";
 const choice: Choice = rawChoice === "chromium" || rawChoice === "firefox" || rawChoice === "webkit" ? rawChoice : "edge";
 const launcher: BrowserType = choice === "firefox" ? firefox : choice === "webkit" ? webkit : chromium;
+const defaultEdge = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+const edgePath = process.env.STUDIO_EDGE_PATH ?? (existsSync(defaultEdge) ? defaultEdge : null);
 const executablePath =
-  choice === "edge"
-    ? "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
-    : choice === "chromium"
-      ? "C:\\Users\\12523\\AppData\\Local\\ms-playwright\\chromium-1097\\chrome-win\\chrome.exe"
-      : null;
+  choice === "edge" ? edgePath : choice === "chromium" ? (process.env.STUDIO_CHROMIUM_PATH ?? null) : null;
 const checks: string[] = [];
 
 function check(value: unknown, message: string): asserts value {
@@ -118,7 +116,7 @@ async function main(): Promise<void> {
       pageErrors,
       ranAt: new Date().toISOString(),
     };
-    writeFileSync(resolve(DOCS_DIR, `browser-smoke-${choice}.json`), JSON.stringify(summary, null, 2), "utf8");
+    writeFileSync(resolve(DOCS_DIR, `browser-smoke-${choice}.json`), `${JSON.stringify(summary, null, 2)}\n`, "utf8");
     console.log(`[smoke] PASSED ${checks.length} checks on ${choice} ${summary.version}`);
   } finally {
     if (browser) await browser.close().catch(() => undefined);
