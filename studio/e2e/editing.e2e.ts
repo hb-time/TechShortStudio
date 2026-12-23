@@ -291,6 +291,37 @@ async function main(): Promise<void> {
     check(action(spec, camera.id).atFrame === camera.atFrame, "undo restores camera atFrame");
     await page.keyboard.press("Control+Shift+z");
     await page.waitForTimeout(300);
+    spec = await readSpec();
+    check(action(spec, camera.id).atFrame === movedCamera.atFrame, "redo restores moved camera atFrame");
+
+    // marquee-select on the camera lane: rubber band over the start key only
+    const camLane = page.locator(".tl-row").filter({ hasText: /镜头关键帧|Camera keys/ }).locator(".tl-lane");
+    await page.locator(".timeline-body").evaluate((el) => {
+      el.scrollLeft = 0;
+      const row = Array.from(el.querySelectorAll(".tl-row")).find(
+        (item) => item.textContent?.includes("镜头关键帧") || item.textContent?.includes("Camera keys"),
+      ) as HTMLElement | undefined;
+      if (row) el.scrollTop = Math.max(0, row.offsetTop - 90);
+    });
+    await page.waitForTimeout(200);
+    const laneBox = await camLane.boundingBox();
+    const startBox = await page.locator(`.tl-key[data-action-id="${camera.id}"][data-camera-role="shot-start"]`).first().boundingBox();
+    check(Boolean(laneBox) && Boolean(startBox), "camera lane and start key are visible for marquee");
+    const marqueeY = laneBox!.y + laneBox!.height / 2;
+    const startCenterX = startBox!.x + startBox!.width / 2;
+    const marqueeStartX = startCenterX - 34;
+    const marqueeEndX = startCenterX + 34;
+    await page.mouse.move(marqueeStartX, marqueeY);
+    await page.mouse.down();
+    await page.mouse.move(marqueeEndX, marqueeY, { steps: 6 });
+    await page.waitForTimeout(120);
+    check((await page.locator(".tl-marquee").count()) === 1, "timeline rubber band renders while dragging");
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    check((await page.locator(".tl-marquee").count()) === 0, "timeline rubber band clears after release");
+    check((await page.locator(`.tl-key[data-action-id="${camera.id}"][data-camera-role="shot-start"].is-selected`).count()) === 1, "marquee selects the camera keyframe action inside the band");
+    check((await page.locator(`.tl-key[data-action-id="${camera.id}"].is-selected`).count()) === 2, "both shot-start/shot-end markers of the selected action are highlighted");
+    check((await page.locator(".timeline-toolbar").innerText()).match(/1 (选中|selected)/) !== null, "marquee selection is reflected in the timeline toolbar");
 
     // ============================================================
     // 3. Caption action: add, trim, split, text edit

@@ -1,6 +1,6 @@
 {
-  "ranAt": "2026-12-23T12:50:20.233Z",
-  "checks": 81,
+  "ranAt": "2026-12-23T13:02:15.088Z",
+  "checks": 88,
   "checkNames": [
     "JSON id/topic edit marks project dirty",
     "studio-e2e-edit project file created",
@@ -15,6 +15,13 @@
     "Inspector atFrame edit that would overflow the scene is rejected without changing JSON",
     "invalid Inspector frame shows a rejection message",
     "undo restores camera atFrame",
+    "redo restores moved camera atFrame",
+    "camera lane and start key are visible for marquee",
+    "timeline rubber band renders while dragging",
+    "timeline rubber band clears after release",
+    "marquee selects the camera keyframe action inside the band",
+    "both shot-start/shot-end markers of the selected action are highlighted",
+    "marquee selection is reflected in the timeline toolbar",
     "caption action added through Inspector",
     "caption clip visible in timeline",
     "caption left trim moves start and shortens duration by the same frames",

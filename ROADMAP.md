@@ -14,7 +14,7 @@
 - **项目管理与分镜**：示例/Studio 项目列表、新建/复制、另存为（示例覆盖确认）、快照与回滚、崩溃恢复草稿；真实 `renderStill` 场景缩略图、Markdown/SRT 导出；素材上传/替换/波形（白名单 + 危险 SVG 拒绝）。
 - **渲染中心**：本地队列（`@remotion/bundler` 缓存 + `renderStill` / `renderMedia`）、阶段/进度/日志/ffprobe 元数据、响度归一化、取消清理、重试、历史持久化、提交时 spec 快照冻结；默认并发 1。
 - **安全**：API 请求头 + Origin 校验；媒体只读查询令牌仅限 `/api/media/file`；`resolveInside` + realpath 约束路径；JSON/上传大小限制；覆盖示例需显式确认并先建快照。
-- **验证**：`npm run studio:e2e` **289 项**真实浏览器 + 真实渲染检查通过（208 基础 + 81 编辑闭环，含 `tests/studioCommands`/`easing` 单元）；证据见 `docs/studio/`（截图、两份 summary、Player/still 同帧对照、1080×1920 静帧与 6 秒/2 秒 H.264/AAC 样片）。
+- **验证**：`npm run studio:e2e` **296 项**真实浏览器 + 真实渲染检查通过（208 基础 + 88 编辑闭环，含 `tests/studioCommands`/`easing` 单元）；证据见 `docs/studio/`（截图、两份 summary、Player/still 同帧对照、1080×1920 静帧与 6 秒/2 秒 H.264/AAC 样片）。
 
 ## v0.2 生产特性（已交付）
 
@@ -57,7 +57,7 @@
 - 第 6 个模板（terminal / checklist）与模板插件机制。
 - 数据库导出等更多数据源；多语言旁白与字幕。
 - 第三方 App（抖音 / 视频号）内实拍预览与真机自动化。
-- Studio 时间轴动作框选与整组时长缩放、镜头多步 path 曲线、多关键帧曲线图（v0.3.1 为只读/未实现，见 docs/studio.md）。
+- Studio 普通动作轨/字幕/音频轨的时间轴框选与整组时长缩放、镜头多步 path 曲线、多关键帧曲线图（v0.3.1 仅镜头关键帧轨支持框选，见 docs/studio.md）。
 - 音频录制/波形编辑与更多本地素材管理。
 - 浏览器兼容矩阵（Firefox/Safari）与第三方 App 内预览自动化。
 

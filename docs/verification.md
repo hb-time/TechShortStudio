@@ -399,7 +399,7 @@ npm run validate -- examples/*.json   → 6 示例通过，0 警告
 npx tsx scripts/qa.ts --file out/rest-api.mp4 --spec examples/rest-api.json
                                       → 13 通过 / 0 失败
 npm run studio:build                  → 通过
-npm run studio:e2e                    → 289 checks passed（208 原有闭环 + 81 编辑闭环）
+npm run studio:e2e                    → 296 checks passed（208 原有闭环 + 88 编辑闭环）
 ```
 
 **编辑闭环 E2E 实测**（`docs/studio/editing-summary.json`）
@@ -410,11 +410,12 @@ npm run studio:e2e                    → 289 checks passed（208 原有闭环 +
 - 图片：将 `techshort-mark.svg` 拖入画布，生成 image 元素并注册稳定 image asset id（安全区钳制）。
 - Canvas Shift 多选 title+note，批量同 delta 移动；undo/redo 精确恢复；锁定 title 后批量拖动整体被拒绝，note 零位移并出现真实拒绝提示。
 - 双击文本内联编辑：Esc 不改 JSON、Enter 提交、失焦提交；最终保存内容为「失焦提交的内联标题」。
+- 时间轴镜头轨框选：空白处拖出橡皮筋（`.tl-marquee` 出现并在释放后清除），框内关键帧 action 被选中、工具栏显示 1 选中；选中后复制/删除仍走同一 command 事务。
 - 轨道：预览隐藏不写 spec、仅移除编辑器选框且 Player 内容不变；对象输出隐藏写 `hideElements=true` 使同源 Player 跳过这些元素，undo 恢复；字幕输出隐藏关闭 captions；动作轨锁定后拖动被拒绝且 atFrame 不变。
 - cubic-bezier：Inspector 切换 custom，拖动控制柄提交 `[0.51,0.31,0.58,1]`；x 控制点保持 [0,1]；元素动作与相机共用 `easeBezier`；单元测试覆盖 0/1、极端控制点、重复帧、不同 FPS。
 - 保存→刷新→重开：镜头、两个字幕半段与文本、音频 source+音量+淡入淡出、图片、内联文本、贝塞尔曲线全部一致，项目启动为已保存。
 - 同帧 45 的 Player 截图 `06-editing-player-frame45.png` 与真实 still `evidence-edit-still.png`（1080×1920）内容一致；2 秒导出 `evidence-edit-clip.mp4` 为 60 帧 H.264+AAC（−15.0 LUFS / −3.3 dBTP）。
 - 越界左裁剪被事务拒绝，JSON 保持原值并提示；无异常 console/page error。
 
-**仍未实现 / 只读**：时间轴动作 Shift 多选只做整组移动（无整组时长缩放/动作框选）；镜头 path 中间 step、narration 字幕、音乐/旁白轨只读；曲线按单 action 配置（无多关键帧曲线图）；内联编辑只限 text；无音频录制/波形编辑；无 Firefox/Safari 验证。
+**仍未实现 / 只读**：时间轴整组动作时长缩放未实现；镜头关键帧轨支持框选，普通动作轨与字幕/音频轨无框选；镜头 path 中间 step、narration 字幕、音乐/旁白轨只读；曲线按单 action 配置（无多关键帧曲线图）；内联编辑只限 text；无音频录制/波形编辑；无 Firefox/Safari 验证。
 
