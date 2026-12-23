@@ -98,7 +98,15 @@ async function main(): Promise<void> {
   try {
     handle = createStudioServer({ root: ROOT, port: PORT, host: "127.0.0.1", quiet: true });
     await handle.ready;
-    browser = await chromium.launch({ executablePath: "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe", headless: true });
+    const browserChoice = process.env.STUDIO_E2E_BROWSER === "chromium" ? "chromium" : "edge";
+    const browserPath =
+      browserChoice === "chromium"
+        ? "C:\\Users\\12523\\AppData\\Local\\ms-playwright\\chromium-1097\\chrome-win\\chrome.exe"
+        : "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+    if (!existsSync(browserPath)) throw new Error(`E2E browser not found: ${browserPath} (STUDIO_E2E_BROWSER=${browserChoice})`);
+    console.log(`[edit-e2e] browser=${browserChoice} ${browserPath}`);
+    browser = await chromium.launch({ executablePath: browserPath, headless: true });
+    console.log(`[edit-e2e] browser version ${browser.version()}`);
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
     const page: Page = await context.newPage();
     page.setDefaultTimeout(20000);
@@ -485,6 +493,124 @@ async function main(): Promise<void> {
     check(redoRects.title.y === afterRects.title.y && redoRects.note.y === afterRects.note.y, "redo re-applies the batch move");
     await page.keyboard.press("Control+z");
     await page.waitForTimeout(250);
+
+    // 3-element align / distribute / duplicate / delete through the real toolbar buttons
+    const hookIds = ["title", "ui-panel", "note"];
+    const rectsOf = (input: any) =>
+      Object.fromEntries(
+        scene(input, "hook").elements
+          .filter((element: any) => hookIds.includes(element.id))
+          .map((element: any) => [element.id, { ...element.rect }]),
+      );
+    await propsTab();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(150);
+    await titleBox.click({ position: { x: 20, y: 8 } });
+    await page.locator('.el-box[data-element-id="ui-panel"]').click({ position: { x: 20, y: 8 }, modifiers: ["Shift"] });
+    await page.locator('.el-box[data-element-id="note"]').click({ position: { x: 20, y: 8 }, modifiers: ["Shift"] });
+    await page.waitForTimeout(250);
+    check((await page.locator(".el-box.is-selected").count()) === 3, "Shift-click selects three elements");
+    const beforeAlign = rectsOf(await readSpec());
+    await propsTab();
+    await page.selectOption('[data-testid="align-elements"]', "vcenter");
+    await page.waitForTimeout(400);
+    const afterAlign = rectsOf(await readSpec());
+    const alignMinY = Math.min(...hookIds.map((id) => beforeAlign[id].y));
+    const alignMaxY = Math.max(...hookIds.map((id) => beforeAlign[id].y + beforeAlign[id].h));
+    const alignCenter = (alignMinY + alignMaxY) / 2;
+    check(
+      hookIds.every((id) => Math.abs(afterAlign[id].y + afterAlign[id].h / 2 - alignCenter) <= 1),
+      "align vcenter puts all three element centers on the same line",
+    );
+    check(afterAlign.note.y !== beforeAlign.note.y, "align moved the note vertically by a real transform");
+    check(afterAlign.title.y !== beforeAlign.title.y, "align moved the title vertically by a real transform");
+    await page.keyboard.press("Control+z");
+    await page.waitForTimeout(300);
+    const undoneAlign = rectsOf(await readSpec());
+    check(
+      hookIds.every((id) => undoneAlign[id].y === beforeAlign[id].y && undoneAlign[id].x === beforeAlign[id].x),
+      "undo restores every rect after alignment",
+    );
+    await propsTab();
+    const beforeDist = rectsOf(await readSpec());
+    await propsTab();
+    await page.locator('[data-testid="distribute-y"]').click();
+    await page.waitForTimeout(400);
+    const afterDist = rectsOf(await readSpec());
+    const gapTop = afterDist["ui-panel"].y - (afterDist.title.y + afterDist.title.h);
+    const gapBottom = afterDist.note.y - (afterDist["ui-panel"].y + afterDist["ui-panel"].h);
+    check(Math.abs(gapTop - gapBottom) <= 1, `vertical distribute yields equal gaps (${gapTop}/${gapBottom})`);
+    check(afterDist["ui-panel"].y !== beforeDist["ui-panel"].y, "distribute moved the middle element by a real transform");
+    check(afterDist.title.y === beforeDist.title.y && afterDist.note.y === beforeDist.note.y, "distribute keeps the outer anchors fixed");
+    await page.keyboard.press("Control+z");
+    await page.waitForTimeout(300);
+    await propsTab();
+    const afterDistUndo = rectsOf(await readSpec());
+    check(
+      hookIds.every((id) => afterDistUndo[id].y === beforeDist[id].y && afterDistUndo[id].x === beforeDist[id].x),
+      "undo restores every rect after distribution",
+    );
+
+    await propsTab();
+    const originalIds = scene(await readSpec(), "hook").elements.map((element: any) => element.id);
+    await propsTab();
+    await page.locator('[data-testid="duplicate-elements"]').click();
+    await page.waitForTimeout(400);
+    const duplicated = await readSpec();
+    const duplicatedIds = scene(duplicated, "hook").elements.map((element: any) => element.id);
+    const createdIds = duplicatedIds.filter((id: string) => !originalIds.includes(id));
+    check(duplicatedIds.length === originalIds.length + 3, "batch duplicate adds three elements");
+    check(createdIds.length === 3 && !createdIds.some((id: string) => originalIds.includes(id)), "batch duplicate creates fresh stable ids");
+    const selectedIds = await page.locator(".el-box.is-selected").evaluateAll((elements) => elements.map((element) => element.getAttribute("data-element-id")));
+    check(selectedIds.length === 3 && createdIds.every((id: string) => (selectedIds as string[]).includes(id)), "duplicated elements become the active selection");
+    await propsTab();
+    await page.locator('[data-testid="delete-elements"]').click();
+    await page.waitForTimeout(400);
+    const afterBatchDelete = await readSpec();
+    const remainingIds = scene(afterBatchDelete, "hook").elements.map((element: any) => element.id);
+    check(remainingIds.length === originalIds.length, "batch delete removes exactly the duplicated elements");
+    check(createdIds.every((id: string) => !remainingIds.includes(id)), "batch delete removes the created ids from JSON");
+    check(originalIds.every((id: string) => remainingIds.includes(id)), "batch delete keeps the original elements");
+    await page.keyboard.press("Control+z");
+    await page.waitForTimeout(300);
+    const restoredAfterDelete = scene(await readSpec(), "hook").elements.map((element: any) => element.id);
+    check(restoredAfterDelete.length === originalIds.length + 3, "undo restores the deleted duplicates");
+    await page.keyboard.press("Control+z");
+    await page.waitForTimeout(300);
+    const restoredAfterDuplicateUndo = scene(await readSpec(), "hook").elements.map((element: any) => element.id);
+    check(restoredAfterDuplicateUndo.length === originalIds.length, "second undo removes the whole duplicate transaction");
+
+    // Playback must pause when an edit commits, and keep the committed frame
+    await propsTab();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(150);
+    await titleBox.click({ position: { x: 20, y: 8 } });
+    await page.locator('.el-box[data-element-id="note"]').click({ position: { x: 20, y: 8 }, modifiers: ["Shift"] });
+    await page.waitForTimeout(250);
+    check((await page.locator(".el-box.is-selected").count()) === 2, "two elements selected for the playback edit");
+    const beforePlayAlign = rectsOf(await readSpec());
+    await propsTab();
+    const playToggle = page.locator('[data-testid="play-toggle"]');
+    const playheadOf = async () => Number(await page.locator('[data-testid="player-frame"]').getAttribute("data-playhead"));
+    await seekFrame(30);
+    const frameBeforePlay = await playheadOf();
+    await playToggle.click();
+    await page.waitForTimeout(320);
+    const frameDuringPlay = await playheadOf();
+    check(frameDuringPlay > frameBeforePlay, `playback advances the shared playhead (${frameBeforePlay} → ${frameDuringPlay})`);
+    await page.selectOption('[data-testid="align-elements"]', "vcenter");
+    await page.waitForTimeout(250);
+    const frameAtCommit = await playheadOf();
+    await page.waitForTimeout(800);
+    const frameAfterWait = await playheadOf();
+    const afterPlayAlign = rectsOf(await readSpec());
+    check(afterPlayAlign.note.y !== beforePlayAlign.note.y, "the edit committed while playback was running");
+    check(frameAfterWait === frameAtCommit, `editing pauses playback at the committed frame (${frameAtCommit})`);
+    check((await playToggle.innerText()).includes("▶"), "play button returns to the play state after the edit pause");
+    await page.keyboard.press("Control+z");
+    await page.waitForTimeout(300);
+    const restoredPlayAlign = rectsOf(await readSpec());
+    check(restoredPlayAlign.note.y === beforePlayAlign.note.y, "undo restores rects after the playback edit");
 
     await propsTab();
     await titleBox.click({ position: { x: 20, y: 8 } });

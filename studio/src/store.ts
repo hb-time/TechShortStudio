@@ -852,7 +852,9 @@ export class StudioStore {
         ...selection,
         sceneId,
         elementId: scene?.elements.some((e) => e.id === selection.elementId) ? selection.elementId : null,
+        elementIds: (selection.elementIds ?? []).filter((id) => scene?.elements.some((e) => e.id === id)),
         actionId: scene?.actions.some((a) => a.id === selection.actionId) ? selection.actionId : null,
+        actionIds: (selection.actionIds ?? []).filter((id) => scene?.actions.some((a) => a.id === id)),
       };
     }
     this.set({ playhead: clamped, selection: nextSelection });

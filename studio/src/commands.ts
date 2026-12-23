@@ -4,6 +4,8 @@ import type { Asset, SceneSpec } from "../../src/schema/scene";
 import { VideoSpecSchema, type VideoSpec } from "../../src/schema/spec";
 import { compileSpec } from "../../src/compiler/compile";
 import { formatDiagnostics } from "../../src/schema/diagnostics";
+import { safeAreaRect } from "../../src/theme/layout";
+import { getTheme } from "../../src/theme/themes";
 
 /**
  * Pure command/patch layer for the Studio editor.
@@ -299,22 +301,39 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       const used = allElementIds(draft);
       const actionIds = allActionIds(draft);
       const offset = command.offset ?? { x: 24, y: 24 };
+      const safe = safeAreaRect(getTheme(draft.themeId), draft.output.width, draft.output.height);
       const created: string[] = [];
       for (const sourceId of command.elementIds) {
         const source = scene.elements.find((element) => element.id === sourceId);
         if (!source) return fail("ELEMENT_NOT_FOUND", `元素 ${sourceId} 不存在`);
         const copy = clone(source);
         copy.id = uniqueId(`${source.id}-copy`, used);
-        copy.rect = {
-          ...copy.rect,
-          x: Math.max(0, Math.min(draft.output.width - copy.rect.w, copy.rect.x + offset.x)),
-          y: Math.max(0, Math.min(draft.output.height - copy.rect.h, copy.rect.y + offset.y)),
+        const place = (x: number, y: number) => {
+          const canvas = {
+            x: Math.max(0, Math.min(draft.output.width - copy.rect.w, x)),
+            y: Math.max(0, Math.min(draft.output.height - copy.rect.h, y)),
+          };
+          if (source.bleed) return canvas;
+          const maxX = safe.x + safe.w - copy.rect.w;
+          const maxY = safe.y + safe.h - copy.rect.h;
+          if (maxX < safe.x || maxY < safe.y) return canvas;
+          return {
+            x: Math.max(safe.x, Math.min(maxX, canvas.x)),
+            y: Math.max(safe.y, Math.min(maxY, canvas.y)),
+          };
         };
+        // Offset the copy but keep it inside the safe area; a plain +24px shift
+        // would otherwise be rejected for wide elements hugging the right edge.
+        copy.rect = { ...copy.rect, ...place(source.rect.x + offset.x, source.rect.y + offset.y) };
         if (copy.type === "annotation" && !scene.elements.some((element) => element.id === copy.targetId)) {
           return fail("TARGET_MISSING", `标注目标 ${copy.targetId} 不存在`);
         }
         scene.elements.push(copy);
         created.push(copy.id);
+        // Keep the copy in the same focus layer as its source; elements absent from
+        // focusIds/contextIds compile as "hidden" and would never render.
+        if (scene.focusIds.includes(sourceId)) scene.focusIds.push(copy.id);
+        else if (scene.contextIds.includes(sourceId)) scene.contextIds.push(copy.id);
         // Duplicate actions that target this element when copying an element.
         for (const action of scene.actions) {
           if (!("targetId" in action) || action.targetId !== sourceId) continue;

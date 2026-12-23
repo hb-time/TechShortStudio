@@ -1,0 +1,26 @@
+{
+  "browser": "chromium",
+  "version": "121.0.6167.57",
+  "executablePath": "C:\\Users\\12523\\AppData\\Local\\ms-playwright\\chromium-1097\\chrome-win\\chrome.exe",
+  "checks": 13,
+  "checkNames": [
+    "project list rendered",
+    "example project opened through the real UI",
+    "Player mount has a real size",
+    "canvas overlays render selection boxes",
+    "opened example is clean",
+    "statusbar exposes an integer playhead (0)",
+    "timeline ruler visible",
+    "ruler click seeks near frame 45 (45)",
+    "Player frame matches the shared playhead",
+    "ArrowRight advances or holds at the last frame (45 → 46)",
+    "screenshot docs/studio/07-browser-chromium-1366.png",
+    "no console errors/warnings in chromium (0)",
+    "no uncaught page errors in chromium (0)"
+  ],
+  "seekedFrame": 45,
+  "screenshot": "docs/studio/07-browser-chromium-1366.png",
+  "consoleIssues": [],
+  "pageErrors": [],
+  "ranAt": "2026-12-23T13:36:22.248Z"
+}

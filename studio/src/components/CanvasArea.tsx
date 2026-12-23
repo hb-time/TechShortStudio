@@ -542,10 +542,10 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
             >
               ⇕
             </button>
-            <button type="button" className="tool-btn text" onClick={() => store.duplicateSelectedElements()} title={pick(lang, "复制选中元素", "Duplicate selected elements")}>
+            <button type="button" className="tool-btn text" onClick={() => store.duplicateSelectedElements()} title={pick(lang, "复制选中元素", "Duplicate selected elements")} data-testid="duplicate-elements">
               {pick(lang, "复制", "Duplicate")}
             </button>
-            <button type="button" className="tool-btn text" onClick={() => store.deleteSelectedElements()} title={pick(lang, "删除选中元素", "Delete selected elements")}>
+            <button type="button" className="tool-btn text" onClick={() => store.deleteSelectedElements()} title={pick(lang, "删除选中元素", "Delete selected elements")} data-testid="delete-elements">
               {pick(lang, "删除", "Delete")}
             </button>
           </div>

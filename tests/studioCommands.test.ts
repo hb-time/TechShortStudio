@@ -72,6 +72,8 @@ describe("studio editor command transactions", () => {
     expect(created).toBeTruthy();
     const scene = sceneOf(result.spec, "hook");
     expect(scene.elements.some((element) => element.id === created)).toBe(true);
+    // The copy must stay in the same focus layer, otherwise it compiles as hidden.
+    expect(scene.focusIds.includes(created as string) || scene.contextIds.includes(created as string)).toBe(true);
     const allActionIds = new Set(result.spec.scenes.flatMap((item) => item.actions.map((action) => action.id)));
     expect(allActionIds.size).toBe(result.spec.scenes.reduce((sum, item) => sum + item.actions.length, 0));
   });
