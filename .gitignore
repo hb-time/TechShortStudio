@@ -6,3 +6,13 @@ out/
 Thumbs.db
 public/assets/voice/
 public/assets/fonts/
+
+# Studio runtime artifacts (created on demand by `npm run studio:web`)
+studio/dist/
+studio/cache/
+studio/renders/
+studio/recovery/
+studio/snapshots/
+studio/exports/
+studio/projects/*
+!studio/projects/.gitkeep

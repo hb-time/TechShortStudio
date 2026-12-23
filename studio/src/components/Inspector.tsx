@@ -1,0 +1,1112 @@
+import { useEffect, useMemo, useState } from "react";
+import { api } from "../api";
+import { actionHasDuration, actionLabel, actionTargetId, TEMPLATES } from "../model";
+import { pick } from "../i18n";
+import { THEME_IDS, type ThemeId } from "../../../src/schema/common";
+import { useStudioSelector, useStudioStore } from "../useStudio";
+import type { ElementType, SceneElement } from "../../../src/schema/elements";
+import type { Action } from "../../../src/schema/actions";
+import type { Diagnostic } from "../../../src/schema/diagnostics";
+import type { RightTab } from "../store";
+import { toSrt } from "../../../src/prepare/srt";
+import { CheckboxField, Field, JsonField, NumberField, SelectField, TextField } from "./fields";
+
+const TONES = ["neutral", "accent", "success", "error", "warning", "muted"] as const;
+const LANGUAGE_LABELS: Record<string, string> = { zh: "中文", en: "English" };
+
+export function Inspector() {
+  const store = useStudioStore();
+  const s = useStudioSelector((state) => ({
+    lang: state.lang,
+    rightTab: state.rightTab,
+    spec: state.spec,
+    timeline: state.timeline,
+    selection: state.selection,
+    assets: state.assets,
+    compileDiagnostics: state.compileDiagnostics,
+    schemaDiagnostics: state.schemaDiagnostics,
+    lint: state.lint,
+    missingAssets: state.missingAssets,
+    projectPath: state.projectPath,
+    playhead: state.playhead,
+    editorLocked: state.editorLocked,
+    lastSavedAt: state.lastSavedAt,
+  }));
+  const lang = s.lang;
+  const tabs: { id: RightTab; zh: string; en: string }[] = [
+    { id: "props", zh: "属性", en: "Props" },
+    { id: "json", zh: "JSON", en: "JSON" },
+    { id: "diagnostics", zh: "诊断", en: "Diagnostics" },
+  ];
+  const diagnosticCount =
+    s.compileDiagnostics.length + s.lint.diagnostics.length + s.schemaDiagnostics.length + s.missingAssets.length;
+  return (
+    <aside className="panel right-panel" aria-label={pick(lang, "属性检查器", "Inspector")}>
+      <nav className="panel-tabs" role="tablist">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={s.rightTab === tab.id}
+            className={`panel-tab ${s.rightTab === tab.id ? "is-active" : ""}`}
+            onClick={() => store.setRightTab(tab.id)}
+          >
+            {pick(lang, tab.zh, tab.en)}
+            {tab.id === "diagnostics" && diagnosticCount > 0 ? <span className="count-pill">{diagnosticCount}</span> : null}
+          </button>
+        ))}
+      </nav>
+      <div className="panel-body">
+        {!s.spec ? (
+          <div className="empty">{pick(lang, "打开项目后在这里编辑属性。", "Open a project to edit properties here.")}</div>
+        ) : s.rightTab === "props" ? (
+          <PropsTab />
+        ) : s.rightTab === "json" ? (
+          <JsonTab />
+        ) : (
+          <DiagnosticsTab />
+        )}
+      </div>
+    </aside>
+  );
+}
+
+function PropsTab() {
+  const store = useStudioStore();
+  const lang = useStudioSelector((state) => state.lang);
+  const spec = useStudioSelector((state) => state.spec);
+  const selection = useStudioSelector((state) => state.selection);
+  const specScene = spec?.scenes.find((sc) => sc.id === selection.sceneId) ?? null;
+  const element = specScene?.elements.find((e) => e.id === selection.elementId) ?? null;
+  const action = selection.actionId ? specScene?.actions.find((a) => a.id === selection.actionId) ?? null : null;
+  if (!spec) return null;
+
+  const updateSpec = (recipe: (draft: import("../../../src/schema/spec").VideoSpec) => void) => store.updateSpec(recipe);
+  const updateScene = (recipe: (scene: import("../../../src/schema/scene").SceneSpec) => void) =>
+    updateSpec((draft) => {
+      const scene = draft.scenes.find((sc) => sc.id === selection.sceneId);
+      if (scene) recipe(scene);
+    });
+  const updateElement = (recipe: (el: SceneElement) => void) =>
+    updateSpec((draft) => {
+      const scene = draft.scenes.find((sc) => sc.id === selection.sceneId);
+      const el = scene?.elements.find((e) => e.id === selection.elementId);
+      if (el) recipe(el);
+    });
+  const updateAction = (actionId: string, recipe: (a: Action) => void) =>
+    updateSpec((draft) => {
+      const scene = draft.scenes.find((sc) => sc.id === selection.sceneId);
+      const a = scene?.actions.find((item) => item.id === actionId);
+      if (a) recipe(a);
+    });
+
+  return (
+    <div className="stack inspector">
+      {action ? (
+        <ActionEditor
+          key={action.id}
+          action={action}
+          scene={specScene}
+          onChange={(recipe) => updateAction(action.id, recipe)}
+          onRemove={() => store.removeAction(action.id)}
+          onClose={() => store.selectAction(null)}
+          lang={lang}
+        />
+      ) : null}
+
+      {element ? (
+        <>
+          <div className="inspector-head">
+            <div>
+              <div className="eyebrow">{pick(lang, "选中元素", "Selected element")}</div>
+              <strong>{element.id}</strong>
+              <span className="type-chip">{element.type}</span>
+            </div>
+            <div className="row gap">
+              <button
+                type="button"
+                className={`btn btn-small ${store.state.editorLocked.includes(element.id) ? "btn-warn" : ""}`}
+                onClick={() => store.toggleLock(element.id)}
+                title={pick(lang, "锁定后画布拖拽/删除被禁用", "Lock disables canvas drag/delete")}
+              >
+                {store.state.editorLocked.includes(element.id) ? pick(lang, "已锁定", "Locked") : pick(lang, "锁定", "Lock")}
+              </button>
+              <button
+                type="button"
+                className="btn btn-small"
+                disabled={store.state.editorLocked.includes(element.id)}
+                onClick={() => store.duplicateElement(element.id)}
+              >
+                {pick(lang, "复制", "Duplicate")}
+              </button>
+              <button
+                type="button"
+                className="btn btn-small btn-danger"
+                disabled={store.state.editorLocked.includes(element.id)}
+                onClick={() => store.removeElement(element.id)}
+              >
+                {pick(lang, "删除", "Delete")}
+              </button>
+            </div>
+          </div>
+          <div className="field-grid">
+            <NumberField
+              label={pick(lang, "X", "X")}
+              value={Math.round(element.rect.x)}
+              min={0}
+              max={spec.output.width}
+              suffix="px"
+              onCommit={(v) => updateElement((el) => { el.rect.x = v; })}
+            />
+            <NumberField
+              label="Y"
+              value={Math.round(element.rect.y)}
+              min={0}
+              max={spec.output.height}
+              suffix="px"
+              onCommit={(v) => updateElement((el) => { el.rect.y = v; })}
+            />
+            <NumberField
+              label={pick(lang, "宽", "W")}
+              value={Math.round(element.rect.w)}
+              min={16}
+              max={spec.output.width}
+              suffix="px"
+              onCommit={(v) => updateElement((el) => { el.rect.w = v; })}
+            />
+            <NumberField
+              label={pick(lang, "高", "H")}
+              value={Math.round(element.rect.h)}
+              min={16}
+              max={spec.output.height}
+              suffix="px"
+              onCommit={(v) => updateElement((el) => { el.rect.h = v; })}
+            />
+          </div>
+          <div className="field-grid">
+            <NumberField label="Layer" value={element.layer} min={0} max={99} onCommit={(v) => updateElement((el) => { el.layer = Math.round(v); })} />
+            <TextField label="Label" value={element.label ?? ""} onCommit={(v) => updateElement((el) => { el.label = v || undefined; })} hint="可选：仅用于说明/诊断" />
+          </div>
+          <ElementFields element={element} update={updateElement} lang={lang} specAssets={spec.assets.map((a) => ({ id: a.id, type: a.type }))} scene={specScene} />
+
+          <div className="divider" />
+          <div className="row between">
+            <strong className="section-title">
+              {pick(lang, "该元素的动作", "Actions on this element")} ({specScene?.actions.filter((a) => actionTargetId(a) === element.id).length ?? 0})
+            </strong>
+            <AddActionMenu
+              elementType={element.type}
+              onAdd={(kind) => store.addAction(kind)}
+              lang={lang}
+            />
+          </div>
+          <div className="action-list">
+            {(specScene?.actions ?? [])
+              .filter((a) => actionTargetId(a) === element.id)
+              .map((a) => (
+                <div
+                  key={a.id}
+                  className={`action-row ${store.state.selection.actionId === a.id ? "is-selected" : ""}`}
+                  onClick={() => store.selectAction(a.id, selection.sceneId)}
+                >
+                  <span className={`action-dot kind-${a.kind}`} />
+                  <span className="action-name">{actionLabel(a)}</span>
+                  <span className="mono muted">{a.id}</span>
+                  <span className="mono">{a.atFrame}f{a.durationFrames > 0 ? ` +${a.durationFrames}f` : ""}</span>
+                  <button
+                    type="button"
+                    className="mini-btn"
+                    title={pick(lang, "删除动作", "Delete action")}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      store.removeAction(a.id);
+                    }}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            {(specScene?.actions ?? []).filter((a) => actionTargetId(a) === element.id).length === 0 ? (
+              <div className="hint-text">{pick(lang, "还没有针对该元素的动作。用右侧「+ 添加」添加进场、聚焦等。", "No actions on this element yet. Use Add.")}</div>
+            ) : null}
+          </div>
+        </>
+      ) : null}
+
+      {!element && specScene ? (
+        <>
+          <div className="inspector-head">
+            <div>
+              <div className="eyebrow">{pick(lang, "选中场景", "Selected scene")}</div>
+              <strong>{specScene.id}</strong>
+              <span className="type-chip">{specScene.kind}</span>
+            </div>
+          </div>
+          <TextField label={pick(lang, "目的", "Purpose")} value={specScene.purpose} onCommit={(v) => updateScene((sc) => { sc.purpose = v || "场景"; })} multiline />
+          <div className="field-grid">
+            <NumberField
+              label={pick(lang, "时长 (帧)", "Duration (frames)")}
+              value={specScene.durationFrames}
+              min={1}
+              onCommit={(v) => store.setSceneDuration(specScene.id, v)}
+            />
+            <NumberField
+              label={pick(lang, "转场重叠 (帧)", "Transition overlap")}
+              value={specScene.transitionIn.durationFrames}
+              min={0}
+              max={30}
+              onCommit={(v) => updateScene((sc) => {
+                const index = spec.scenes.findIndex((x) => x.id === specScene.id);
+                const prev = spec.scenes[index - 1];
+                const maxOverlap = prev ? Math.min(prev.durationFrames - 1, sc.durationFrames - 1) : 0;
+                const d = index === 0 ? 0 : Math.max(0, Math.min(v, maxOverlap));
+                sc.transitionIn = { type: d === 0 ? "cut" : sc.transitionIn.type === "cut" ? "fade" : sc.transitionIn.type, durationFrames: d };
+              })}
+            />
+            <SelectField
+              label={pick(lang, "转场类型", "Transition")}
+              value={specScene.transitionIn.type}
+              options={[
+                { value: "cut", label: "cut" },
+                { value: "fade", label: "fade" },
+                { value: "slide", label: "slide" },
+                { value: "wipe", label: "wipe" },
+                { value: "zoom", label: "zoom" },
+              ]}
+              onCommit={(v) => updateScene((sc) => {
+                if (v === "cut") sc.transitionIn = { type: "cut", durationFrames: 0 };
+                else sc.transitionIn = { type: v, durationFrames: Math.max(1, sc.transitionIn.durationFrames || 6) };
+              })}
+            />
+            <SelectField
+              label={pick(lang, "布局列数", "Layout columns")}
+              value={specScene.layout?.columns ? String(specScene.layout.columns) : "auto"}
+              options={[
+                { value: "auto", label: "auto" },
+                { value: "1", label: "1" },
+                { value: "2", label: "2" },
+                { value: "3", label: "3" },
+              ]}
+              onCommit={(v) => updateScene((sc) => {
+                sc.layout = { ...sc.layout, columns: v === "auto" ? undefined : (Number(v) as 1 | 2 | 3) };
+                if (sc.layout && sc.layout.columns === undefined && sc.layout.density === undefined) delete sc.layout;
+              })}
+            />
+            <SelectField
+              label={pick(lang, "布局密度", "Layout density")}
+              value={specScene.layout?.density ?? "auto"}
+              options={[
+                { value: "auto", label: "auto" },
+                { value: "compact", label: "compact" },
+                { value: "normal", label: "normal" },
+                { value: "roomy", label: "roomy" },
+              ]}
+              onCommit={(v) => updateScene((sc) => {
+                sc.layout = { ...sc.layout, density: v === "auto" ? undefined : (v as "compact" | "normal" | "roomy") };
+                if (sc.layout && sc.layout.columns === undefined && sc.layout.density === undefined) delete sc.layout;
+              })}
+            />
+          </div>
+          <SceneFlagPicker
+            label={pick(lang, "初始焦点 focusIds（最多 2）", "Initial focusIds (max 2)")}
+            ids={specScene.focusIds}
+            elementIds={specScene.elements.map((e) => e.id)}
+            onChange={(ids) => updateScene((sc) => { sc.focusIds = ids.slice(0, 2); })}
+          />
+          <SceneFlagPicker
+            label={pick(lang, "上下文 contextIds", "Context contextIds")}
+            ids={specScene.contextIds}
+            elementIds={specScene.elements.filter((e) => !specScene.focusIds.includes(e.id)).map((e) => e.id)}
+            onChange={(ids) => updateScene((sc) => { sc.contextIds = ids; })}
+          />
+          <JsonField label="props (模板专属)" value={specScene.props} onApply={(parsed) => updateScene((sc) => { sc.props = parsed as Record<string, unknown>; })} rows={3} />
+          <div className="row gap wrap">
+            <button type="button" className="btn btn-small" onClick={() => store.addAction("focus")}>+ {pick(lang, "焦点动作", "Focus")}</button>
+            <button type="button" className="btn btn-small" onClick={() => store.addAction("camera")}>+ {pick(lang, "镜头动作", "Camera")}</button>
+            <button type="button" className="btn btn-small" onClick={() => store.addAction("caption")}>+ {pick(lang, "字幕动作", "Caption")}</button>
+            <button type="button" className="btn btn-small" onClick={() => store.addAction("audio")}>+ {pick(lang, "音效动作", "Audio")}</button>
+          </div>
+          <div className="action-list">
+            {specScene.actions.map((a) => (
+              <div
+                key={a.id}
+                className={`action-row ${store.state.selection.actionId === a.id ? "is-selected" : ""}`}
+                onClick={() => store.selectAction(a.id, specScene.id)}
+              >
+                <span className={`action-dot kind-${a.kind}`} />
+                <span className="action-name">{actionLabel(a)}</span>
+                <span className="mono muted">{a.id}</span>
+                <span className="mono">{a.atFrame}f{a.durationFrames > 0 ? ` +${a.durationFrames}f` : ""}</span>
+                <button type="button" className="mini-btn" title={pick(lang, "删除动作", "Delete")} onClick={(e) => { e.stopPropagation(); store.removeAction(a.id); }}>✕</button>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : null}
+
+      <div className="divider" />
+      <ProjectSettings
+        spec={spec}
+        update={updateSpec}
+        lang={lang}
+        onRelayout={() => store.applyRelayout()}
+      />
+    </div>
+  );
+}
+
+function ProjectSettings({
+  spec,
+  update,
+  lang,
+  onRelayout,
+}: {
+  spec: import("../../../src/schema/spec").VideoSpec;
+  update: (recipe: (draft: import("../../../src/schema/spec").VideoSpec) => void) => void;
+  lang: "zh" | "en";
+  onRelayout: () => void;
+}) {
+  const preset = (w: number, h: number) => {
+    update((draft) => {
+      draft.output.width = w;
+      draft.output.height = h;
+    });
+  };
+  return (
+    <details className="spec-settings" open>
+      <summary>{pick(lang, "项目设置（Spec）", "Project settings (Spec)")}</summary>
+      <div className="field-grid">
+        <SelectField
+          label={pick(lang, "主模板", "Template")}
+          value={spec.template}
+          options={TEMPLATES.map((t) => ({ value: t, label: t }))}
+          onCommit={(v) => update((draft) => { draft.template = v; })}
+        />
+        <SelectField
+          label={pick(lang, "主题", "Theme")}
+          value={spec.themeId}
+          options={THEME_IDS.map((t) => ({ value: t, label: t }))}
+          onCommit={(v) => update((draft) => { draft.themeId = v as ThemeId; })}
+        />
+        <SelectField
+          label={pick(lang, "语言", "Language")}
+          value={spec.language === "en" ? "en" : "zh"}
+          options={[
+            { value: "zh", label: LANGUAGE_LABELS.zh! },
+            { value: "en", label: LANGUAGE_LABELS.en! },
+          ]}
+          onCommit={(v) => update((draft) => { draft.language = v; })}
+        />
+        <NumberField label="FPS" value={spec.output.fps} min={24} max={60} step={1} onCommit={(v) => {
+          const fps = ([24, 30, 60] as number[]).includes(Math.round(v)) ? (Math.round(v) as 24 | 30 | 60) : 30;
+          update((draft) => { draft.output.fps = fps; });
+        }} hint="24 / 30 / 60" />
+        <NumberField label={pick(lang, "目标时长 (秒, 参考)", "Target duration (s)")} value={spec.targetDurationSec} min={1} max={600} onCommit={(v) => update((draft) => { draft.targetDurationSec = v; })} />
+        <NumberField label="BPM" value={spec.bpm} min={40} max={240} onCommit={(v) => update((draft) => { draft.bpm = v; })} />
+        <NumberField label="Beat offset (s)" value={spec.beatOffsetSec} min={0} max={10} step={0.01} onCommit={(v) => update((draft) => { draft.beatOffsetSec = v; })} />
+      </div>
+      <div className="row gap wrap">
+        <span className="muted">{pick(lang, "画布预设", "Canvas preset")}:</span>
+        <button type="button" className="btn btn-small" onClick={() => preset(1080, 1920)}>9:16 · 1080×1920</button>
+        <button type="button" className="btn btn-small" onClick={() => preset(1920, 1080)}>16:9 · 1920×1080</button>
+        <button type="button" className="btn btn-small" onClick={() => preset(1080, 1080)}>1:1 · 1080×1080</button>
+        <button type="button" className="btn btn-small btn-primary" onClick={onRelayout} title={pick(lang, "按当前画布与 cover-safe 安全区重排全部场景", "Relayout scenes for the current canvas")}>
+          {pick(lang, "重排元素", "Relayout")}
+        </button>
+      </div>
+      <div className="field-grid">
+        <NumberField label={pick(lang, "宽", "Width")} value={spec.output.width} min={320} max={3840} step={2} onCommit={(v) => update((draft) => { draft.output.width = Math.round(v); })} />
+        <NumberField label={pick(lang, "高", "Height")} value={spec.output.height} min={320} max={3840} step={2} onCommit={(v) => update((draft) => { draft.output.height = Math.round(v); })} />
+      </div>
+      <TextField label={pick(lang, "主题 / Topic", "Topic")} value={spec.topic} onCommit={(v) => update((draft) => { draft.topic = v || "未命名"; })} />
+      <TextField label={pick(lang, "受众", "Audience")} value={spec.audience} onCommit={(v) => update((draft) => { draft.audience = v || "-"; })} />
+      <TextField label={pick(lang, "核心问题", "Key question")} value={spec.keyQuestion} onCommit={(v) => update((draft) => { draft.keyQuestion = v || "-"; })} multiline />
+      <TextField label={pick(lang, "结论", "Takeaway")} value={spec.takeaway} onCommit={(v) => update((draft) => { draft.takeaway = v || "-"; })} multiline />
+
+      <div className="section-sub">{pick(lang, "字幕", "Captions")}</div>
+      <CheckboxField label={pick(lang, "启用字幕", "Captions enabled")} checked={spec.captions.enabled} onCommit={(v) => update((draft) => { draft.captions.enabled = v; })} />
+      <div className="field-grid">
+        <SelectField
+          label={pick(lang, "位置", "Position")}
+          value={spec.captions.position}
+          options={[
+            { value: "bottom", label: pick(lang, "底部", "Bottom") },
+            { value: "top", label: pick(lang, "顶部", "Top") },
+          ]}
+          onCommit={(v) => update((draft) => { draft.captions.position = v; })}
+        />
+        <SelectField
+          label={pick(lang, "样式", "Style")}
+          value={spec.captions.style}
+          options={[
+            { value: "boxed", label: "boxed" },
+            { value: "plain", label: "plain" },
+          ]}
+          onCommit={(v) => update((draft) => { draft.captions.style = v; })}
+        />
+        <SelectField
+          label={pick(lang, "最大行数", "Max lines")}
+          value={String(spec.captions.maxLines)}
+          options={[
+            { value: "1", label: "1" },
+            { value: "2", label: "2" },
+          ]}
+          onCommit={(v) => update((draft) => { draft.captions.maxLines = Number(v) === 1 ? 1 : 2; })}
+        />
+      </div>
+      <JsonField
+        label={pick(lang, "背景音乐 music（可选）", "Music (optional)")}
+        value={spec.music ?? null}
+        rows={3}
+        onApply={(parsed) =>
+          update((draft) => {
+            if (parsed === null) delete draft.music;
+            else draft.music = parsed as NonNullable<typeof draft.music>;
+          })
+        }
+      />
+      <JsonField
+        label={pick(lang, "旁白 narration", "Narration")}
+        value={spec.narration}
+        rows={5}
+        onApply={(parsed) =>
+          update((draft) => {
+            if (Array.isArray(parsed)) draft.narration = parsed as typeof draft.narration;
+          })
+        }
+      />
+      <JsonField
+        label={pick(lang, "素材 assets", "Assets")}
+        value={spec.assets}
+        rows={4}
+        onApply={(parsed) =>
+          update((draft) => {
+            if (Array.isArray(parsed)) draft.assets = parsed as typeof draft.assets;
+          })
+        }
+      />
+    </details>
+  );
+}
+
+function SceneFlagPicker({
+  label,
+  ids,
+  elementIds,
+  onChange,
+}: {
+  label: string;
+  ids: string[];
+  elementIds: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  const lang = useStudioSelector((state) => state.lang);
+  return (
+    <Field label={label}>
+      <span className="chip-list">
+        {elementIds.map((id) => {
+          const active = ids.includes(id);
+          return (
+            <button
+              key={id}
+              type="button"
+              className={`chip ${active ? "is-on" : ""}`}
+              aria-pressed={active}
+              onClick={() => onChange(active ? ids.filter((x) => x !== id) : [...ids, id])}
+              title={pick(lang, "点击切换", "Toggle")}
+            >
+              {id}
+            </button>
+          );
+        })}
+      </span>
+    </Field>
+  );
+}
+
+function AddActionMenu({ elementType, onAdd, lang }: { elementType: ElementType; onAdd: (kind: Action["kind"]) => void; lang: "zh" | "en" }) {
+  const base: Action["kind"][] = ["enter", "exit", "move", "state", "focus", "camera"];
+  const extra: Partial<Record<ElementType, Action["kind"][]>> = {
+    flow: ["flow"],
+    code: ["highlight", "output", "variable"],
+    ui: ["type", "click", "scroll"],
+    chart: ["chart"],
+  };
+  const kinds: Action["kind"][] = [...base, ...(extra[elementType] ?? [])];
+  return (
+    <select
+      className="input select narrow"
+      aria-label={pick(lang, "添加动作", "Add action")}
+      value=""
+      onChange={(e) => {
+        if (e.target.value) onAdd(e.target.value as Action["kind"]);
+      }}
+    >
+      <option value="">+ {pick(lang, "添加动作", "Add action")}</option>
+      {kinds.map((kind) => (
+        <option key={kind} value={kind}>
+          {actionLabel({ kind } as Action)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function ActionEditor({
+  action,
+  scene,
+  onChange,
+  onRemove,
+  onClose,
+  lang,
+}: {
+  action: Action;
+  scene: import("../../../src/schema/scene").SceneSpec | null;
+  onChange: (recipe: (a: Action) => void) => void;
+  onRemove: () => void;
+  onClose: () => void;
+  lang: "zh" | "en";
+}) {
+  const nodes = (scene?.elements ?? []).filter((e) => e.type === "node");
+  return (
+    <div className="action-editor">
+      <div className="inspector-head">
+        <div>
+          <div className="eyebrow">{pick(lang, "选中动作", "Selected action")}</div>
+          <strong>{actionLabel(action)}</strong>
+          <span className="type-chip">{action.kind}</span>
+        </div>
+        <div className="row gap">
+          <button type="button" className="btn btn-small" onClick={onClose}>{pick(lang, "关闭", "Close")}</button>
+          <button type="button" className="btn btn-small btn-danger" onClick={onRemove}>{pick(lang, "删除", "Delete")}</button>
+        </div>
+      </div>
+      <div className="mono muted">{action.id}</div>
+      <div className="field-grid">
+        <NumberField
+          label={pick(lang, "起始 (场景帧)", "atFrame")}
+          value={action.atFrame}
+          min={0}
+          max={Math.max(0, (scene?.durationFrames ?? 1) - 1)}
+          onCommit={(v) => onChange((a) => { a.atFrame = Math.round(v); })}
+        />
+        {actionHasDuration(action.kind) ? (
+          <NumberField
+            label={pick(lang, "时长 (帧)", "durationFrames")}
+            value={action.durationFrames}
+            min={0}
+            max={scene?.durationFrames ?? 10000}
+            onCommit={(v) => onChange((a) => { a.durationFrames = Math.max(0, Math.round(v)); })}
+          />
+        ) : null}
+        <SelectField
+          label={pick(lang, "缓动", "Easing")}
+          value={action.easing}
+          options={[
+            { value: "easeInOut", label: "easeInOut" },
+            { value: "easeOut", label: "easeOut" },
+            { value: "linear", label: "linear" },
+          ]}
+          onCommit={(v) => onChange((a) => { a.easing = v; })}
+        />
+      </div>
+      {action.kind === "state" ? (
+        <div className="field-grid">
+          <TextField label="from" value={action.payload.from} onCommit={(v) => onChange((a) => { if (a.kind === "state") a.payload.from = v; })} />
+          <TextField label="to" value={action.payload.to} onCommit={(v) => onChange((a) => { if (a.kind === "state") a.payload.to = v; })} />
+        </div>
+      ) : null}
+      {action.kind === "focus" ? (
+        <div className="field-grid">
+          <SelectField
+            label={pick(lang, "目标（主）", "Target (primary)")}
+            value={action.payload.ids[0] ?? ""}
+            options={[
+              ...(action.payload.ids[0] ? [] : [{ value: "", label: pick(lang, "（无）", "(none)") }]),
+              ...(scene?.elements ?? []).map((e) => ({ value: e.id, label: `${e.id} (${e.type})` })),
+            ]}
+            onCommit={(v) => onChange((a) => { if (a.kind === "focus" && v) a.payload.ids = [v, ...(a.payload.ids.slice(1).filter((x) => x !== v))].slice(0, 2); })}
+          />
+          <SelectField
+            label={pick(lang, "模式", "Mode")}
+            value={action.payload.mode}
+            options={[
+              { value: "active", label: "active" },
+              { value: "context", label: "context" },
+              { value: "resolved", label: "resolved" },
+              { value: "hidden", label: "hidden" },
+            ]}
+            onCommit={(v) => onChange((a) => { if (a.kind === "focus") a.payload.mode = v; })}
+          />
+        </div>
+      ) : null}
+      {action.kind === "flow" ? (
+        <div className="field-grid">
+          <SelectField
+            label="fromNodeId"
+            value={action.payload.fromNodeId}
+            options={nodes.map((n) => ({ value: n.id, label: n.id }))}
+            onCommit={(v) => onChange((a) => { if (a.kind === "flow") a.payload.fromNodeId = v; })}
+          />
+          <SelectField
+            label="toNodeId"
+            value={action.payload.toNodeId}
+            options={nodes.map((n) => ({ value: n.id, label: n.id }))}
+            onCommit={(v) => onChange((a) => { if (a.kind === "flow") a.payload.toNodeId = v; })}
+          />
+        </div>
+      ) : null}
+      {action.kind === "camera" ? (
+        <div className="field-grid">
+          <SelectField
+            label="targetId"
+            value={action.payload.targetId ?? ""}
+            options={[{ value: "", label: pick(lang, "（画布中心）", "(canvas)") }, ...(scene?.elements ?? []).filter((e) => !e.bleed && e.type !== "flow").map((e) => ({ value: e.id, label: e.id }))]}
+            onCommit={(v) => {
+              onChange((a) => {
+                if (a.kind !== "camera") return;
+                if (v) a.payload.targetId = v;
+                else delete a.payload.targetId;
+              });
+            }}
+          />
+          <SelectField
+            label="preset"
+            value={action.payload.preset ?? "detail"}
+            options={[
+              { value: "overview", label: "overview" },
+              { value: "detail", label: "detail" },
+              { value: "close", label: "close" },
+            ]}
+            onCommit={(v) => onChange((a) => { if (a.kind === "camera") a.payload.preset = v; })}
+          />
+        </div>
+      ) : null}
+      {action.kind === "caption" ? (
+        <TextField label="text" value={action.payload.text} onCommit={(v) => onChange((a) => { if (a.kind === "caption") a.payload.text = v || "字幕"; })} multiline />
+      ) : null}
+      {action.kind === "audio" ? (
+        <div className="field-grid">
+          <TextField label="assetId" value={action.payload.assetId} onCommit={(v) => onChange((a) => { if (a.kind === "audio") a.payload.assetId = v; })} />
+          <NumberField label="volume" value={action.payload.volume} min={0} max={1} step={0.05} onCommit={(v) => onChange((a) => { if (a.kind === "audio") a.payload.volume = v; })} />
+        </div>
+      ) : null}
+      <JsonField
+        label="payload"
+        value={"payload" in action ? action.payload : {}}
+        rows={4}
+        onApply={(parsed) => onChange((a) => { if ("payload" in a) (a as { payload: unknown }).payload = parsed; })}
+      />
+    </div>
+  );
+}
+
+function ElementFields({
+  element,
+  update,
+  lang,
+  specAssets,
+  scene,
+}: {
+  element: SceneElement;
+  update: (recipe: (el: SceneElement) => void) => void;
+  lang: "zh" | "en";
+  specAssets: { id: string; type: string }[];
+  scene: import("../../../src/schema/scene").SceneSpec | null;
+}) {
+  const toneOptions = TONES.map((tone) => ({ value: tone, label: tone }));
+  switch (element.type) {
+    case "text":
+      return (
+        <>
+          <TextField label={pick(lang, "内容", "Content")} value={element.content} onCommit={(v) => update((el) => { if (el.type === "text") el.content = v || "文本"; })} multiline />
+          <div className="field-grid">
+            <SelectField label="role" value={element.role} options={["title", "headline", "body", "label", "caption", "mono", "metric"].map((v) => ({ value: v as typeof element.role, label: v }))} onCommit={(v) => update((el) => { if (el.type === "text") el.role = v; })} />
+            <SelectField label="tone" value={element.tone} options={toneOptions} onCommit={(v) => update((el) => { if (el.type === "text") el.tone = v; })} />
+            <SelectField label="align" value={element.align} options={[{ value: "left", label: "left" }, { value: "center", label: "center" }, { value: "right", label: "right" }]} onCommit={(v) => update((el) => { if (el.type === "text") el.align = v; })} />
+            <SelectField label="animation" value={element.animation} options={[{ value: "fade", label: "fade" }, { value: "kinetic", label: "kinetic" }, { value: "none", label: "none" }]} onCommit={(v) => update((el) => { if (el.type === "text") el.animation = v; })} />
+          </div>
+        </>
+      );
+    case "node":
+      return (
+        <>
+          <div className="field-grid">
+            <TextField label="title" value={element.title} onCommit={(v) => update((el) => { if (el.type === "node") el.title = v || "节点"; })} />
+            <TextField label="subtitle" value={element.subtitle ?? ""} onCommit={(v) => update((el) => { if (el.type === "node") el.subtitle = v; })} />
+            <TextField label="badge" value={element.badge ?? ""} onCommit={(v) => update((el) => { if (el.type === "node") el.badge = v || undefined; })} />
+            <SelectField label="tone" value={element.tone} options={toneOptions} onCommit={(v) => update((el) => { if (el.type === "node") el.tone = v; })} />
+            <SelectField label="variant" value={element.variant} options={[{ value: "card", label: "card" }, { value: "pill", label: "pill" }, { value: "plain", label: "plain" }]} onCommit={(v) => update((el) => { if (el.type === "node") el.variant = v; })} />
+          </div>
+        </>
+      );
+    case "panel":
+      return (
+        <>
+          <TextField label="title" value={element.title ?? ""} onCommit={(v) => update((el) => { if (el.type === "panel") el.title = v; })} />
+          <TextField label="subtitle" value={element.subtitle ?? ""} onCommit={(v) => update((el) => { if (el.type === "panel") el.subtitle = v; })} />
+          <SelectField label="variant" value={element.variant} options={[{ value: "plain", label: "plain" }, { value: "outline", label: "outline" }, { value: "solid", label: "solid" }]} onCommit={(v) => update((el) => { if (el.type === "panel") el.variant = v; })} />
+        </>
+      );
+    case "code":
+      return (
+        <>
+          <div className="field-grid">
+            <TextField label="filename" value={element.filename ?? ""} onCommit={(v) => update((el) => { if (el.type === "code") el.filename = v || undefined; })} />
+            <TextField label="language" value={element.language} onCommit={(v) => update((el) => { if (el.type === "code") el.language = v || "ts"; })} />
+            <SelectField label="executionMode" value={element.executionMode} options={[{ value: "none", label: "none" }, { value: "simulated", label: "simulated" }, { value: "verified", label: "verified" }]} onCommit={(v) => update((el) => { if (el.type === "code") el.executionMode = v; })} />
+          </div>
+          <JsonField label="lines" value={element.lines} rows={6} onApply={(p) => { if (Array.isArray(p)) update((el) => { if (el.type === "code") el.lines = p as typeof el.lines; }); }} />
+          <JsonField label="output" value={element.output} rows={3} onApply={(p) => { if (Array.isArray(p)) update((el) => { if (el.type === "code") el.output = p as typeof el.output; }); }} />
+          <JsonField label="variables" value={element.variables} rows={3} onApply={(p) => { if (Array.isArray(p)) update((el) => { if (el.type === "code") el.variables = p as typeof el.variables; }); }} />
+        </>
+      );
+    case "compare":
+      return (
+        <>
+          <div className="field-grid">
+            <TextField label="unit" value={element.unit} onCommit={(v) => update((el) => { if (el.type === "compare") el.unit = v || "ms"; })} />
+            <NumberField label="scaleMax" value={element.scaleMax ?? 100} min={1} onCommit={(v) => update((el) => { if (el.type === "compare") el.scaleMax = v; })} />
+          </div>
+          <JsonField label="optionA" value={element.optionA} rows={4} onApply={(p) => update((el) => { if (el.type === "compare") el.optionA = p as typeof el.optionA; })} />
+          <JsonField label="optionB" value={element.optionB} rows={4} onApply={(p) => update((el) => { if (el.type === "compare") el.optionB = p as typeof el.optionB; })} />
+          <TextField label="verdict" value={element.verdict ?? ""} onCommit={(v) => update((el) => { if (el.type === "compare") el.verdict = v || undefined; })} />
+          <CheckboxField label={pick(lang, "演示数据标注 (synthetic)", "Synthetic label")} checked={element.synthetic} onCommit={(v) => update((el) => { if (el.type === "compare") el.synthetic = v; })} />
+        </>
+      );
+    case "ui":
+      return (
+        <>
+          <div className="field-grid">
+            <SelectField label="variant" value={element.variant} options={[{ value: "browser", label: "browser" }, { value: "terminal", label: "terminal" }, { value: "app", label: "app" }]} onCommit={(v) => update((el) => { if (el.type === "ui") el.variant = v; })} />
+            <TextField label="title" value={element.title} onCommit={(v) => update((el) => { if (el.type === "ui") el.title = v || "界面"; })} />
+            <TextField label="url" value={element.url ?? ""} onCommit={(v) => update((el) => { if (el.type === "ui") el.url = v || undefined; })} />
+            <TextField label="initialState" value={element.initialState} onCommit={(v) => update((el) => { if (el.type === "ui") el.initialState = v || "idle"; })} />
+            <TextField label="cursorLabel" value={element.cursorLabel ?? ""} onCommit={(v) => update((el) => { if (el.type === "ui") el.cursorLabel = v || undefined; })} />
+          </div>
+          <JsonField label="states" value={element.states} rows={2} onApply={(p) => { if (Array.isArray(p)) update((el) => { if (el.type === "ui") el.states = p as string[]; }); }} />
+          <JsonField label="rows" value={element.rows} rows={8} onApply={(p) => { if (Array.isArray(p)) update((el) => { if (el.type === "ui") el.rows = p as typeof el.rows; }); }} />
+          <CheckboxField label={pick(lang, "演示界面标注 (synthetic)", "Synthetic label")} checked={element.synthetic} onCommit={(v) => update((el) => { if (el.type === "ui") el.synthetic = v; })} />
+        </>
+      );
+    case "chart":
+      return (
+        <>
+          <div className="field-grid">
+            <SelectField label="chartType" value={element.chartType} options={[{ value: "bar", label: "bar" }, { value: "line", label: "line" }]} onCommit={(v) => update((el) => { if (el.type === "chart") el.chartType = v; })} />
+            <TextField label="unit" value={element.unit} onCommit={(v) => update((el) => { if (el.type === "chart") el.unit = v || "单位"; })} />
+            <NumberField label="axisMax" value={element.axisMax ?? 100} min={1} onCommit={(v) => update((el) => { if (el.type === "chart") el.axisMax = v; })} />
+          </div>
+          <TextField label="sourceNote" value={element.sourceNote} onCommit={(v) => update((el) => { if (el.type === "chart") el.sourceNote = v || "演示数据"; })} />
+          <JsonField label="categories" value={element.categories} rows={5} onApply={(p) => { if (Array.isArray(p)) update((el) => { if (el.type === "chart") el.categories = p as typeof el.categories; }); }} />
+          <CheckboxField label={pick(lang, "演示数据标注 (synthetic)", "Synthetic label")} checked={element.synthetic} onCommit={(v) => update((el) => { if (el.type === "chart") el.synthetic = v; })} />
+        </>
+      );
+    case "shape":
+      return (
+        <div className="field-grid">
+          <SelectField label="shape" value={element.shape} options={[{ value: "rect", label: "rect" }, { value: "circle", label: "circle" }, { value: "line", label: "line" }, { value: "arrow", label: "arrow" }]} onCommit={(v) => update((el) => { if (el.type === "shape") el.shape = v; })} />
+          <SelectField label="tone" value={element.tone} options={toneOptions} onCommit={(v) => update((el) => { if (el.type === "shape") el.tone = v; })} />
+          <SelectField label="direction" value={element.direction} options={[{ value: "right", label: "right" }, { value: "left", label: "left" }, { value: "down", label: "down" }, { value: "up", label: "up" }]} onCommit={(v) => update((el) => { if (el.type === "shape") el.direction = v; })} />
+          <CheckboxField label="fill" checked={element.fill} onCommit={(v) => update((el) => { if (el.type === "shape") el.fill = v; })} />
+        </div>
+      );
+    case "flow":
+      return (
+        <>
+          <SelectField label="tone" value={element.tone} options={toneOptions} onCommit={(v) => update((el) => { if (el.type === "flow") el.tone = v; })} />
+          <JsonField label="edges" value={element.edges} rows={5} onApply={(p) => { if (Array.isArray(p)) update((el) => { if (el.type === "flow") el.edges = p as typeof el.edges; }); }} />
+        </>
+      );
+    case "annotation": {
+      const candidates = (scene?.elements ?? []).filter((e) => e.id !== element.id && e.type !== "annotation" && !e.bleed);
+      return (
+        <>
+          <div className="field-grid">
+            <SelectField
+              label="targetId"
+              value={element.targetId}
+              options={candidates.map((e) => ({ value: e.id, label: `${e.id} (${e.type})` }))}
+              onCommit={(v) => update((el) => { if (el.type === "annotation") el.targetId = v; })}
+            />
+            <SelectField label="side" value={element.side} options={[{ value: "right", label: "right" }, { value: "left", label: "left" }, { value: "top", label: "top" }, { value: "bottom", label: "bottom" }]} onCommit={(v) => update((el) => { if (el.type === "annotation") el.side = v; })} />
+            <SelectField label="tone" value={element.tone} options={toneOptions} onCommit={(v) => update((el) => { if (el.type === "annotation") el.tone = v; })} />
+          </div>
+          <TextField label="label" value={element.label} onCommit={(v) => update((el) => { if (el.type === "annotation") el.label = v || "标注"; })} multiline />
+        </>
+      );
+    }
+    case "image": {
+      const images = specAssets.filter((a) => a.type === "image");
+      return (
+        <>
+          <div className="field-grid">
+            <SelectField label="assetId" value={element.assetId} options={[...(images.length ? [] : [{ value: element.assetId, label: element.assetId }]), ...images.map((a) => ({ value: a.id, label: a.id }))]} onCommit={(v) => update((el) => { if (el.type === "image") el.assetId = v; })} />
+            <SelectField label="fit" value={element.fit} options={[{ value: "cover", label: "cover" }, { value: "contain", label: "contain" }]} onCommit={(v) => update((el) => { if (el.type === "image") el.fit = v; })} />
+            <NumberField label="radius" value={element.radius} min={0} max={200} onCommit={(v) => update((el) => { if (el.type === "image") el.radius = v; })} />
+            <CheckboxField label="border" checked={element.border} onCommit={(v) => update((el) => { if (el.type === "image") el.border = v; })} />
+          </div>
+          <TextField label="alt" value={element.alt ?? ""} onCommit={(v) => update((el) => { if (el.type === "image") el.alt = v || undefined; })} />
+        </>
+      );
+    }
+  }
+}
+
+function JsonTab() {
+  const store = useStudioStore();
+  const s = useStudioSelector((state) => ({
+    lang: state.lang,
+    spec: state.spec,
+    timeline: state.timeline,
+    projectPath: state.projectPath,
+    playhead: state.playhead,
+    compileDiagnostics: state.compileDiagnostics,
+  }));
+  const lang = s.lang;
+  const [draft, setDraft] = useState(s.spec ? JSON.stringify(s.spec, null, 2) : "");
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const serialized = useMemo(() => (s.spec ? JSON.stringify(s.spec, null, 2) : ""), [s.spec]);
+  useEffect(() => {
+    setDraft(serialized);
+    setError(null);
+  }, [serialized]);
+  if (!s.spec) return null;
+  const dirty = draft !== serialized;
+  const copy = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setNotice(pick(lang, `已复制${label}`, `Copied ${label}`));
+      window.setTimeout(() => setNotice(null), 1800);
+    } catch {
+      setNotice(pick(lang, "剪贴板不可用，请手动选择复制", "Clipboard unavailable; copy manually"));
+    }
+  };
+  const specPath = s.projectPath ?? `examples/${s.spec.id}.json`;
+  const cli = [
+    `npm run validate -- ${specPath}`,
+    `npm run lint:design -- ${specPath}`,
+    `npm run storyboard -- --spec ${specPath} --out out/storyboards/${s.spec.id}.md`,
+    `npm run still -- --spec ${specPath} --frame ${s.playhead} --out out/${s.spec.id}-f${s.playhead}.png`,
+    `npm run render -- --spec ${specPath} --out out/${s.spec.id}.mp4`,
+  ].join("\n");
+  return (
+    <div className="stack">
+      <div className="row between">
+        <strong className="section-title">{pick(lang, "VideoSpec JSON", "VideoSpec JSON")}</strong>
+        <div className="row gap">
+          <button
+            type="button"
+            className="btn btn-small"
+            disabled={!dirty}
+            onClick={() => {
+              try {
+                setDraft(JSON.stringify(JSON.parse(draft) as unknown, null, 2));
+                setError(null);
+              } catch (e) {
+                setError(`JSON 解析失败: ${(e as Error).message}`);
+              }
+            }}
+            title={pick(lang, "格式化", "Format")}
+          >
+            {pick(lang, "格式化", "Format")}
+          </button>
+          <button type="button" className="btn btn-small btn-primary" disabled={!dirty} data-testid="json-apply" onClick={() => {
+            try {
+              const parsed = JSON.parse(draft) as unknown;
+              const check = (parsed as { schemaVersion?: string }).schemaVersion;
+              if (check !== "0.1" && check !== "0.2") throw new Error("schemaVersion 必须是 0.1 或 0.2");
+              const applied = store.commitSpec(parsed as import("../../../src/schema/spec").VideoSpec, "json-edit");
+              if (applied) {
+                setError(null);
+                setNotice(pick(lang, "已应用到项目（可撤销）", "Applied (undoable)"));
+              } else {
+                setNotice(null);
+                setError(pick(lang, "JSON 未通过 schema 校验，未应用（详见右下角错误提示）。", "JSON failed schema validation and was not applied (see toast)."));
+              }
+            } catch (e) {
+              setError(`JSON 错误: ${(e as Error).message}`);
+            }
+          }}>
+            {pick(lang, "应用", "Apply")}
+          </button>
+        </div>
+      </div>
+      <textarea
+        className={`input code-input json-editor ${error ? "input-error" : ""}`}
+        data-testid="json-editor"
+        value={draft}
+        spellCheck={false}
+        onChange={(e) => setDraft(e.target.value)}
+      />
+      {error ? <div className="error-text">{error}</div> : null}
+      {notice ? <div className="notice-text">{notice}</div> : null}
+      {s.compileDiagnostics.length > 0 ? (
+        <div className="warn-box">
+          {s.compileDiagnostics.slice(0, 4).map((d, index) => (
+            <div key={index}>{`${d.code}${d.sceneId ? ` @${d.sceneId}` : ""}: ${d.message}`}</div>
+          ))}
+        </div>
+      ) : (
+        <div className="ok-text">{pick(lang, "当前 spec 编译通过。", "Spec compiles.")}</div>
+      )}
+
+      <div className="divider" />
+      <div className="section-sub">{pick(lang, "可复制的 CLI 命令", "Copyable CLI commands")}</div>
+      <pre className="code-block">{cli}</pre>
+      <div className="row gap wrap">
+        <button type="button" className="btn btn-small" onClick={() => void copy(cli, "CLI 命令")}>{pick(lang, "复制命令", "Copy commands")}</button>
+        <button type="button" className="btn btn-small" onClick={() => void copy(JSON.stringify(s.spec, null, 2), "spec JSON")}>{pick(lang, "复制 spec", "Copy spec")}</button>
+        <button
+          type="button"
+          className="btn btn-small"
+          onClick={() => {
+            const blob = new Blob([toSrt(store.state.timeline?.captions ?? [], s.spec?.output.fps ?? 30)], { type: "application/x-subrip" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `${s.spec?.id ?? "captions"}.srt`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+          }}
+          disabled={!s.timeline || s.timeline.captions.length === 0}
+        >
+          {pick(lang, "导出 SRT", "Export SRT")}
+        </button>
+      </div>
+      <details>
+        <summary>{pick(lang, "inputProps 导出（Player / CLI 渲染入参）", "inputProps export")}</summary>
+        <pre className="code-block scroll">{JSON.stringify({ spec: s.spec }, null, 2)}</pre>
+        <button type="button" className="btn btn-small" onClick={() => void copy(JSON.stringify({ spec: s.spec }), "inputProps")}>{pick(lang, "复制 inputProps", "Copy inputProps")}</button>
+      </details>
+      <details>
+        <summary>{pick(lang, "只读编译结果 Timeline", "Compiled Timeline (read-only)")}</summary>
+        {s.timeline ? (
+          <pre className="code-block scroll">{JSON.stringify(s.timeline, null, 2)}</pre>
+        ) : (
+          <div className="muted">{pick(lang, "当前无法编译。", "Not compiling.")}</div>
+        )}
+      </details>
+    </div>
+  );
+}
+
+function DiagnosticsTab() {
+  const store = useStudioStore();
+  const s = useStudioSelector((state) => ({
+    lang: state.lang,
+    spec: state.spec,
+    compileDiagnostics: state.compileDiagnostics,
+    schemaDiagnostics: state.schemaDiagnostics,
+    lint: state.lint,
+    missingAssets: state.missingAssets,
+    errorCount: state.errorCount,
+    warningCount: state.warningCount,
+  }));
+  const lang = s.lang;
+  const [filter, setFilter] = useState<"all" | "error" | "warning">("all");
+  const [serverCheck, setServerCheck] = useState<string | null>(null);
+  const items: { key: string; severity: Diagnostic["severity"] | "missing"; source: string; diagnostic: Diagnostic; missing?: { assetId: string; localPath: string } }[] = [
+    ...s.schemaDiagnostics.map((d, i) => ({ key: `schema-${i}`, severity: d.severity, source: "schema", diagnostic: d })),
+    ...s.compileDiagnostics.map((d, i) => ({ key: `compile-${i}`, severity: d.severity, source: "compiler", diagnostic: d })),
+    ...s.lint.diagnostics.map((d, i) => ({ key: `lint-${i}`, severity: d.severity, source: "design-lint", diagnostic: d })),
+    ...s.missingAssets.map((m, i) => ({
+      key: `missing-${i}`,
+      severity: "error" as const,
+      source: "assets",
+      diagnostic: { severity: "error" as const, code: "ASSET_MISSING", message: `素材 ${m.assetId} 文件缺失: public/${m.localPath}` },
+      missing: { assetId: m.assetId, localPath: m.localPath },
+    })),
+  ].filter((item) => (filter === "all" ? true : item.severity === filter));
+
+  const jump = (item: (typeof items)[number]) => {
+    const d = item.diagnostic;
+    if (d.sceneId) {
+      store.selectScene(d.sceneId, false);
+      if (d.actionId) store.selectAction(d.actionId, d.sceneId);
+      else if (d.elementId) store.selectElement(d.elementId);
+      store.setView("workspace");
+      return;
+    }
+    if (item.missing) {
+      store.setLeftTab("assets");
+      store.toast("info", pick(lang, `检查素材 ${item.missing.localPath}`, `Check asset ${item.missing.localPath}`));
+      return;
+    }
+    if (d.message.includes("TRANSITION") || d.message.includes("转场")) {
+      store.setView("workspace");
+    }
+  };
+
+  return (
+    <div className="stack">
+      <div className="row between">
+        <strong className="section-title">{pick(lang, "诊断与质检", "Diagnostics & QA")}</strong>
+        <button
+          type="button"
+          className="btn btn-small"
+          onClick={async () => {
+            try {
+              const result = await api.validate(s.spec);
+              setServerCheck(
+                pick(
+                  lang,
+                  `服务端复核：编译诊断 ${result.compileDiagnostics.length} 条 · 设计审查 ${result.lint.diagnostics.length} 条 · 缺失素材 ${result.missingAssets.length} 个`,
+                  `Server check: ${result.compileDiagnostics.length} compile · ${result.lint.diagnostics.length} lint · ${result.missingAssets.length} missing`,
+                ),
+              );
+            } catch (error) {
+              setServerCheck((error as Error).message);
+            }
+          }}
+        >
+          {pick(lang, "运行诊断", "Run diagnostics")}
+        </button>
+      </div>
+      <div className="row gap wrap">
+        {(["all", "error", "warning"] as const).map((value) => (
+          <button key={value} type="button" className={`chip ${filter === value ? "is-on" : ""}`} onClick={() => setFilter(value)}>
+            {value === "all" ? pick(lang, "全部", "All") : value === "error" ? pick(lang, "错误", "Errors") : pick(lang, "警告", "Warnings")}
+          </button>
+        ))}
+        <span className="muted">{pick(lang, `共 ${items.length} 条`, `${items.length} items`)}</span>
+      </div>
+      {serverCheck ? <div className="notice-text">{serverCheck}</div> : null}
+      {s.errorCount > 0 ? <div className="error-text">{pick(lang, "存在错误：渲染会被阻止，直到修复。", "Errors block rendering until fixed.")}</div> : null}
+      {s.warningCount > 0 && s.errorCount === 0 ? <div className="warn-text">{pick(lang, "仅有警告：渲染前需在渲染中心确认。", "Warnings only: confirm in Render center before rendering.")}</div> : null}
+      <div className="diag-list">
+        {items.length === 0 ? <div className="ok-box">{pick(lang, "没有诊断问题。", "No diagnostics.")}</div> : null}
+        {items.map((item) => (
+          <button key={item.key} type="button" className={`diag-row sev-${item.severity}`} onClick={() => jump(item)} title={pick(lang, "点击定位", "Click to locate")}>
+            <span className="diag-sev">{item.severity === "error" ? "✕" : item.severity === "warning" ? "!" : item.severity === "missing" ? "?" : "i"}</span>
+            <span className="diag-body">
+              <span className="diag-code">
+                {item.source} · {item.diagnostic.code}
+                {item.diagnostic.sceneId ? ` · ${item.diagnostic.sceneId}` : ""}
+                {item.diagnostic.actionId ? ` / ${item.diagnostic.actionId}` : ""}
+                {item.diagnostic.elementId ? ` / ${item.diagnostic.elementId}` : ""}
+              </span>
+              <span className="diag-msg">{item.diagnostic.message}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      <details>
+        <summary>{pick(lang, "对比度审查（WCAG，当前主题）", "Contrast audit (current theme)")}</summary>
+        <div className="contrast-list">
+          {s.lint.contrast.map((entry) => (
+            <div key={entry.name} className="contrast-row">
+              <span className={`contrast-level lvl-${entry.level}`}>{entry.level}</span>
+              <span>{entry.name}</span>
+              <span className="mono">{entry.ratio.toFixed(2)}:1</span>
+            </div>
+          ))}
+        </div>
+      </details>
+      <p className="hint-text">
+        {pick(lang, "错误来自 schema、编译器与素材检查；警告来自设计审查（对比度、重叠、字幕长度、可见时长、小字）。没有虚构评分。", "Errors come from schema, compiler and asset checks; warnings from design lint. No fabricated scores.")}
+      </p>
+    </div>
+  );
+}

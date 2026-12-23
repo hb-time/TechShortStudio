@@ -1,0 +1,1459 @@
+import type { PlayerRef } from "@remotion/player";
+import { api, ApiError, mediaUrl } from "./api";
+import { analyze, assertSpec, clampSceneDuration, defaultAction, findActionOverlap, sceneAtFrame } from "./model";
+import { createScene, duplicateScene, uniqueId } from "./model";
+import { analyze as recompute } from "./model";
+import { relayoutSpec } from "../../src/compiler/relayout";
+import { migrateSpec } from "../../src/schema/migrate";
+import { VideoSpecSchema, type VideoSpec } from "../../src/schema/spec";
+import type { SceneSpec } from "../../src/schema/scene";
+import type { AssetRecord, MissingAsset, OpenProjectResult, ProjectSummary, RenderJob, RenderRequest, SnapshotInfo } from "./types";
+import type { DesignLintResult } from "../../src/compiler/designLint";
+import type { Timeline } from "../../src/compiler/timeline";
+import type { Diagnostic } from "../../src/schema/diagnostics";
+import { pick, type Lang } from "./i18n";
+
+export type ViewName = "workspace" | "storyboard" | "timeline" | "render";
+export type RightTab = "props" | "json" | "diagnostics";
+export type LeftTab = "projects" | "scenes" | "assets" | "presets";
+export type UiTheme = "dark" | "light";
+
+export interface Toast {
+  id: number;
+  kind: "info" | "ok" | "warn" | "error";
+  message: string;
+}
+
+export interface Selection {
+  sceneId: string | null;
+  elementId: string | null;
+  actionId: string | null;
+}
+
+export interface StudioState {
+  booted: boolean;
+  bootError: string | null;
+  lang: Lang;
+  view: ViewName;
+  leftTab: LeftTab;
+  rightTab: RightTab;
+  uiTheme: UiTheme;
+  focusMode: boolean;
+  leftWidth: number;
+  rightWidth: number;
+  timelineHeight: number;
+  projects: ProjectSummary[];
+  assets: AssetRecord[];
+  references: Record<string, string[]>;
+  projectPath: string | null;
+  spec: VideoSpec | null;
+  savedJson: string | null;
+  dirty: boolean;
+  timeline: Timeline | null;
+  compileDiagnostics: Diagnostic[];
+  schemaDiagnostics: Diagnostic[];
+  lint: DesignLintResult;
+  errorCount: number;
+  warningCount: number;
+  missingAssets: MissingAsset[];
+  undoCount: number;
+  redoCount: number;
+  selection: Selection;
+  playhead: number;
+  playing: boolean;
+  rate: number;
+  muted: boolean;
+  snapEnabled: boolean;
+  showSafe: boolean;
+  showGrid: boolean;
+  showCover: boolean;
+  showBoxes: boolean;
+  inFrame: number | null;
+  outFrame: number | null;
+  loop: boolean;
+  canvasZoom: number;
+  pxPerFrame: number;
+  followPlayhead: boolean;
+  editorHidden: Record<string, string[]>;
+  editorSolo: Record<string, string>;
+  editorLocked: string[];
+  expandedScenes: Record<string, boolean>;
+  waveforms: Record<string, number[]>;
+  jobs: RenderJob[];
+  jobPolling: boolean;
+  snapshots: SnapshotInfo[];
+  thumbnails: Record<string, string>;
+  toasts: Toast[];
+  pendingRecovery: { path: string; savedAt: string; spec: unknown } | null;
+  lastSavedAt: string | null;
+  busyAction: string | null;
+  recent: string[];
+}
+
+const PREFS_KEY = "techshort-studio-prefs-v1";
+
+interface Prefs {
+  lang: Lang;
+  uiTheme: UiTheme;
+  leftWidth: number;
+  rightWidth: number;
+  timelineHeight: number;
+  view: ViewName;
+  leftTab: LeftTab;
+  showSafe: boolean;
+  showGrid: boolean;
+  showBoxes: boolean;
+  snapEnabled: boolean;
+  followPlayhead: boolean;
+  pxPerFrame: number;
+}
+
+function defaultPrefs(): Prefs {
+  return {
+    lang: "zh",
+    uiTheme: "dark",
+    leftWidth: 252,
+    rightWidth: 340,
+    timelineHeight: 240,
+    view: "workspace",
+    leftTab: "projects",
+    showSafe: true,
+    showGrid: false,
+    showBoxes: true,
+    snapEnabled: true,
+    followPlayhead: true,
+    pxPerFrame: 2,
+  };
+}
+
+function loadPrefs(): Prefs {
+  const base = defaultPrefs();
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw) as Partial<Prefs>;
+    return {
+      ...base,
+      ...parsed,
+      leftWidth: clampNumber(parsed.leftWidth, 190, 460, base.leftWidth),
+      rightWidth: clampNumber(parsed.rightWidth, 260, 520, base.rightWidth),
+      timelineHeight: clampNumber(parsed.timelineHeight, 120, 680, base.timelineHeight),
+      pxPerFrame: clampNumber(parsed.pxPerFrame, 0.1, 24, base.pxPerFrame),
+    };
+  } catch {
+    return base;
+  }
+}
+
+function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+}
+
+// Editor-only side tables (never serialized into the spec).
+const editorOnlyKeys = new WeakSet<object>();
+
+export class StudioStore {
+  state: StudioState;
+  private listeners = new Set<() => void>();
+  private undoStack: string[] = [];
+  private redoStack: string[] = [];
+  private playerRef: PlayerRef | null = null;
+  private recoveryTimer: number | null = null;
+  private jobTimer: number | null = null;
+  private toastSeq = 0;
+  private prefs: Prefs;
+
+  constructor() {
+    this.prefs = loadPrefs();
+    this.state = {
+      booted: false,
+      bootError: null,
+      lang: this.prefs.lang,
+      view: this.prefs.view,
+      leftTab: this.prefs.leftTab,
+      rightTab: "props",
+      uiTheme: this.prefs.uiTheme,
+      focusMode: false,
+      leftWidth: this.prefs.leftWidth,
+      rightWidth: this.prefs.rightWidth,
+      timelineHeight: this.prefs.timelineHeight,
+      projects: [],
+      assets: [],
+      references: {},
+      projectPath: null,
+      spec: null,
+      savedJson: null,
+      dirty: false,
+      timeline: null,
+      compileDiagnostics: [],
+      schemaDiagnostics: [],
+      lint: { ok: true, diagnostics: [], contrast: [], checked: { scenes: 0, elements: 0, captions: 0 } },
+      errorCount: 0,
+      warningCount: 0,
+      missingAssets: [],
+      undoCount: 0,
+      redoCount: 0,
+      selection: { sceneId: null, elementId: null, actionId: null },
+      playhead: 0,
+      playing: false,
+      rate: 1,
+      muted: false,
+      snapEnabled: this.prefs.snapEnabled,
+      showSafe: this.prefs.showSafe,
+      showGrid: this.prefs.showGrid,
+      showCover: true,
+      showBoxes: this.prefs.showBoxes,
+      inFrame: null,
+      outFrame: null,
+      loop: false,
+      canvasZoom: 1,
+      pxPerFrame: this.prefs.pxPerFrame,
+      followPlayhead: this.prefs.followPlayhead,
+      editorHidden: {},
+      editorSolo: {},
+      editorLocked: [],
+      expandedScenes: {},
+      waveforms: {},
+      jobs: [],
+      jobPolling: false,
+      snapshots: [],
+      thumbnails: {},
+      toasts: [],
+      pendingRecovery: null,
+      lastSavedAt: null,
+      busyAction: null,
+      recent: [],
+    };
+    void editorOnlyKeys;
+  }
+
+  // ---------- subscription ----------
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  getState = (): StudioState => this.state;
+
+  private set(patch: Partial<StudioState>): void {
+    this.state = { ...this.state, ...patch };
+    for (const listener of this.listeners) listener();
+  }
+
+  private persistPrefs(patch: Partial<Prefs>): void {
+    this.prefs = { ...this.prefs, ...patch };
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(this.prefs));
+    } catch {
+      // storage may be unavailable; prefs stay in memory
+    }
+  }
+
+  // ---------- toasts ----------
+  toast(kind: Toast["kind"], message: string): void {
+    const id = ++this.toastSeq;
+    this.set({ toasts: [...this.state.toasts, { id, kind, message }] });
+    window.setTimeout(() => this.dismissToast(id), kind === "error" ? 7000 : 4000);
+  }
+
+  dismissToast(id: number): void {
+    this.set({ toasts: this.state.toasts.filter((t) => t.id !== id) });
+  }
+
+  private fail(error: unknown): void {
+    if (error instanceof ApiError) this.toast("error", `${error.code}: ${error.message}`);
+    else this.toast("error", (error as Error).message);
+  }
+
+  // ---------- boot ----------
+  async boot(): Promise<void> {
+    try {
+      const [projectsRes, assetsRes, jobsRes] = await Promise.all([
+        api.projects(),
+        api.assets(),
+        api.jobs().catch(() => ({ jobs: [] as RenderJob[] })),
+      ]);
+      const recent = this.loadRecent();
+      this.set({
+        booted: true,
+        projects: projectsRes.projects,
+        assets: assetsRes.assets,
+        references: assetsRes.references,
+        jobs: jobsRes.jobs,
+        recent,
+      });
+      const active = jobsRes.jobs.some((j) => j.status === "queued" || j.status === "running");
+      this.set({ jobPolling: active });
+      if (active) this.startJobPolling();
+    } catch (error) {
+      this.set({ booted: true, bootError: (error as Error).message });
+    }
+  }
+
+  private loadRecent(): string[] {
+    try {
+      const raw = JSON.parse(localStorage.getItem("techshort-studio-recent") ?? "[]") as unknown;
+      return Array.isArray(raw) ? raw.filter((v): v is string => typeof v === "string") : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private pushRecent(path: string): string[] {
+    const recent = [path, ...this.state.recent.filter((p) => p !== path)].slice(0, 12);
+    try {
+      localStorage.setItem("techshort-studio-recent", JSON.stringify(recent));
+    } catch {
+      // ignore
+    }
+    return recent;
+  }
+
+  async refreshProjects(): Promise<void> {
+    try {
+      const res = await api.projects();
+      this.set({ projects: res.projects });
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  async refreshAssets(): Promise<void> {
+    try {
+      const res = await api.assets();
+      this.set({ assets: res.assets, references: res.references });
+      this.recomputeMissing();
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  setBusy(action: string | null): void {
+    this.set({ busyAction: action });
+  }
+
+  // ---------- project open/close ----------
+  private missingFor(spec: VideoSpec, assets: AssetRecord[], references: Record<string, string[]>): MissingAsset[] {
+    const present = new Set(assets.map((a) => a.path));
+    void references;
+    return spec.assets
+      .filter((asset) => !present.has(asset.localPath))
+      .map((asset) => ({ assetId: asset.id, localPath: asset.localPath, usedBy: [] }));
+  }
+
+  private recomputeMissing(): void {
+    const spec = this.state.spec;
+    if (!spec) return;
+    this.set({ missingAssets: this.missingFor(spec, this.state.assets, this.state.references) });
+  }
+
+  private applyOpened(opened: OpenProjectResult, keepRecovery = false): void {
+    if (!opened.spec) {
+      const diagnostics = [...opened.schemaDiagnostics, ...opened.diagnostics];
+      const first = diagnostics[0];
+      this.toast(
+        "error",
+        pick(
+          this.state.lang,
+          `无法打开 ${opened.path}：${first ? `${first.message}${first.path ? ` @${first.path}` : ""}` : "spec 无效"}`,
+          `Cannot open ${opened.path}: ${first ? `${first.message}${first.path ? ` @${first.path}` : ""}` : "invalid spec"}`,
+        ),
+      );
+      return;
+    }
+    const spec = opened.spec;
+    const analysis = analyze(spec);
+    const initialTimeline = analysis.timeline ?? opened.timeline;
+    this.undoStack = [];
+    this.redoStack = [];
+    const savedJson = JSON.stringify(spec);
+    this.set({
+      projectPath: opened.path,
+      spec,
+      savedJson,
+      dirty: false,
+      timeline: initialTimeline,
+      compileDiagnostics: analysis.compileDiagnostics,
+      schemaDiagnostics: analysis.schemaDiagnostics,
+      lint: analysis.lint,
+      errorCount: analysis.errorCount,
+      warningCount: analysis.warningCount,
+      missingAssets: this.missingFor(spec, this.state.assets, this.state.references),
+      undoCount: 0,
+      redoCount: 0,
+      selection: {
+        sceneId: opened.timeline?.scenes[0]?.id ?? spec.scenes[0]?.id ?? null,
+        elementId: null,
+        actionId: null,
+      },
+      playhead: 0,
+      playing: false,
+      inFrame: null,
+      outFrame: null,
+      loop: false,
+      thumbnails: {},
+      snapshots: [],
+      pendingRecovery:
+        !keepRecovery && opened.recovery && JSON.stringify(opened.recovery.spec) !== savedJson
+          ? { path: opened.path, savedAt: opened.recovery.savedAt, spec: opened.recovery.spec }
+          : null,
+      recent: this.pushRecent(opened.path),
+      editorHidden: {},
+      editorSolo: {},
+      editorLocked: [],
+      lastSavedAt: null,
+    } as Partial<StudioState>);
+    void analysis;
+    this.set({ dirty: false });
+    if (initialTimeline && initialTimeline.durationInFrames > 0) {
+      window.setTimeout(() => this.seekTo(0), 0);
+    }
+    void this.loadSnapshots(spec.id);
+  }
+
+  async openProject(path: string, opts: { skipDirtyCheck?: boolean } = {}): Promise<boolean> {
+    if (!opts.skipDirtyCheck && this.state.dirty) {
+      const ok = window.confirm(
+        pick(this.state.lang, "当前项目有未保存修改，仍要打开其他项目吗？未保存的修改会保留在恢复草稿中。", "The current project has unsaved changes. Open another project anyway? Your draft stays in crash recovery."),
+      );
+      if (!ok) return false;
+    }
+    try {
+      this.set({ busyAction: "open" });
+      const opened = await api.open(path);
+      this.applyOpened(opened);
+      if (opened.spec) this.toast("ok", pick(this.state.lang, `已打开 ${path}`, `Opened ${path}`));
+      return Boolean(opened.spec);
+    } catch (error) {
+      this.fail(error);
+      return false;
+    } finally {
+      this.set({ busyAction: null });
+    }
+  }
+
+  async acceptRecovery(): Promise<void> {
+    const recovery = this.state.pendingRecovery;
+    if (!recovery) return;
+    const migrated = migrateSpec(recovery.spec).raw;
+    const parsed = VideoSpecSchema.safeParse(migrated);
+    if (!parsed.success) {
+      this.toast("error", pick(this.state.lang, "恢复草稿未通过 schema 校验，已忽略。", "The recovery draft failed schema validation and was ignored."));
+      this.set({ pendingRecovery: null });
+      return;
+    }
+    const analysis = recompute(parsed.data);
+    this.undoStack.push(this.state.savedJson ?? JSON.stringify(parsed.data));
+    this.redoStack = [];
+    this.set({
+      spec: parsed.data,
+      timeline: analysis.timeline ?? this.state.timeline,
+      compileDiagnostics: analysis.compileDiagnostics,
+      schemaDiagnostics: analysis.schemaDiagnostics,
+      lint: analysis.lint,
+      errorCount: analysis.errorCount,
+      warningCount: analysis.warningCount,
+      dirty: JSON.stringify(parsed.data) !== this.state.savedJson,
+      undoCount: this.undoStack.length,
+      redoCount: 0,
+      pendingRecovery: null,
+    });
+    this.toast("ok", pick(this.state.lang, "已恢复未保存的草稿（撤销可回到磁盘版本前的编辑）。", "Recovered the unsaved draft."));
+    void api.clearRecovery(parsed.data.id).catch(() => undefined);
+  }
+
+  dismissRecovery(): void {
+    this.set({ pendingRecovery: null });
+  }
+
+  async createProject(params: { id: string; template: string; topic?: string; themeId?: string }): Promise<boolean> {
+    try {
+      this.set({ busyAction: "create" });
+      const res = await api.create(params);
+      await this.refreshProjects();
+      await this.openProject(res.path, { skipDirtyCheck: true });
+      this.toast("ok", pick(this.state.lang, `已创建 studio/projects/${params.id}.json`, `Created studio/projects/${params.id}.json`));
+      return true;
+    } catch (error) {
+      this.fail(error);
+      return false;
+    } finally {
+      this.set({ busyAction: null });
+    }
+  }
+
+  async duplicateProject(from: string, newId: string): Promise<boolean> {
+    try {
+      const res = await api.duplicate(from, newId);
+      await this.refreshProjects();
+      await this.openProject(res.path, { skipDirtyCheck: true });
+      return true;
+    } catch (error) {
+      this.fail(error);
+      return false;
+    }
+  }
+
+  async saveTo(path: string, confirmOverwriteExamples = false): Promise<boolean> {
+    const spec = this.state.spec;
+    if (!spec) return false;
+    try {
+      this.set({ busyAction: "save" });
+      const res = await api.save(path, spec, confirmOverwriteExamples);
+      const normalized = res.normalizedSpec;
+      const analysis = analyze(normalized);
+      this.set({
+        projectPath: res.path,
+        spec: normalized,
+        savedJson: JSON.stringify(normalized),
+        dirty: false,
+        timeline: analysis.timeline ?? this.state.timeline,
+        compileDiagnostics: analysis.compileDiagnostics,
+        schemaDiagnostics: analysis.schemaDiagnostics,
+        lint: analysis.lint,
+        errorCount: analysis.errorCount,
+        warningCount: analysis.warningCount,
+        missingAssets: this.missingFor(normalized, this.state.assets, this.state.references),
+        lastSavedAt: new Date().toISOString(),
+        snapshots: res.snapshots ?? this.state.snapshots,
+        recent: this.pushRecent(res.path),
+      });
+      this.toast("ok", pick(this.state.lang, `已保存 ${res.path}${res.snapshot ? ` · 已建快照` : ""}`, `Saved ${res.path}${res.snapshot ? " · snapshot created" : ""}`));
+      await this.refreshProjects();
+      return true;
+    } catch (error) {
+      this.fail(error);
+      return false;
+    } finally {
+      this.set({ busyAction: null });
+    }
+  }
+
+  async loadSnapshots(id: string): Promise<void> {
+    try {
+      const res = await api.snapshots(id);
+      if (this.state.spec?.id === id) this.set({ snapshots: res.snapshots });
+    } catch {
+      // snapshots are optional
+    }
+  }
+
+  async createSnapshot(): Promise<void> {
+    const spec = this.state.spec;
+    if (!spec) return;
+    try {
+      const res = await api.snapshot(spec.id, spec);
+      if (this.state.spec?.id === spec.id) this.set({ snapshots: res.snapshots });
+      this.toast("ok", pick(this.state.lang, `已创建快照 ${res.snapshot?.file ?? ""}`, `Snapshot ${res.snapshot?.file ?? ""} created`));
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  async restoreSnapshot(file: string): Promise<void> {
+    const spec = this.state.spec;
+    if (!spec) return;
+    try {
+      const res = await api.restore(spec.id, file);
+      await this.refreshProjects();
+      const analysis = analyze(res.opened.spec);
+      const firstScene = analysis.timeline?.scenes[0]?.id ?? res.opened.spec?.scenes[0]?.id ?? null;
+      this.set({
+        spec: res.opened.spec,
+        projectPath: res.opened.spec ? res.opened.path : this.state.projectPath,
+        savedJson: res.opened.spec ? JSON.stringify(res.opened.spec) : this.state.savedJson,
+        dirty: false,
+        timeline: analysis.timeline ?? this.state.timeline,
+        compileDiagnostics: analysis.compileDiagnostics,
+        schemaDiagnostics: analysis.schemaDiagnostics,
+        lint: analysis.lint,
+        errorCount: analysis.errorCount,
+        warningCount: analysis.warningCount,
+        selection: { sceneId: firstScene, elementId: null, actionId: null },
+        playhead: 0,
+      });
+      this.undoStack = [];
+      this.redoStack = [];
+      this.set({ undoCount: 0, redoCount: 0 });
+      this.toast("ok", pick(this.state.lang, `已从快照 ${file} 恢复`, `Restored snapshot ${file}`));
+      await this.loadSnapshots(spec.id);
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  // ---------- spec editing + history ----------
+  private cancelRecoveryTimer(): void {
+    if (this.recoveryTimer !== null) {
+      window.clearTimeout(this.recoveryTimer);
+      this.recoveryTimer = null;
+    }
+  }
+
+  /** Once the spec is back in sync with the saved file, stale crash-recovery drafts must go away. */
+  private clearRecoveryWhenClean(spec: VideoSpec): void {
+    if (this.state.dirty) return;
+    this.cancelRecoveryTimer();
+    const ids = new Set<string>([spec.id]);
+    if (this.state.savedJson) {
+      try {
+        const savedId = (JSON.parse(this.state.savedJson) as { id?: unknown }).id;
+        if (typeof savedId === "string") ids.add(savedId);
+      } catch {
+        // ignore malformed saved snapshot
+      }
+    }
+    for (const id of ids) void api.clearRecovery(id).catch(() => undefined);
+  }
+
+  private scheduleRecovery(spec: VideoSpec): void {
+    this.cancelRecoveryTimer();
+    this.recoveryTimer = window.setTimeout(() => {
+      this.recoveryTimer = null;
+      if (this.state.spec?.id === spec.id && this.state.dirty) {
+        void api.writeRecovery(spec.id, spec).catch(() => undefined);
+      }
+    }, 900);
+  }
+
+  private setSpecWithHistory(next: VideoSpec, pushHistory: boolean, label?: string): boolean {
+    const parsed = VideoSpecSchema.safeParse(next);
+    if (!parsed.success) {
+      this.toast(
+        "error",
+        pick(this.state.lang, `修改未通过 schema 校验：${parsed.error.issues[0]?.message ?? ""}`, `Change failed schema validation: ${parsed.error.issues[0]?.message ?? ""}`),
+      );
+      return false;
+    }
+    const spec = parsed.data;
+    const prev = this.state.spec ? JSON.stringify(this.state.spec) : "";
+    if (pushHistory && prev) {
+      this.undoStack.push(prev);
+      if (this.undoStack.length > 80) this.undoStack.shift();
+      this.redoStack = [];
+    }
+    const analysis = analyze(spec);
+    const nextTimeline = analysis.timeline ?? this.state.timeline;
+    const missing = this.missingFor(spec, this.state.assets, this.state.references);
+    const savedJson = this.state.savedJson;
+    const selection = this.state.selection;
+    const stillExists = spec.scenes.some((s) => s.id === selection.sceneId);
+    const activeSceneId = stillExists ? selection.sceneId : spec.scenes[0]?.id ?? null;
+    const scene = spec.scenes.find((s) => s.id === activeSceneId);
+    const elementId = scene?.elements.some((e) => e.id === selection.elementId) ? selection.elementId : null;
+    const actionId = scene?.actions.some((a) => a.id === selection.actionId) ? selection.actionId : null;
+    this.set({
+      spec,
+      dirty: savedJson === null ? true : JSON.stringify(spec) !== savedJson,
+      timeline: nextTimeline,
+      compileDiagnostics: analysis.compileDiagnostics,
+      schemaDiagnostics: analysis.schemaDiagnostics,
+      lint: analysis.lint,
+      errorCount: analysis.errorCount,
+      warningCount: analysis.warningCount,
+      missingAssets: missing,
+      undoCount: this.undoStack.length,
+      redoCount: this.redoStack.length,
+      selection: { sceneId: activeSceneId, elementId, actionId },
+    });
+    void label;
+    this.clearRecoveryWhenClean(spec);
+    if (this.state.dirty) this.scheduleRecovery(spec);
+    return true;
+  }
+
+  /** Applies an immutable edit to the current spec (undoable). */
+  updateSpec(recipe: (draft: VideoSpec) => void, label?: string): void {
+    const current = this.state.spec;
+    if (!current) return;
+    const draft = structuredClone(current) as VideoSpec;
+    recipe(draft);
+    this.setSpecWithHistory(draft, true, label);
+  }
+
+  /** Non-undoable variant for continuous drags (used only when committing final state). */
+  commitSpec(next: VideoSpec, label?: string): boolean {
+    return this.setSpecWithHistory(next, true, label);
+  }
+
+  undo(): void {
+    const snapshot = this.undoStack.pop();
+    if (!snapshot || !this.state.spec) return;
+    this.redoStack.push(JSON.stringify(this.state.spec));
+    const spec = JSON.parse(snapshot) as VideoSpec;
+    const analysis = analyze(spec);
+    this.set({
+      spec,
+      dirty: this.state.savedJson === null ? true : JSON.stringify(spec) !== this.state.savedJson,
+      timeline: analysis.timeline ?? this.state.timeline,
+      compileDiagnostics: analysis.compileDiagnostics,
+      schemaDiagnostics: analysis.schemaDiagnostics,
+      lint: analysis.lint,
+      errorCount: analysis.errorCount,
+      warningCount: analysis.warningCount,
+      missingAssets: this.missingFor(spec, this.state.assets, this.state.references),
+      undoCount: this.undoStack.length,
+      redoCount: this.redoStack.length,
+    });
+    this.clearRecoveryWhenClean(spec);
+    if (this.state.dirty) this.scheduleRecovery(spec);
+  }
+
+  redo(): void {
+    const snapshot = this.redoStack.pop();
+    if (!snapshot || !this.state.spec) return;
+    this.undoStack.push(JSON.stringify(this.state.spec));
+    const spec = JSON.parse(snapshot) as VideoSpec;
+    const analysis = analyze(spec);
+    this.set({
+      spec,
+      dirty: this.state.savedJson === null ? true : JSON.stringify(spec) !== this.state.savedJson,
+      timeline: analysis.timeline ?? this.state.timeline,
+      compileDiagnostics: analysis.compileDiagnostics,
+      schemaDiagnostics: analysis.schemaDiagnostics,
+      lint: analysis.lint,
+      errorCount: analysis.errorCount,
+      warningCount: analysis.warningCount,
+      missingAssets: this.missingFor(spec, this.state.assets, this.state.references),
+      undoCount: this.undoStack.length,
+      redoCount: this.redoStack.length,
+    });
+    this.clearRecoveryWhenClean(spec);
+    if (this.state.dirty) this.scheduleRecovery(spec);
+  }
+
+  // ---------- selection / playhead / player ----------
+  attachPlayer(ref: PlayerRef | null): void {
+    if (this.playerRef === ref) return;
+    if (this.playerRef) {
+      try {
+        this.playerRef.removeEventListener("frameupdate", this.onPlayerFrame as never);
+        this.playerRef.removeEventListener("play", this.onPlayerPlay as never);
+        this.playerRef.removeEventListener("pause", this.onPlayerPause as never);
+        this.playerRef.removeEventListener("ended", this.onPlayerPause as never);
+      } catch {
+        // ignore detach errors
+      }
+    }
+    this.playerRef = ref;
+    if (ref) {
+      ref.addEventListener("frameupdate", this.onPlayerFrame as never);
+      ref.addEventListener("play", this.onPlayerPlay as never);
+      ref.addEventListener("pause", this.onPlayerPause as never);
+      ref.addEventListener("ended", this.onPlayerPause as never);
+    }
+  }
+
+  private onPlayerFrame = (event: { detail: { frame: number } }): void => {
+    const frame = event.detail.frame;
+    if (frame === this.state.playhead) return;
+    this.syncPlayhead(frame);
+  };
+
+  private onPlayerPlay = (): void => {
+    this.set({ playing: true });
+  };
+
+  private onPlayerPause = (): void => {
+    this.set({ playing: false });
+  };
+
+  /** Keeps the active scene in sync while the playhead moves. */
+  private syncPlayhead(frame: number): void {
+    const timeline = this.state.timeline;
+    if (!timeline) return;
+    const clamped = Math.max(0, Math.min(timeline.durationInFrames - 1, Math.round(frame)));
+    const sceneId = timeline.scenes.find((s) => clamped >= s.range.start && clamped < s.range.end)?.id ?? null;
+    const spec = this.state.spec;
+    const selection = this.state.selection;
+    let nextSelection = selection;
+    if (sceneId !== selection.sceneId) {
+      const scene = spec?.scenes.find((s) => s.id === sceneId);
+      nextSelection = {
+        sceneId,
+        elementId: scene?.elements.some((e) => e.id === selection.elementId) ? selection.elementId : null,
+        actionId: scene?.actions.some((a) => a.id === selection.actionId) ? selection.actionId : null,
+      };
+    }
+    this.set({ playhead: clamped, selection: nextSelection });
+  }
+
+  seekTo(frame: number): void {
+    const timeline = this.state.timeline;
+    const max = timeline ? timeline.durationInFrames - 1 : 0;
+    const target = Math.max(0, Math.min(max, Math.round(frame)));
+    this.syncPlayhead(target);
+    try {
+      this.playerRef?.seekTo(target);
+    } catch {
+      // player may not be ready yet
+    }
+  }
+
+  nudgePlayhead(delta: number): void {
+    this.seekTo(this.state.playhead + delta);
+  }
+
+  togglePlay(): void {
+    if (!this.playerRef || !this.state.timeline) return;
+    if (this.state.playing) this.playerRef.pause();
+    else this.playerRef.play();
+  }
+
+  pause(): void {
+    this.playerRef?.pause();
+  }
+
+  setRate(rate: number): void {
+    this.set({ rate });
+  }
+
+  async setMuted(muted: boolean): Promise<void> {
+    this.set({ muted });
+    if (muted) this.playerRef?.mute();
+    else this.playerRef?.unmute();
+  }
+
+  selectScene(sceneId: string, seek = false): void {
+    const spec = this.state.spec;
+    const timeline = this.state.timeline;
+    if (!spec) return;
+    const scene = spec.scenes.find((s) => s.id === sceneId);
+    if (!scene) return;
+    const index = spec.scenes.findIndex((s) => s.id === sceneId);
+    this.set({ selection: { sceneId, elementId: null, actionId: null } });
+    if (seek) {
+      const range = timeline?.scenes.find((s) => s.id === sceneId)?.range;
+      this.seekTo(range ? range.start : 0);
+    }
+    void index;
+  }
+
+  selectElement(elementId: string | null): void {
+    const selection = this.state.selection;
+    this.set({ selection: { ...selection, elementId, actionId: null } });
+  }
+
+  selectAction(actionId: string | null, sceneId: string | null = null): void {
+    const spec = this.state.spec;
+    if (!actionId || !spec) {
+      this.set({ selection: { ...this.state.selection, actionId: null } });
+      return;
+    }
+    for (const scene of spec.scenes) {
+      if (sceneId && scene.id !== sceneId) continue;
+      const action = scene.actions.find((a) => a.id === actionId);
+      if (action) {
+        const targetId = "targetId" in action ? action.targetId : null;
+        const exists = targetId && scene.elements.some((e) => e.id === targetId);
+        this.set({ selection: { sceneId: scene.id, elementId: exists && targetId ? targetId : this.state.selection.elementId, actionId } });
+        return;
+      }
+    }
+  }
+
+  clearSelection(): void {
+    this.set({ selection: { ...this.state.selection, elementId: null, actionId: null } });
+  }
+
+  // ---------- scene/element/action structural operations ----------
+  addScene(): void {
+    this.updateSpec((draft) => {
+      const ids = draft.scenes.map((s) => s.id);
+      const scene = createScene(draft.template, ids, draft.scenes.length);
+      draft.scenes.push(scene);
+    }, "add-scene");
+    const scenes = this.state.spec?.scenes ?? [];
+    const last = scenes[scenes.length - 1];
+    if (last) this.selectScene(last.id, true);
+  }
+
+  duplicateScene(sceneId: string): void {
+    let newId: string | null = null;
+    this.updateSpec((draft) => {
+      const index = draft.scenes.findIndex((s) => s.id === sceneId);
+      if (index < 0) return;
+      const scene = draft.scenes[index] as SceneSpec;
+      const copy = duplicateScene(scene, draft.scenes.map((s) => s.id));
+      newId = copy.id;
+      draft.scenes.splice(index + 1, 0, copy);
+    }, "duplicate-scene");
+    if (newId) this.selectScene(newId, true);
+  }
+
+  removeScene(sceneId: string): void {
+    const spec = this.state.spec;
+    if (!spec || spec.scenes.length <= 1) {
+      this.toast("warn", pick(this.state.lang, "至少保留一个场景。", "At least one scene is required."));
+      return;
+    }
+    this.updateSpec((draft) => {
+      const index = draft.scenes.findIndex((s) => s.id === sceneId);
+      if (index < 0) return;
+      draft.scenes.splice(index, 1);
+      const next = draft.scenes[index];
+      if (next && next.transitionIn.durationFrames > 0) {
+        const prev = draft.scenes[index - 1];
+        if (!prev || next.transitionIn.durationFrames >= prev.durationFrames) {
+          next.transitionIn = { type: "cut", durationFrames: 0 };
+        }
+      }
+    }, "remove-scene");
+  }
+
+  moveScene(sceneId: string, delta: -1 | 1): void {
+    let target: string | null = null;
+    this.updateSpec((draft) => {
+      const index = draft.scenes.findIndex((s) => s.id === sceneId);
+      const swap = index + delta;
+      if (index < 0 || swap < 0 || swap >= draft.scenes.length) return;
+      const a = draft.scenes[index] as SceneSpec;
+      const b = draft.scenes[swap] as SceneSpec;
+      draft.scenes[index] = b;
+      draft.scenes[swap] = a;
+      target = sceneId;
+    }, "move-scene");
+    if (target) this.selectScene(target, true);
+  }
+
+  setSceneDuration(sceneId: string, requested: number): void {
+    this.updateSpec((draft) => {
+      const index = draft.scenes.findIndex((s) => s.id === sceneId);
+      if (index < 0) return;
+      const scene = draft.scenes[index] as SceneSpec;
+      scene.durationFrames = clampSceneDuration(draft, index, requested);
+    }, "scene-duration");
+  }
+
+  addElement(kind: "text" | "node" | "annotation" | "image" | "shape"): void {
+    const spec = this.state.spec;
+    const selection = this.state.selection;
+    if (!spec) return;
+    const scene = spec.scenes.find((s) => s.id === selection.sceneId) ?? spec.scenes[0];
+    if (!scene) return;
+    const existing = new Set(scene.elements.map((e) => e.id));
+    this.updateSpec((draft) => {
+      const target = draft.scenes.find((s) => s.id === scene.id);
+      if (!target) return;
+      const ids = new Set(target.elements.map((e) => e.id));
+      while (ids.has(`element-${ids.size}`)) ids.add(`x${ids.size}`);
+      void existing;
+      const id = uniqueId(kind, ids);
+      const index = target.elements.length;
+      const y = 160 + (index % 8) * 70;
+      const base = { id, layer: 5, bleed: false, rect: { x: 160, y, w: 520, h: 100 } };
+      if (kind === "text") {
+        target.elements.push({ ...base, type: "text", role: "body", content: "新文本", tone: "neutral", align: "left", animation: "fade" });
+      } else if (kind === "node") {
+        target.elements.push({ ...base, type: "node", title: "新节点", subtitle: "说明", tone: "neutral", variant: "card" });
+      } else if (kind === "shape") {
+        target.elements.push({ ...base, type: "shape", shape: "rect", tone: "accent", fill: false, direction: "right" });
+      } else if (kind === "annotation") {
+        const targetEl = target.elements.find((e) => e.type !== "flow" && e.type !== "annotation" && !e.bleed);
+        if (!targetEl) {
+          this.toast("warn", pick(this.state.lang, "当前场景没有可指向的元素。", "No element to point at."));
+          return;
+        }
+        target.elements.push({ ...base, type: "annotation", targetId: targetEl.id, label: "标注", tone: "accent", side: "right" });
+      } else {
+        // image element: reuse an image declared in the spec or register one from the library.
+        const resolveAssetId = (): string | null => {
+          const declared = draft.assets.find((a) => a.type === "image");
+          if (declared && this.state.assets.some((a) => a.path === declared.localPath)) return declared.id;
+          const library = this.state.assets.find((a) => a.kind === "image");
+          if (!library) {
+            this.toast("warn", pick(this.state.lang, "还没有图片素材，请先在素材库上传。", "No image asset yet; upload one in the asset library first."));
+            return null;
+          }
+          const baseName = library.name.replace(/\.[^.]+$/, "");
+          const assetId = uniqueId(baseName, new Set(draft.assets.map((a) => a.id)));
+          draft.assets.push({
+            id: assetId,
+            localPath: library.path,
+            type: "image",
+            license: "CC0-1.0",
+            attribution: `Studio 导入 ${library.name}`,
+            synthetic: true,
+          });
+          return assetId;
+        };
+        const assetId = resolveAssetId();
+        if (!assetId) return;
+        target.elements.push({ ...base, type: "image", assetId, fit: "contain", radius: 12, border: false });
+      }
+      const addedId = id;
+      this.set({ selection: { sceneId: target.id, elementId: addedId, actionId: null } });
+    }, "add-element");
+  }
+
+  duplicateElement(elementId: string): void {
+    const spec = this.state.spec;
+    const sceneId = this.state.selection.sceneId;
+    if (!spec || !sceneId) return;
+    const scene = spec.scenes.find((s) => s.id === sceneId);
+    const source = scene?.elements.find((e) => e.id === elementId);
+    if (!source) return;
+    let newId: string | null = null;
+    this.updateSpec((draft) => {
+      const target = draft.scenes.find((s) => s.id === sceneId);
+      const src = target?.elements.find((e) => e.id === elementId);
+      if (!target || !src) return;
+      const id = uniqueId(elementId, new Set(target.elements.map((e) => e.id)));
+      const copy = structuredClone(src) as typeof src;
+      copy.id = id;
+      copy.rect = { ...copy.rect, x: copy.rect.x + 24, y: copy.rect.y + 24 };
+      if (copy.type === "annotation" || copy.type === "flow") {
+        // keep target references valid; duplicated annotation still points at the same target
+      }
+      target.elements.push(copy);
+      for (const action of target.actions) {
+        if ("targetId" in action && action.targetId === elementId) {
+          action.targetId = id;
+          action.id = uniqueId(`${action.kind}`, new Set(draft.scenes.flatMap((s) => s.actions.map((a) => a.id))));
+        }
+      }
+      newId = id;
+    }, "duplicate-element");
+    if (newId) this.set({ selection: { sceneId, elementId: newId, actionId: null } });
+  }
+
+  pasteElement(source: import("../../src/schema/elements").SceneElement): void {
+    const sceneId = this.state.selection.sceneId;
+    const spec = this.state.spec;
+    if (!sceneId || !spec) return;
+    const scene = spec.scenes.find((s) => s.id === sceneId);
+    if (!scene) return;
+    let newId: string | null = null;
+    const lockedSourceId = source.id;
+    this.updateSpec((draft) => {
+      const target = draft.scenes.find((s) => s.id === sceneId);
+      if (!target) return;
+      const id = uniqueId(lockedSourceId, new Set(target.elements.map((e) => e.id)));
+      const copy = structuredClone(source) as typeof source;
+      copy.id = id;
+      copy.rect = { ...copy.rect, x: Math.min(this.state.spec!.output.width - copy.rect.w, copy.rect.x + 24), y: Math.min(this.state.spec!.output.height - copy.rect.h, copy.rect.y + 24) };
+      if (copy.type === "annotation" && !target.elements.some((e) => e.id === copy.targetId)) {
+        return;
+      }
+      target.elements.push(copy);
+      newId = id;
+    }, "paste-element");
+    if (newId) this.set({ selection: { sceneId, elementId: newId, actionId: null } });
+  }
+
+  removeElement(elementId: string): void {
+    const sceneId = this.state.selection.sceneId;
+    if (!sceneId) return;
+    const locked = this.state.editorLocked.includes(elementId);
+    if (locked) {
+      this.toast("warn", pick(this.state.lang, "元素已锁定，解锁后才能删除。", "Element is locked; unlock it first."));
+      return;
+    }
+    this.updateSpec((draft) => {
+      const scene = draft.scenes.find((s) => s.id === sceneId);
+      if (!scene) return;
+      scene.elements = scene.elements.filter(
+        (e) => e.id !== elementId && !(e.type === "annotation" && e.targetId === elementId),
+      );
+      // also remove actions that pointed at it
+      scene.actions = scene.actions.filter((a) => !("targetId" in a && a.targetId === elementId));
+      scene.focusIds = scene.focusIds.filter((id) => id !== elementId).slice(0, 2);
+      scene.contextIds = scene.contextIds.filter((id) => id !== elementId);
+      if (scene.elements.length === 0) {
+        scene.elements.push({ id: "title", type: "text", layer: 3, bleed: false, role: "headline", content: "场景", tone: "neutral", align: "left", animation: "fade", rect: { x: 100, y: 150, w: 600, h: 100 } });
+      }
+    }, "remove-element");
+    this.clearSelection();
+  }
+
+  moveElementLayer(elementId: string, delta: 1 | -1): void {
+    this.updateSpec((draft) => {
+      const scene = draft.scenes.find((s) => s.id === this.state.selection.sceneId);
+      const element = scene?.elements.find((e) => e.id === elementId);
+      if (element) element.layer = Math.max(0, Math.min(99, element.layer + delta));
+    }, "layer");
+  }
+
+  addAction(kind: import("../../src/schema/actions").Action["kind"]): void {
+    const spec = this.state.spec;
+    const sceneId = this.state.selection.sceneId;
+    const elementId = this.state.selection.elementId;
+    if (!spec || !sceneId) return;
+    const scene = spec.scenes.find((s) => s.id === sceneId);
+    if (!scene) return;
+    if (kind === "focus") {
+      let newId: string | null = null;
+      this.updateSpec((draft) => {
+        const target = draft.scenes.find((s) => s.id === sceneId);
+        if (!target) return;
+        const localFrame = Math.max(0, Math.min(target.durationFrames - 1, this.state.playhead - (this.state.timeline?.scenes.find((s) => s.id === sceneId)?.range.start ?? 0)));
+        const id = uniqueId("focus", new Set(draft.scenes.flatMap((s) => s.actions.map((a) => a.id))));
+        target.actions.push({
+          id,
+          kind: "focus",
+          atFrame: localFrame,
+          durationFrames: 0,
+          easing: "easeInOut",
+          payload: { ids: elementId ? [elementId] : target.focusIds.length > 0 ? [target.focusIds[0]!] : target.contextIds.slice(0, 1).length > 0 ? [target.contextIds[0]!] : [], mode: "active" },
+        });
+        newId = id;
+      }, "add-focus");
+      if (newId) this.selectAction(newId, sceneId);
+      return;
+    }
+    if (kind === "camera") {
+      let newId: string | null = null;
+      this.updateSpec((draft) => {
+        const target = draft.scenes.find((s) => s.id === sceneId);
+        if (!target) return;
+        const localFrame = Math.max(0, Math.min(target.durationFrames - 1, this.state.playhead - (this.state.timeline?.scenes.find((s) => s.id === sceneId)?.range.start ?? 0)));
+        const id = uniqueId("camera", new Set(draft.scenes.flatMap((s) => s.actions.map((a) => a.id))));
+        target.actions.push({
+          id,
+          kind: "camera",
+          atFrame: localFrame,
+          durationFrames: 24,
+          easing: "easeInOut",
+          payload: elementId ? { targetId: elementId, preset: "detail" } : { preset: "overview" },
+        });
+        newId = id;
+      }, "add-camera");
+      if (newId) this.selectAction(newId, sceneId);
+      return;
+    }
+    if (kind === "caption" || kind === "audio") {
+      let newId: string | null = null;
+      this.updateSpec((draft) => {
+        const target = draft.scenes.find((s) => s.id === sceneId);
+        if (!target) return;
+        const localFrame = Math.max(0, Math.min(target.durationFrames - 1, this.state.playhead - (this.state.timeline?.scenes.find((s) => s.id === sceneId)?.range.start ?? 0)));
+        const id = uniqueId(kind, new Set(draft.scenes.flatMap((s) => s.actions.map((a) => a.id))));
+        if (kind === "caption") {
+          target.actions.push({ id, kind: "caption", atFrame: localFrame, durationFrames: 60, easing: "easeInOut", payload: { text: "字幕文本" } });
+        } else {
+          const audioAsset = spec.assets.find((a) => a.type === "audio");
+          if (!audioAsset) {
+            this.toast("warn", pick(this.state.lang, "还没有音频素材，请先在素材库上传或使用示例音频。", "No audio asset yet; upload one in the asset library first."));
+            return;
+          }
+          target.actions.push({
+            id,
+            kind: "audio",
+            atFrame: localFrame,
+            durationFrames: Math.max(1, Math.min(20, target.durationFrames - localFrame)),
+            easing: "easeInOut",
+            payload: { assetId: audioAsset.id, volume: 0.35 },
+          });
+        }
+        newId = id;
+      }, `add-${kind}`);
+      if (newId) this.selectAction(newId, sceneId);
+      return;
+    }
+    void this.state.lang;
+    const element = scene.elements.find((e) => e.id === elementId);
+    if (!element) {
+      this.toast("warn", pick(this.state.lang, "请先在画布或图层中选中一个元素，再添加该动作。", "Select an element on the canvas or layer list first."));
+      return;
+    }
+    const localFrame = Math.max(0, Math.min(scene.durationFrames - 1, this.state.playhead - (this.state.timeline?.scenes.find((s) => s.id === sceneId)?.range.start ?? 0)));
+    const action = defaultAction(kind, element.id, localFrame, element);
+    if (!action) {
+      this.toast("warn", pick(this.state.lang, `当前元素类型（${element.type}）不支持动作 ${kind}。`, `Element type ${element.type} does not support action ${kind}.`));
+      return;
+    }
+    const existingIds = new Set(spec.scenes.flatMap((s) => s.actions.map((a) => a.id)));
+    action.id = uniqueId(`${element.id}-${kind}`, existingIds);
+    if (action.kind === "move") {
+      action.payload = { to: { x: element.rect.x, y: element.rect.y + 40 } };
+    }
+    if (action.atFrame + action.durationFrames > scene.durationFrames) {
+      action.atFrame = Math.max(0, scene.durationFrames - action.durationFrames);
+    }
+    const targetId = "targetId" in action ? action.targetId : null;
+    const overlap = findActionOverlap(scene, action.kind, targetId, action.atFrame, action.durationFrames);
+    if (overlap) {
+      this.toast("warn", pick(this.state.lang, `与已有动作 ${overlap.id} 重叠，未添加。`, `Overlaps existing action ${overlap.id}; not added.`));
+      return;
+    }
+    this.updateSpec((draft) => {
+      const target = draft.scenes.find((s) => s.id === sceneId);
+      target?.actions.push(action);
+    }, `add-${kind}`);
+    this.selectAction(action.id, sceneId);
+  }
+
+  removeAction(actionId: string): void {
+    this.updateSpec((draft) => {
+      for (const scene of draft.scenes) {
+        scene.actions = scene.actions.filter((a) => a.id !== actionId);
+      }
+    }, "remove-action");
+    if (this.state.selection.actionId === actionId) {
+      this.set({ selection: { ...this.state.selection, actionId: null } });
+    }
+  }
+
+  applyRelayout(): void {
+    const spec = this.state.spec;
+    if (!spec) return;
+    this.updateSpec((draft) => {
+      const relaid = relayoutSpec(draft, { width: draft.output.width, height: draft.output.height });
+      draft.scenes = relaid.scenes;
+    }, "relayout");
+    this.toast("ok", pick(this.state.lang, "已按当前画布与 cover-safe 安全区重排元素（可撤销）。", "Relayout applied to the current canvas (undoable)."));
+  }
+
+  // ---------- UI setters ----------
+  setView(view: ViewName): void {
+    this.set({ view });
+    this.persistPrefs({ view });
+  }
+
+  setLang(lang: Lang): void {
+    this.set({ lang });
+    this.persistPrefs({ lang });
+  }
+
+  setUiTheme(uiTheme: UiTheme): void {
+    this.set({ uiTheme });
+    this.persistPrefs({ uiTheme });
+  }
+
+  setLeftTab(leftTab: LeftTab): void {
+    this.set({ leftTab });
+    this.persistPrefs({ leftTab });
+  }
+
+  setRightTab(rightTab: RightTab): void {
+    this.set({ rightTab });
+  }
+
+  toggleFocusMode(): void {
+    this.set({ focusMode: !this.state.focusMode });
+  }
+
+  setPanelSize(kind: "left" | "right" | "timeline", size: number): void {
+    if (kind === "left") {
+      const leftWidth = clampNumber(size, 190, 460, 252);
+      this.set({ leftWidth });
+      this.persistPrefs({ leftWidth });
+    } else if (kind === "right") {
+      const rightWidth = clampNumber(size, 260, 520, 340);
+      this.set({ rightWidth });
+      this.persistPrefs({ rightWidth });
+    } else {
+      const timelineHeight = clampNumber(size, 120, 680, 240);
+      this.set({ timelineHeight });
+      this.persistPrefs({ timelineHeight });
+    }
+  }
+
+  resetLayout(): void {
+    const d = defaultPrefs();
+    this.set({ leftWidth: d.leftWidth, rightWidth: d.rightWidth, timelineHeight: d.timelineHeight, focusMode: false });
+    this.persistPrefs({ leftWidth: d.leftWidth, rightWidth: d.rightWidth, timelineHeight: d.timelineHeight });
+    this.toast("info", pick(this.state.lang, "已恢复默认布局。", "Layout reset."));
+  }
+
+  setFlag(
+    key: "snapEnabled" | "showSafe" | "showGrid" | "showBoxes" | "followPlayhead" | "showCover",
+    value: boolean,
+  ): void {
+    this.set({ [key]: value } as Partial<StudioState>);
+    if (key !== "showCover") this.persistPrefs({ [key]: value } as Partial<Prefs>);
+  }
+
+  setPxPerFrame(pxPerFrame: number): void {
+    const value = clampNumber(pxPerFrame, 0.1, 24, 2);
+    this.set({ pxPerFrame: value });
+    this.persistPrefs({ pxPerFrame: value });
+  }
+
+  setCanvasZoom(canvasZoom: number): void {
+    this.set({ canvasZoom: clampNumber(canvasZoom, 0.25, 3, 1) });
+  }
+
+  setInFrame(frame: number | null): void {
+    this.set({ inFrame: frame });
+  }
+
+  setOutFrame(frame: number | null): void {
+    this.set({ outFrame: frame });
+  }
+
+  toggleLoop(): void {
+    this.set({ loop: !this.state.loop });
+  }
+
+  // ---------- editor-only visibility / lock ----------
+  toggleEditorHidden(elementId: string): void {
+    const sceneId = this.state.selection.sceneId;
+    if (!sceneId) return;
+    const current = new Set(this.state.editorHidden[sceneId] ?? []);
+    if (current.has(elementId)) current.delete(elementId);
+    else current.add(elementId);
+    this.set({ editorHidden: { ...this.state.editorHidden, [sceneId]: [...current] } });
+  }
+
+  toggleSolo(elementId: string): void {
+    const sceneId = this.state.selection.sceneId;
+    if (!sceneId) return;
+    const current = this.state.editorSolo[sceneId];
+    const next = { ...this.state.editorSolo };
+    if (current === elementId) delete next[sceneId];
+    else next[sceneId] = elementId;
+    this.set({ editorSolo: next });
+  }
+
+  toggleLock(elementId: string): void {
+    const locked = this.state.editorLocked.includes(elementId)
+      ? this.state.editorLocked.filter((id) => id !== elementId)
+      : [...this.state.editorLocked, elementId];
+    this.set({ editorLocked: locked });
+  }
+
+  // ---------- assets / waveforms ----------
+  async uploadAsset(file: File, overwrite = false): Promise<AssetRecord | null> {
+    try {
+      const res = await api.uploadAsset(file.name, file, overwrite);
+      this.set({ assets: res.assets, references: res.references, missingAssets: this.state.spec ? this.missingFor(this.state.spec, res.assets, res.references) : this.state.missingAssets });
+      this.toast("ok", pick(this.state.lang, `已导入素材 ${res.asset.path}（${res.asset.kind}）`, `Imported asset ${res.asset.path} (${res.asset.kind})`));
+      return res.asset;
+    } catch (error) {
+      this.fail(error);
+      return null;
+    }
+  }
+
+  async ensureWaveforms(paths: string[]): Promise<void> {
+    const missing = [...new Set(paths)].filter((p) => !(p in this.state.waveforms));
+    if (missing.length === 0) return;
+    for (const path of missing) {
+      try {
+        const res = await api.waveform(path, 320);
+        this.set({ waveforms: { ...this.state.waveforms, [path]: res.peaks } });
+      } catch {
+        this.set({ waveforms: { ...this.state.waveforms, [path]: [] } });
+      }
+    }
+  }
+
+  addAssetToProject(asset: AssetRecord): void {
+    const spec = this.state.spec;
+    if (!spec) return;
+    this.updateSpec((draft) => {
+      if (draft.assets.some((a) => a.localPath === asset.path)) return;
+      const baseId = asset.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9._-]/g, "-") || "asset";
+      const id = uniqueId(baseId, new Set(draft.assets.map((a) => a.id)));
+      draft.assets.push({
+        id,
+        localPath: asset.path,
+        type: asset.kind === "image" ? "image" : asset.kind === "audio" ? "audio" : asset.kind === "video" ? "video" : "data",
+        license: "CC0-1.0",
+        attribution: `Studio 导入 ${asset.name}`,
+        synthetic: true,
+      });
+    }, "add-asset");
+    this.toast("ok", pick(this.state.lang, `已加入素材 ${asset.path}`, `Added asset ${asset.path}`));
+  }
+
+  // ---------- thumbnails ----------
+  async generateThumbnails(): Promise<void> {
+    const spec = this.state.spec;
+    const timeline = this.state.timeline;
+    if (!spec || !timeline) return;
+    try {
+      this.set({ busyAction: "thumbnails" });
+      const frames = timeline.scenes.slice(0, 12).map((scene) => Math.floor((scene.range.start + scene.range.end) / 2));
+      const res = await api.thumbnails(spec, frames);
+      const map: Record<string, string> = { ...this.state.thumbnails };
+      timeline.scenes.slice(0, 12).forEach((scene, index) => {
+        const thumb = res.thumbs[index];
+        if (thumb) map[scene.id] = thumb.url;
+      });
+      this.set({ thumbnails: map });
+      this.toast("ok", pick(this.state.lang, `已生成 ${res.thumbs.length} 张场景缩略图`, `Generated ${res.thumbs.length} scene thumbnails`));
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.set({ busyAction: null });
+    }
+  }
+
+  // ---------- render jobs ----------
+  async refreshJobs(): Promise<void> {
+    try {
+      const res = await api.jobs();
+      this.set({ jobs: res.jobs });
+      const active = res.jobs.some((j) => j.status === "queued" || j.status === "running");
+      if (active) this.startJobPolling();
+    } catch {
+      // polling failures shouldn't spam toasts
+    }
+  }
+
+  private startJobPolling(): void {
+    if (this.jobTimer !== null) return;
+    this.set({ jobPolling: true });
+    this.jobTimer = window.setInterval(() => {
+      void api
+        .jobs()
+        .then((res) => {
+          const active = res.jobs.some((j) => j.status === "queued" || j.status === "running");
+          this.set({ jobs: res.jobs });
+          if (!active && this.jobTimer !== null) {
+            window.clearInterval(this.jobTimer);
+            this.jobTimer = null;
+            this.set({ jobPolling: false });
+          }
+        })
+        .catch(() => undefined);
+    }, 600);
+  }
+
+  async submitRender(request: RenderRequest): Promise<RenderJob | null> {
+    const spec = this.state.spec;
+    if (!spec) return null;
+    try {
+      const res = await api.submitJob(spec, request);
+      await this.refreshJobs();
+      this.startJobPolling();
+      this.toast("ok", pick(this.state.lang, `渲染任务已排队：${res.job.id}`, `Render job queued: ${res.job.id}`));
+      return res.job;
+    } catch (error) {
+      this.fail(error);
+      return null;
+    }
+  }
+
+  async cancelJob(id: string): Promise<void> {
+    try {
+      await api.cancelJob(id);
+      await this.refreshJobs();
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  async retryJob(id: string): Promise<void> {
+    try {
+      await api.retryJob(id);
+      await this.refreshJobs();
+      this.startJobPolling();
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+}
+
+export function sceneOfSpec(spec: VideoSpec | null, sceneId: string | null): SceneSpec | null {
+  return spec?.scenes.find((s) => s.id === sceneId) ?? null;
+}
+
+export function exportFrameStart(timeline: Timeline | null, sceneId: string | null): number {
+  return timeline?.scenes.find((s) => s.id === sceneId)?.range.start ?? 0;
+}
+
+export { assertSpec, recompute, sceneAtFrame, mediaUrl };
+void assertSpec;

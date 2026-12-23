@@ -2,7 +2,7 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["node_modules/**", "out/**", ".remotion/**"] },
+  { ignores: ["node_modules/**", "out/**", ".remotion/**", "studio/dist/**", "studio/projects/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -45,6 +45,14 @@ export default tseslint.config(
     files: ["scripts/device-check.ts", "scripts/device-cover-check.ts"],
     rules: {
       "no-restricted-syntax": "off",
+    },
+  },
+  {
+    // Studio UI + local server are not part of the deterministic renderer.
+    files: ["studio/**/*.ts", "studio/**/*.tsx"],
+    rules: {
+      "no-restricted-syntax": "off",
+      "@typescript-eslint/no-explicit-any": "off",
     },
   },
 );

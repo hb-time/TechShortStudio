@@ -2,7 +2,20 @@
 
 原则：已交付的能力都经过本地验证；未完成项不写成已完成。
 
-## v0.2（当前版本）
+## v0.3（当前版本）：Remotion Studio 工作台（已交付）
+
+**主题：同一引擎之上的本地可视化作者层**。完整文档、完成矩阵与限制见 [docs/studio.md](./docs/studio.md)。
+
+- **本地 Studio**：`npm run studio:web` → `http://127.0.0.1:4310`（仅 localhost）；`npm run studio:build`、`npm run studio:e2e`；保留原有 `npm run studio`（官方 Remotion Studio）。
+- **不另起数据模型**：Project = `VideoSpec` + UI 状态；继续使用同一编译器 / `Timeline` / 主题 / 模板 / `TechShort` 渲染组件；`@remotion/player` 预览与成片同源。
+- **画布与时间轴**：安全区/cover/网格/选框覆盖层；元素拖拽缩放与吸附；标尺/节拍/播放头、场景/焦点/对象/动作/镜头/字幕/音频波形多轨；动作与场景时长拖拽、撤销/重做。
+- **Inspector / JSON / 诊断**：按元素与动作 kind 的属性表单、原始 JSON 校验应用、编译与设计诊断定位、缺失素材、服务端复核、WCAG 对比度、SRT 导出。
+- **项目管理与分镜**：示例/Studio 项目列表、新建/复制、另存为（示例覆盖确认）、快照与回滚、崩溃恢复草稿；真实 `renderStill` 场景缩略图、Markdown/SRT 导出；素材上传/替换/波形（白名单 + 危险 SVG 拒绝）。
+- **渲染中心**：本地队列（`@remotion/bundler` 缓存 + `renderStill` / `renderMedia`）、阶段/进度/日志/ffprobe 元数据、响度归一化、取消清理、重试、历史持久化、提交时 spec 快照冻结；默认并发 1。
+- **安全**：API 请求头 + Origin 校验；媒体只读查询令牌仅限 `/api/media/file`；`resolveInside` + realpath 约束路径；JSON/上传大小限制；覆盖示例需显式确认并先建快照。
+- **验证**：`npm run studio:e2e` 208 项真实浏览器 + 真实渲染检查通过；证据见 `docs/studio/`（截图、`e2e-summary.json`、1080×1920 静帧与 6 秒 H.264/AAC 样片）。
+
+## v0.2 生产特性（已交付）
 
 **主题：从「能渲染」到「可生产」**。完整规划见 [docs/v0.2-plan.md](./docs/v0.2-plan.md)。
 
@@ -37,13 +50,13 @@
 - **背景音乐**：`make-bgm.mjs` 逐采样合成 120 BPM 和弦/琶音/贝斯/轻打击（CC0），替代旧的正弦持续音。
 - CI 工作流（typecheck / lint / test / validate / lint:design，Node 20 与 24）。
 
-## v0.3（候选）
+## 后续候选（未排期）
 
 - 自定义主题 JSON 文件（`themeId` 扩展为文件路径并贯穿编译器校验）。
 - 第 6 个模板（terminal / checklist）与模板插件机制。
-- 交互式分镜编辑器（表单 + 时间轴预览）与本地预览服务器。
 - 数据库导出等更多数据源；多语言旁白与字幕。
 - 第三方 App（抖音 / 视频号）内实拍预览与真机自动化。
+- Studio 多选/框选、时间轴曲线编辑器、音频轨道裁剪手柄（v0.3 明确只读/未实现，见 docs/studio.md）。
 
 ## 探索
 
@@ -52,4 +65,4 @@
 
 ## 明确不做
 
-SaaS、云渲染 / 云 GPU、付费模型或 API、账号体系、数据库、拖拽式编辑器、社交自动发布、多租户、模型调度器。
+SaaS、云渲染 / 云 GPU、付费模型或 API、账号体系、数据库、多人实时协作/云端项目库、社交自动发布、多租户、模型调度器。（本地单用户 Studio 工作台已在 v0.3 交付，不属于此列。）

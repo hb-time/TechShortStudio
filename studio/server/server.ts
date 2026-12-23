@@ -1,0 +1,481 @@
+import { createReadStream, existsSync, mkdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { extname, isAbsolute, relative, resolve } from "node:path";
+import { compileSpec } from "../../src/compiler/compile";
+import { lintDesign } from "../../src/compiler/designLint";
+import { formatDiagnostics, type Diagnostic } from "../../src/schema/diagnostics";
+import { VideoSpecSchema } from "../../src/schema/spec";
+import { RenderQueue, type RenderRequest } from "./renderQueue";
+import { assertJsonSize, resolveInside, StudioError } from "./security";
+import {
+  audioWaveform,
+  clearRecovery,
+  createProject,
+  createSnapshot,
+  duplicateProject,
+  listProjects,
+  listSnapshots,
+  mimeFor,
+  missingAssetsFor,
+  openProject,
+  readRecovery,
+  restoreSnapshot,
+  saveProject,
+  saveUploadedAsset,
+  scanAssets,
+  studioPaths,
+  writeRecovery,
+} from "./workspace";
+
+export interface StudioServerOptions {
+  root: string;
+  port?: number;
+  host?: string;
+  staticDir?: string;
+  queue?: RenderQueue;
+  apiToken?: string;
+  quiet?: boolean;
+}
+
+export interface StudioServerHandle {
+  server: Server;
+  queue: RenderQueue;
+  port: number;
+  url: string;
+  ready: Promise<void>;
+  close: () => Promise<void>;
+}
+
+const MEDIA_PREFIXES = ["out", "studio/exports", "studio/cache", "studio/renders", "public/assets"];
+
+function isInsideDir(base: string, target: string): boolean {
+  const rel = relative(base, target);
+  return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+}
+
+/** Static files must stay inside their base directory, including after resolving symlinks. */
+function safeStaticFile(base: string, target: string): boolean {
+  if (!isInsideDir(base, target) || !existsSync(target)) return false;
+  try {
+    if (!statSync(target).isFile()) return false;
+    return isInsideDir(realpathSync(base), realpathSync(target));
+  } catch {
+    return false;
+  }
+}
+
+function contentType(path: string): string {
+  if (path.endsWith(".js")) return "text/javascript; charset=utf-8";
+  if (path.endsWith(".css")) return "text/css; charset=utf-8";
+  if (path.endsWith(".html")) return "text/html; charset=utf-8";
+  if (path.endsWith(".map")) return "application/json";
+  return mimeFor(extname(path));
+}
+
+function readBody(req: IncomingMessage, maxBytes: number): Promise<Buffer> {
+  return new Promise((resolveBody, reject) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    req.on("data", (chunk: Buffer) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        reject(new StudioError(413, "BODY_TOO_LARGE", `请求体超过 ${Math.round(maxBytes / 1024)} KB 限制`));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => resolveBody(Buffer.concat(chunks)));
+    req.on("error", (error) => reject(error));
+  });
+}
+
+async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const body = (await readBody(req, 5 * 1024 * 1024)).toString("utf8");
+  assertJsonSize(body);
+  if (body.trim() === "") return {};
+  try {
+    const parsed = JSON.parse(body) as unknown;
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("root must be an object");
+    }
+    return parsed as Record<string, unknown>;
+  } catch (error) {
+    throw new StudioError(400, "JSON_PARSE", `请求体不是合法 JSON 对象: ${(error as Error).message}`);
+  }
+}
+
+function sendJson(res: ServerResponse, status: number, payload: unknown): void {
+  const body = JSON.stringify(payload);
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  res.end(body);
+}
+
+function serveFileWithRange(
+  req: IncomingMessage,
+  res: ServerResponse,
+  absPath: string,
+  type: string,
+): void {
+  const stat = statSync(absPath);
+  const range = req.headers.range;
+  const headers: Record<string, string> = {
+    "Content-Type": type,
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  };
+  if (range) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+    if (!match) {
+      res.writeHead(416, { "Content-Range": `bytes */${stat.size}` });
+      res.end();
+      return;
+    }
+    const start = match[1] === "" ? Math.max(0, stat.size - Number(match[2])) : Number(match[1]);
+    const end = match[1] !== "" && match[2] !== "" ? Math.min(stat.size - 1, Number(match[2])) : stat.size - 1;
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= stat.size) {
+      res.writeHead(416, { "Content-Range": `bytes */${stat.size}` });
+      res.end();
+      return;
+    }
+    headers["Content-Range"] = `bytes ${start}-${end}/${stat.size}`;
+    headers["Content-Length"] = String(end - start + 1);
+    res.writeHead(206, headers);
+    createReadStream(absPath, { start, end }).pipe(res);
+    return;
+  }
+  headers["Content-Length"] = String(stat.size);
+  res.writeHead(200, headers);
+  createReadStream(absPath).pipe(res);
+}
+
+function zodDiagnostics(error: { issues: { message: string; path: PropertyKey[] }[] }): Diagnostic[] {
+  return error.issues.map((issue) => ({
+    severity: "error" as const,
+    code: "SCHEMA",
+    message: issue.message,
+    path: issue.path.map(String).join(".") || "(root)",
+  }));
+}
+
+export function createStudioServer(options: StudioServerOptions): StudioServerHandle {
+  const root = resolve(options.root);
+  const paths = studioPaths(root);
+  const staticDir = options.staticDir ?? resolve(root, "studio/dist");
+  const apiToken = options.apiToken ?? "techshort-studio";
+  const queue = options.queue ?? new RenderQueue(root, { maxConcurrent: 1 });
+  let boundPort = options.port ?? 4310;
+  const host = options.host ?? "127.0.0.1";
+  const log = (message: string) => {
+    if (!options.quiet) console.log(message);
+  };
+
+  const handler = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+    const url = new URL(req.url ?? "/", `http://${req.headers.host ?? `127.0.0.1:${boundPort}`}`);
+    const path = url.pathname;
+    const method = req.method ?? "GET";
+
+    // ---- API ----
+    if (path.startsWith("/api/")) {
+      const token = req.headers["x-techshort-studio"];
+      const queryToken = path === "/api/media/file" ? url.searchParams.get("token") : null;
+      if (token !== apiToken && queryToken !== apiToken) {
+        throw new StudioError(403, "FORBIDDEN", "缺少 Studio 请求头或令牌不符");
+      }
+      const origin = req.headers.origin;
+      if (
+        origin &&
+        origin !== `http://127.0.0.1:${boundPort}` &&
+        origin !== `http://localhost:${boundPort}`
+      ) {
+        throw new StudioError(403, "FORBIDDEN_ORIGIN", `不允许的 Origin: ${origin}`);
+      }
+
+      if (path === "/api/health" && method === "GET") {
+        return sendJson(res, 200, {
+          ok: true,
+          name: "TechShort Studio",
+          version: "0.3.0",
+          root,
+          staticReady: existsSync(resolve(staticDir, "index.html")),
+        });
+      }
+      if (path === "/api/projects" && method === "GET") {
+        return sendJson(res, 200, { projects: listProjects(root) });
+      }
+      if (path === "/api/projects/open" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.path !== "string") throw new StudioError(400, "VALIDATION", "缺少 path");
+        return sendJson(res, 200, openProject(root, body.path));
+      }
+      if (path === "/api/projects/save" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.path !== "string") throw new StudioError(400, "VALIDATION", "缺少 path");
+        const result = saveProject(root, {
+          path: body.path,
+          spec: body.spec,
+          confirmOverwriteExamples: body.confirmOverwriteExamples === true,
+          note: typeof body.note === "string" ? body.note : undefined,
+        });
+        return sendJson(res, 200, { ...result, snapshots: listSnapshots(root, result.normalizedSpec.id) });
+      }
+      if (path === "/api/projects/create" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.id !== "string" || typeof body.template !== "string") {
+          throw new StudioError(400, "VALIDATION", "需要 id 与 template");
+        }
+        const result = createProject(root, {
+          id: body.id,
+          template: body.template,
+          topic: typeof body.topic === "string" ? body.topic : undefined,
+          themeId: typeof body.themeId === "string" ? body.themeId : undefined,
+        });
+        return sendJson(res, 200, {
+          ...result,
+          projects: listProjects(root),
+        });
+      }
+      if (path === "/api/projects/duplicate" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.from !== "string" || typeof body.newId !== "string") {
+          throw new StudioError(400, "VALIDATION", "需要 from 与 newId");
+        }
+        const result = duplicateProject(root, { from: body.from, newId: body.newId });
+        return sendJson(res, 200, { ...result, projects: listProjects(root) });
+      }
+      if (path === "/api/projects/snapshots" && method === "GET") {
+        const id = url.searchParams.get("id") ?? "";
+        return sendJson(res, 200, { snapshots: listSnapshots(root, id) });
+      }
+      if (path === "/api/projects/snapshot" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.id !== "string") throw new StudioError(400, "VALIDATION", "需要 id");
+        return sendJson(res, 200, createSnapshot(root, body.id, body.spec));
+      }
+      if (path === "/api/projects/restore" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.id !== "string" || typeof body.file !== "string") {
+          throw new StudioError(400, "VALIDATION", "需要 id 与 file");
+        }
+        const restored = restoreSnapshot(root, body.id, body.file);
+        return sendJson(res, 200, { ...restored, opened: openProject(root, restored.path) });
+      }
+      if (path === "/api/recovery" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.id !== "string") throw new StudioError(400, "VALIDATION", "需要 id");
+        return sendJson(res, 200, writeRecovery(root, body.id, body.spec));
+      }
+      if (path === "/api/recovery" && method === "GET") {
+        const id = url.searchParams.get("id") ?? "";
+        return sendJson(res, 200, { recovery: readRecovery(root, id) });
+      }
+      if (path === "/api/recovery" && method === "DELETE") {
+        const id = url.searchParams.get("id") ?? "";
+        clearRecovery(root, id);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (path === "/api/validate" && method === "POST") {
+        const body = await readJson(req);
+        const parsed = VideoSpecSchema.safeParse(body.spec);
+        const compiled = compileSpec(body.spec);
+        const lint = lintDesign(body.spec);
+        const c = compileSpec(body.spec);
+        const timeline = c.ok ? c.timeline : null;
+        return sendJson(res, 200, {
+          schemaDiagnostics: parsed.success ? [] : zodDiagnostics(parsed.error),
+          compileDiagnostics: compiled.ok ? [] : compiled.diagnostics,
+          lint,
+          timeline: timeline
+            ? {
+                durationInFrames: timeline.durationInFrames,
+                fps: timeline.fps,
+                width: timeline.width,
+                height: timeline.height,
+                scenes: timeline.scenes.length,
+                captions: timeline.captions.length,
+                audio: timeline.audio.length,
+                stats: timeline.stats,
+              }
+            : null,
+          missingAssets: parsed.success && compiled.ok ? missingAssetsFor(root, parsed.data) : [],
+        });
+      }
+      if (path === "/api/assets" && method === "GET") {
+        return sendJson(res, 200, scanAssets(root));
+      }
+      if (path === "/api/assets/upload" && method === "POST") {
+        const name = url.searchParams.get("name") ?? "";
+        const overwrite = url.searchParams.get("overwrite") === "1";
+        const bytes = await readBody(req, 20 * 1024 * 1024 + 1);
+        const asset = saveUploadedAsset(root, { name, bytes, overwrite });
+        return sendJson(res, 200, { asset, ...scanAssets(root) });
+      }
+      if (path === "/api/audio/waveform" && method === "GET") {
+        const assetPath = url.searchParams.get("path") ?? "";
+        const bins = Math.min(2000, Math.max(40, Number(url.searchParams.get("bins") ?? 320)));
+        return sendJson(res, 200, { peaks: audioWaveform(root, assetPath, bins) });
+      }
+      if (path === "/api/media/file" && method === "GET") {
+        const file = url.searchParams.get("path") ?? "";
+        const abs = resolveInside({ root, input: file, allowedPrefixes: MEDIA_PREFIXES, mustExist: true });
+        return serveFileWithRange(req, res, abs, contentType(abs));
+      }
+      if (path === "/api/render/jobs" && method === "GET") {
+        return sendJson(res, 200, { jobs: queue.list() });
+      }
+      if (path === "/api/render/jobs" && method === "POST") {
+        const body = await readJson(req);
+        const request = (body.request ?? {}) as RenderRequest;
+        if (!request || typeof request !== "object" || typeof request.outputPath !== "string") {
+          throw new StudioError(400, "VALIDATION", "缺少 request.outputPath");
+        }
+        const job = queue.submit(body.spec, request);
+        return sendJson(res, 200, { job });
+      }
+      const jobMatch = /^\/api\/render\/jobs\/([A-Za-z0-9_]+)(\/cancel|\/retry)?$/.exec(path);
+      if (jobMatch) {
+        const id = jobMatch[1] as string;
+        if (!jobMatch[2] && method === "GET") {
+          const job = queue.get(id);
+          if (!job) throw new StudioError(404, "JOB_NOT_FOUND", `任务不存在: ${id}`);
+          return sendJson(res, 200, { job });
+        }
+        if (jobMatch[2] === "/cancel" && method === "POST") {
+          return sendJson(res, 200, { job: queue.cancel(id) });
+        }
+        if (jobMatch[2] === "/retry" && method === "POST") {
+          return sendJson(res, 200, { job: queue.retry(id) });
+        }
+      }
+      if (path === "/api/thumbnails" && method === "POST") {
+        const body = await readJson(req);
+        const parsed = VideoSpecSchema.safeParse(body.spec);
+        if (!parsed.success) throw new StudioError(422, "SCHEMA_INVALID", "spec 未通过 schema 校验");
+        const frames = Array.isArray(body.frames) ? body.frames.filter((f): f is number => Number.isInteger(f)) : [];
+        if (frames.length === 0 || frames.length > 12) throw new StudioError(400, "FRAMES", "frames 需要 1–12 个整数");
+        const thumbs: { frame: number; path: string; url: string }[] = [];
+        for (const frame of frames) {
+          const file = await queue.renderThumbnail(parsed.data, frame);
+          const rel = file.replace(/\\/g, "/").split("/studio/cache/")[1];
+          const relPath = `studio/cache/${rel}`;
+          thumbs.push({ frame, path: relPath, url: mediaTokenUrl(relPath, apiToken) });
+        }
+        return sendJson(res, 200, { thumbs });
+      }
+      throw new StudioError(404, "API_NOT_FOUND", `未知接口: ${method} ${path}`);
+    }
+
+    // ---- Static (Studio UI + public assets) ----
+    if (method !== "GET" && method !== "HEAD") {
+      throw new StudioError(405, "METHOD_NOT_ALLOWED", "只支持 GET");
+    }
+    let rel: string;
+    try {
+      rel = decodeURIComponent(path).replace(/^\/+/, "");
+    } catch {
+      throw new StudioError(400, "PATH_INVALID", "URL 路径编码非法");
+    }
+    if (rel.includes("\0")) throw new StudioError(400, "PATH_INVALID", "URL 路径包含非法字符");
+    const candidates: string[] = [];
+    if (rel.startsWith("assets/")) {
+      candidates.push(resolve(paths.publicDir, rel));
+    }
+    candidates.push(resolve(staticDir, rel === "" ? "index.html" : rel));
+    if (!rel.startsWith("assets/")) {
+      candidates.push(resolve(paths.publicDir, rel));
+    }
+    for (const candidate of candidates) {
+      const base = isInsideDir(staticDir, candidate) ? staticDir : paths.publicDir;
+      if (safeStaticFile(base, candidate)) {
+        return serveFileWithRange(req, res, candidate, contentType(candidate));
+      }
+    }
+    if (path.startsWith("/assets/")) {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end("asset not found");
+      return;
+    }
+    const index = resolve(staticDir, "index.html");
+    if (existsSync(index)) {
+      return serveFileWithRange(req, res, index, "text/html; charset=utf-8");
+    }
+    res.writeHead(503, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(
+      "<h1>Studio UI 尚未构建</h1><p>请运行 <code>npm run studio:build</code> 后重试，或直接运行 <code>npm run studio:web</code>（会自动构建）。</p>",
+    );
+  };
+
+  const server = createServer((req, res) => {
+    handler(req, res).catch((error: unknown) => {
+      if (res.headersSent) {
+        res.end();
+        return;
+      }
+      if (error instanceof StudioError) {
+        sendJson(res, error.status, { error: { code: error.code, message: error.message } });
+      } else {
+        const message = error instanceof Error ? error.message : String(error);
+        log(`[studio] 500 ${methodSafe(req)} ${req.url}: ${message}`);
+        sendJson(res, 500, { error: { code: "INTERNAL", message } });
+      }
+    });
+  });
+
+  const promise = new Promise<void>((resolveListen, reject) => {
+    server.once("error", reject);
+    server.listen(options.port ?? 4310, host, () => {
+      const address = server.address();
+      boundPort = typeof address === "object" && address ? address.port : boundPort;
+      resolveListen();
+    });
+  });
+
+  // start listening synchronously enough for callers that await `ready`
+  void promise;
+
+  const handle: StudioServerHandle = {
+    server,
+    queue,
+    get port() {
+      return boundPort;
+    },
+    get url() {
+      return `http://${host === "0.0.0.0" ? "127.0.0.1" : host}:${boundPort}`;
+    },
+    ready: promise,
+    close: () =>
+      new Promise<void>((resolveClose) => {
+        for (const job of queue.list()) {
+          if (job.status === "running" || job.status === "queued") queue.cancel(job.id);
+        }
+        server.close(() => resolveClose());
+      }),
+  };
+  return handle;
+}
+
+function methodSafe(req: IncomingMessage): string {
+  return req.method ?? "?";
+}
+
+export function ensureDirs(root: string): void {
+  const paths = studioPaths(root);
+  for (const dir of [paths.projectsDir, paths.snapshotsDir, paths.recoveryDir, paths.rendersDir, paths.thumbsDir, paths.exportsDir]) {
+    mkdirSync(dir, { recursive: true });
+  }
+}
+
+export function mediaTokenUrl(path: string, token = "techshort-studio"): string {
+  return `/api/media/file?path=${encodeURIComponent(path)}&token=${encodeURIComponent(token)}`;
+}
+
+export function readSpecJson(path: string): unknown {
+  return JSON.parse(readFileSync(path, "utf8")) as unknown;
+}
+
+export { formatDiagnostics };

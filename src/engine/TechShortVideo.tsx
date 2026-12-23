@@ -20,6 +20,13 @@ export type TechShortVideoProps = {
   codeTokens?: PreparedCodeTokens;
   /** Load the locally generated CJK subset when it exists. */
   useSubsetFont?: boolean;
+  /**
+   * Editor-preview only (Studio): hide these element ids from the preview
+   * without changing the spec. Never set by render scripts or CLI output.
+   */
+  editorHiddenIds?: string[];
+  /** Editor-preview only: show only this element locally (solo mode). */
+  editorSoloId?: string | null;
 };
 
 export function compileOrThrow(spec: unknown): Timeline {
@@ -38,9 +45,12 @@ export function TechShortVideo({
   debug = false,
   codeTokens,
   useSubsetFont = false,
+  editorHiddenIds,
+  editorSoloId = null,
 }: TechShortVideoProps) {
   const timeline = useMemo(() => compileOrThrow(spec), [spec]);
   const theme = getTheme(timeline.themeId);
+  const editorHidden = useMemo(() => new Set(editorHiddenIds ?? []), [editorHiddenIds]);
 
   return (
     <CodeTokensContext.Provider value={codeTokens}>
@@ -53,7 +63,13 @@ export function TechShortVideo({
             durationInFrames={scene.range.end - scene.range.start}
             name={scene.id}
           >
-            <SceneRenderer scene={scene} timeline={timeline} debug={debug} />
+            <SceneRenderer
+              scene={scene}
+              timeline={timeline}
+              debug={debug}
+              editorHidden={editorHidden}
+              editorSoloId={editorSoloId}
+            />
           </Sequence>
         ))}
         <Captions timeline={timeline} />

@@ -14,6 +14,10 @@ export interface SceneContext {
   localFrame: number;
   scale: number;
   debug: boolean;
+  /** Editor-preview only (Studio): ids hidden from the preview. */
+  editorHidden?: Set<string>;
+  /** Editor-preview only: solo element id. */
+  editorSoloId?: string | null;
 }
 
 export interface ElementContext extends SceneContext {

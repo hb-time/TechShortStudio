@@ -1,0 +1,102 @@
+export class ApiError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+const TOKEN = "techshort-studio";
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      ...init,
+      headers: {
+        "x-techshort-studio": TOKEN,
+        ...(init.body && !(init.body instanceof Blob) && !(init.body instanceof ArrayBuffer)
+          ? { "content-type": "application/json" }
+          : {}),
+        ...(init.headers ?? {}),
+      },
+    });
+  } catch (error) {
+    throw new ApiError("NETWORK", `无法连接本地 Studio 服务: ${(error as Error).message}`, 0);
+  }
+  const text = await response.text();
+  let data: unknown;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = null;
+  }
+  if (!response.ok) {
+    const err = (data as { error?: { code?: string; message?: string } } | null)?.error;
+    throw new ApiError(err?.code ?? "HTTP_ERROR", err?.message ?? `HTTP ${response.status}`, response.status);
+  }
+  return data as T;
+}
+
+export const api = {
+  health: () => request<{ ok: true; name: string; version: string; root: string; staticReady: boolean }>("/api/health"),
+  projects: () => request<{ projects: import("./types").ProjectSummary[] }>("/api/projects"),
+  open: (path: string) => request<import("./types").OpenProjectResult>("/api/projects/open", { method: "POST", body: JSON.stringify({ path }) }),
+  save: (path: string, spec: unknown, confirmOverwriteExamples = false) =>
+    request<import("./types").SaveResult>("/api/projects/save", {
+      method: "POST",
+      body: JSON.stringify({ path, spec, confirmOverwriteExamples }),
+    }),
+  create: (params: { id: string; template: string; topic?: string; themeId?: string }) =>
+    request<import("./types").SaveResult & { projects: import("./types").ProjectSummary[] }>("/api/projects/create", {
+      method: "POST",
+      body: JSON.stringify(params),
+    }),
+  duplicate: (from: string, newId: string) =>
+    request<import("./types").SaveResult & { projects: import("./types").ProjectSummary[] }>("/api/projects/duplicate", {
+      method: "POST",
+      body: JSON.stringify({ from, newId }),
+    }),
+  snapshots: (id: string) => request<{ snapshots: import("./types").SnapshotInfo[] }>(`/api/projects/snapshots?id=${encodeURIComponent(id)}`),
+  snapshot: (id: string, spec: unknown) =>
+    request<{ snapshot: import("./types").SnapshotInfo | null; snapshots: import("./types").SnapshotInfo[] }>("/api/projects/snapshot", {
+      method: "POST",
+      body: JSON.stringify({ id, spec }),
+    }),
+  restore: (id: string, file: string) =>
+    request<{ path: string; opened: import("./types").OpenProjectResult }>("/api/projects/restore", {
+      method: "POST",
+      body: JSON.stringify({ id, file }),
+    }),
+  writeRecovery: (id: string, spec: unknown) => request<{ savedAt: string }>("/api/recovery", { method: "POST", body: JSON.stringify({ id, spec }) }),
+  clearRecovery: (id: string) => request<{ ok: true }>(`/api/recovery?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
+  validate: (spec: unknown) =>
+    request<import("./types").ValidateResult>("/api/validate", { method: "POST", body: JSON.stringify({ spec }) }),
+  assets: () => request<{ assets: import("./types").AssetRecord[]; references: Record<string, string[]> }>("/api/assets"),
+  uploadAsset: (name: string, file: File, overwrite = false) =>
+    request<{ asset: import("./types").AssetRecord; assets: import("./types").AssetRecord[]; references: Record<string, string[]> }>(
+      `/api/assets/upload?name=${encodeURIComponent(name)}&overwrite=${overwrite ? "1" : "0"}`,
+      { method: "POST", body: file, headers: { "content-type": "application/octet-stream" } },
+    ),
+  waveform: (path: string, bins = 320) =>
+    request<{ peaks: number[] }>(`/api/audio/waveform?path=${encodeURIComponent(path)}&bins=${bins}`),
+  submitJob: (spec: unknown, renderRequest: import("./types").RenderRequest) =>
+    request<{ job: import("./types").RenderJob }>("/api/render/jobs", { method: "POST", body: JSON.stringify({ spec, request: renderRequest }) }),
+  jobs: () => request<{ jobs: import("./types").RenderJob[] }>("/api/render/jobs"),
+  cancelJob: (id: string) => request<{ job: import("./types").RenderJob }>(`/api/render/jobs/${id}/cancel`, { method: "POST", body: "{}" }),
+  retryJob: (id: string) => request<{ job: import("./types").RenderJob }>(`/api/render/jobs/${id}/retry`, { method: "POST", body: "{}" }),
+  thumbnails: (spec: unknown, frames: number[]) =>
+    request<{ thumbs: { frame: number; path: string; url: string }[] }>("/api/thumbnails", { method: "POST", body: JSON.stringify({ spec, frames }) }),
+};
+
+export function mediaUrl(path: string): string {
+  const normalized = path.replace(/\\/g, "/").replace(/^\/+/, "");
+  // Asset library records use paths relative to public/, which are already served statically.
+  if (normalized.startsWith("assets/")) {
+    return `/${normalized.split("/").map(encodeURIComponent).join("/")}`;
+  }
+  return `/api/media/file?path=${encodeURIComponent(normalized)}&token=${TOKEN}`;
+}

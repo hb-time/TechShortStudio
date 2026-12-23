@@ -28,11 +28,15 @@
     "device:check": "tsx scripts/device-check.ts",
     "device:cover": "tsx scripts/device-cover-check.ts",
     "studio": "remotion studio src/index.ts",
+    "studio:build": "vite build --config studio/vite.config.ts",
+    "studio:web": "tsx studio/server/main.ts",
+    "studio:e2e": "npm run studio:build && tsx studio/e2e/studio.e2e.ts",
     "still": "tsx scripts/still.ts",
     "render": "tsx scripts/render.ts",
     "qa": "tsx scripts/qa.ts"
   },
   "dependencies": {
+    "@remotion/player": "^4.0.551",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "remotion": "^4.0.551",
@@ -46,12 +50,15 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^4.7.0",
     "codehike": "^1.1.0",
     "eslint": "^10.17.0",
+    "playwright-core": "^1.66.1",
     "subset-font": "^2.10.0",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.77.0",
+    "vite": "^6.4.1",
     "vitest": "^5.1.2"
   }
 }

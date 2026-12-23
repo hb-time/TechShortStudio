@@ -1,0 +1,520 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Player, type PlayerRef } from "@remotion/player";
+import { TechShortVideo } from "../../../src/engine/TechShortVideo";
+import { elementMotion } from "../../../src/engine/actionMath";
+import { focusStateAt } from "../../../src/compiler/focus";
+import type { SceneElement } from "../../../src/schema/elements";
+import type { Rect } from "../../../src/schema/common";
+import { captionRect, coverSafeRect, safeAreaRect } from "../../../src/theme/layout";
+import { getTheme } from "../../../src/theme/themes";
+import { pick } from "../i18n";
+import { formatFrameTime } from "../model";
+import { shallowEqual, useStudioSelector, useStudioStore } from "../useStudio";
+import type { DialogKind } from "./TopBar";
+
+interface Guide {
+  axis: "v" | "h";
+  pos: number;
+}
+
+interface DragSession {
+  id: string;
+  mode: "move" | "resize";
+  startX: number;
+  startY: number;
+  base: Rect;
+  scale: number;
+}
+
+const SNAP_PX = 6;
+const EMPTY_HIDDEN: string[] = [];
+
+export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void }) {
+  const store = useStudioStore();
+  const playerRef = useRef<PlayerRef | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const [viewport, setViewport] = useState({ w: 800, h: 600 });
+  const [dragPreview, setDragPreview] = useState<{ id: string; rect: Rect; guides: Guide[] } | null>(null);
+
+  const s = useStudioSelector(
+    (state) => ({
+      lang: state.lang,
+      spec: state.spec,
+      timeline: state.timeline,
+      selection: state.selection,
+      playhead: state.playhead,
+      playing: state.playing,
+      rate: state.rate,
+      muted: state.muted,
+      compileDiagnostics: state.compileDiagnostics,
+      snapEnabled: state.snapEnabled,
+      showSafe: state.showSafe,
+      showGrid: state.showGrid,
+      showCover: state.showCover,
+      showBoxes: state.showBoxes,
+      inFrame: state.inFrame,
+      outFrame: state.outFrame,
+      loop: state.loop,
+      canvasZoom: state.canvasZoom,
+      editorHidden: state.editorHidden[state.selection.sceneId ?? ""] ?? EMPTY_HIDDEN,
+      editorSolo: state.editorSolo[state.selection.sceneId ?? ""] ?? null,
+      editorLocked: state.editorLocked,
+      view: state.view,
+    }),
+    shallowEqual,
+  );
+  const lang = s.lang;
+  const spec = s.spec;
+  const timeline = s.timeline;
+
+  // Measure the available stage area.
+  useLayoutEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const update = () => setViewport({ w: el.clientWidth, h: el.clientHeight });
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [spec !== null]);
+
+  // Attach player events once a valid timeline exists.
+  const hasTimeline = Boolean(timeline);
+  const compileFailed = Boolean(spec) && (!timeline || s.compileDiagnostics.some((d) => d.severity === "error"));
+  const renderable = hasTimeline && !compileFailed;
+  useEffect(() => {
+    if (!renderable) {
+      store.attachPlayer(null);
+      return;
+    }
+    const id = window.setTimeout(() => store.attachPlayer(playerRef.current), 0);
+    return () => {
+      window.clearTimeout(id);
+      store.attachPlayer(null);
+    };
+  }, [store, renderable]);
+
+  const inputProps = useMemo(
+    () => ({
+      spec,
+      debug: false,
+      useSubsetFont: false,
+      editorHiddenIds: s.editorHidden,
+      editorSoloId: s.editorSolo,
+    }),
+    [spec, s.editorHidden, s.editorSolo],
+  );
+
+  const currentScene = useMemo(() => {
+    if (!timeline) return null;
+    return (
+      timeline.scenes.find((sc) => s.playhead >= sc.range.start && s.playhead < sc.range.end) ??
+      timeline.scenes[timeline.scenes.length - 1] ??
+      null
+    );
+  }, [timeline, s.playhead]);
+
+  const fit = timeline
+    ? Math.min((viewport.w - 28) / timeline.width, (viewport.h - 28) / timeline.height)
+    : 1;
+  const displayScale = Math.max(0.05, fit) * s.canvasZoom;
+  const displayW = timeline ? timeline.width * displayScale : 0;
+  const displayH = timeline ? timeline.height * displayScale : 0;
+  const scaleRef = useRef(displayScale);
+  scaleRef.current = displayScale;
+
+  if (!spec) {
+    return (
+      <div className="canvas-area empty-canvas" ref={viewportRef}>
+        <div className="empty-state">
+          <h2>{pick(lang, "开始一个技术短视频项目", "Start a technical short video project")}</h2>
+          <p className="muted">
+            {pick(lang, "打开示例（如 REST API 讲解）或从模板新建。所有编辑都在本地完成，不需要登录。", "Open an example (e.g. REST API) or create one from a template. Everything runs locally, no login.")}
+          </p>
+          <div className="row gap center">
+            <button type="button" className="btn btn-primary" onClick={() => onDialog("open")}>
+              {pick(lang, "打开项目", "Open project")}
+            </button>
+            <button type="button" className="btn" onClick={() => onDialog("new")}>
+              {pick(lang, "新建项目", "New project")}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const theme = getTheme(timeline?.themeId ?? spec.themeId);
+  const width = timeline?.width ?? spec.output.width;
+  const height = timeline?.height ?? spec.output.height;
+  const safeRect = safeAreaRect(theme, width, height);
+  const coverRect = coverSafeRect(theme, width, height);
+  const captionBox = captionRect(theme, width, height);
+  const selectedElementId = s.selection.elementId;
+  const lockedSet = new Set(s.editorLocked);
+
+  const visibleElements = currentScene
+    ? currentScene.elements.filter((element) => {
+        if (element.bleed || element.type === "flow") return false;
+        return focusStateAt(currentScene.focusRanges, element.id, s.playhead) !== "hidden";
+      })
+    : [];
+
+  const inFrame = s.loop && s.inFrame !== null ? Math.min(s.inFrame, s.outFrame ?? spec.scenes.length) : null;
+  const outFrame = s.loop && s.outFrame !== null ? Math.max(s.outFrame, s.inFrame ?? 0) : null;
+
+  const startDragWithPreviewFix = (event: React.PointerEvent, element: SceneElement, mode: "move" | "resize") => {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    event.preventDefault();
+    store.selectElement(element.id);
+    if (store.state.editorLocked.includes(element.id)) return;
+    const activeSpec = store.state.spec;
+    const timeline0 = store.state.timeline;
+    if (!activeSpec || !timeline0) return;
+    const sceneId = store.state.selection.sceneId;
+    const specScene = activeSpec.scenes.find((sc) => sc.id === sceneId);
+    const specEl = specScene?.elements.find((e) => e.id === element.id);
+    if (!specScene || !specEl) return;
+    const base: Rect = { ...specEl.rect };
+    const session: DragSession = { id: specEl.id, mode, startX: event.clientX, startY: event.clientY, base, scale: scaleRef.current };
+    const widthC = activeSpec.output.width;
+    const heightC = activeSpec.output.height;
+    const xs: number[] = [0, widthC / 2, widthC, safeRect.x, safeRect.x + safeRect.w, 132, widthC - 132];
+    const ys: number[] = [0, heightC / 2, heightC, safeRect.y, safeRect.y + safeRect.h];
+    const compiledScene = timeline0.scenes.find((sc) => sc.id === sceneId);
+    for (const other of compiledScene?.elements ?? []) {
+      if (other.id === element.id || other.bleed) continue;
+      xs.push(other.rect.x, other.rect.x + other.rect.w / 2, other.rect.x + other.rect.w);
+      ys.push(other.rect.y, other.rect.y + other.rect.h / 2, other.rect.y + other.rect.h);
+    }
+    const threshold = SNAP_PX / Math.max(0.05, session.scale);
+    const snapTo = (points: number[], targets: number[]): { delta: number; snapped: number | null } => {
+      if (!store.state.snapEnabled) return { delta: 0, snapped: null };
+      let best: { delta: number; snapped: number } | null = null;
+      for (const point of points) {
+        for (const target of targets) {
+          const delta = target - point;
+          if (Math.abs(delta) <= threshold && (!best || Math.abs(delta) < Math.abs(best.delta))) {
+            best = { delta, snapped: target };
+          }
+        }
+      }
+      return best ? { delta: best.delta, snapped: best.snapped } : { delta: 0, snapped: null };
+    };
+    let latest: { rect: Rect; guides: Guide[] } = { rect: base, guides: [] };
+    const compute = (ev: PointerEvent): { rect: Rect; guides: Guide[] } => {
+      const dx = (ev.clientX - session.startX) / session.scale;
+      const dy = (ev.clientY - session.startY) / session.scale;
+      const guides: Guide[] = [];
+      if (session.mode === "move") {
+        const sx = snapTo([base.x + dx, base.x + dx + base.w / 2, base.x + dx + base.w], xs);
+        const sy = snapTo([base.y + dy, base.y + dy + base.h / 2, base.y + dy + base.h], ys);
+        if (sx.snapped !== null) guides.push({ axis: "v", pos: sx.snapped });
+        if (sy.snapped !== null) guides.push({ axis: "h", pos: sy.snapped });
+        return {
+          rect: {
+            x: Math.round(Math.min(Math.max(base.x + dx + sx.delta, 0), widthC - base.w)),
+            y: Math.round(Math.min(Math.max(base.y + dy + sy.delta, 0), heightC - base.h)),
+            w: base.w,
+            h: base.h,
+          },
+          guides,
+        };
+      }
+      const minW = 32;
+      const minH = 28;
+      let w = Math.max(minW, Math.min(widthC - base.x, base.w + dx));
+      let h = Math.max(minH, Math.min(heightC - base.y, base.h + dy));
+      const ex = snapTo([base.x + w], xs);
+      const ey = snapTo([base.y + h], ys);
+      if (ex.snapped !== null) {
+        w = Math.max(minW, Math.min(widthC - base.x, ex.snapped - base.x));
+        guides.push({ axis: "v", pos: ex.snapped });
+      }
+      if (ey.snapped !== null) {
+        h = Math.max(minH, Math.min(heightC - base.y, ey.snapped - base.y));
+        guides.push({ axis: "h", pos: ey.snapped });
+      }
+      return { rect: { x: base.x, y: base.y, w: Math.round(w), h: Math.round(h) }, guides };
+    };
+    const onMove = (ev: PointerEvent) => {
+      latest = compute(ev);
+      setDragPreview({ id: session.id, rect: latest.rect, guides: latest.guides });
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      setDragPreview(null);
+      const finalRect = latest.rect;
+      if (finalRect.x === base.x && finalRect.y === base.y && finalRect.w === base.w && finalRect.h === base.h) return;
+      store.updateSpec((draft) => {
+        const sc = draft.scenes.find((item) => item.id === sceneId);
+        const el = sc?.elements.find((item) => item.id === session.id);
+        if (el) el.rect = { ...finalRect };
+      }, "drag-element");
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  return (
+    <section className="canvas-area" aria-label={pick(lang, "画布与预览", "Canvas & preview")}>
+      <div className="canvas-toolbar" role="toolbar" aria-label={pick(lang, "播放与画布工具", "Playback & canvas tools")}>
+        <div className="toolbar-group">
+          <button type="button" className="tool-btn" title={pick(lang, "跳到开头 (Home)", "First frame (Home)")} onClick={() => store.seekTo(0)}>
+            ⏮
+          </button>
+          <button type="button" className="tool-btn" title={pick(lang, "上一帧 (←)", "Previous frame (←)")} onClick={() => store.nudgePlayhead(-1)}>
+            ◀|
+          </button>
+          <button
+            type="button"
+            className="tool-btn primary"
+            data-testid="play-toggle"
+            title={pick(lang, "播放/暂停 (Space)", "Play/Pause (Space)")}
+            onClick={() => store.togglePlay()}
+            disabled={!timeline}
+          >
+            {s.playing ? "⏸" : "▶"}
+          </button>
+          <button type="button" className="tool-btn" title={pick(lang, "下一帧 (→)", "Next frame (→)")} onClick={() => store.nudgePlayhead(1)}>
+            |▶
+          </button>
+          <button type="button" className="tool-btn" title={pick(lang, "跳到结尾 (End)", "Last frame (End)")} onClick={() => timeline && store.seekTo(timeline.durationInFrames - 1)}>
+            ⏭
+          </button>
+          <select
+            className="tool-select"
+            aria-label={pick(lang, "播放倍速", "Playback rate")}
+            value={String(s.rate)}
+            onChange={(e) => store.setRate(Number(e.target.value))}
+          >
+            <option value="0.5">0.5×</option>
+            <option value="1">1×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+          <button type="button" className={`tool-btn ${s.muted ? "is-on" : ""}`} title={pick(lang, "静音预览（不影响导出）", "Mute preview (does not affect export)")} onClick={() => void store.setMuted(!s.muted)}>
+            {s.muted ? "🔇" : "🔊"}
+          </button>
+        </div>
+        <div className="toolbar-group">
+          <button
+            type="button"
+            className={`tool-btn text ${s.loop ? "is-on" : ""}`}
+            title={pick(lang, "循环播放（配合 In/Out 区间）", "Loop playback (with In/Out range)")}
+            onClick={() => store.toggleLoop()}
+            aria-pressed={s.loop}
+          >
+            ⟲ {pick(lang, "循环", "Loop")}
+          </button>
+          <button type="button" className="tool-btn text" title={pick(lang, "将播放头设为入点", "Set In at playhead")} onClick={() => store.setInFrame(s.playhead)}>
+            {pick(lang, "入点", "In")}
+          </button>
+          <button type="button" className="tool-btn text" title={pick(lang, "将播放头设为出点", "Set Out at playhead")} onClick={() => store.setOutFrame(s.playhead)}>
+            {pick(lang, "出点", "Out")}
+          </button>
+          {s.inFrame !== null || s.outFrame !== null ? (
+            <button
+              type="button"
+              className="tool-btn text"
+              title={pick(lang, "清除 In/Out", "Clear In/Out")}
+              onClick={() => {
+                store.setInFrame(null);
+                store.setOutFrame(null);
+              }}
+            >
+              {s.inFrame ?? "0"}–{s.outFrame ?? "end"} ✕
+            </button>
+          ) : null}
+        </div>
+        <div className="toolbar-spacer" />
+        <div className="toolbar-group">
+          <button type="button" className={`tool-btn text ${s.showSafe ? "is-on" : ""}`} onClick={() => store.setFlag("showSafe", !s.showSafe)} title={pick(lang, "安全区参考线", "Safe area guides")}>
+            {pick(lang, "安全区", "Safe")}
+          </button>
+          <button type="button" className={`tool-btn text ${s.showCover ? "is-on" : ""}`} onClick={() => store.setFlag("showCover", !s.showCover)} title={pick(lang, "cover-safe 边距", "Cover-safe margins")}>
+            cover
+          </button>
+          <button type="button" className={`tool-btn text ${s.showGrid ? "is-on" : ""}`} onClick={() => store.setFlag("showGrid", !s.showGrid)} title={pick(lang, "网格", "Grid")}>
+            {pick(lang, "网格", "Grid")}
+          </button>
+          <button type="button" className={`tool-btn text ${s.showBoxes ? "is-on" : ""}`} onClick={() => store.setFlag("showBoxes", !s.showBoxes)} title={pick(lang, "元素选择框", "Element boxes")}>
+            {pick(lang, "选框", "Boxes")}
+          </button>
+        </div>
+        <div className="toolbar-group">
+          <button type="button" className="tool-btn" onClick={() => store.setCanvasZoom(s.canvasZoom - 0.1)} title={pick(lang, "缩小画布", "Zoom out")}>
+            −
+          </button>
+          <span className="zoom-label" title={pick(lang, "画布缩放", "Canvas zoom")}>
+            {Math.round(s.canvasZoom * 100)}%
+          </span>
+          <button type="button" className="tool-btn" onClick={() => store.setCanvasZoom(s.canvasZoom + 0.1)} title={pick(lang, "放大画布", "Zoom in")}>
+            ＋
+          </button>
+          <button type="button" className="tool-btn text" onClick={() => store.setCanvasZoom(1)} title={pick(lang, "适配窗口", "Fit")}>
+            {pick(lang, "适配", "Fit")}
+          </button>
+          <button
+            type="button"
+            className="tool-btn"
+            title={pick(lang, "全屏预览", "Fullscreen preview")}
+            onClick={() => {
+              const el = frameRef.current;
+              if (!el) return;
+              if (document.fullscreenElement) void document.exitFullscreen();
+              else void el.requestFullscreen?.();
+            }}
+          >
+            ⛶
+          </button>
+        </div>
+      </div>
+
+      {s.compileDiagnostics.filter((d) => d.severity === "error").length > 0 ? (
+        <div className="compile-banner" role="alert">
+          <strong>{pick(lang, "当前 spec 无法编译：", "Spec does not compile:")}</strong>
+          <span>{s.compileDiagnostics.find((d) => d.severity === "error")?.message}</span>
+          <button type="button" className="btn btn-tiny" onClick={() => store.setRightTab("diagnostics")}>
+            {pick(lang, "查看诊断", "Diagnostics")}
+          </button>
+        </div>
+      ) : null}
+
+      <div className="canvas-viewport" ref={viewportRef} onClick={() => store.clearSelection()}>
+        {renderable && timeline && currentScene ? (
+          <div
+            className="player-frame-wrap"
+            ref={frameRef}
+            style={{ width: displayW, height: displayH }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="player-frame" data-testid="player-frame" data-playhead={s.playhead} style={{ width: displayW, height: displayH }}>
+              <Player
+                ref={playerRef}
+                component={TechShortVideo as unknown as React.ComponentType<Record<string, unknown>>}
+                inputProps={inputProps}
+                durationInFrames={timeline.durationInFrames}
+                fps={timeline.fps}
+                compositionWidth={timeline.width}
+                compositionHeight={timeline.height}
+                controls={false}
+                clickToPlay={false}
+                doubleClickToFullscreen={false}
+                allowFullscreen={false}
+                spaceKeyToPlayOrPause={false}
+                loop={s.loop && inFrame === null && outFrame === null}
+                inFrame={inFrame}
+                outFrame={outFrame}
+                playbackRate={s.rate}
+                overflowVisible={false}
+                acknowledgeRemotionLicense
+                style={{ width: "100%", height: "100%" }}
+              />
+              {/* Editor-only overlays (never part of the rendered video) */}
+              <div className="canvas-overlay" aria-hidden="true">
+                {s.showGrid ? <div className="guide-grid" /> : null}
+                {s.showSafe ? (
+                  <>
+                    <div
+                      className="guide-safe"
+                      style={{ left: safeRect.x * displayScale, top: safeRect.y * displayScale, width: safeRect.w * displayScale, height: safeRect.h * displayScale }}
+                    />
+                    <div
+                      className="guide-caption"
+                      style={{ left: captionBox.x * displayScale, top: captionBox.y * displayScale, width: captionBox.w * displayScale, height: captionBox.h * displayScale }}
+                    />
+                  </>
+                ) : null}
+                {s.showCover ? (
+                  <>
+                    <div className="guide-cover guide-cover-left" style={{ left: coverRect.x * displayScale }} />
+                    <div className="guide-cover guide-cover-right" style={{ left: (coverRect.x + coverRect.w) * displayScale }} />
+                    <div className="guide-cover guide-cover-top" style={{ top: coverRect.y * displayScale }} />
+                    <div className="guide-cover guide-cover-bottom" style={{ top: (coverRect.y + coverRect.h) * displayScale }} />
+                  </>
+                ) : null}
+                {dragPreview?.guides.map((guide, index) =>
+                  guide.axis === "v" ? (
+                    <div key={`g${index}`} className="snap-guide snap-guide-v" style={{ left: guide.pos * displayScale }} />
+                  ) : (
+                    <div key={`g${index}`} className="snap-guide snap-guide-h" style={{ top: guide.pos * displayScale }} />
+                  ),
+                )}
+                {s.showBoxes || selectedElementId
+                  ? visibleElements.map((element) => {
+                      const motion = elementMotion(element, currentScene.actions, s.playhead);
+                      if (motion.presence <= 0.05) return null;
+                      const rect = dragPreview?.id === element.id ? dragPreview.rect : motion.rect;
+                      const focus = focusStateAt(currentScene.focusRanges, element.id, s.playhead);
+                      const selected = selectedElementId === element.id;
+                      const locked = lockedSet.has(element.id);
+                      return (
+                        <div
+                          key={element.id}
+                          data-element-id={element.id}
+                          className={`el-box ${selected ? "is-selected" : ""} ${locked ? "is-locked" : ""} focus-${focus}`}
+                          style={{ left: rect.x * displayScale, top: rect.y * displayScale, width: rect.w * displayScale, height: rect.h * displayScale }}
+                          onPointerDown={(e) => startDragWithPreviewFix(e, element, "move")}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            store.selectElement(element.id);
+                          }}
+                          title={`${element.id} · ${element.type}${locked ? " · " + pick(lang, "已锁定", "locked") : ""}`}
+                        >
+                          {selected ? (
+                            <span className="el-tag">
+                              {element.id} · {Math.round(rect.w)}×{Math.round(rect.h)}
+                            </span>
+                          ) : null}
+                          {selected && !locked ? (
+                            <span
+                              className="el-handle"
+                              data-handle="resize"
+                              title={pick(lang, "拖拽调整尺寸", "Drag to resize")}
+                              onPointerDown={(e) => startDragWithPreviewFix(e, element, "resize")}
+                            />
+                          ) : null}
+                        </div>
+                      );
+                    })
+                  : null}
+              </div>
+            </div>
+            {s.loop && (inFrame !== null || outFrame !== null) ? (
+              <div className="loop-chip">
+                Loop {inFrame ?? 0} → {outFrame ?? timeline.durationInFrames - 1}
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div className="empty-state" data-testid="canvas-error">
+            <h2>{pick(lang, "无法预览：spec 编译失败", "Cannot preview: spec failed to compile")}</h2>
+            <p className="muted">
+              {s.compileDiagnostics.find((d) => d.severity === "error")?.message ??
+                pick(lang, "请在右侧「诊断」或「JSON」标签里修复错误。", "Fix errors in the Diagnostics or JSON tab on the right.")}
+            </p>
+            <button type="button" className="btn" onClick={() => store.setRightTab("json")}>
+              {pick(lang, "打开 JSON 编辑", "Open JSON editor")}
+            </button>
+            <button type="button" className="btn" onClick={() => store.setRightTab("diagnostics")}>
+              {pick(lang, "查看诊断", "View diagnostics")}
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="canvas-foot" data-playhead={s.playhead}>
+        <span>
+          {timeline ? `${timeline.width}×${timeline.height} · ${timeline.fps}fps` : "—"} · {pick(lang, "帧", "Frame")} {s.playhead}
+          {timeline ? ` / ${timeline.durationInFrames}` : ""} · {timeline ? formatFrameTime(s.playhead, timeline.fps) : "—"}
+        </span>
+        <span className="muted">
+          {pick(lang, "画布选择框、参考线只存在于编辑态，不会进入渲染。拖拽元素可移动/缩放（自动吸附）。", "Selection boxes and guides exist only in the editor preview, never in renders. Drag to move/resize (snaps).")}
+        </span>
+      </div>
+    </section>
+  );
+}

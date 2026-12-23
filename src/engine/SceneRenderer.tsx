@@ -12,10 +12,14 @@ export function SceneRenderer({
   scene,
   timeline,
   debug,
+  editorHidden,
+  editorSoloId,
 }: {
   scene: CompiledScene;
   timeline: Timeline;
   debug: boolean;
+  editorHidden?: Set<string>;
+  editorSoloId?: string | null;
 }) {
   const localFrame = useCurrentFrame();
   const frame = scene.range.start + localFrame;
@@ -59,6 +63,8 @@ export function SceneRenderer({
             localFrame,
             scale,
             debug,
+            editorHidden,
+            editorSoloId,
           }}
         />
       </Camera>

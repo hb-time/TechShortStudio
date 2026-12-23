@@ -352,3 +352,36 @@ envelope min/max: 0.014 / 0.226   (旧版恒定正弦包络几乎不变)
 - **重排质量**：自动流式布局，复杂场景仍需人工检查（已看 16:9 / 1:1 / 横版代码三张关键帧）。
 - **文字碰撞**：浏览器测量检查溢出，但不做完整的自动审美验收。
 - 使用系统字体，不同机器字形可能不同；子集字体需要本机已有可再分发的源字体。
+
+## 23. v0.3 本地 Studio 工作台验证
+
+实现与限制详见 [studio.md](./studio.md)，证据在 `docs/studio/` 与 `out/`。
+
+**命令与结果**
+
+```text
+npm run typecheck                     → 通过
+npm run lint                          → 通过（eslint .，含 studio）
+npm test                              → 26 files / 206 tests passed
+npm run validate -- examples/*.json   → 6 示例通过，0 警告
+npx tsx scripts/qa.ts --file out/rest-api.mp4 --spec examples/rest-api.json
+                                      → 13 通过 / 0 失败（-15.0 LUFS / -1.5 dBTP）
+npm run studio:build                  → Vite 构建 studio/dist 成功
+npm run studio:e2e                    → 208 项检查全部通过（Edge headless + 本机 server + 真实 Remotion 渲染）
+```
+
+**E2E 关键实测**（`docs/studio/e2e-summary.json`）
+
+- 工作区：打开 `rest-api` / `data-story` / `code-execution`，Player DOM 文本随时间轴变化；截图 `01-workspace-1366.png`、`02-workspace-1920.png`。
+- 时间轴：标尺点击定位（40px→帧 20、160px→帧 80）；播放 0.9s 从帧 40 推进到 66；动作拖动 `atFrame 40→60`、动作时长拖拽吸附到帧 120（8→20 帧）、场景拖拽 `60→70` 帧，撤销/重做精确还原；In/Out 绘制与清除。
+- 画布：`data-story` 标题从 `(100,132)` 拖到 `(140,163)`，缩放手柄改变尺寸，撤销回到 `1200×92`；Inspector 文本编辑实时进入 Player，撤销/重做还原。
+- 数据/持久化：JSON 非法与 schema 非法都被拒绝且不脏；合法 JSON 修改 id/topic 后另存为 `studio/projects/studio-e2e-rest.json`；手动快照、覆盖保存快照（共 2 份）、恢复最新快照回滚到 `E2E topic v2`；刷新页面后重新打开仍为 v2。
+- 诊断/安全：损坏 schema 项目不替换当前项目并报错；缺失素材项目显示 `ASSET_MISSING` + 路径、渲染按钮禁用；无头 403、查询令牌只在媒体路由有效、路径穿越/越界 400、恶意 SVG 与 `.exe` 拒绝、未确认覆盖示例 409 且示例字节不变。
+- 分镜：7 张真实 `renderStill` 缩略图（1080×1920）经媒体端点加载；Markdown 预览、`.md` 与 SRT 下载内容实测；截图 `03-storyboard-1366.png`。
+- 渲染：静帧 `out/studio-e2e-frame.png`（1080×1920，118035 字节，SHA-256 `4487e693…d64e`）；6 秒片段 `out/studio-e2e-clip.mp4`（1080×1920@30、180 帧、6.00s、H.264 + AAC 48kHz、366097 字节、−15.1 LUFS / −1.5 dBTP）；独立 ffprobe 与 UI 元数据一致；媒体 Range 206；截图 `04-render-center-1366.png`、`04b-render-jobs-1366.png`。
+- 确定性/冻结：两次独立静帧 PNG SHA-256 完全一致；提交 6 秒视频后在 UI 修改文本（任务仍为 running），任务以原 `specHash` 完成，编辑器保留新编辑且可撤销。
+- 取消/重试：取消运行中 1080 帧长任务、取消排队任务、重试已取消任务再取消，最终均为 `cancelled` 且无输出文件残留；重启第二个 `RenderQueue` 后完成任务的 180 帧元数据仍在。
+- UI：命令面板过滤并切换分镜、快捷键弹窗、深浅主题、中英文、专注模式与 Esc 退出；截图 `05-command-palette-1366.png`。
+
+**限制（如实记录）**：单元素选择/复制，无多选框选；时间轴上镜头关键帧/字幕/音频只读定位；无缓动曲线编辑器、素材拖放、画布内联改字、音频裁剪手柄；仅元素级锁定；未在 Firefox/Safari 验证；缩略图/音频预览依赖本机 Edge 编解码器能力。
+

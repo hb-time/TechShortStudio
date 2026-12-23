@@ -1,6 +1,6 @@
-# TechShort Engine v0.1
+# TechShort Engine（引擎 v0.2 · Studio 工作台 v0.3）
 
-一个**数据驱动、本地可验证**的 Remotion 技术短视频引擎：同一套代码读取不同的 `VideoSpec` JSON 和本地素材，编译出整数帧时间轴，并渲染成中文技术短视频。
+一个**数据驱动、本地可验证**的 Remotion 技术短视频引擎：同一套代码读取不同的 `VideoSpec` JSON 和本地素材，编译出整数帧时间轴，并渲染成中文技术短视频。v0.3 在同一引擎之上增加本地可视化 **Remotion Studio 工作台**（`npm run studio:web`）。
 
 它不是一个视频模板，也不是 SaaS 卡片生成器。内容 → 编译 → 渲染三个边界是分开的：
 
@@ -9,7 +9,7 @@ examples/*.json ──► schema 校验 ──► compiler ──► Timeline �
                                     (纯函数)       (整数帧)      (只读 Timeline)
 ```
 
-- **Authoring**：版本化 JSON（`VideoSpec` + `SceneSpec` + 元素 / 动作 / 素材 / 来源）
+- **Authoring**：版本化 JSON（`VideoSpec` + `SceneSpec` + 元素 / 动作 / 素材 / 来源）+ v0.3 本地 Studio 工作台（画布/时间轴/Inspector/渲染队列）
 - **Compiler**：Zod 运行时校验、跨引用与时间轴校验、拍点 / 焦点 / 镜头 / 音频 / 字幕编译
 - **Renderer**：Remotion composition、按 `kind` 注册的模板、主题 tokens、安全区布局、本地渲染
 
@@ -40,6 +40,9 @@ npm run captions:export -- --spec examples/rest-api.json --out out/rest-api.srt
 npm run new -- --template mechanism --id my-video --out examples/my-video.json
 npm run migrate -- --spec examples/rest-api.json --out out/rest-api-v02.json
 npm run studio
+npm run studio:build
+npm run studio:web
+npm run studio:e2e
 npm run still -- --spec examples/rest-api.json --frame 30 --out out/hook.png
 npm run render -- --spec examples/rest-api.json --out out/rest-api.mp4
 npm run qa -- --file out/rest-api.mp4 --spec examples/rest-api.json
@@ -68,6 +71,34 @@ npm run device:cover -- --file out/rest-api.mp4 --spec examples/rest-api.json --
 
 含音频的输出默认经过确定性的响度归一化：ebur128 实测 → 增益 + 真峰值限制器 → 复测（最多 3 轮），视频流直接复制。
 `qa` 可加 `--no-loudness` 跳过响度检查，或用 `--from/--to` 检查片段。
+
+## Remotion Studio 工作台（v0.3，新增）
+
+`npm run studio` 仍是官方 Remotion Studio；新增的 **TechShort Studio 本地工作台**是完全自研的作者层（Vite + React 19 + `@remotion/player` + 本地 Node 服务），复用同一 `VideoSpec` / 编译器 / `Timeline` / `TechShort` composition，不改已有 CLI 与成片渲染行为。
+
+```bash
+npm run studio:build     # 构建 studio/src → studio/dist（Vite 6）
+npm run studio:web       # 启动本地服务 http://127.0.0.1:4310（仅 localhost；dist 缺失时自动构建）
+npm run studio:web -- --port 4311   # 自定义端口
+npm run studio:e2e       # 构建 + 真实 Edge/Chromium + 真实 Remotion 渲染的 208 项 E2E（约 1 分钟）
+```
+
+| 能力 | 说明 |
+|---|---|
+| 项目管理 | 示例/Studio 项目列表与搜索、新建/复制派生、保存/另存为、示例覆盖需确认、手动快照与回滚、自动快照、崩溃恢复草稿 |
+| 实时画布 | `@remotion/player` 预览同一 `TechShortVideo`；安全区/cover-safe/网格/选框覆盖层；元素拖拽/缩放/吸附；隐藏/Solo/锁定仅编辑态生效；编译失败切到错误态 |
+| 多轨时间轴 | 标尺（秒/帧/节拍）、播放头、场景块（双击定位、拖右缘改时长）、Focus 区间、对象可见性、动作块（拖 `atFrame`、拖时长、吸附、重叠拒绝）、镜头关键帧、字幕、音乐/旁白/音效波形轨、缩放/跟随/In-Out |
+| Inspector | 属性表单（按元素类型/动作 kind）、项目设置与一键重排、原始 JSON 校验应用、诊断/缺失素材定位、服务端复核、WCAG 对比度表；80 步撤销/重做 |
+| 分镜与素材 | 真实 `renderStill` 缩略图、Markdown 预览/复制/下载、SRT 导出；素材上传/替换/预览/波形（白名单、≤20MB、危险 SVG 拒绝） |
+| 渲染中心 | 单帧 PNG / 视频 MP4（全片或区间、CRF、并发、倍率、响度归一化）；真实阶段/进度/日志/ffprobe 元数据；取消（清理半成品）、重试、历史持久化；提交时冻结 spec 快照，渲染期间可继续编辑 |
+| 效率 | `Ctrl+K` 命令面板、保存/撤销/重做/复制粘贴/播放/方向键/Home/End 等快捷键、中/EN、深/浅 UI 主题、专注模式、可拖拽面板并记忆偏好 |
+
+**安全与数据**：服务只监听 `127.0.0.1`；API 需要 `x-techshort-studio: techshort-studio` 请求头并校验 Origin；`/api/media/file` 额外允许 `?token=` 仅用于 `<img>/<video>/<audio>` 只读播放；文件读写用 `resolveInside` 限制在项目/媒体前缀并校验符号链接逃逸；覆盖 `examples/` 必须显式确认且先写快照。`Project = VideoSpec + UI 状态`，UI 状态不写入文件；所有渲染仍由确定性引擎完成（JSON 不执行代码）。
+
+**完整文档**：[docs/studio.md](./docs/studio.md)（架构、API、完成矩阵、安全边界、未实现/只读清单、E2E 记录）。
+**证据**：`docs/studio/e2e-summary.json`、`docs/studio/01-workspace-1366.png`、`02-workspace-1920.png`、`03-storyboard-1366.png`、`04-render-center-1366.png`、`05-command-palette-1366.png`、`evidence-still.png`（1080×1920）与 `evidence-clip.mp4`（1080×1920 / 30fps / 180 帧 / 6.00s / H.264+AAC / −15.1 LUFS / −1.5 dBTP，366097 字节）。
+
+**如实说明的边界**：单元素选择（无多选/框选）；镜头关键帧、字幕与音频片段在时间轴上只读定位（编辑走 Inspector/JSON）；无缓动曲线编辑器、无素材拖放、无画布内联改字、无音频裁剪手柄；仅元素级锁定；无账号/云/协作。所有不可用入口均禁用或隐藏，不显示假进度/假数据。运行时目录（`studio/projects/` 内容、`studio/cache/`、`studio/renders/`、`studio/snapshots/`、`studio/recovery/`、`studio/exports/`、`studio/dist/`）已加入 `.gitignore`，首次启动自动创建。
 
 ## v0.2 新特性
 
@@ -174,6 +205,7 @@ techshort-engine/
   public/assets/audio/     # 由 scripts/make-assets.mjs 用 ffmpeg 合成
   public/assets/voice/     # 由 npm run voiceover 生成（不提交）
   scripts/                 # validate / still / render / qa / measure / relayout / captions / data / voiceover / assets
+  studio/                  # v0.3 Studio：server/（Node API、安全、队列）、src/（React UI）、e2e/（真实浏览器 E2E）
   tests/                   # vitest 测试
   docs/                    # 规格、模板指南、素材说明、真实验证报告
   out/                     # 渲染结果（gitignore）

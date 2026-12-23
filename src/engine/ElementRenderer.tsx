@@ -33,6 +33,8 @@ export function ElementRenderer({
 }) {
   const focusState = focusStateAt(ctx.scene.focusRanges, element.id, ctx.frame);
   if (focusState === "hidden") return null;
+  if (ctx.editorSoloId && ctx.editorSoloId !== element.id) return null;
+  if (ctx.editorHidden?.has(element.id)) return null;
 
   const motion = elementMotion(element, ctx.scene.actions, ctx.frame);
   if (motion.presence <= 0.001) return null;
