@@ -634,6 +634,7 @@ export class StudioStore {
   }
 
   private setSpecWithHistory(next: VideoSpec, pushHistory: boolean, label?: string): boolean {
+    if (this.state.playing) this.pause();
     const parsed = VideoSpecSchema.safeParse(next);
     if (!parsed.success) {
       this.toast(
