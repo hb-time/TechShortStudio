@@ -971,14 +971,16 @@ export class StudioStore {
     this.set({ selection: { ...this.state.selection, elementId: null, elementIds: [], actionId: null, actionIds: [] } });
   }
 
-  selectActions(actionIds: string[], sceneId: string | null = null): void {
+  selectActions(actionIds: string[], sceneId: string | null = null, additive = false): void {
     const selection = this.state.selection;
+    const current = selection.actionIds ?? (selection.actionId ? [selection.actionId] : []);
+    const next = additive ? [...new Set([...current, ...actionIds])] : actionIds;
     this.set({
       selection: {
         ...selection,
         sceneId: sceneId ?? selection.sceneId,
-        actionId: actionIds[0] ?? null,
-        actionIds,
+        actionId: next[next.length - 1] ?? null,
+        actionIds: next,
         elementId: null,
         elementIds: [],
       },
@@ -1424,6 +1426,12 @@ export class StudioStore {
     const actionIds = this.selectedActionIds();
     if (actionIds.length === 0) return;
     this.executeCommand({ type: "moveActions", actionIds, frameDelta });
+  }
+
+  scaleSelectedActions(factor: number): void {
+    const actionIds = this.selectedActionIds();
+    if (actionIds.length === 0) return;
+    this.executeCommand({ type: "scaleActions", actionIds, factor });
   }
 
   splitSelectedCaptionAtPlayhead(): void {

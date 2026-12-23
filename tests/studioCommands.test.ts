@@ -181,6 +181,57 @@ describe("studio editor command transactions", () => {
     expect(JSON.stringify(spec)).toBe(before);
   });
 
+  it("scales a selected action group around its start and syncs audio source windows", () => {
+    const spec = cloneRest();
+    const scene = sceneOf(spec, "problem");
+    scene.actions = [
+      { id: "cap-a", kind: "caption", atFrame: 4, durationFrames: 20, easing: "easeInOut", payload: { text: "A" } },
+      { id: "cap-b", kind: "caption", atFrame: 30, durationFrames: 20, easing: "easeInOut", payload: { text: "B" } },
+      {
+        id: "sfx-trim",
+        kind: "audio",
+        atFrame: 100,
+        durationFrames: 10,
+        easing: "linear",
+        payload: { assetId: "sfx-click", volume: 0.4, sourceInFrame: 2, sourceOutFrame: 12 },
+      },
+    ];
+    const before = JSON.stringify(spec);
+    const half = apply(spec, { type: "scaleActions", actionIds: ["cap-a", "cap-b"], factor: 0.5 });
+    expect(half.ok).toBe(true);
+    if (!half.ok) return;
+    const scaled = sceneOf(half.spec, "problem").actions;
+    expect(scaled.find((action) => action.id === "cap-a")).toMatchObject({ atFrame: 4, durationFrames: 10 });
+    expect(scaled.find((action) => action.id === "cap-b")).toMatchObject({ atFrame: 17, durationFrames: 10 });
+    expect(scaled.map((action) => action.id)).toEqual(["cap-a", "cap-b", "sfx-trim"]);
+    expect(JSON.stringify(spec)).toBe(before);
+
+    const twice = apply(spec, { type: "scaleActions", actionIds: ["cap-a", "cap-b"], factor: 2 });
+    expect(twice.ok).toBe(true);
+    if (!twice.ok) return;
+    const doubled = sceneOf(twice.spec, "problem").actions;
+    expect(doubled.find((action) => action.id === "cap-a")).toMatchObject({ atFrame: 4, durationFrames: 40 });
+    expect(doubled.find((action) => action.id === "cap-b")).toMatchObject({ atFrame: 56, durationFrames: 40 });
+
+    const audioHalf = apply(spec, { type: "scaleActions", actionIds: ["sfx-trim"], factor: 0.5 });
+    expect(audioHalf.ok).toBe(true);
+    if (!audioHalf.ok) return;
+    const audio = sceneOf(audioHalf.spec, "problem").actions.find((action) => action.id === "sfx-trim");
+    expect(audio).toMatchObject({ atFrame: 100, durationFrames: 5 });
+    if (audio?.kind === "audio") expect(audio.payload.sourceOutFrame).toBe(7);
+
+    const locked = apply(spec, { type: "scaleActions", actionIds: ["cap-a", "cap-b"], factor: 0.5 }, [], ["cap-b"]);
+    expect(locked.ok).toBe(false);
+    if (!locked.ok) expect(locked.code).toBe("LOCKED");
+    const invalid = apply(spec, { type: "scaleActions", actionIds: ["cap-a"], factor: 0 });
+    expect(invalid.ok).toBe(false);
+    if (!invalid.ok) expect(invalid.code).toBe("INVALID_FACTOR");
+    const crossScene = apply(spec, { type: "scaleActions", actionIds: ["cap-a", "hook-click"], factor: 0.5 });
+    expect(crossScene.ok).toBe(false);
+    if (!crossScene.ok) expect(crossScene.code).toBe("SCENE_MISMATCH");
+    expect(JSON.stringify(spec)).toBe(before);
+  });
+
   it("carries the output-only element hide switch into the compiled timeline", () => {
     const spec = cloneRest();
     const hidden = apply(spec, { type: "updateScene", sceneId: "hook", patch: { hideElements: true } });

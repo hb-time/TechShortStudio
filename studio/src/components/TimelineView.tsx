@@ -42,8 +42,11 @@ type DragState =
       reason: string | null;
     };
 
+type MarqueeLane = "camera" | "actions" | "captions" | "sfx";
+
 interface MarqueeState {
   sceneId: string;
+  lane: MarqueeLane;
   startFrame: number;
   currentFrame: number;
 }
@@ -469,7 +472,7 @@ export function TimelineView() {
     if (ev.target !== ev.currentTarget) return;
     ev.preventDefault();
     const startFrame = frameFromClientX(ev.clientX);
-    setMarquee({ sceneId: activeScene.id, startFrame, currentFrame: startFrame });
+    setMarquee({ sceneId: activeScene.id, lane: "camera", startFrame, currentFrame: startFrame });
     const move = (e: PointerEvent) => {
       setMarquee((current) => (current ? { ...current, currentFrame: frameFromClientX(e.clientX) } : null));
     };
@@ -490,6 +493,46 @@ export function TimelineView() {
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
+
+  const beginLaneMarquee = (lane: Exclude<MarqueeLane, "camera">, ev: React.PointerEvent<HTMLDivElement>) => {
+    if (ev.button !== 0 || !activeScene) return;
+    if (ev.target !== ev.currentTarget) return;
+    ev.preventDefault();
+    const additive = ev.shiftKey;
+    const startFrame = frameFromClientX(ev.clientX);
+    setMarquee({ sceneId: activeScene.id, lane, startFrame, currentFrame: startFrame });
+    const move = (e: PointerEvent) => {
+      setMarquee((current) => (current ? { ...current, currentFrame: frameFromClientX(e.clientX) } : null));
+    };
+    const up = (e: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      const endFrame = frameFromClientX(e.clientX);
+      const low = Math.min(startFrame, endFrame);
+      const high = Math.max(startFrame, endFrame);
+      const ids = new Set<string>();
+      for (const action of specScene?.actions ?? []) {
+        const matches =
+          lane === "actions" ? true : lane === "captions" ? action.kind === "caption" : action.kind === "audio";
+        if (!matches) continue;
+        const actionStart = sceneStart + action.atFrame;
+        const actionEnd = actionStart + Math.max(1, action.durationFrames);
+        if (actionStart <= high && actionEnd >= low) ids.add(action.id);
+      }
+      if (high - low >= 2) {
+        if (ids.size > 0) store.selectActions([...ids], activeScene.id, additive);
+        else if (!additive) store.selectActions([], activeScene.id);
+      }
+      setMarquee(null);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  const marqueeBox = (state: MarqueeState) => ({
+    left: Math.min(state.startFrame, state.currentFrame) * ppf,
+    width: Math.max(2, Math.abs(state.currentFrame - state.startFrame) * ppf),
+  });
 
   const isHidden = (elementId: string) => (player.editorHidden[player.selection.sceneId ?? ""] ?? []).includes(elementId);
 
@@ -568,6 +611,23 @@ export function TimelineView() {
             <button type="button" className="tool-btn text" onClick={() => store.deleteSelectedActions()} title={pick(lang, "删除选中动作", "Delete selected actions")} data-testid="delete-actions">
               {pick(lang, "删除", "Delete")}
             </button>
+          </div>
+        ) : null}
+        {selectedActionIds.length > 0 ? (
+          <div className="toolbar-group" aria-label={pick(lang, "整组时长缩放", "Group duration scale")}>
+            <span className="mono muted">{pick(lang, "整组时长", "Group length")}</span>
+            {([0.5, 0.75, 1.5, 2] as const).map((factor) => (
+              <button
+                key={factor}
+                type="button"
+                className="tool-btn text"
+                onClick={() => store.scaleSelectedActions(factor)}
+                title={pick(lang, `按 ×${factor} 缩放选中动作的起点与时长（组内相对间距同步缩放）`, `Scale selected action starts/durations by ×${factor}`)}
+                data-testid={`scale-actions-${factor}`}
+              >
+                {factor}×
+              </button>
+            ))}
           </div>
         ) : null}
         <div className="toolbar-group track-controls" aria-label={pick(lang, "轨道锁定与隐藏", "Track locks & visibility")}>
@@ -777,7 +837,10 @@ export function TimelineView() {
           })}
 
           {/* Actions */}
-          <TimelineRow label={pick(lang, "动作 / 关键帧", "Actions / keys")} width={totalWidth} trackHidden={Boolean(player.trackHidden.actions)} trackLocked={Boolean(player.trackLocks.actions)}>
+          <TimelineRow label={pick(lang, "动作 / 关键帧", "Actions / keys")} width={totalWidth} trackHidden={Boolean(player.trackHidden.actions)} trackLocked={Boolean(player.trackLocks.actions)} onLanePointerDown={(e) => beginLaneMarquee("actions", e)}>
+            {marquee && marquee.sceneId === activeScene?.id && marquee.lane === "actions" ? (
+              <div className="tl-marquee" style={marqueeBox(marquee)} />
+            ) : null}
             {sceneActions.map((entry) => {
               const action = entry.action;
               const isDraggingThis = dragAction?.actionId === action.id;
@@ -844,14 +907,8 @@ export function TimelineView() {
             trackHidden={Boolean(player.trackHidden.camera)}
             trackLocked={Boolean(player.trackLocks.camera)}
           >
-            {marquee && marquee.sceneId === activeScene?.id ? (
-              <div
-                className="tl-marquee"
-                style={{
-                  left: Math.min(marquee.startFrame, marquee.currentFrame) * ppf,
-                  width: Math.max(2, Math.abs(marquee.currentFrame - marquee.startFrame) * ppf),
-                }}
-              />
+            {marquee && marquee.sceneId === activeScene?.id && marquee.lane === "camera" ? (
+              <div className="tl-marquee" style={marqueeBox(marquee)} />
             ) : null}
             {activeScene?.camera.map((keyframe) => {
               const editable = Boolean(keyframe.actionId) && (keyframe.role === "shot-start" || keyframe.role === "shot-end");
@@ -922,7 +979,10 @@ export function TimelineView() {
           </TimelineRow>
 
           {/* Captions */}
-          <TimelineRow label={pick(lang, "字幕 / 旁白", "Captions")} width={totalWidth} trackHidden={Boolean(player.trackHidden.captions)} trackLocked={Boolean(player.trackLocks.captions)}>
+          <TimelineRow label={pick(lang, "字幕 / 旁白", "Captions")} width={totalWidth} trackHidden={Boolean(player.trackHidden.captions)} trackLocked={Boolean(player.trackLocks.captions)} onLanePointerDown={(e) => beginLaneMarquee("captions", e)}>
+            {marquee && marquee.sceneId === activeScene?.id && marquee.lane === "captions" ? (
+              <div className="tl-marquee" style={marqueeBox(marquee)} />
+            ) : null}
             {timeline.captions.map((caption) => {
               const actionId = caption.id.startsWith("cap-") ? caption.id.slice(4) : null;
               const located = actionId ? findActionWithScene(actionId) : null;
@@ -1010,6 +1070,7 @@ export function TimelineView() {
                 </div>
               );
             })}
+            <span className="lane-hint muted">{pick(lang, "空白处框选 · Shift 追加", "Marquee on empty lane · Shift adds")}</span>
           </TimelineRow>
 
           {/* Audio */}
@@ -1021,6 +1082,7 @@ export function TimelineView() {
               muted={!timeline.audio.some((event) => event.kind === kind)}
               trackHidden={Boolean(player.trackHidden.audio)}
               trackLocked={Boolean(player.trackLocks.audio)}
+              onLanePointerDown={kind === "sfx" ? (e) => beginLaneMarquee("sfx", e) : undefined}
               onLaneDragOver={
                 kind === "sfx"
                   ? (e) => {
@@ -1043,6 +1105,9 @@ export function TimelineView() {
                   : undefined
               }
             >
+              {kind === "sfx" && marquee && marquee.sceneId === activeScene?.id && marquee.lane === "sfx" ? (
+                <div className="tl-marquee" style={marqueeBox(marquee)} />
+              ) : null}
               {timeline.audio
                 .filter((event) => event.kind === kind)
                 .map((event) => {

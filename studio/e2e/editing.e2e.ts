@@ -380,6 +380,69 @@ async function main(): Promise<void> {
     spec = await readSpec();
     check(action(spec, rightCap.id)?.payload.text === "拆分后的字幕文本", "caption text edit persists to JSON");
 
+    // Caption-lane marquee → group scale → undo
+    await propsTab();
+    await resetTimelineScroll();
+    await page.locator(".timeline-toolbar input[type=range]").fill("8");
+    await page.locator(".timeline-body").evaluate((el) => {
+      el.scrollLeft = 0;
+      const row = Array.from(el.querySelectorAll(".tl-row")).find((item) => {
+        const label = item.querySelector(".tl-label")?.textContent ?? "";
+        return label.includes("字幕") || label.includes("Captions");
+      }) as HTMLElement | undefined;
+      if (row) el.scrollTop = Math.max(0, row.offsetTop - 90);
+    });
+    await page.waitForTimeout(250);
+    const captionLane = page.locator(".tl-row").filter({ has: page.locator(".tl-label").filter({ hasText: /字幕|Captions/ }) }).locator(".tl-lane");
+    const captionLaneBox = await captionLane.boundingBox();
+    const leftClipBox = await page.locator(`.clip-caption[data-action-id="${leftCap.id}"]`).boundingBox();
+    const rightClipBox = await page.locator(`.clip-caption[data-action-id="${rightCap.id}"]`).boundingBox();
+    check(Boolean(captionLaneBox) && Boolean(leftClipBox) && Boolean(rightClipBox), "caption lane and both split clips are visible");
+    // Use the very top of the lane: narration-derived read-only caption clips can
+    // overlap the editable halves, but the lane background above them is always free.
+    const captionLaneY = captionLaneBox!.y + 2.5;
+    const captionMarqueeStart = Math.max(captionLaneBox!.x + 3, leftClipBox!.x - 8);
+    const captionMarqueeEnd = Math.min(captionLaneBox!.x + captionLaneBox!.width - 3, rightClipBox!.x + rightClipBox!.width + 8);
+    await page.mouse.move(captionMarqueeStart, captionLaneY);
+    await page.mouse.down();
+    await page.mouse.move(captionMarqueeEnd, captionLaneY, { steps: 6 });
+    await page.waitForTimeout(120);
+    check((await page.locator(".tl-marquee").count()) === 1, "caption lane marquee renders a rubber band");
+    await page.mouse.up();
+    await page.waitForTimeout(350);
+    check((await page.locator(".tl-marquee").count()) === 0, "caption lane marquee clears after release");
+    check((await page.locator(".timeline-toolbar").innerText()).match(/2 (选中|selected)/) !== null, "caption marquee selects both split halves");
+    check((await page.locator(`.clip-caption[data-action-id="${leftCap.id}"].is-selected`).count()) === 1, "left caption half is selected");
+    check((await page.locator(`.clip-caption[data-action-id="${rightCap.id}"].is-selected`).count()) === 1, "right caption half is selected");
+
+    const beforeScale = scene(await readSpec(), "hook").actions.filter((item: any) => item.kind === "caption");
+    const beforeLeft = beforeScale.find((item: any) => item.id === leftCap.id);
+    const beforeRight = beforeScale.find((item: any) => item.id === rightCap.id);
+    await propsTab();
+    await page.locator('[data-testid="scale-actions-0.5"]').click();
+    await page.waitForTimeout(400);
+    spec = await readSpec();
+    const scaledCaps = scene(spec, "hook").actions.filter((item: any) => item.kind === "caption");
+    const scaledLeft = scaledCaps.find((item: any) => item.id === leftCap.id);
+    const scaledRight = scaledCaps.find((item: any) => item.id === rightCap.id);
+    check(Boolean(scaledLeft) && Boolean(scaledRight), "scaled group keeps both stable caption ids");
+    check(scaledLeft.atFrame === beforeLeft.atFrame, "group scale anchors the first action start");
+    check(scaledLeft.durationFrames === Math.max(1, Math.round(beforeLeft.durationFrames * 0.5)), "first caption duration halves");
+    check(
+      scaledRight.atFrame === beforeLeft.atFrame + Math.round((beforeRight.atFrame - beforeLeft.atFrame) * 0.5),
+      `second caption start scales toward the anchor (${beforeRight.atFrame} → ${scaledRight.atFrame})`,
+    );
+    check(scaledRight.durationFrames === Math.max(1, Math.round(beforeRight.durationFrames * 0.5)), "second caption duration halves");
+    await page.keyboard.press("Control+z");
+    await page.waitForTimeout(300);
+    const restoredScale = scene(await readSpec(), "hook").actions.filter((item: any) => item.kind === "caption");
+    check(
+      restoredScale.find((item: any) => item.id === leftCap.id).durationFrames === beforeLeft.durationFrames &&
+        restoredScale.find((item: any) => item.id === rightCap.id).durationFrames === beforeRight.durationFrames &&
+        restoredScale.find((item: any) => item.id === rightCap.id).atFrame === beforeRight.atFrame,
+      "undo restores the whole group scale exactly",
+    );
+
     // ============================================================
     // 4. Audio asset drop + source trims + fades
     // ============================================================
@@ -405,6 +468,26 @@ async function main(): Promise<void> {
     const audioClip = page.locator(`.clip-audio[data-action-id="${newAudio.id}"]`);
     await revealInTimeline(audioClip);
     check((await audioClip.count()) === 1, "dropped audio clip appears on the SFX timeline track");
+    await page.locator(".timeline-body").evaluate((el) => {
+      el.scrollLeft = Math.max(0, 300 * 8 - 120);
+    });
+    await page.waitForTimeout(200);
+    const sfxLaneBox = await sfxLane.boundingBox();
+    const audioBox = await audioClip.boundingBox();
+    check(Boolean(sfxLaneBox) && Boolean(audioBox), "SFX lane exposes the dropped clip geometry");
+    const sfxY = sfxLaneBox!.y + 2.5;
+    const sfxMarqueeStart = Math.max(sfxLaneBox!.x + 3, audioBox!.x - 8);
+    const sfxMarqueeEnd = Math.min(sfxLaneBox!.x + sfxLaneBox!.width - 3, audioBox!.x + audioBox!.width + 8);
+    await page.mouse.move(sfxMarqueeStart, sfxY);
+    await page.mouse.down();
+    await page.mouse.move(sfxMarqueeEnd, sfxY, { steps: 6 });
+    await page.waitForTimeout(120);
+    check((await page.locator(".tl-marquee").count()) === 1, "SFX lane marquee renders a rubber band");
+    await page.mouse.up();
+    await page.waitForTimeout(320);
+    check((await page.locator(".tl-marquee").count()) === 0, "SFX lane marquee clears after release");
+    check((await page.locator(".timeline-toolbar").innerText()).match(/1 (选中|selected)/) !== null, "SFX marquee selects the dropped audio action");
+    check((await audioClip.evaluate((el) => el.classList.contains("is-selected"))), "dropped audio clip shows the selection state");
     const audioLeft = audioClip.locator(".clip-handle-left");
     b = await audioLeft.boundingBox();
     await page.mouse.move(b!.x + 3, b!.y + 6);

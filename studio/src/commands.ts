@@ -37,6 +37,7 @@ export type EditorCommand =
   | { type: "updateAction"; sceneId: string; actionId: string; patch: Record<string, unknown> }
   | { type: "moveAction"; sceneId: string; actionId: string; atFrame?: number; durationFrames?: number }
   | { type: "moveActions"; actionIds: string[]; frameDelta: number }
+  | { type: "scaleActions"; actionIds: string[]; factor: number }
   | { type: "trimAudioClip"; sceneId: string; actionId: string; edge: "left" | "right"; deltaFrames: number }
   | { type: "splitCaption"; sceneId: string; actionId: string; splitAtFrame: number }
   | { type: "deleteActions"; actionIds: string[] }
@@ -481,6 +482,46 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       }
       return validateResult(draft, beforeCompiled, "moveActions");
     }
+    case "scaleActions": {
+      if (command.actionIds.length === 0) return fail("EMPTY_SELECTION", "没有要缩放的动作");
+      if (!Number.isFinite(command.factor) || command.factor <= 0) return fail("INVALID_FACTOR", "缩放倍数必须是正的有限数");
+      const factor = command.factor;
+      const locked = isLocked(context, [], command.actionIds);
+      if (locked) return fail("LOCKED", locked);
+      const foundActions: NonNullable<ReturnType<typeof findAction>>[] = [];
+      for (const id of command.actionIds) {
+        const found = findAction(draft, id);
+        if (!found) return fail("ACTION_NOT_FOUND", `动作 ${id} 不存在`);
+        foundActions.push(found);
+      }
+      const firstFound = foundActions[0];
+      if (!firstFound) return fail("EMPTY_SELECTION", "没有要缩放的动作");
+      const firstScene = firstFound.scene;
+      if (foundActions.some((found) => found.scene.id !== firstScene.id)) {
+        return fail("SCENE_MISMATCH", "整组时长缩放只支持同一场景内的动作");
+      }
+      const anchor = Math.min(...foundActions.map((found) => found.action.atFrame));
+      for (const found of foundActions) {
+        const action = found.action;
+        const newAt = Math.round(anchor + (action.atFrame - anchor) * factor);
+        const newDuration = action.durationFrames > 0 ? Math.max(1, Math.round(action.durationFrames * factor)) : 0;
+        action.atFrame = newAt;
+        action.durationFrames = newDuration;
+        // Keep an explicit source window consistent when scaling audio clips.
+        if (action.kind === "audio" && action.payload.sourceOutFrame !== undefined) {
+          action.payload.sourceOutFrame = (action.payload.sourceInFrame ?? 0) + newDuration;
+        }
+      }
+      const selected = new Set(command.actionIds);
+      for (const found of foundActions) {
+        const frameError = actionFrameError(found.scene, found.action);
+        if (frameError) return fail("ACTION_FRAME", frameError);
+        const overlap = overlapsOtherAction(found.scene, found.action, selected);
+        if (overlap) return fail("ACTION_OVERLAP", overlap);
+      }
+      const result = validateResult(draft, beforeCompiled, "scaleActions");
+      return result.ok ? { ...result, message: `缩放 ${foundActions.length} 个动作 ×${factor}` } : result;
+    }
     case "trimAudioClip": {
       const found = findAction(draft, command.actionId, command.sceneId);
       if (!found) return fail("ACTION_NOT_FOUND", `动作 ${command.actionId} 不存在`);
@@ -637,7 +678,7 @@ export function selectionAfterCommand(command: EditorCommand, result: CommandRes
       actionIds: result.createdActionIds,
     };
   }
-  if (command.type === "moveActions") {
+  if (command.type === "moveActions" || command.type === "scaleActions") {
     return {
       sceneId: null,
       elementId: null,

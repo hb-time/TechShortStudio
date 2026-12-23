@@ -61,7 +61,7 @@ Studio React UI (Vite)
 | 素材库 | 扫描 `public/assets`、引用关系、上传（白名单扩展名、≤20MB）、替换（确认覆盖）、图片/音频/视频预览、波形峰值 | SVG 含 `<script>` / `on*=` / `javascript:` / `<foreignObject>` / `<iframe>` 拒绝；不上传任意可执行文件 |
 | 画布与 Player | Remotion Player 实时预览；安全区、cover-safe、标题字幕区、网格、选框；Shift 多选与空白处框选；批量移动/复制/删除、对齐（左/中/右/上/下）、水平/垂直分布；元素拖拽移动/缩放与吸附；双击文本内联编辑（Enter/失焦提交，Esc 取消）；图片素材拖入画布、音频拖入时间轴；元素/轨道锁定阻止编辑 | 编译错误时切换为「无法预览」+ 诊断入口，不把非法 spec 交给 Player；内联编辑提交失败会保留原 spec 并提示；批量复制保持源元素的 focus/context 层并把副本夹在安全区内，避免副本编译为 hidden |
 | 轨道控制 | 元素/动作/镜头/字幕/音频轨道的锁定、预览隐藏、输出隐藏 | 预览隐藏不写 spec（最终仍渲染）；输出隐藏在对象轨写 `hideElements`、字幕轨写 `captions.enabled=false`（最终不渲染）；动作/镜头/音频轨不提供伪输出隐藏 |
-| 多轨时间轴 | 标尺（秒+帧刻度）、节拍线、播放头拖动；场景行（双击定位/拖动右缘改时长/右键菜单）；Focus 状态行；当前场景元素可见性行；动作行（拖动 `atFrame`、右缘改 `durationFrames`、零时长菱形、重叠/越界拒绝并提示、Shift 多选整组移动）；**镜头关键帧（播放头添加、起点/终点拖动、复制/删除、Shift 多选移动、空白处框选）**；**字幕（左右裁剪、切分、复制、文本编辑）**；**音效片段（移动、左右裁剪、音量、帧驱动淡入淡出）**；音乐/旁白/音效三轨波形、节拍行 | 缩放 0.2–16 px/frame、适配全片；吸附到拍点/播放头/场景边界/对象边界（Alt 临时关闭）；音效裁剪只改 `sourceInFrame/sourceOutFrame`，不修改素材；镜头路径中间 step、narration 字幕、音乐/旁白为只读定位 |
+| 多轨时间轴 | 标尺（秒+帧刻度）、节拍线、播放头拖动；场景行（双击定位/拖动右缘改时长/右键菜单）；Focus 状态行；当前场景元素可见性行；动作行（拖动 `atFrame`、右缘改 `durationFrames`、零时长菱形、重叠/越界拒绝并提示、Shift 多选整组移动、**空白处框选**）；**镜头关键帧（播放头添加、起点/终点拖动、复制/删除、Shift 多选移动、空白处框选）**；**字幕（左右裁剪、切分、复制、文本编辑、空白处框选）**；**音效片段（移动、左右裁剪、音量、帧驱动淡入淡出、空白处框选）**；**选中动作整组时长缩放 ×0.5 / ×0.75 / ×1.5 / ×2（锚定组内最早起点）**；音乐/旁白/音效三轨波形、节拍行 | 缩放 0.2–16 px/frame、适配全片；吸附到拍点/播放头/场景边界/对象边界（Alt 临时关闭）；音效裁剪只改 `sourceInFrame/sourceOutFrame`，不修改素材；镜头路径中间 step、narration 字幕、音乐/旁白为只读定位 |
 | Inspector | 属性/JSON/诊断三个标签；元素类型专属字段（text/node/panel/ui/chart/code/compare/flow/shape/annotation/image）；场景目的/时长/转场/布局列数/密度/focusIds/contextIds/props；动作编辑（atFrame、duration、easing、payload JSON、按 kind 专属字段；音频 sourceIn/sourceOut/fadeIn/fadeOut；镜头 target/preset/zoom）；**cubic-bezier 四数值 + SVG 实时曲线 + 可拖动控制柄**；项目设置（模板/主题/语言/fps/目标时长/画布尺寸/一键重排）；JSON 格式化/应用校验/复制 CLI 命令/inputProps/Timeline 只读/SRT 导出；诊断过滤、点击定位、服务端复核、WCAG 对比度表、缺失素材定位 | 缓动自定义曲线与元素动作/镜头关键帧共用确定性帧实现；模板/主题/尺寸等变更会立即重编译并显示诊断；重排可撤销 |
 | 播放控制 | 播放/暂停、上一帧/下一帧、首帧/末帧、倍速 0.5–2×、静音、循环、In/Out 区间（标尺绘制与清除）、全屏、适配/缩放；动作/关键帧选中时方向键逐帧移动选中对象 | 播放头跟随滚动可开关；所有快捷键在输入框中自动让位；拖动前暂停；**编辑命令提交时自动暂停并停在提交帧**（撤销/重做撤销的是 spec，不恢复播放状态） |
 | 渲染中心 | 单帧 PNG / 视频 MP4（H.264 + AAC）；全片或 `[from, to)` 区间、6s/10s 快捷片段、当前帧静帧；CRF、并发 1–4、分辨率倍率、响度归一化开关；输出路径限定 `out/` 或 `studio/exports/` 且校验扩展名；任务阶段/进度/日志/元数据；取消运行中/排队任务并清理输出；失败/取消任务重试（保留提交快照）；历史持久化 `studio/renders/jobs.json`，重启后未完成任务标为失败可重试；单帧与视频预览、打开输出 | 存在 schema/编译/诊断错误或缺失素材时 UI 阻止提交；仅警告时需勾选确认。队列默认并发 1，提交请求并发参数作用于 Remotion 内部渲染并发。同名输出覆盖，历史保留 |
@@ -70,7 +70,7 @@ Studio React UI (Vite)
 
 ### 明确未实现 / 故意只读（不伪造入口）
 
-- **时间轴动作多选只做整组移动**：`Shift` 选择多个动作/关键帧后可整组按帧移动；整组时长缩放尚未实现；镜头关键帧轨支持空白处拖出框选（框内关键帧所属 action 被选中），但普通动作轨、字幕/音频轨仍无框选。
+- **时间轴多选与整组缩放**：`Shift` 选择多个动作/关键帧后可整组按帧移动；选中后在工具栏可用 ×0.5 / ×0.75 / ×1.5 / ×2 整组缩放（锚定组内最早起点，动作起点与时长按整数帧四舍五入，音频 `sourceOutFrame` 同步）；镜头、动作、字幕、音效轨均可在空白处拖出框选（Shift 追加）。跨场景选择、缩放后越界或与未选中动作重叠会被整条拒绝。
 - **镜头路径中间 step 关键帧只读**：镜头 action 的起点/终点关键帧可添加、拖动、复制、删除；多步 `payload.path` 的中间 step 只显示与定位（在 JSON/Inspector 中编辑 path）。
 - **narration 派生字幕、音乐/旁白轨只读**：由 `spec.narration` / `spec.music` 生成；时间轴可定位与预览，编辑需改 narration/music/JSON。显式 `caption` action 与音频 `audio` action 可完整移动/裁剪/切分/复制。
 - **缓动曲线按单个 action 配置**：没有多关键帧曲线图或独立 keyframe 曲线手柄；元素 `easeBezier` 与 camera action 共用同一数学实现。
@@ -79,7 +79,7 @@ Studio React UI (Vite)
 - **撤销范围**：spec 编辑与轨道输出隐藏可撤销/重做；播放头、面板尺寸、选择、预览隐藏、轨道锁定、语言/主题等 UI 状态不进入撤销栈。
 - **锁定粒度**：元素级锁定 + 元素/动作/镜头/字幕/音频轨道锁定；无场景级锁定。
 - **协作/账号/云端**：无；仅本机单用户，无遥测、无外部请求。
-- **浏览器**：完整 320 项 E2E 在本机 Edge 159（Chromium）实跑；另在 Playwright Chromium 121 跑 13 项冒烟（真实打开示例、Player 尺寸、标尺 seek、逐帧、无 console error）。Firefox / WebKit 因本机 Playwright 浏览器 revision 与 `playwright-core` 协议不匹配（`Browser.setDefaultViewport` 失败）未验证，因此跨浏览器支持仅声明 Chromium 系。
+- **浏览器**：完整 337 项 E2E 在本机 Edge 159（Chromium）实跑；另在 Playwright Chromium 121 跑 13 项冒烟（真实打开示例、Player 尺寸、标尺 seek、逐帧、无 console error）。Firefox / WebKit 因本机 Playwright 浏览器 revision 与 `playwright-core` 协议不匹配（`Browser.setDefaultViewport` 失败）未验证，因此跨浏览器支持仅声明 Chromium 系。
 - **第三方 App 内预览**：不在 Studio 范围（沿用 CLI 真机脚本）。
 
 ## 3. 本地 HTTP 协议
@@ -132,11 +132,11 @@ Studio React UI (Vite)
 |---|---|
 | `npm run typecheck` | 通过 |
 | `npm run lint` | 通过（`eslint .`，含 studio；`studio/dist` 忽略） |
-| `npm test` | 28 个测试文件 / 226 个测试通过；含 `studioServer.test.ts` 21 项（安全/项目/素材/快照/HTTP/渲染拒绝）和 `studioCommands.test.ts` 13 项（事务、锁定、批量、音频裁剪、字幕切分、镜头 id、输出隐藏）、`easing.test.ts` 6 项（0/1、极端控制点、重复帧、不同 FPS、元素/镜头共用） |
+| `npm test` | 28 个测试文件 / 227 个测试通过；含 `studioServer.test.ts` 21 项（安全/项目/素材/快照/HTTP/渲染拒绝）和 `studioCommands.test.ts` 14 项（事务、锁定、批量、对齐分布、音频裁剪、字幕切分、整组时长缩放、镜头 id、输出隐藏）、`easing.test.ts` 6 项（0/1、极端控制点、重复帧、不同 FPS、元素/镜头共用） |
 | `npm run validate -- examples/*.json` | 6 个示例全部通过、0 警告（code-execution、comparison、data-story、product-demo、rest-api、v02-features） |
 | `npx tsx scripts/qa.ts --file out/rest-api.mp4 --spec examples/rest-api.json` | 13 通过 / 0 失败（h264、1080×1920、30fps、yuv420p、1080 帧、36.000s、AAC 48kHz、−15.0 LUFS / −1.5 dBTP） |
 | `npm run studio:build` | 通过（Vite 6，输出 `studio/dist`） |
-| `npm run studio:e2e` | **320 项检查全部通过**（208 旧闭环 + 112 编辑闭环；真实 Edge headless + 本机 Studio server + 真实 Remotion 渲染；摘要 `docs/studio/e2e-summary.json`、`editing-summary.json`） |
+| `npm run studio:e2e` | **337 项检查全部通过**（208 旧闭环 + 129 编辑闭环；真实 Edge headless + 本机 Studio server + 真实 Remotion 渲染；摘要 `docs/studio/e2e-summary.json`、`editing-summary.json`） |
 | `npm run studio:smoke` | Edge 159 冒烟 13 项通过；`STUDIO_E2E_BROWSER=chromium` 在 Playwright Chromium 121 冒烟 13 项通过（摘要 `browser-smoke-edge.json` / `browser-smoke-chromium.json`） |
 
 E2E 覆盖（真实 Playwright 操作）：
@@ -156,7 +156,7 @@ E2E 覆盖（真实 Playwright 操作）：
 - 命令面板过滤/切换视图/Esc、快捷键弹窗、UI 深浅主题、中英文切换、专注模式退出；
 - 重启第二个 `RenderQueue` 读取持久化历史，完成任务的 ffprobe 元数据仍存在。
 
-编辑闭环 E2E（112 项，`editing.e2e.ts`）：
+编辑闭环 E2E（129 项，`editing.e2e.ts`）：
 - 从 `examples/rest-api.json` 修改 id/topic 后另存为 Studio 项目；镜头关键帧通过工具栏添加，Timeline 拖动 `atFrame 30→36`，Inspector/JSON/编译相机关键帧一致，撤销恢复；
 - 字幕 action 添加、左裁剪（start/duration 同步）、播放头切分（两个稳定 id）、文本编辑持久化；
 - 音频素材拖入 SFX 轨生成稳定 `audio-clip` action；左裁剪 `atFrame+1/sourceIn+1/sourceOut不变/duration-1`，Inspector 音量 0.72、淡入 2 帧、淡出 2 帧写回 JSON，素材路径未变；
@@ -164,6 +164,8 @@ E2E 覆盖（真实 Playwright 操作）：
 - Canvas Shift 多选两个元素 → 批量同 delta 移动 → 撤销/重做精确恢复；锁定 title 后批量拖动被拒绝且 note 零移动；
 - 文本双击内联编辑：Esc 不提交、Enter 提交、失焦提交；
 - 时间轴镜头轨空白处拖出框选（`.tl-marquee` 绘制、释放后清除），落在框内的关键帧 action 被选中并在工具栏显示「1 选中」；
+- 字幕轨框选两个切分半段（`.tl-marquee` 出现/清除、工具栏 2 选中、两段均高亮），点「0.5×」后两段时长各减半、第二段起点按组内相对偏移缩到 49→44、首段起点不动、id 不变；undo 恢复两段 atFrame/duration；
+- 音效轨框选拖入的音频片段：橡皮筋出现/清除、工具栏 1 选中、片段高亮，说明选择的仍是同一个稳定 audio action；
 - 轨道：预览隐藏不写 spec，仅移除编辑器选框、Player 画面内容不变；输出隐藏写 `hideElements` 使同源 Player 跳过元素（证明预览与导出共用渲染路径），可撤销；字幕输出隐藏关闭 captions；动作轨锁定拒绝拖动；
 - 画布批量操作：Shift 选中 title/ui-panel/note 三元素后点真实工具栏「对齐（垂直居中）」→ 三个元素中心落到同一线（真实 rect 变化）；「垂直分布」→ 上下间距相等 170/170 且两端锚点不动；两步均撤销精确还原；
 - 批量复制/删除：复制三元素生成 3 个全新稳定 id（`title-copy` 等）、复制件自动进入与源相同的 focus/context 层（否则编译为 hidden）并夹在安全区内；删除只移除复制件、原始元素保留；两次撤销依次恢复复制件与整笔复制事务；
@@ -190,7 +192,7 @@ E2E 覆盖（真实 Playwright 操作）：
 | `docs/studio/evidence-edit-still.png` | 编辑项目帧 45 真实 still（1080×1920） |
 | `docs/studio/evidence-edit-clip.mp4` | 编辑项目 2 秒导出（60 帧，H.264 + AAC） |
 | `docs/studio/e2e-summary.json` | 208 项检查名、ffprobe 元数据、SHA-256、任务 ID、取消/重试与快照记录 |
-| `docs/studio/editing-summary.json` | 112 项编辑闭环检查、镜头/字幕/音频/贝塞尔/批量操作/播放暂停数据与渲染元数据 |
+| `docs/studio/editing-summary.json` | 129 项编辑闭环检查、镜头/字幕/音频/贝塞尔/批量操作/播放暂停数据与渲染元数据 |
 | `out/studio-e2e-frame.png` / `out/studio-e2e-clip.mp4` | E2E 输出（`out/` 被 gitignore） |
 
 ## 7. 运行时目录

@@ -394,12 +394,12 @@ npm run studio:e2e                    → 208 项检查全部通过（Edge headl
 ```text
 npm run typecheck                     → 通过
 npm run lint                          → 通过
-npm test                              → 28 files / 226 tests passed
+npm test                              → 28 files / 227 tests passed
 npm run validate -- examples/*.json   → 6 示例通过，0 警告
 npx tsx scripts/qa.ts --file out/rest-api.mp4 --spec examples/rest-api.json
                                       → 13 通过 / 0 失败
 npm run studio:build                  → 通过
-npm run studio:e2e                    → 320 checks passed（208 原有闭环 + 112 编辑闭环）
+npm run studio:e2e                    → 337 checks passed（208 原有闭环 + 129 编辑闭环）
 npm run studio:smoke                  → Edge 159 → 13 checks passed
 STUDIO_E2E_BROWSER=chromium node node_modules/tsx/dist/cli.mjs studio/e2e/browser-smoke.e2e.ts
                                       → Chromium 121 → 13 checks passed
@@ -414,6 +414,8 @@ STUDIO_E2E_BROWSER=chromium node node_modules/tsx/dist/cli.mjs studio/e2e/browse
 - Canvas Shift 多选 title+note，批量同 delta 移动；undo/redo 精确恢复；锁定 title 后批量拖动整体被拒绝，note 零位移并出现真实拒绝提示。
 - 双击文本内联编辑：Esc 不改 JSON、Enter 提交、失焦提交；最终保存内容为「失焦提交的内联标题」。
 - 时间轴镜头轨框选：空白处拖出橡皮筋（`.tl-marquee` 出现并在释放后清除），框内关键帧 action 被选中、工具栏显示 1 选中；选中后复制/删除仍走同一 command 事务。
+- 字幕轨框选：在字幕行顶部空白处从第一段左侧拖到第二段右侧，橡皮筋出现/清除，工具栏显示 2 选中、两个切分半段都高亮；随后点「0.5×」，两段 durationFrames 各自减半、第二段 atFrame 49→44（以组内最早起点为锚）、首段 atFrame 不变、稳定 id 不变；undo 精确恢复两段 atFrame/duration。
+- 音效轨框选：拖入音频后在该轨空白处框选，工具栏显示 1 选中且同一 `audio-clip` 片段高亮；继续左裁剪时仍沿用同一个 action，证明框选只改选择、不改数据。
 - 画布三元素对齐/分布：Shift 选中 title/ui-panel/note 后点工具栏「垂直居中」→ 三元素中心共线且 title/note 均发生真实位移，undo 精确还原；「垂直分布」→ 中间元素位移、上下间距 170/170、两端锚点不动，undo 精确还原。
 - 批量复制/删除：复制三元素生成 `title-copy` 等 3 个新稳定 id，副本自动进入源元素的 focus/context 层（否则编译为 hidden）并被夹在安全区；删除只移除副本、原始元素保留；先撤销删除恢复副本，再撤销复制回 3 元素 —— 说明复制/删除各自是单事务。
 - 播放时提交编辑：真实播放 30→38，对齐命令提交后播放头停在 39（继续等 800ms 不前进），按钮回 ▶、rect 已写入 JSON，undo 可还原。
@@ -424,5 +426,5 @@ STUDIO_E2E_BROWSER=chromium node node_modules/tsx/dist/cli.mjs studio/e2e/browse
 - 同帧 45 的 Player 截图 `06-editing-player-frame45.png` 与真实 still `evidence-edit-still.png`（1080×1920）内容一致；2 秒导出 `evidence-edit-clip.mp4` 为 60 帧 H.264+AAC（−15.0 LUFS / −3.3 dBTP）。
 - 越界左裁剪被事务拒绝，JSON 保持原值并提示；无异常 console/page error。
 
-**仍未实现 / 只读**：时间轴整组动作时长缩放未实现；镜头关键帧轨支持框选，普通动作轨与字幕/音频轨无框选；镜头 path 中间 step、narration 字幕、音乐/旁白轨只读；曲线按单 action 配置（无多关键帧曲线图）；内联编辑只限 text；无音频录制/波形编辑；跨浏览器仅验证 Chromium 系（Edge 159 全量、Chromium 121 冒烟），Firefox/Safari 因 Playwright revision 不匹配未验证。
+**仍未实现 / 只读**：镜头 path 中间 step、narration 字幕、音乐/旁白轨只读；曲线按单 action 配置（无多关键帧曲线图）；内联编辑只限 text；无音频录制/波形编辑；跨浏览器仅验证 Chromium 系（Edge 159 全量、Chromium 121 冒烟），Firefox/Safari 因 Playwright revision 不匹配未验证。
 
