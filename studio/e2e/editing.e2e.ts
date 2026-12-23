@@ -277,6 +277,14 @@ async function main(): Promise<void> {
     const atField = page.locator('.right-panel label.field').filter({ hasText: /起始 \(场景帧\)|atFrame/ }).locator("input").first();
     check((await atField.inputValue()) === String(movedCamera.atFrame), "Inspector atFrame matches JSON after camera drag");
     check((await page.locator(`.tl-key[data-action-id="${camera.id}"]`).count()) >= 2, "camera start/end keyframes stay linked to the same action");
+    const beforeInvalidInspector = action(await readSpec(), camera.id).atFrame;
+    await propsTab();
+    await atField.fill("59");
+    await atField.blur();
+    await page.waitForTimeout(350);
+    const afterInvalidInspector = action(await readSpec(), camera.id).atFrame;
+    check(afterInvalidInspector === beforeInvalidInspector, "Inspector atFrame edit that would overflow the scene is rejected without changing JSON");
+    check((await page.locator(".toast-stack").innerText()).match(/未应用|Not applied|超出|exceeds/) !== null, "invalid Inspector frame shows a rejection message");
     await page.keyboard.press("Control+z");
     await page.waitForTimeout(300);
     spec = await readSpec();

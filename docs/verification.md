@@ -399,7 +399,7 @@ npm run validate -- examples/*.json   → 6 示例通过，0 警告
 npx tsx scripts/qa.ts --file out/rest-api.mp4 --spec examples/rest-api.json
                                       → 13 通过 / 0 失败
 npm run studio:build                  → 通过
-npm run studio:e2e                    → 285 checks passed（208 原有闭环 + 77 编辑闭环）
+npm run studio:e2e                    → 287 checks passed（208 原有闭环 + 79 编辑闭环）
 ```
 
 **编辑闭环 E2E 实测**（`docs/studio/editing-summary.json`）

@@ -136,7 +136,7 @@ Studio React UI (Vite)
 | `npm run validate -- examples/*.json` | 6 个示例全部通过、0 警告（code-execution、comparison、data-story、product-demo、rest-api、v02-features） |
 | `npx tsx scripts/qa.ts --file out/rest-api.mp4 --spec examples/rest-api.json` | 13 通过 / 0 失败（h264、1080×1920、30fps、yuv420p、1080 帧、36.000s、AAC 48kHz、−15.0 LUFS / −1.5 dBTP） |
 | `npm run studio:build` | 通过（Vite 6，输出 `studio/dist`） |
-| `npm run studio:e2e` | **285 项检查全部通过**（208 旧闭环 + 77 编辑闭环；真实 Edge headless + 本机 Studio server + 真实 Remotion 渲染；摘要 `docs/studio/e2e-summary.json`、`editing-summary.json`） |
+| `npm run studio:e2e` | **287 项检查全部通过**（208 旧闭环 + 79 编辑闭环；真实 Edge headless + 本机 Studio server + 真实 Remotion 渲染；摘要 `docs/studio/e2e-summary.json`、`editing-summary.json`） |
 
 E2E 覆盖（真实 Playwright 操作）：
 - 启动/项目列表、打开 3 个示例（rest-api / data-story / code-execution）验证 Player DOM 与不同模板；
@@ -155,7 +155,7 @@ E2E 覆盖（真实 Playwright 操作）：
 - 命令面板过滤/切换视图/Esc、快捷键弹窗、UI 深浅主题、中英文切换、专注模式退出；
 - 重启第二个 `RenderQueue` 读取持久化历史，完成任务的 ffprobe 元数据仍存在。
 
-编辑闭环 E2E（77 项，`editing.e2e.ts`）：
+编辑闭环 E2E（79 项，`editing.e2e.ts`）：
 - 从 `examples/rest-api.json` 修改 id/topic 后另存为 Studio 项目；镜头关键帧通过工具栏添加，Timeline 拖动 `atFrame 30→36`，Inspector/JSON/编译相机关键帧一致，撤销恢复；
 - 字幕 action 添加、左裁剪（start/duration 同步）、播放头切分（两个稳定 id）、文本编辑持久化；
 - 音频素材拖入 SFX 轨生成稳定 `audio-clip` action；左裁剪 `atFrame+1/sourceIn+1/sourceOut不变/duration-1`，Inspector 音量 0.72、淡入 2 帧、淡出 2 帧写回 JSON，素材路径未变；
@@ -183,7 +183,7 @@ E2E 覆盖（真实 Playwright 操作）：
 | `docs/studio/evidence-edit-still.png` | 编辑项目帧 45 真实 still（1080×1920） |
 | `docs/studio/evidence-edit-clip.mp4` | 编辑项目 2 秒导出（60 帧，H.264 + AAC） |
 | `docs/studio/e2e-summary.json` | 208 项检查名、ffprobe 元数据、SHA-256、任务 ID、取消/重试与快照记录 |
-| `docs/studio/editing-summary.json` | 77 项编辑闭环检查、镜头/字幕/音频/贝塞尔持久化数据与渲染元数据 |
+| `docs/studio/editing-summary.json` | 79 项编辑闭环检查、镜头/字幕/音频/贝塞尔持久化数据与渲染元数据 |
 | `out/studio-e2e-frame.png` / `out/studio-e2e-clip.mp4` | E2E 输出（`out/` 被 gitignore） |
 
 ## 7. 运行时目录

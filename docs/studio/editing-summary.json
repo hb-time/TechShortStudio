@@ -1,6 +1,6 @@
 {
-  "ranAt": "2026-12-23T12:33:56.004Z",
-  "checks": 77,
+  "ranAt": "2026-12-23T12:44:31.179Z",
+  "checks": 79,
   "checkNames": [
     "JSON id/topic edit marks project dirty",
     "studio-e2e-edit project file created",
@@ -12,6 +12,8 @@
     "camera atFrame changed by timeline drag (30 → 36)",
     "Inspector atFrame matches JSON after camera drag",
     "camera start/end keyframes stay linked to the same action",
+    "Inspector atFrame edit that would overflow the scene is rejected without changing JSON",
+    "invalid Inspector frame shows a rejection message",
     "undo restores camera atFrame",
     "caption action added through Inspector",
     "caption clip visible in timeline",

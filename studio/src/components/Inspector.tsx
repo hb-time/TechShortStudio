@@ -84,11 +84,18 @@ function PropsTab() {
   if (!spec) return null;
 
   const updateSpec = (recipe: (draft: import("../../../src/schema/spec").VideoSpec) => void) => store.updateSpec(recipe);
-  const updateScene = (recipe: (scene: import("../../../src/schema/scene").SceneSpec) => void) =>
-    updateSpec((draft) => {
-      const scene = draft.scenes.find((sc) => sc.id === selection.sceneId);
-      if (scene) recipe(scene);
-    });
+  const updateScene = (recipe: (scene: import("../../../src/schema/scene").SceneSpec) => void) => {
+    const sceneId = selection.sceneId;
+    const current = store.state.spec?.scenes.find((sc) => sc.id === sceneId);
+    if (!sceneId || !current) return;
+    const draft = structuredClone(current) as import("../../../src/schema/scene").SceneSpec;
+    const before = JSON.stringify(draft);
+    recipe(draft);
+    if (JSON.stringify(draft) === before) return;
+    const patch: Record<string, unknown> = { ...(draft as unknown as Record<string, unknown>) };
+    delete patch.id;
+    store.executeCommand({ type: "updateScene", sceneId, patch });
+  };
   const updateElement = (recipe: (el: SceneElement) => void) => {
     if (!selection.elementId) return;
     if (store.state.trackLocks.objects) {
@@ -99,26 +106,36 @@ function PropsTab() {
       store.toast("warn", pick(lang, "元素已锁定，解锁后才能编辑。", "Element is locked; unlock it before editing."));
       return;
     }
-    updateSpec((draft) => {
-      const scene = draft.scenes.find((sc) => sc.id === selection.sceneId);
-      const el = scene?.elements.find((e) => e.id === selection.elementId);
-      if (el) recipe(el);
-    });
+    const sceneId = selection.sceneId;
+    const current = store.state.spec?.scenes.find((sc) => sc.id === sceneId)?.elements.find((el) => el.id === selection.elementId);
+    if (!sceneId || !current) return;
+    const draft = structuredClone(current) as SceneElement;
+    const before = JSON.stringify(draft);
+    recipe(draft);
+    if (JSON.stringify(draft) === before) return;
+    const patch: Record<string, unknown> = { ...(draft as unknown as Record<string, unknown>) };
+    delete patch.id;
+    delete patch.type;
+    store.executeCommand({ type: "updateElement", sceneId, elementId: current.id, patch });
   };
   const updateAction = (actionId: string, recipe: (a: Action) => void) => {
-    const currentScene = store.state.spec?.scenes.find((sc) => sc.id === selection.sceneId);
+    const sceneId = selection.sceneId;
+    const currentScene = store.state.spec?.scenes.find((sc) => sc.id === sceneId);
     const target = currentScene?.actions.find((item) => item.id === actionId);
-    if (!target) return;
+    if (!sceneId || !currentScene || !target) return;
     const track = target.kind === "camera" ? "camera" : target.kind === "caption" ? "captions" : target.kind === "audio" ? "audio" : "actions";
     if (store.state.trackLocks.actions || store.state.trackLocks[track]) {
       store.toast("warn", pick(lang, `轨道 ${track} 已锁定，动作编辑被阻止。`, `Track ${track} is locked; action edits are blocked.`));
       return;
     }
-    updateSpec((draft) => {
-      const scene = draft.scenes.find((sc) => sc.id === selection.sceneId);
-      const a = scene?.actions.find((item) => item.id === actionId);
-      if (a) recipe(a);
-    });
+    const draft = structuredClone(target) as Action;
+    const before = JSON.stringify(draft);
+    recipe(draft);
+    if (JSON.stringify(draft) === before) return;
+    const patch: Record<string, unknown> = { ...(draft as unknown as Record<string, unknown>) };
+    delete patch.id;
+    delete patch.kind;
+    store.executeCommand({ type: "updateAction", sceneId, actionId, patch });
   };
 
   return (
