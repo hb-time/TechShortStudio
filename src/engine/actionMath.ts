@@ -2,6 +2,7 @@ import type { Action } from "../schema";
 import type { Rect } from "../schema/common";
 import type { CompiledAction } from "../compiler/timeline";
 import { ease } from "./easing";
+import { easeBezier } from "../compiler/bezier";
 
 export type ActionOf<K extends Action["kind"]> = Extract<Action, { kind: K }>;
 
@@ -31,7 +32,8 @@ export function actionProgress(entry: CompiledAction, frame: number): number {
   if (globalEnd <= globalStart) return frame >= globalStart ? 1 : 0;
   if (frame <= globalStart) return 0;
   if (frame >= globalEnd) return 1;
-  return ease(action.easing, (frame - globalStart) / (globalEnd - globalStart));
+  const progress = (frame - globalStart) / (globalEnd - globalStart);
+  return action.easingBezier ? easeBezier(progress, action.easingBezier) : ease(action.easing, progress);
 }
 
 export interface ElementMotion {

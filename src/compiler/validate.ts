@@ -210,7 +210,17 @@ export function validateSpec(
   const usedAssetIds = new Set<string>();
   const narrationUsage = new Map<string, string[]>();
   const globalActionIds = new Set<string>();
-  const audioActions: { id: string; frame: number; durationFrames: number; assetId: string; volume: number }[] = [];
+  const audioActions: {
+    id: string;
+    frame: number;
+    durationFrames: number;
+    assetId: string;
+    volume: number;
+    sourceInFrame?: number;
+    sourceOutFrame?: number;
+    fadeInFrames?: number;
+    fadeOutFrames?: number;
+  }[] = [];
   const captionActions: { id: string; frame: number; durationFrames: number; text: string }[] = [];
   const sceneKinds = new Set<string>();
 
@@ -830,12 +840,30 @@ export function validateSpec(
           break;
         }
         case "audio": {
+          const sourceIn = action.payload.sourceInFrame ?? 0;
+          const sourceOut = action.payload.sourceOutFrame;
+          if (sourceOut !== undefined && sourceOut <= sourceIn) {
+            error("AUDIO_TRIM", `audio action ${action.id} 的 sourceOutFrame ${sourceOut} 必须大于 sourceInFrame ${sourceIn}`, {
+              sceneId: scene.id,
+              actionId: action.id,
+            });
+          }
+          if (sourceOut !== undefined && sourceOut - sourceIn !== action.durationFrames) {
+            error("AUDIO_TRIM", `audio action ${action.id} 的 source 窗口 ${sourceOut - sourceIn} 帧与 timeline durationFrames ${action.durationFrames} 不一致`, {
+              sceneId: scene.id,
+              actionId: action.id,
+            });
+          }
           audioActions.push({
             id: action.id,
             frame: range.start + action.atFrame,
             durationFrames: action.durationFrames,
             assetId: action.payload.assetId,
             volume: action.payload.volume,
+            sourceInFrame: sourceIn,
+            sourceOutFrame: sourceOut,
+            fadeInFrames: action.payload.fadeInFrames,
+            fadeOutFrames: action.payload.fadeOutFrames,
           });
           usedAssetIds.add(action.payload.assetId);
           if (action.durationFrames <= 0) {

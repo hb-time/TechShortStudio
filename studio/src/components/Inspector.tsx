@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { actionHasDuration, actionLabel, actionTargetId, TEMPLATES } from "../model";
 import { pick } from "../i18n";
-import { THEME_IDS, type ThemeId } from "../../../src/schema/common";
+import { THEME_IDS, type BezierPoints, type ThemeId } from "../../../src/schema/common";
 import { useStudioSelector, useStudioStore } from "../useStudio";
 import type { ElementType, SceneElement } from "../../../src/schema/elements";
 import type { Action } from "../../../src/schema/actions";
 import type { Diagnostic } from "../../../src/schema/diagnostics";
 import type { RightTab } from "../store";
 import { toSrt } from "../../../src/prepare/srt";
+import { easeBezier } from "../../../src/compiler/bezier";
 import { CheckboxField, Field, JsonField, NumberField, SelectField, TextField } from "./fields";
 
 const TONES = ["neutral", "accent", "success", "error", "warning", "muted"] as const;
@@ -88,18 +89,37 @@ function PropsTab() {
       const scene = draft.scenes.find((sc) => sc.id === selection.sceneId);
       if (scene) recipe(scene);
     });
-  const updateElement = (recipe: (el: SceneElement) => void) =>
+  const updateElement = (recipe: (el: SceneElement) => void) => {
+    if (!selection.elementId) return;
+    if (store.state.trackLocks.objects) {
+      store.toast("warn", pick(lang, "元素轨道已锁定，属性编辑被阻止。", "Objects track is locked; property edits are blocked."));
+      return;
+    }
+    if (store.state.editorLocked.includes(selection.elementId)) {
+      store.toast("warn", pick(lang, "元素已锁定，解锁后才能编辑。", "Element is locked; unlock it before editing."));
+      return;
+    }
     updateSpec((draft) => {
       const scene = draft.scenes.find((sc) => sc.id === selection.sceneId);
       const el = scene?.elements.find((e) => e.id === selection.elementId);
       if (el) recipe(el);
     });
-  const updateAction = (actionId: string, recipe: (a: Action) => void) =>
+  };
+  const updateAction = (actionId: string, recipe: (a: Action) => void) => {
+    const currentScene = store.state.spec?.scenes.find((sc) => sc.id === selection.sceneId);
+    const target = currentScene?.actions.find((item) => item.id === actionId);
+    if (!target) return;
+    const track = target.kind === "camera" ? "camera" : target.kind === "caption" ? "captions" : target.kind === "audio" ? "audio" : "actions";
+    if (store.state.trackLocks.actions || store.state.trackLocks[track]) {
+      store.toast("warn", pick(lang, `轨道 ${track} 已锁定，动作编辑被阻止。`, `Track ${track} is locked; action edits are blocked.`));
+      return;
+    }
     updateSpec((draft) => {
       const scene = draft.scenes.find((sc) => sc.id === selection.sceneId);
       const a = scene?.actions.find((item) => item.id === actionId);
       if (a) recipe(a);
     });
+  };
 
   return (
     <div className="stack inspector">
@@ -356,6 +376,79 @@ function PropsTab() {
   );
 }
 
+function BezierCurveEditor({ points, onCommit }: { points: BezierPoints; onCommit: (points: BezierPoints) => void }) {
+  const lang = useStudioSelector((state) => state.lang);
+  const [local, setLocal] = useState<BezierPoints>(points);
+  const latest = useRef<BezierPoints>(points);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  useEffect(() => {
+    setLocal(points);
+    latest.current = points;
+  }, [points]);
+  const width = 140;
+  const height = 150;
+  const left = 14;
+  const top = 8;
+  const plotW = 112;
+  const plotH = 124;
+  const xOf = (x: number) => left + x * plotW;
+  const yOf = (y: number) => top + ((2 - y) / 3) * plotH;
+  const sample = Array.from({ length: 65 }, (_, index) => {
+    const t = index / 64;
+    const value = easeBezier(t, local);
+    return `${xOf(t)},${yOf(Math.max(-1, Math.min(2, value)))}`;
+  });
+  const startDrag = (index: 1 | 2) => (event: React.PointerEvent<SVGCircleElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const move = (e: PointerEvent) => {
+      const svg = svgRef.current;
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
+      const x = Math.max(0, Math.min(1, ((e.clientX - rect.left) / rect.width * width - left) / plotW));
+      const y = Math.max(-2, Math.min(3, 2 - (((e.clientY - rect.top) / rect.height * height - top) / plotH) * 3));
+      const next: BezierPoints = [
+        index === 1 ? Math.round(x * 100) / 100 : local[0],
+        index === 1 ? Math.round(y * 100) / 100 : local[1],
+        index === 2 ? Math.round(x * 100) / 100 : local[2],
+        index === 2 ? Math.round(y * 100) / 100 : local[3],
+      ];
+      latest.current = next;
+      setLocal(next);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      onCommit(latest.current);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  return (
+    <div className="bezier-editor">
+      <span className="field-label">
+        {pick(lang, "曲线预览（拖动控制柄，释放时一次提交；y 可越界制造回弹）", "Curve preview (drag handles; one commit on release; y may overshoot)")}
+      </span>
+      <svg
+        ref={svgRef}
+        viewBox={`0 0 ${width} ${height}`}
+        className="bezier-svg"
+        data-testid="bezier-curve"
+        aria-label={pick(lang, "贝塞尔曲线编辑器", "Cubic-bezier editor")}
+      >
+        <line x1={xOf(0)} y1={yOf(0)} x2={xOf(1)} y2={yOf(1)} className="bezier-guide" />
+        <line x1={xOf(0)} y1={yOf(0)} x2={xOf(local[0])} y2={yOf(local[1])} className="bezier-handle-line" />
+        <line x1={xOf(1)} y1={yOf(1)} x2={xOf(local[2])} y2={yOf(local[3])} className="bezier-handle-line" />
+        <polyline points={sample.join(" ")} className="bezier-curve" />
+        <circle cx={xOf(local[0])} cy={yOf(local[1])} r={5} className="bezier-handle" data-testid="bezier-control-1" onPointerDown={startDrag(1)} />
+        <circle cx={xOf(local[2])} cy={yOf(local[3])} r={5} className="bezier-handle" data-testid="bezier-control-2" onPointerDown={startDrag(2)} />
+        <text x={xOf(local[0]) + 8} y={yOf(local[1]) - 6} className="bezier-label">P1 {local[0].toFixed(2)}, {local[1].toFixed(2)}</text>
+        <text x={xOf(local[2]) - 54} y={yOf(local[3]) - 6} className="bezier-label">P2 {local[2].toFixed(2)}, {local[3].toFixed(2)}</text>
+      </svg>
+    </div>
+  );
+}
+
 function ProjectSettings({
   spec,
   update,
@@ -602,15 +695,40 @@ function ActionEditor({
         ) : null}
         <SelectField
           label={pick(lang, "缓动", "Easing")}
-          value={action.easing}
+          value={action.easingBezier ? "custom" : action.easing}
           options={[
             { value: "easeInOut", label: "easeInOut" },
             { value: "easeOut", label: "easeOut" },
             { value: "linear", label: "linear" },
+            { value: "custom", label: pick(lang, "自定义贝塞尔", "Custom Bézier") },
           ]}
-          onCommit={(v) => onChange((a) => { a.easing = v; })}
+          onCommit={(v) => {
+            onChange((a) => {
+              if (v === "custom") {
+                a.easingBezier = [0.42, 0, 0.58, 1];
+                a.easing = "easeInOut";
+              } else {
+                delete a.easingBezier;
+                a.easing = v as import("../../../src/schema/common").Easing;
+              }
+            });
+          }}
         />
       </div>
+      {action.easingBezier ? (
+        <>
+          <div className="field-grid">
+            <NumberField label="bezier x1" value={action.easingBezier[0]} min={0} max={1} step={0.01} onCommit={(v) => onChange((a) => { if ("easingBezier" in a && a.easingBezier) a.easingBezier = [v, a.easingBezier[1], a.easingBezier[2], a.easingBezier[3]]; })} />
+            <NumberField label="bezier y1" value={action.easingBezier[1]} min={-2} max={3} step={0.01} onCommit={(v) => onChange((a) => { if ("easingBezier" in a && a.easingBezier) a.easingBezier = [a.easingBezier[0], v, a.easingBezier[2], a.easingBezier[3]]; })} />
+            <NumberField label="bezier x2" value={action.easingBezier[2]} min={0} max={1} step={0.01} onCommit={(v) => onChange((a) => { if ("easingBezier" in a && a.easingBezier) a.easingBezier = [a.easingBezier[0], a.easingBezier[1], v, a.easingBezier[3]]; })} />
+            <NumberField label="bezier y2" value={action.easingBezier[3]} min={-2} max={3} step={0.01} onCommit={(v) => onChange((a) => { if ("easingBezier" in a && a.easingBezier) a.easingBezier = [a.easingBezier[0], a.easingBezier[1], a.easingBezier[2], v]; })} />
+          </div>
+          <BezierCurveEditor
+            points={action.easingBezier}
+            onCommit={(points) => onChange((a) => { a.easingBezier = points; })}
+          />
+        </>
+      ) : null}
       {action.kind === "state" ? (
         <div className="field-grid">
           <TextField label="from" value={action.payload.from} onCommit={(v) => onChange((a) => { if (a.kind === "state") a.payload.from = v; })} />
@@ -658,7 +776,8 @@ function ActionEditor({
         </div>
       ) : null}
       {action.kind === "camera" ? (
-        <div className="field-grid">
+        <>
+          <div className="field-grid">
           <SelectField
             label="targetId"
             value={action.payload.targetId ?? ""}
@@ -681,16 +800,75 @@ function ActionEditor({
             ]}
             onCommit={(v) => onChange((a) => { if (a.kind === "camera") a.payload.preset = v; })}
           />
+          <NumberField
+            label={pick(lang, "zoom（覆盖 preset）", "zoom (overrides preset)")}
+            value={action.payload.zoom ?? 1.5}
+            min={1}
+            max={3}
+            step={0.1}
+            onCommit={(v) => onChange((a) => { if (a.kind === "camera") a.payload.zoom = Math.round(v * 100) / 100; })}
+          />
         </div>
+        {action.payload.zoom !== undefined ? (
+          <button
+            type="button"
+            className="btn btn-small"
+            onClick={() => onChange((a) => { if (a.kind === "camera") delete a.payload.zoom; })}
+          >
+            {pick(lang, "清除自定义 zoom（回到 preset）", "Clear custom zoom")}
+          </button>
+        ) : null}
+        </>
       ) : null}
       {action.kind === "caption" ? (
         <TextField label="text" value={action.payload.text} onCommit={(v) => onChange((a) => { if (a.kind === "caption") a.payload.text = v || "字幕"; })} multiline />
       ) : null}
       {action.kind === "audio" ? (
-        <div className="field-grid">
-          <TextField label="assetId" value={action.payload.assetId} onCommit={(v) => onChange((a) => { if (a.kind === "audio") a.payload.assetId = v; })} />
-          <NumberField label="volume" value={action.payload.volume} min={0} max={1} step={0.05} onCommit={(v) => onChange((a) => { if (a.kind === "audio") a.payload.volume = v; })} />
-        </div>
+        <>
+          <div className="field-grid">
+            <TextField label="assetId" value={action.payload.assetId} onCommit={(v) => onChange((a) => { if (a.kind === "audio") a.payload.assetId = v; })} />
+            <NumberField label="volume" value={action.payload.volume} min={0} max={1} step={0.05} onCommit={(v) => onChange((a) => { if (a.kind === "audio") a.payload.volume = v; })} />
+            <NumberField
+              label={pick(lang, "源入点 (帧)", "sourceInFrame")}
+              value={action.payload.sourceInFrame ?? 0}
+              min={0}
+              max={999999}
+              onCommit={(v) =>
+                onChange((a) => {
+                  if (a.kind !== "audio") return;
+                  a.payload.sourceInFrame = Math.round(v);
+                  a.payload.sourceOutFrame = a.payload.sourceInFrame + a.durationFrames;
+                })
+              }
+              hint={pick(lang, "只裁剪素材播放窗口，不修改原始文件", "Trims the source window only; never edits the file")}
+            />
+            <NumberField
+              label={pick(lang, "源出点 (帧)", "sourceOutFrame")}
+              value={action.payload.sourceOutFrame ?? (action.payload.sourceInFrame ?? 0) + action.durationFrames}
+              min={1}
+              max={999999}
+              onCommit={(v) =>
+                onChange((a) => {
+                  if (a.kind !== "audio") return;
+                  const sourceIn = a.payload.sourceInFrame ?? 0;
+                  const sourceOut = Math.round(v);
+                  if (sourceOut <= sourceIn) return;
+                  a.payload.sourceOutFrame = sourceOut;
+                  a.durationFrames = sourceOut - sourceIn;
+                })
+              }
+            />
+            <NumberField label={pick(lang, "淡入 (帧)", "fadeInFrames")} value={action.payload.fadeInFrames ?? 0} min={0} max={600} onCommit={(v) => onChange((a) => { if (a.kind === "audio") a.payload.fadeInFrames = Math.round(v); })} />
+            <NumberField label={pick(lang, "淡出 (帧)", "fadeOutFrames")} value={action.payload.fadeOutFrames ?? 0} min={0} max={600} onCommit={(v) => onChange((a) => { if (a.kind === "audio") a.payload.fadeOutFrames = Math.round(v); })} />
+          </div>
+          <p className="hint-text">
+            {pick(
+              lang,
+              "时间轴位置与源窗口分离：拖动片段只改 timelineStart；左右手柄会同步调整 sourceIn/sourceOut；音量/淡入淡出由帧驱动，素材文件不变。",
+              "Timeline position and source window are separate: moving changes timelineStart only; trim handles adjust sourceIn/sourceOut; volume/fades are frame-driven and never modify the asset.",
+            )}
+          </p>
+        </>
       ) : null}
       <JsonField
         label="payload"

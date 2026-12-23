@@ -176,3 +176,13 @@
 - **0.1 → 0.2**（v0.2）：仅新增可选能力，旧 spec 无需修改。新增 `annotation` / `image` 元素、`captions.maxLines` / `captions.style`、`scenes[].layout`；`captions` 缺省为 `{ enabled: true, position: "bottom", maxLines: 2, style: "boxed" }`。
 - 编译器接受 `"0.1"` 与 `"0.2"`，读到 0.1 时通过 `migrateSpec()` 规范化为 0.2（Timeline 的 `schemaVersion` 恒为 `"0.2"`）；`npm run migrate` 可把文件显式升级。
 - 未来改变语义或必填项时升级版本，并在 `src/schema/`、docs 与测试中同步。
+
+## 10. v0.3 Studio 可选编辑扩展（旧 spec 不变）
+
+以下字段均为可选，不改变 `schemaVersion: "0.1"|"0.2"` 的加载与编译；缺失时使用默认值。
+
+- `action.easingBezier?: [x1,y1,x2,y2]`：CSS cubic-bezier。`x` ∈ [0,1] 保证 x(t) 单调，`y` ∈ [-2,3] 允许回弹；存在时覆盖 `easing` 预设。元素动作与 camera action 共用 `src/compiler/bezier.ts`，渲染由整数帧驱动，不使用 CSS 动画或定时器。
+- `audio.payload.sourceInFrame?: int` / `sourceOutFrame?: int`：素材源窗口（帧）；`atFrame` 仍是时间轴位置，`durationFrames` 是时间轴长度。若提供 `sourceOutFrame`，编译器要求 `sourceOutFrame - sourceInFrame === durationFrames`（`AUDIO_TRIM`）。裁剪只改参数，不修改文件。
+- `audio.payload.fadeInFrames?` / `fadeOutFrames?`：片段淡入/淡出帧数；AudioMixer 用当前帧计算音量，确定性。
+- `scenes[].hideElements?: boolean`：输出隐藏对象轨。SceneRenderer 在最终渲染跳过该场景 elements；Studio 的“预览隐藏”只改 UI 状态，不写该字段。
+- 编译后的 `CameraKeyframe` 增加稳定 `id`、`sceneId`、`actionId`、`role`（`scene-start` / `shot-start` / `shot-step` / `shot-end`）供 Studio 映射编辑；这些是 Timeline 派生元数据，不写入 JSON。

@@ -29,8 +29,8 @@ describe("camera geometry", () => {
 
   it("interpolates between camera keyframes with the destination easing", () => {
     const keyframes = [
-      { frame: 0, viewport: { x: 0, y: 0, w: 1080, h: 1920 }, easing: "linear" as const },
-      { frame: 10, viewport: { x: 270, y: 480, w: 540, h: 960 }, easing: "linear" as const },
+      { id: "k0", sceneId: "s", actionId: null, role: "scene-start" as const, frame: 0, viewport: { x: 0, y: 0, w: 1080, h: 1920 }, easing: "linear" as const },
+      { id: "k1", sceneId: "s", actionId: "cam", role: "shot-end" as const, frame: 10, viewport: { x: 270, y: 480, w: 540, h: 960 }, easing: "linear" as const },
     ];
     expect(cameraAt(keyframes, 0, 1080, 1920, ease).w).toBe(1080);
     expect(cameraAt(keyframes, 5, 1080, 1920, ease).w).toBeCloseTo(810, 5);

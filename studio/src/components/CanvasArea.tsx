@@ -18,12 +18,26 @@ interface Guide {
 }
 
 interface DragSession {
-  id: string;
+  ids: string[];
   mode: "move" | "resize";
   startX: number;
   startY: number;
   base: Rect;
+  bases: Record<string, Rect>;
   scale: number;
+}
+
+interface CanvasMarquee {
+  startX: number;
+  startY: number;
+  currentX: number;
+  currentY: number;
+  additive: boolean;
+}
+
+interface InlineEdit {
+  elementId: string;
+  value: string;
 }
 
 const SNAP_PX = 6;
@@ -35,7 +49,10 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
   const [viewport, setViewport] = useState({ w: 800, h: 600 });
-  const [dragPreview, setDragPreview] = useState<{ id: string; rect: Rect; guides: Guide[] } | null>(null);
+  const [dragPreview, setDragPreview] = useState<{ ids: string[]; rects: Record<string, Rect>; guides: Guide[] } | null>(null);
+  const [marquee, setMarquee] = useState<CanvasMarquee | null>(null);
+  const [inlineEdit, setInlineEdit] = useState<InlineEdit | null>(null);
+  const inlineCommitRef = useRef(false);
 
   const s = useStudioSelector(
     (state) => ({
@@ -60,6 +77,8 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
       editorHidden: state.editorHidden[state.selection.sceneId ?? ""] ?? EMPTY_HIDDEN,
       editorSolo: state.editorSolo[state.selection.sceneId ?? ""] ?? null,
       editorLocked: state.editorLocked,
+      trackHidden: state.trackHidden,
+      trackLocks: state.trackLocks,
       view: state.view,
     }),
     shallowEqual,
@@ -108,12 +127,16 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
 
   const currentScene = useMemo(() => {
     if (!timeline) return null;
+    const selected = timeline.scenes.find(
+      (sc) => sc.id === s.selection.sceneId && s.playhead >= sc.range.start && s.playhead < sc.range.end,
+    );
     return (
+      selected ??
       timeline.scenes.find((sc) => s.playhead >= sc.range.start && s.playhead < sc.range.end) ??
       timeline.scenes[timeline.scenes.length - 1] ??
       null
     );
-  }, [timeline, s.playhead]);
+  }, [timeline, s.playhead, s.selection.sceneId]);
 
   const fit = timeline
     ? Math.min((viewport.w - 28) / timeline.width, (viewport.h - 28) / timeline.height)
@@ -152,7 +175,12 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
   const coverRect = coverSafeRect(theme, width, height);
   const captionBox = captionRect(theme, width, height);
   const selectedElementId = s.selection.elementId;
+  const selectedElementIds = s.selection.elementIds ?? (selectedElementId ? [selectedElementId] : []);
+  const isElementSelected = (elementId: string) => selectedElementIds.includes(elementId);
   const lockedSet = new Set(s.editorLocked);
+  const elementsOutputHidden = Boolean(currentScene?.hideElements);
+  const objectsTrackHidden = Boolean(s.trackHidden.objects);
+  const objectsTrackLocked = Boolean(s.trackLocks.objects);
 
   const visibleElements = currentScene
     ? currentScene.elements.filter((element) => {
@@ -168,25 +196,44 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
     if (event.button !== 0) return;
     event.stopPropagation();
     event.preventDefault();
-    store.selectElement(element.id);
+    if (objectsTrackLocked) {
+      store.toast("warn", pick(lang, "元素轨道已锁定", "Objects track is locked"));
+      return;
+    }
+    if (event.shiftKey) store.selectElement(element.id, true);
+    else if (!store.selectedElementIds().includes(element.id)) store.selectElement(element.id);
     if (store.state.editorLocked.includes(element.id)) return;
     const activeSpec = store.state.spec;
     const timeline0 = store.state.timeline;
     if (!activeSpec || !timeline0) return;
+    store.pause();
     const sceneId = store.state.selection.sceneId;
     const specScene = activeSpec.scenes.find((sc) => sc.id === sceneId);
     const specEl = specScene?.elements.find((e) => e.id === element.id);
     if (!specScene || !specEl) return;
     const activeSceneId = specScene.id;
+    const selected = store.selectedElementIds();
+    if (!selected.includes(element.id) && !event.shiftKey) store.selectElement(element.id);
+    const dragIds = mode === "resize" ? [element.id] : store.selectedElementIds().includes(element.id) ? store.selectedElementIds() : [element.id];
+    const lockedSelected = dragIds.filter((id) => store.state.editorLocked.includes(id));
+    if (lockedSelected.length > 0) {
+      store.toast("warn", pick(lang, `选中项包含已锁定元素（${lockedSelected.join(", ")}），未移动。`, `Selection contains locked elements (${lockedSelected.join(", ")}); not moved.`));
+      return;
+    }
     const base: Rect = { ...specEl.rect };
-    const session: DragSession = { id: specEl.id, mode, startX: event.clientX, startY: event.clientY, base, scale: scaleRef.current };
+    const bases: Record<string, Rect> = {};
+    for (const id of dragIds) {
+      const item = specScene.elements.find((elementItem) => elementItem.id === id);
+      if (item) bases[id] = { ...item.rect };
+    }
+    const session: DragSession = { ids: dragIds, mode, startX: event.clientX, startY: event.clientY, base, bases, scale: scaleRef.current };
     const widthC = activeSpec.output.width;
     const heightC = activeSpec.output.height;
     const xs: number[] = [0, widthC / 2, widthC, safeRect.x, safeRect.x + safeRect.w, 132, widthC - 132];
     const ys: number[] = [0, heightC / 2, heightC, safeRect.y, safeRect.y + safeRect.h];
     const compiledScene = timeline0.scenes.find((sc) => sc.id === sceneId);
     for (const other of compiledScene?.elements ?? []) {
-      if (other.id === element.id || other.bleed) continue;
+      if (dragIds.includes(other.id) || other.bleed) continue;
       xs.push(other.rect.x, other.rect.x + other.rect.w / 2, other.rect.x + other.rect.w);
       ys.push(other.rect.y, other.rect.y + other.rect.h / 2, other.rect.y + other.rect.h);
     }
@@ -204,7 +251,7 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
       }
       return best ? { delta: best.delta, snapped: best.snapped } : { delta: 0, snapped: null };
     };
-    let latest: { rect: Rect; guides: Guide[] } = { rect: base, guides: [] };
+    let latest: { rect: Rect; rects: Record<string, Rect>; guides: Guide[] } = { rect: base, rects: { ...bases }, guides: [] };
     const compute = (ev: PointerEvent): { rect: Rect; guides: Guide[] } => {
       const dx = (ev.clientX - session.startX) / session.scale;
       const dy = (ev.clientY - session.startY) / session.scale;
@@ -241,8 +288,25 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
       return { rect: { x: base.x, y: base.y, w: Math.round(w), h: Math.round(h) }, guides };
     };
     const onMove = (ev: PointerEvent) => {
-      latest = compute(ev);
-      setDragPreview({ id: session.id, rect: latest.rect, guides: latest.guides });
+      const next = compute(ev);
+      const deltaX = next.rect.x - base.x;
+      const deltaY = next.rect.y - base.y;
+      const rects: Record<string, Rect> = { ...bases };
+      if (session.mode === "move") {
+        for (const id of session.ids) {
+          const rect = bases[id];
+          if (!rect) continue;
+          rects[id] = {
+            ...rect,
+            x: Math.max(0, Math.min(widthC - rect.w, Math.round(rect.x + deltaX))),
+            y: Math.max(0, Math.min(heightC - rect.h, Math.round(rect.y + deltaY))),
+          };
+        }
+      } else {
+        rects[session.ids[0] as string] = next.rect;
+      }
+      latest = { rect: next.rect, rects, guides: next.guides };
+      setDragPreview({ ids: session.ids, rects, guides: next.guides });
     };
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);
@@ -254,7 +318,7 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
         store.executeCommand({
           type: "moveElements",
           sceneId: activeSceneId,
-          elementIds: store.selectedElementIds().includes(session.id) ? store.selectedElementIds() : [session.id],
+          elementIds: session.ids,
           dx: finalRect.x - base.x,
           dy: finalRect.y - base.y,
         });
@@ -262,13 +326,105 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
         store.executeCommand({
           type: "updateElement",
           sceneId: activeSceneId,
-          elementId: session.id,
+          elementId: session.ids[0] as string,
           patch: { rect: { ...finalRect } },
         });
       }
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+  };
+
+  const beginCanvasMarquee = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || !currentScene) return;
+    if (event.target !== event.currentTarget) return;
+    const frame = frameRef.current;
+    if (!frame) return;
+    const frameRect = frame.getBoundingClientRect();
+    const startX = event.clientX - frameRect.left;
+    const startY = event.clientY - frameRect.top;
+    const additive = event.shiftKey;
+    const state = { startX, startY, currentX: startX, currentY: startY };
+    setMarquee({ ...state, additive });
+    const move = (e: PointerEvent) => {
+      state.currentX = e.clientX - frameRect.left;
+      state.currentY = e.clientY - frameRect.top;
+      setMarquee({ ...state, additive });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      const left = Math.min(state.startX, state.currentX);
+      const right = Math.max(state.startX, state.currentX);
+      const top = Math.min(state.startY, state.currentY);
+      const bottom = Math.max(state.startY, state.currentY);
+      const moved = right - left >= 3 || bottom - top >= 3;
+      const ids: string[] = [];
+      if (moved) {
+        for (const element of visibleElements) {
+          const motion = elementMotion(element, currentScene.actions, s.playhead);
+          if (motion.presence <= 0.05) continue;
+          const rect = {
+            x: motion.rect.x * displayScale,
+            y: motion.rect.y * displayScale,
+            w: motion.rect.w * displayScale,
+            h: motion.rect.h * displayScale,
+          };
+          if (rect.x < right && rect.x + rect.w > left && rect.y < bottom && rect.y + rect.h > top) ids.push(element.id);
+        }
+      }
+      if (moved) {
+        if (ids.length > 0) store.selectElements(ids, currentScene.id, additive);
+        else if (!additive) store.clearSelection();
+      } else if (!additive) {
+        store.clearSelection();
+        setInlineEdit(null);
+      }
+      setMarquee(null);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  const commitInlineEdit = () => {
+    if (!inlineEdit || inlineCommitRef.current) return;
+    inlineCommitRef.current = true;
+    const sceneId = store.state.selection.sceneId;
+    const current = store.state.spec?.scenes.find((scene) => scene.id === sceneId)?.elements.find((element) => element.id === inlineEdit.elementId);
+    const value = inlineEdit.value;
+    if (!current || current.type !== "text") {
+      setInlineEdit(null);
+      inlineCommitRef.current = false;
+      return;
+    }
+    if (value === current.content) {
+      setInlineEdit(null);
+      inlineCommitRef.current = false;
+      return;
+    }
+    if (!sceneId) {
+      setInlineEdit(null);
+      inlineCommitRef.current = false;
+      return;
+    }
+    store.executeCommand({ type: "updateElement", sceneId, elementId: inlineEdit.elementId, patch: { content: value } });
+    setInlineEdit(null);
+  };
+
+  const imageDropAt = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    if (objectsTrackLocked) {
+      store.toast("warn", pick(lang, "元素轨道已锁定，无法拖入素材。", "Objects track is locked; cannot drop assets."));
+      return;
+    }
+    const path = event.dataTransfer.getData("application/x-techshort-asset") || event.dataTransfer.getData("text/plain");
+    if (!path) return;
+    const frame = frameRef.current;
+    if (!frame) return;
+    const rect = frame.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / displayScale;
+    const y = (event.clientY - rect.top) / displayScale;
+    store.addImageAssetAt(path, { x, y });
   };
 
   return (
@@ -342,6 +498,58 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
             </button>
           ) : null}
         </div>
+        {selectedElementIds.length > 0 ? (
+          <div className="toolbar-group selection-tools" aria-label={pick(lang, "多选工具", "Multi-selection tools")}>
+            <span className="mono muted">{selectedElementIds.length} {pick(lang, "选中", "selected")}</span>
+            <select
+              className="tool-select"
+              aria-label={pick(lang, "对齐", "Align")}
+              value=""
+              disabled={selectedElementIds.length < 2}
+              onChange={(e) => {
+                const value = e.target.value as "left" | "hcenter" | "right" | "top" | "vcenter" | "bottom";
+                if (value) store.alignSelectedElements(value);
+                e.target.value = "";
+              }}
+              data-testid="align-elements"
+              title={pick(lang, "对齐选中元素（至少两个）", "Align selected elements (2+)")}
+            >
+              <option value="">{pick(lang, "对齐…", "Align…")}</option>
+              <option value="left">{pick(lang, "左对齐", "Left")}</option>
+              <option value="hcenter">{pick(lang, "水平居中", "Center X")}</option>
+              <option value="right">{pick(lang, "右对齐", "Right")}</option>
+              <option value="top">{pick(lang, "顶对齐", "Top")}</option>
+              <option value="vcenter">{pick(lang, "垂直居中", "Center Y")}</option>
+              <option value="bottom">{pick(lang, "底对齐", "Bottom")}</option>
+            </select>
+            <button
+              type="button"
+              className="tool-btn text"
+              disabled={selectedElementIds.length < 3}
+              onClick={() => store.distributeSelectedElements("x")}
+              title={pick(lang, "水平等距分布（至少三个）", "Distribute horizontally (3+)")}
+              data-testid="distribute-x"
+            >
+              ⇹
+            </button>
+            <button
+              type="button"
+              className="tool-btn text"
+              disabled={selectedElementIds.length < 3}
+              onClick={() => store.distributeSelectedElements("y")}
+              title={pick(lang, "垂直等距分布（至少三个）", "Distribute vertically (3+)")}
+              data-testid="distribute-y"
+            >
+              ⇕
+            </button>
+            <button type="button" className="tool-btn text" onClick={() => store.duplicateSelectedElements()} title={pick(lang, "复制选中元素", "Duplicate selected elements")}>
+              {pick(lang, "复制", "Duplicate")}
+            </button>
+            <button type="button" className="tool-btn text" onClick={() => store.deleteSelectedElements()} title={pick(lang, "删除选中元素", "Delete selected elements")}>
+              {pick(lang, "删除", "Delete")}
+            </button>
+          </div>
+        ) : null}
         <div className="toolbar-spacer" />
         <div className="toolbar-group">
           <button type="button" className={`tool-btn text ${s.showSafe ? "is-on" : ""}`} onClick={() => store.setFlag("showSafe", !s.showSafe)} title={pick(lang, "安全区参考线", "Safe area guides")}>
@@ -396,13 +604,20 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
         </div>
       ) : null}
 
-      <div className="canvas-viewport" ref={viewportRef} onClick={() => store.clearSelection()}>
+      <div className="canvas-viewport" ref={viewportRef}>
         {renderable && timeline && currentScene ? (
           <div
             className="player-frame-wrap"
             ref={frameRef}
             style={{ width: displayW, height: displayH }}
             onClick={(e) => e.stopPropagation()}
+            onDragOver={(e) => {
+              if (Array.from(e.dataTransfer.types).includes("application/x-techshort-asset")) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "copy";
+              }
+            }}
+            onDrop={imageDropAt}
           >
             <div className="player-frame" data-testid="player-frame" data-playhead={s.playhead} style={{ width: displayW, height: displayH }}>
               <Player
@@ -427,7 +642,12 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                 style={{ width: "100%", height: "100%" }}
               />
               {/* Editor-only overlays (never part of the rendered video) */}
-              <div className="canvas-overlay" aria-hidden="true">
+              <div className="canvas-overlay">
+                <div
+                  className="canvas-marquee-surface"
+                  onPointerDown={beginCanvasMarquee}
+                  onClick={(e) => e.stopPropagation()}
+                />
                 {s.showGrid ? <div className="guide-grid" /> : null}
                 {s.showSafe ? (
                   <>
@@ -456,13 +676,13 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                     <div key={`g${index}`} className="snap-guide snap-guide-h" style={{ top: guide.pos * displayScale }} />
                   ),
                 )}
-                {s.showBoxes || selectedElementId
-                  ? visibleElements.map((element) => {
+                {s.showBoxes || selectedElementIds.length > 0
+                  ? (elementsOutputHidden || objectsTrackHidden ? [] : visibleElements).map((element) => {
                       const motion = elementMotion(element, currentScene.actions, s.playhead);
                       if (motion.presence <= 0.05) return null;
-                      const rect = dragPreview?.id === element.id ? dragPreview.rect : motion.rect;
+                      const rect = dragPreview?.rects[element.id] ?? motion.rect;
                       const focus = focusStateAt(currentScene.focusRanges, element.id, s.playhead);
-                      const selected = selectedElementId === element.id;
+                      const selected = isElementSelected(element.id);
                       const locked = lockedSet.has(element.id);
                       return (
                         <div
@@ -473,16 +693,22 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                           onPointerDown={(e) => startDragWithPreviewFix(e, element, "move")}
                           onClick={(e) => {
                             e.stopPropagation();
-                            store.selectElement(element.id);
                           }}
-                          title={`${element.id} · ${element.type}${locked ? " · " + pick(lang, "已锁定", "locked") : ""}`}
+                          onDoubleClick={(e) => {
+                            e.stopPropagation();
+                            if (element.type !== "text" || locked || objectsTrackLocked) return;
+                            store.selectElement(element.id);
+                            inlineCommitRef.current = false;
+                            setInlineEdit({ elementId: element.id, value: element.content });
+                          }}
+                          title={`${element.id} · ${element.type}${locked ? " · " + pick(lang, "已锁定", "locked") : ""}${element.type === "text" ? " · " + pick(lang, "双击内联编辑", "double-click to edit inline") : ""}`}
                         >
                           {selected ? (
                             <span className="el-tag">
                               {element.id} · {Math.round(rect.w)}×{Math.round(rect.h)}
                             </span>
                           ) : null}
-                          {selected && !locked ? (
+                          {selected && !locked && selectedElementIds.length === 1 ? (
                             <span
                               className="el-handle"
                               data-handle="resize"
@@ -494,7 +720,51 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                       );
                     })
                   : null}
+                {marquee ? (
+                  <div
+                    className="canvas-marquee-box"
+                    style={{
+                      left: Math.min(marquee.startX, marquee.currentX),
+                      top: Math.min(marquee.startY, marquee.currentY),
+                      width: Math.abs(marquee.currentX - marquee.startX),
+                      height: Math.abs(marquee.currentY - marquee.startY),
+                    }}
+                  />
+                ) : null}
               </div>
+              {inlineEdit && (() => {
+                const inlineElement = currentScene.elements.find((element) => element.id === inlineEdit.elementId);
+                if (!inlineElement || inlineElement.type !== "text") return null;
+                const motion = elementMotion(inlineElement, currentScene.actions, s.playhead);
+                return (
+                  <textarea
+                    className="inline-text-editor"
+                    aria-label={pick(lang, "内联文本编辑", "Inline text editor")}
+                    autoFocus
+                    value={inlineEdit.value}
+                    style={{
+                      left: motion.rect.x * displayScale,
+                      top: motion.rect.y * displayScale,
+                      width: Math.max(50, motion.rect.w * displayScale),
+                      height: Math.max(24, motion.rect.h * displayScale),
+                      fontSize: Math.max(10, Math.min(20, motion.rect.h * displayScale * 0.55)),
+                      textAlign: inlineElement.align,
+                    }}
+                    onChange={(e) => setInlineEdit({ ...inlineEdit, value: e.target.value })}
+                    onBlur={commitInlineEdit}
+                    onKeyDown={(e) => {
+                      e.stopPropagation();
+                      if (e.key === "Escape") {
+                        e.preventDefault();
+                        setInlineEdit(null);
+                      } else if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        commitInlineEdit();
+                      }
+                    }}
+                  />
+                );
+              })()}
             </div>
             {s.loop && (inFrame !== null || outFrame !== null) ? (
               <div className="loop-chip">

@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Timeline } from "../../../src/compiler/timeline";
-import { findActionOverlap, actionHasDuration, actionLabel, actionTargetId, formatFrameTime } from "../model";
+import type { Timeline, CameraKeyframe } from "../../../src/compiler/timeline";
+import { actionHasDuration, actionLabel, actionTargetId, formatFrameTime } from "../model";
 import { pick } from "../i18n";
 import { shallowEqual, useStudioSelector, useStudioStore } from "../useStudio";
+import type { TrackKey } from "../store";
 
 const LABEL_WIDTH = 132;
+
+type ClipDragMode = "move" | "resize-left" | "resize-right" | "audio-trim-left" | "audio-trim-right";
 
 type DragState =
   | { kind: "playhead" }
   | { kind: "scene"; sceneId: string; startX: number; baseDuration: number; min: number; max: number; preview: number }
   | {
       kind: "action";
-      mode: "move" | "resize";
+      mode: ClipDragMode;
       sceneId: string;
       actionId: string;
       startX: number;
@@ -19,9 +22,31 @@ type DragState =
       baseDur: number;
       previewAt: number;
       previewDur: number;
+      /** All action ids that should move together (primary + shift-selected). */
+      selectedActionIds: string[];
+      invalid: boolean;
+      reason: string | null;
+    }
+  | {
+      kind: "camera";
+      mode: "start" | "end";
+      sceneId: string;
+      actionId: string;
+      startX: number;
+      baseAt: number;
+      baseDur: number;
+      previewAt: number;
+      previewDur: number;
+      selectedActionIds: string[];
       invalid: boolean;
       reason: string | null;
     };
+
+interface MarqueeState {
+  sceneId: string;
+  startFrame: number;
+  currentFrame: number;
+}
 
 interface ContextMenuState {
   x: number;
@@ -47,6 +72,8 @@ export function TimelineView() {
     waveforms: state.waveforms,
     editorHidden: state.editorHidden,
     editorLocked: state.editorLocked,
+    trackLocks: state.trackLocks,
+    trackHidden: state.trackHidden,
   }), shallowEqual);
   const lang = player.lang;
   const timeline = player.timeline;
@@ -55,6 +82,7 @@ export function TimelineView() {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const rulerLaneRef = useRef<HTMLDivElement | null>(null);
   const [dragging, setDragging] = useState<DragState | null>(null);
+  const [marquee, setMarquee] = useState<MarqueeState | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const dragRef = useRef<DragState | null>(null);
   dragRef.current = dragging;
@@ -141,6 +169,21 @@ export function TimelineView() {
   const sceneActions = activeScene?.actions ?? [];
   const specScene = spec.scenes.find((sc) => sc.id === activeScene?.id) ?? null;
   const sceneStart = activeScene?.range.start ?? 0;
+  const findActionWithScene = (actionId: string): { sceneId: string; sceneStart: number; scene: (typeof spec.scenes)[number]; action: import("../../../src/schema/actions").Action } | null => {
+    for (const scene of spec.scenes) {
+      const action = scene.actions.find((item) => item.id === actionId);
+      if (!action) continue;
+      const range = timeline.scenes.find((item) => item.id === scene.id)?.range;
+      if (!range) continue;
+      return { sceneId: scene.id, sceneStart: range.start, scene, action };
+    }
+    return null;
+  };
+  const selectedActionIds = player.selection.actionIds ?? (player.selection.actionId ? [player.selection.actionId] : []);
+  const isActionSelected = (actionId: string) => selectedActionIds.includes(actionId);
+  const trackKeyForKind = (kind: string): string =>
+    kind === "camera" ? "camera" : kind === "caption" ? "captions" : kind === "audio" ? "audio" : "actions";
+  const isTrackLocked = (track: string): boolean => Boolean(player.trackLocks.actions || player.trackLocks[track]);
 
   // ---- ruler ticks ----
   const tickSecondsOptions = [0.25, 0.5, 1, 2, 5, 10, 15, 30, 60];
@@ -204,55 +247,91 @@ export function TimelineView() {
     window.addEventListener("pointerup", up);
   };
 
-  const beginActionDrag = (ev: React.PointerEvent, actionId: string, mode: "move" | "resize") => {
+  const beginActionDrag = (ev: React.PointerEvent, actionId: string, mode: ClipDragMode, additive = false) => {
     if (ev.button !== 0) return;
     ev.stopPropagation();
     ev.preventDefault();
-    if (!specScene || !activeScene) return;
-    const action = specScene.actions.find((a) => a.id === actionId);
-    if (!action) return;
-    store.selectAction(actionId, specScene.id);
-    const targetId = actionTargetId(action);
+    const located = findActionWithScene(actionId);
+    if (!located) return;
+    const track = trackKeyForKind(located.action.kind);
+    if (isTrackLocked(track)) {
+      store.toast("warn", pick(player.lang, `轨道 ${track} 已锁定`, `Track ${track} is locked`));
+      return;
+    }
+    store.pause();
+    const action = located.action;
+    if (additive) store.selectAction(actionId, located.sceneId, true);
+    else if (!isActionSelected(actionId)) store.selectAction(actionId, located.sceneId, false);
+    const selected = store
+      .selectedActionIds()
+      .filter((id) => located.scene.actions.some((item) => item.id === id));
+    if (!selected.includes(actionId)) return;
     const state: DragState = {
       kind: "action",
       mode,
-      sceneId: specScene.id,
+      sceneId: located.sceneId,
       actionId,
       startX: ev.clientX,
       baseAt: action.atFrame,
       baseDur: action.durationFrames,
       previewAt: action.atFrame,
       previewDur: action.durationFrames,
+      selectedActionIds: selected,
       invalid: false,
       reason: null,
     };
     setDragging(state);
-    const sceneDur = specScene.durationFrames;
+    const sceneDur = located.scene.durationFrames;
+    const ownerStart = located.sceneStart;
+    const selectedSet = new Set(selected);
+    const overlapWithOthers = (candidate: import("../../../src/schema/actions").Action): string | null => {
+      const candidateTarget = actionTargetId(candidate);
+      const aStart = candidate.atFrame;
+      const aEnd = candidate.atFrame + Math.max(1, candidate.durationFrames);
+      for (const other of located.scene.actions) {
+        if (selectedSet.has(other.id) || other.id === candidate.id) continue;
+        if (other.kind !== candidate.kind) continue;
+        if (candidate.kind !== "camera" && actionTargetId(other) !== candidateTarget) continue;
+        const bStart = other.atFrame;
+        const bEnd = other.atFrame + Math.max(1, other.durationFrames);
+        if (aStart < bEnd && bStart < aEnd) return other.id;
+      }
+      return null;
+    };
     const move = (e: PointerEvent) => {
       const delta = Math.round((e.clientX - state.startX) / ppf);
       let at = state.baseAt;
       let dur = state.baseDur;
       if (mode === "move") {
-        const rawGlobal = sceneStart + state.baseAt + delta;
+        const rawGlobal = ownerStart + state.baseAt + delta;
         const snappedGlobal = e.altKey ? rawGlobal : snapGlobalFrame(rawGlobal, timeline, player.playhead);
-        at = Math.round(snappedGlobal) - sceneStart;
+        at = Math.round(snappedGlobal) - ownerStart;
         at = Math.max(0, Math.min(sceneDur - 1, at));
         if (at + dur > sceneDur) at = Math.max(0, sceneDur - dur);
+      } else if (mode === "resize-left" || mode === "audio-trim-left") {
+        const rawGlobal = ownerStart + state.baseAt + delta;
+        const snappedGlobal = e.altKey ? rawGlobal : snapGlobalFrame(rawGlobal, timeline, player.playhead);
+        at = Math.round(snappedGlobal) - ownerStart;
+        at = Math.max(0, Math.min(state.baseAt + state.baseDur - 1, at));
+        dur = state.baseAt + state.baseDur - at;
       } else {
-        const rawEnd = sceneStart + state.baseAt + state.baseDur + delta;
+        const rawEnd = ownerStart + state.baseAt + state.baseDur + delta;
         const snappedEnd = e.altKey ? rawEnd : snapGlobalFrame(rawEnd, timeline, player.playhead);
-        dur = Math.max(0, Math.min(sceneDur - state.baseAt, Math.round(snappedEnd) - sceneStart - state.baseAt));
+        dur = Math.round(snappedEnd) - ownerStart - state.baseAt;
       }
-      const overlap = findActionOverlap(specScene, action.kind, targetId, at, dur, actionId);
-      const tooLong = at >= sceneDur || at + dur > sceneDur;
+      const candidate = { ...action, atFrame: at, durationFrames: dur } as import("../../../src/schema/actions").Action;
+      const minDuration = mode === "resize-right" ? 0 : 1;
+      const overlap = overlapWithOthers(candidate);
+      const tooShort = dur < minDuration;
+      const outOfBounds = at < 0 || at >= sceneDur || at + Math.max(0, dur) > sceneDur;
       const cur = dragRef.current;
       if (cur && cur.kind === "action") {
         setDragging({
           ...cur,
           previewAt: at,
           previewDur: dur,
-          invalid: Boolean(overlap) || tooLong,
-          reason: overlap ? `与 ${overlap.id} 重叠` : tooLong ? "超出场景范围" : null,
+          invalid: Boolean(overlap) || tooShort || outOfBounds,
+          reason: overlap ? `与 ${overlap} 重叠` : tooShort ? "最短为 1 帧" : outOfBounds ? "超出场景范围" : null,
         });
       }
     };
@@ -267,7 +346,146 @@ export function TimelineView() {
         return;
       }
       if (cur.previewAt === cur.baseAt && cur.previewDur === cur.baseDur) return;
-      store.executeCommand({ type: "moveAction", sceneId: cur.sceneId, actionId: cur.actionId, atFrame: cur.previewAt, durationFrames: cur.previewDur });
+      if (cur.mode === "move") {
+        if (cur.selectedActionIds.length > 1) {
+          store.executeCommand({ type: "moveActions", actionIds: cur.selectedActionIds, frameDelta: cur.previewAt - cur.baseAt });
+        } else {
+          store.executeCommand({ type: "moveAction", sceneId: cur.sceneId, actionId: cur.actionId, atFrame: cur.previewAt, durationFrames: cur.previewDur });
+        }
+        return;
+      }
+      if (cur.mode === "audio-trim-left" || cur.mode === "audio-trim-right") {
+        store.executeCommand({
+          type: "trimAudioClip",
+          sceneId: cur.sceneId,
+          actionId: cur.actionId,
+          edge: cur.mode === "audio-trim-left" ? "left" : "right",
+          deltaFrames: cur.mode === "audio-trim-left" ? cur.previewAt - cur.baseAt : cur.previewDur - cur.baseDur,
+        });
+        return;
+      }
+      store.executeCommand({
+        type: "updateAction",
+        sceneId: cur.sceneId,
+        actionId: cur.actionId,
+        patch: { atFrame: cur.previewAt, durationFrames: cur.previewDur },
+      });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  const beginCameraDrag = (ev: React.PointerEvent, keyframe: CameraKeyframe, mode: "start" | "end", additive = false) => {
+    if (ev.button !== 0 || !keyframe.actionId) return;
+    ev.stopPropagation();
+    ev.preventDefault();
+    const located = findActionWithScene(keyframe.actionId);
+    if (!located || located.action.kind !== "camera") return;
+    if (isTrackLocked("camera")) {
+      store.toast("warn", pick(player.lang, "镜头轨道已锁定", "Camera track is locked"));
+      return;
+    }
+    store.pause();
+    if (additive) store.selectAction(keyframe.actionId, located.sceneId, true);
+    else if (!isActionSelected(keyframe.actionId)) store.selectAction(keyframe.actionId, located.sceneId, false);
+    const selected = store
+      .selectedActionIds()
+      .filter((id) => located.scene.actions.some((item) => item.id === id && item.kind === "camera"));
+    if (!selected.includes(keyframe.actionId)) return;
+    const state: DragState = {
+      kind: "camera",
+      mode,
+      sceneId: located.sceneId,
+      actionId: keyframe.actionId,
+      startX: ev.clientX,
+      baseAt: located.action.atFrame,
+      baseDur: located.action.durationFrames,
+      previewAt: located.action.atFrame,
+      previewDur: located.action.durationFrames,
+      selectedActionIds: selected,
+      invalid: false,
+      reason: null,
+    };
+    setDragging(state);
+    const sceneDur = located.scene.durationFrames;
+    const ownerStart = located.sceneStart;
+    const selectedSet = new Set(selected);
+    const move = (e: PointerEvent) => {
+      const delta = Math.round((e.clientX - state.startX) / ppf);
+      let at = state.baseAt;
+      let dur = state.baseDur;
+      if (mode === "start") {
+        const rawGlobal = ownerStart + state.baseAt + delta;
+        const snapped = e.altKey ? rawGlobal : snapGlobalFrame(rawGlobal, timeline, player.playhead);
+        at = Math.round(snapped) - ownerStart;
+        at = Math.max(0, Math.min(sceneDur - Math.max(1, state.baseDur), at));
+      } else {
+        const rawEnd = ownerStart + state.baseAt + state.baseDur + delta;
+        const snapped = e.altKey ? rawEnd : snapGlobalFrame(rawEnd, timeline, player.playhead);
+        dur = Math.max(1, Math.min(sceneDur - state.baseAt, Math.round(snapped) - ownerStart - state.baseAt));
+      }
+      const outOfBounds = at < 0 || at >= sceneDur || at + Math.max(1, dur) > sceneDur;
+      let overlapId: string | null = null;
+      for (const other of located.scene.actions) {
+        if (other.kind !== "camera" || selectedSet.has(other.id) || other.id === keyframe.actionId) continue;
+        const aEnd = at + Math.max(1, dur);
+        const bEnd = other.atFrame + Math.max(1, other.durationFrames);
+        if (at < bEnd && other.atFrame < aEnd) overlapId = other.id;
+      }
+      const cur = dragRef.current;
+      if (cur && cur.kind === "camera") {
+        setDragging({
+          ...cur,
+          previewAt: at,
+          previewDur: dur,
+          invalid: Boolean(overlapId) || outOfBounds,
+          reason: overlapId ? `与 ${overlapId} 重叠` : outOfBounds ? "超出场景范围" : null,
+        });
+      }
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      const cur = dragRef.current;
+      setDragging(null);
+      if (!cur || cur.kind !== "camera") return;
+      if (cur.invalid) {
+        if (cur.reason) store.toast("warn", pick(player.lang, `未应用：${cur.reason}`, `Not applied: ${cur.reason}`));
+        return;
+      }
+      if (cur.previewAt === cur.baseAt && cur.previewDur === cur.baseDur) return;
+      if (cur.selectedActionIds.length > 1) {
+        store.executeCommand({ type: "moveActions", actionIds: cur.selectedActionIds, frameDelta: cur.previewAt - cur.baseAt });
+      } else {
+        store.executeCommand({ type: "moveAction", sceneId: cur.sceneId, actionId: cur.actionId, atFrame: cur.previewAt, durationFrames: cur.previewDur });
+      }
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  const beginCameraMarquee = (ev: React.PointerEvent<HTMLDivElement>) => {
+    if (ev.button !== 0 || !activeScene || !specScene) return;
+    if (ev.target !== ev.currentTarget) return;
+    ev.preventDefault();
+    const startFrame = frameFromClientX(ev.clientX);
+    setMarquee({ sceneId: activeScene.id, startFrame, currentFrame: startFrame });
+    const move = (e: PointerEvent) => {
+      setMarquee((current) => (current ? { ...current, currentFrame: frameFromClientX(e.clientX) } : null));
+    };
+    const up = (e: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      const endFrame = frameFromClientX(e.clientX);
+      const low = Math.min(startFrame, endFrame);
+      const high = Math.max(startFrame, endFrame);
+      const actionIds = new Set<string>();
+      for (const keyframe of activeScene.camera) {
+        if (!keyframe.actionId) continue;
+        if (keyframe.frame >= low && keyframe.frame <= high) actionIds.add(keyframe.actionId);
+      }
+      if (high - low >= 2 && actionIds.size > 0) store.selectActions([...actionIds], activeScene.id);
+      setMarquee(null);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -283,6 +501,23 @@ export function TimelineView() {
 
   const dragAction = dragging?.kind === "action" ? dragging : null;
   const dragScene = dragging?.kind === "scene" ? dragging : null;
+  const dragCamera = dragging?.kind === "camera" ? dragging : null;
+  const primarySelected = player.selection.actionId ? findActionWithScene(player.selection.actionId) : null;
+  const canSplitCaption =
+    primarySelected?.action.kind === "caption" &&
+    (() => {
+      const local = player.playhead - primarySelected.sceneStart;
+      return local > primarySelected.action.atFrame && local < primarySelected.action.atFrame + primarySelected.action.durationFrames;
+    })();
+  const elementsOutputHidden = Boolean(specScene?.hideElements);
+  const captionsOutputHidden = !spec.captions.enabled;
+  const trackDefs: { key: TrackKey; zh: string; en: string; outputHidden?: boolean; toggleOutput?: () => void; outputTestId?: string }[] = [
+    { key: "objects", zh: "元素", en: "Objects", outputHidden: elementsOutputHidden, toggleOutput: () => store.setElementsOutputHidden(!elementsOutputHidden), outputTestId: "output-hide-objects" },
+    { key: "actions", zh: "动作", en: "Actions" },
+    { key: "camera", zh: "镜头", en: "Camera" },
+    { key: "captions", zh: "字幕", en: "Captions", outputHidden: captionsOutputHidden, toggleOutput: () => store.setCaptionsOutputHidden(!captionsOutputHidden), outputTestId: "output-hide-captions" },
+    { key: "audio", zh: "音频", en: "Audio" },
+  ];
 
   return (
     <section className="timeline-panel" aria-label={pick(lang, "多轨时间轴", "Multi-track timeline")}>
@@ -313,6 +548,70 @@ export function TimelineView() {
           <button type="button" className={`tool-btn text ${player.followPlayhead ? "is-on" : ""}`} onClick={() => store.setFlag("followPlayhead", !player.followPlayhead)} title={pick(lang, "播放时自动滚动跟随", "Follow playhead")}>
             {pick(lang, "跟随", "Follow")}
           </button>
+        </div>
+        <div className="toolbar-group">
+          <button type="button" className="tool-btn text" onClick={() => store.addCameraKeyframeAtPlayhead()} title={pick(lang, "在播放头添加镜头关键帧", "Add camera keyframe at playhead")} data-testid="add-camera-keyframe">
+            ＋{pick(lang, "镜头关键帧", "Camera key")}
+          </button>
+        </div>
+        {selectedActionIds.length > 0 ? (
+          <div className="toolbar-group" aria-label={pick(lang, "选中对象操作", "Selected objects")}>
+            <span className="mono muted">{selectedActionIds.length} {pick(lang, "选中", "selected")}</span>
+            <button type="button" className="tool-btn text" onClick={() => store.duplicateSelectedActions()} title={pick(lang, "复制选中关键帧/动作", "Duplicate selected actions")} data-testid="duplicate-actions">
+              {pick(lang, "复制", "Duplicate")}
+            </button>
+            {canSplitCaption ? (
+              <button type="button" className="tool-btn text" onClick={() => store.splitSelectedCaptionAtPlayhead()} title={pick(lang, "在播放头切分字幕", "Split caption at playhead")} data-testid="split-caption">
+                {pick(lang, "切分字幕", "Split caption")}
+              </button>
+            ) : null}
+            <button type="button" className="tool-btn text" onClick={() => store.deleteSelectedActions()} title={pick(lang, "删除选中动作", "Delete selected actions")} data-testid="delete-actions">
+              {pick(lang, "删除", "Delete")}
+            </button>
+          </div>
+        ) : null}
+        <div className="toolbar-group track-controls" aria-label={pick(lang, "轨道锁定与隐藏", "Track locks & visibility")}>
+          {trackDefs.map((track) => {
+            const hidden = Boolean(player.trackHidden[track.key]);
+            const locked = Boolean(player.trackLocks[track.key]);
+            return (
+              <span key={track.key} className={`track-control ${hidden ? "is-hidden" : ""} ${locked ? "is-locked" : ""}`} data-track={track.key}>
+                <span className="track-name">{pick(lang, track.zh, track.en)}</span>
+                <button
+                  type="button"
+                  className={`track-mini ${hidden ? "is-on" : ""}`}
+                  aria-pressed={hidden}
+                  onClick={() => store.setTrackHidden(track.key, !hidden)}
+                  title={pick(lang, "仅预览隐藏（不写入 spec，最终仍渲染）", "Preview-only hide (does not alter the spec; still rendered)")}
+                  data-testid={`track-hide-${track.key}`}
+                >
+                  {hidden ? "H" : "V"}
+                </button>
+                <button
+                  type="button"
+                  className={`track-mini ${locked ? "is-on" : ""}`}
+                  aria-pressed={locked}
+                  onClick={() => store.setTrackLock(track.key, !locked)}
+                  title={pick(lang, "锁定轨道编辑（不会阻止最终渲染）", "Lock track editing (does not stop final rendering)")}
+                  data-testid={`track-lock-${track.key}`}
+                >
+                  {locked ? "U" : "L"}
+                </button>
+                {track.toggleOutput ? (
+                  <button
+                    type="button"
+                    className={`track-mini ${track.outputHidden ? "is-danger" : ""}`}
+                    aria-pressed={track.outputHidden}
+                    onClick={track.toggleOutput}
+                    title={pick(lang, "输出隐藏：写入 spec，最终不渲染", "Output hide: writes the spec and skips final rendering")}
+                    data-testid={track.outputTestId}
+                  >
+                    OUT
+                  </button>
+                ) : null}
+              </span>
+            );
+          })}
         </div>
         <div className="timeline-legend" aria-label={pick(lang, "图例", "Legend")}>
           <span><i className="swatch kind-scene" />{pick(lang, "场景", "Scene")}</span>
@@ -418,7 +717,7 @@ export function TimelineView() {
           </TimelineRow>
 
           {/* Focus ranges of the active scene */}
-          <TimelineRow label={pick(lang, "Focus 状态", "Focus states")} width={totalWidth}>
+          <TimelineRow label={pick(lang, "Focus 状态", "Focus states")} width={totalWidth} trackHidden={Boolean(player.trackHidden.objects)} trackLocked={Boolean(player.trackLocks.objects)}>
             {activeScene?.focusRanges.map((range, index) => {
               const color = range.state === "active" ? "var(--accent)" : range.state === "context" ? "var(--muted)" : "var(--ok)";
               return (
@@ -458,6 +757,8 @@ export function TimelineView() {
                 }
                 width={totalWidth}
                 muted={isHidden(element.id)}
+                trackHidden={Boolean(player.trackHidden.objects)}
+                trackLocked={Boolean(player.trackLocks.objects)}
               >
                 {ranges.map((range, index) => (
                   <div
@@ -476,14 +777,14 @@ export function TimelineView() {
           })}
 
           {/* Actions */}
-          <TimelineRow label={pick(lang, "动作 / 关键帧", "Actions / keys")} width={totalWidth}>
+          <TimelineRow label={pick(lang, "动作 / 关键帧", "Actions / keys")} width={totalWidth} trackHidden={Boolean(player.trackHidden.actions)} trackLocked={Boolean(player.trackLocks.actions)}>
             {sceneActions.map((entry) => {
               const action = entry.action;
               const isDraggingThis = dragAction?.actionId === action.id;
               const startGlobal = sceneStart + (isDraggingThis ? dragAction.previewAt : action.atFrame);
               const duration = isDraggingThis ? dragAction.previewDur : action.durationFrames;
               const width = duration > 0 ? Math.max(10, duration * ppf) : 14;
-              const selected = player.selection.actionId === action.id;
+              const selected = isActionSelected(action.id);
               const canResize = actionHasDuration(action.kind);
               return (
                 <div
@@ -497,7 +798,6 @@ export function TimelineView() {
                   title={`${actionLabel(action)} · ${action.id} · atFrame ${action.atFrame}${action.durationFrames > 0 ? ` +${action.durationFrames}f` : " (instant)"} · ${action.easing}${isDraggingThis && dragAction.reason ? ` · ${dragAction.reason}` : ""}`}
                   onClick={(e) => {
                     e.stopPropagation();
-                    store.selectAction(action.id, specScene?.id ?? null);
                   }}
                   onDoubleClick={(e) => {
                     e.stopPropagation();
@@ -505,25 +805,28 @@ export function TimelineView() {
                   }}
                   onPointerDown={(e) => {
                     if ((e.target as HTMLElement).dataset.handle === "resize") return;
-                    beginActionDrag(e, action.id, "move");
+                    beginActionDrag(e, action.id, "move", e.shiftKey);
                   }}
                   onContextMenu={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
+                    store.selectAction(action.id, specScene?.id ?? null);
                     setContextMenu({
                       x: e.clientX,
                       y: e.clientY,
                       items: [
-                        { label: pick(lang, "在检查器中选中", "Select in Inspector"), run: () => store.selectAction(action.id, specScene?.id ?? null) },
+                        { label: pick(lang, "在检查器中选中", "Select in Inspector"), run: () => { store.selectAction(action.id, specScene?.id ?? null); store.setRightTab("props"); } },
                         { label: pick(lang, "跳到动作开始", "Go to action start"), run: () => store.seekTo(sceneStart + action.atFrame) },
-                        { label: pick(lang, "删除动作", "Delete action"), danger: true, run: () => store.removeAction(action.id) },
+                        { label: pick(lang, "复制选中动作", "Duplicate selected actions"), run: () => store.duplicateSelectedActions() },
+                        ...(action.kind === "caption" ? [{ label: pick(lang, "在播放头切分字幕", "Split caption at playhead"), run: () => store.splitSelectedCaptionAtPlayhead() }] : []),
+                        { label: pick(lang, "删除选中动作", "Delete selected actions"), danger: true, run: () => store.deleteSelectedActions() },
                       ],
                     });
                   }}
                 >
                   <span className="clip-label">{duration > 0 ? `${actionLabel(action)}${width > 70 ? ` · ${action.id}` : ""}` : "◆"}</span>
                   {canResize && duration > 0 ? (
-                    <span className="clip-handle clip-handle-right" data-handle="resize" title={pick(lang, "拖拽调整时长", "Drag to resize duration")} onPointerDown={(e) => beginActionDrag(e, action.id, "resize")} />
+                    <span className="clip-handle clip-handle-right" data-handle="resize" title={pick(lang, "拖拽调整时长", "Drag to resize duration")} onPointerDown={(e) => beginActionDrag(e, action.id, "resize-right")} />
                   ) : null}
                 </div>
               );
@@ -531,40 +834,182 @@ export function TimelineView() {
           </TimelineRow>
 
           {/* Camera keyframes */}
-          <TimelineRow label={pick(lang, "镜头", "Camera")} width={totalWidth}>
-            {activeScene?.camera.map((keyframe, index) => (
-              <button
-                key={`cam-${index}`}
-                type="button"
-                className="tl-key diamond"
-                style={{ left: keyframe.frame * ppf }}
-                title={`camera keyframe @${keyframe.frame} · viewport ${Math.round(keyframe.viewport.w)}×${Math.round(keyframe.viewport.h)}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  store.seekTo(keyframe.frame);
+          <TimelineRow
+            label={pick(lang, "镜头关键帧", "Camera keys")}
+            width={totalWidth}
+            onLanePointerDown={beginCameraMarquee}
+            onLaneDoubleClick={(e) => {
+              if (e.target === e.currentTarget) store.addCameraKeyframeAtGlobalFrame(frameFromClientX(e.clientX));
+            }}
+            trackHidden={Boolean(player.trackHidden.camera)}
+            trackLocked={Boolean(player.trackLocks.camera)}
+          >
+            {marquee && marquee.sceneId === activeScene?.id ? (
+              <div
+                className="tl-marquee"
+                style={{
+                  left: Math.min(marquee.startFrame, marquee.currentFrame) * ppf,
+                  width: Math.max(2, Math.abs(marquee.currentFrame - marquee.startFrame) * ppf),
                 }}
-              >
-                ◆
-              </button>
-            ))}
+              />
+            ) : null}
+            {activeScene?.camera.map((keyframe) => {
+              const editable = Boolean(keyframe.actionId) && (keyframe.role === "shot-start" || keyframe.role === "shot-end");
+              const selected = Boolean(keyframe.actionId && isActionSelected(keyframe.actionId));
+              let displayFrame = keyframe.frame;
+              if (dragCamera && keyframe.actionId === dragCamera.actionId) {
+                if (keyframe.role === "shot-start") displayFrame = sceneStart + dragCamera.previewAt;
+                else if (keyframe.role === "shot-end") displayFrame = sceneStart + dragCamera.previewAt + dragCamera.previewDur;
+                else if (keyframe.role === "shot-step" && keyframe.frame >= sceneStart + dragCamera.baseAt) displayFrame = keyframe.frame + (dragCamera.previewAt - dragCamera.baseAt);
+              }
+              const roleLabel =
+                keyframe.role === "scene-start"
+                  ? pick(lang, "场景起点（只读）", "scene start (read-only)")
+                  : keyframe.role === "shot-start"
+                    ? pick(lang, "镜头起点（可拖动）", "shot start (draggable)")
+                    : keyframe.role === "shot-end"
+                      ? pick(lang, "镜头终点（可拖动时长）", "shot end (draggable duration)")
+                      : pick(lang, "路径中间关键帧（只读）", "path step (read-only)");
+              return (
+                <button
+                  key={keyframe.id}
+                  type="button"
+                  className={`tl-key diamond ${selected ? "is-selected" : ""} ${editable ? "" : "is-readonly"} ${dragCamera?.actionId === keyframe.actionId ? "is-dragging" : ""}`}
+                  data-keyframe-id={keyframe.id}
+                  data-action-id={keyframe.actionId ?? ""}
+                  data-camera-role={keyframe.role}
+                  data-frame={displayFrame}
+                  style={{ left: displayFrame * ppf }}
+                  title={`${keyframe.id} · ${roleLabel} @${displayFrame} · viewport ${Math.round(keyframe.viewport.w)}×${Math.round(keyframe.viewport.h)} · ${keyframe.easing}`}
+                  onPointerDown={(e) => {
+                    if (!editable || !keyframe.actionId) return;
+                    beginCameraDrag(e, keyframe, keyframe.role === "shot-start" ? "start" : "end", e.shiftKey);
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!editable && keyframe.actionId) store.selectAction(keyframe.actionId, activeScene?.id ?? null, e.shiftKey);
+                    store.seekTo(displayFrame);
+                  }}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (!keyframe.actionId) {
+                      setContextMenu({
+                        x: e.clientX,
+                        y: e.clientY,
+                        items: [{ label: pick(lang, "场景起点关键帧只读", "Scene-start keyframe is read-only"), run: () => undefined }],
+                      });
+                      return;
+                    }
+                    store.selectAction(keyframe.actionId, activeScene.id);
+                    setContextMenu({
+                      x: e.clientX,
+                      y: e.clientY,
+                      items: [
+                        { label: pick(lang, "在检查器中编辑镜头", "Edit camera in Inspector"), run: () => store.setRightTab("props") },
+                        { label: pick(lang, "跳到关键帧", "Seek to keyframe"), run: () => store.seekTo(displayFrame) },
+                        { label: pick(lang, "复制关键帧", "Duplicate keyframe"), run: () => store.duplicateSelectedActions() },
+                        { label: pick(lang, "删除关键帧", "Delete keyframe"), danger: true, run: () => store.deleteSelectedActions() },
+                      ],
+                    });
+                  }}
+                >
+                  ◆
+                </button>
+              );
+            })}
+            <span className="lane-hint muted">{pick(lang, "框选多选 · 双击空白添加", "Marquee · double-click to add")}</span>
           </TimelineRow>
 
           {/* Captions */}
-          <TimelineRow label={pick(lang, "字幕 / 旁白", "Captions")} width={totalWidth}>
-            {timeline.captions.map((caption) => (
-              <div
-                key={caption.id}
-                className="tl-clip clip-caption"
-                style={{ left: caption.range.start * ppf, width: Math.max(6, (caption.range.end - caption.range.start) * ppf) }}
-                title={`${caption.id} · [${caption.range.start}, ${caption.range.end}) · ${caption.text}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  store.seekTo(caption.range.start);
-                }}
-              >
-                <span className="clip-label">{caption.text}</span>
-              </div>
-            ))}
+          <TimelineRow label={pick(lang, "字幕 / 旁白", "Captions")} width={totalWidth} trackHidden={Boolean(player.trackHidden.captions)} trackLocked={Boolean(player.trackLocks.captions)}>
+            {timeline.captions.map((caption) => {
+              const actionId = caption.id.startsWith("cap-") ? caption.id.slice(4) : null;
+              const located = actionId ? findActionWithScene(actionId) : null;
+              const editable = Boolean(located && located.action.kind === "caption");
+              const selected = Boolean(actionId && isActionSelected(actionId));
+              const action = located?.action.kind === "caption" ? located.action : null;
+              let start = caption.range.start;
+              let duration = caption.range.end - caption.range.start;
+              if (dragAction && located && dragAction.actionId === actionId) {
+                start = located.sceneStart + dragAction.previewAt;
+                duration = dragAction.previewDur;
+              }
+              const width = Math.max(6, duration * ppf);
+              return (
+                <div
+                  key={caption.id}
+                  className={`tl-clip clip-caption ${selected ? "is-selected" : ""} ${editable ? "is-editable" : "is-readonly"}`}
+                  data-caption-id={caption.id}
+                  data-action-id={actionId ?? ""}
+                  data-start={start}
+                  data-duration={duration}
+                  style={{ left: start * ppf, width }}
+                  title={
+                    editable
+                      ? `${caption.id} · [${start}, ${start + duration}) · ${caption.text} · ${pick(lang, "可拖动/裁剪", "draggable & trimmable")}`
+                      : `${caption.id} · [${start}, ${start + duration}) · ${caption.text} · ${pick(lang, "来自 narration，只读；请在旁白/JSON 中修改时间", "narration-derived; read-only; edit timing via narration/JSON")}`
+                  }
+                  onPointerDown={(e) => {
+                    if (!editable || !actionId) return;
+                    if ((e.target as HTMLElement).dataset.handle) return;
+                    beginActionDrag(e, actionId, "move", e.shiftKey);
+                  }}
+                  onDoubleClick={(e) => {
+                    e.stopPropagation();
+                    if (actionId && editable) {
+                      store.selectAction(actionId, located?.sceneId ?? null);
+                      store.setRightTab("props");
+                    }
+                    store.seekTo(start);
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!editable) store.seekTo(start);
+                  }}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (!editable || !actionId) {
+                      setContextMenu({
+                        x: e.clientX,
+                        y: e.clientY,
+                        items: [{ label: pick(lang, "旁白字幕只读：在 JSON 中修改 narration", "Narration caption is read-only in the timeline"), run: () => undefined }],
+                      });
+                      return;
+                    }
+                    store.selectAction(actionId, located?.sceneId ?? null);
+                    setContextMenu({
+                      x: e.clientX,
+                      y: e.clientY,
+                      items: [
+                        { label: pick(lang, "在检查器中编辑文本", "Edit text in Inspector"), run: () => store.setRightTab("props") },
+                        { label: pick(lang, "跳到字幕起点", "Seek to caption start"), run: () => store.seekTo(start) },
+                        { label: pick(lang, "复制字幕片段", "Duplicate caption"), run: () => store.duplicateSelectedActions() },
+                        { label: pick(lang, "在播放头切分", "Split at playhead"), run: () => store.splitSelectedCaptionAtPlayhead() },
+                        { label: pick(lang, "删除字幕片段", "Delete caption"), danger: true, run: () => store.deleteSelectedActions() },
+                      ],
+                    });
+                  }}
+                >
+                  {editable && action ? (
+                    <span
+                      className="clip-handle clip-handle-left"
+                      title={pick(lang, "拖拽裁剪字幕起点", "Trim caption start")}
+                      onPointerDown={(e) => beginActionDrag(e, action.id, "resize-left")}
+                    />
+                  ) : null}
+                  <span className="clip-label">{caption.text}</span>
+                  {editable ? (
+                    <span
+                      className="clip-handle clip-handle-right"
+                      title={pick(lang, "拖拽裁剪字幕终点", "Trim caption end")}
+                      onPointerDown={(e) => beginActionDrag(e, actionId as string, "resize-right")}
+                    />
+                  ) : null}
+                </div>
+              );
+            })}
           </TimelineRow>
 
           {/* Audio */}
@@ -574,31 +1019,123 @@ export function TimelineView() {
               label={kind === "music" ? pick(lang, "音乐", "Music") : kind === "voice" ? pick(lang, "旁白", "Voice") : pick(lang, "音效", "SFX")}
               width={totalWidth}
               muted={!timeline.audio.some((event) => event.kind === kind)}
+              trackHidden={Boolean(player.trackHidden.audio)}
+              trackLocked={Boolean(player.trackLocks.audio)}
+              onLaneDragOver={
+                kind === "sfx"
+                  ? (e) => {
+                      if (Array.from(e.dataTransfer.types).includes("application/x-techshort-asset")) {
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = "copy";
+                      }
+                    }
+                  : undefined
+              }
+              onLaneDrop={
+                kind === "sfx"
+                  ? (e) => {
+                      e.preventDefault();
+                      const path = e.dataTransfer.getData("application/x-techshort-asset") || e.dataTransfer.getData("text/plain");
+                      if (!path) return;
+                      const globalFrame = frameFromClientX(e.clientX);
+                      store.addAudioAssetAt(path, globalFrame);
+                    }
+                  : undefined
+              }
             >
               {timeline.audio
                 .filter((event) => event.kind === kind)
                 .map((event) => {
+                  const actionId = kind === "sfx" && event.id.startsWith("sfx-") ? event.id.slice(4) : null;
+                  const located = actionId ? findActionWithScene(actionId) : null;
+                  const editable = Boolean(located && located.action.kind === "audio");
+                  const selected = Boolean(actionId && isActionSelected(actionId));
+                  let start = event.range.start;
+                  let duration = event.range.end - event.range.start;
+                  if (dragAction && located && dragAction.actionId === actionId) {
+                    start = located.sceneStart + dragAction.previewAt;
+                    duration = dragAction.previewDur;
+                  }
+                  const width = Math.max(3, duration * ppf);
                   const peaks = waveformFor(event.assetId);
-                  const width = Math.max(3, (event.range.end - event.range.start) * ppf);
+                  const sourceLabel = `${pick(lang, "源", "source")} [${event.sourceInFrame}, ${event.sourceOutFrame})`;
                   return (
                     <div
                       key={event.id}
-                      className={`tl-clip clip-audio audio-${kind}`}
-                      style={{ left: event.range.start * ppf, width }}
-                      title={`${event.id} · ${event.assetId} · [${event.range.start}, ${event.range.end}) · vol ${event.volume}${event.ducked ? " (ducked)" : ""}`}
+                      className={`tl-clip clip-audio audio-${kind} ${selected ? "is-selected" : ""} ${editable ? "is-editable" : "is-readonly"}`}
+                      data-audio-id={event.id}
+                      data-action-id={actionId ?? ""}
+                      data-start={start}
+                      data-duration={duration}
+                      data-source-in={event.sourceInFrame}
+                      data-source-out={event.sourceOutFrame}
+                      style={{ left: start * ppf, width }}
+                      title={`${event.id} · ${event.assetId} · [${start}, ${start + duration}) · ${sourceLabel} · vol ${event.volume}${event.fadeInFrames ? ` · fadeIn ${event.fadeInFrames}f` : ""}${event.fadeOutFrames ? ` · fadeOut ${event.fadeOutFrames}f` : ""}${event.ducked ? " (ducked)" : ""}${editable ? ` · ${pick(lang, "可移动/裁剪", "move & trim")}` : ` · ${pick(lang, "由 spec 生成，只读", "derived from spec, read-only")}`}`}
+                      onPointerDown={(e) => {
+                        if (!editable || !actionId) return;
+                        if ((e.target as HTMLElement).dataset.handle) return;
+                        beginActionDrag(e, actionId, "move", e.shiftKey);
+                      }}
+                      onDoubleClick={(e) => {
+                        e.stopPropagation();
+                        if (actionId && editable) {
+                          store.selectAction(actionId, located?.sceneId ?? null);
+                          store.setRightTab("props");
+                        }
+                        store.seekTo(start);
+                      }}
                       onClick={(e) => {
                         e.stopPropagation();
-                        store.seekTo(event.range.start);
+                        if (!editable) store.seekTo(start);
+                      }}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (!editable || !actionId) {
+                          setContextMenu({
+                            x: e.clientX,
+                            y: e.clientY,
+                            items: [{ label: pick(lang, "音乐/旁白来自 spec.music/narration，只读", "Music/voice derive from spec.music/narration and are read-only"), run: () => undefined }],
+                          });
+                          return;
+                        }
+                        store.selectAction(actionId, located?.sceneId ?? null);
+                        setContextMenu({
+                          x: e.clientX,
+                          y: e.clientY,
+                          items: [
+                            { label: pick(lang, "编辑音量/淡入淡出/裁剪", "Edit volume/fades/trim in Inspector"), run: () => store.setRightTab("props") },
+                            { label: pick(lang, "跳到片段起点", "Seek to clip start"), run: () => store.seekTo(start) },
+                            { label: pick(lang, "复制音频片段", "Duplicate audio clip"), run: () => store.duplicateSelectedActions() },
+                            { label: pick(lang, "删除音频片段", "Delete audio clip"), danger: true, run: () => store.deleteSelectedActions() },
+                          ],
+                        });
                       }}
                     >
+                      {editable && actionId ? (
+                        <span
+                          className="clip-handle clip-handle-left"
+                          data-handle="trim-left"
+                          title={pick(lang, "左裁剪：同步 timelineStart 与 sourceIn", "Left trim: move timelineStart and sourceIn together")}
+                          onPointerDown={(e) => beginActionDrag(e, actionId, "audio-trim-left")}
+                        />
+                      ) : null}
                       {peaks.length > 0 ? (
                         <svg className="waveform" viewBox={`0 0 ${peaks.length} 24`} preserveAspectRatio="none" aria-hidden="true">
                           {peaks.map((peak, index) => (
                             <rect key={index} x={index + 0.15} y={12 - peak * 11} width={0.7} height={Math.max(0.6, peak * 22)} />
                           ))}
                         </svg>
-                      ) : kind !== "sfx" ? (
+                      ) : kind !== "sfx" || !editable ? (
                         <span className="clip-label">{event.assetId}</span>
+                      ) : null}
+                      {editable && actionId ? (
+                        <span
+                          className="clip-handle clip-handle-right"
+                          data-handle="trim-right"
+                          title={pick(lang, "右裁剪：只改 duration/sourceOut", "Right trim: change duration/sourceOut only")}
+                          onPointerDown={(e) => beginActionDrag(e, actionId, "audio-trim-right")}
+                        />
                       ) : null}
                     </div>
                   );
@@ -653,18 +1190,41 @@ function TimelineRow({
   width,
   children,
   muted,
+  onLanePointerDown,
+  onLaneDoubleClick,
+  onLaneDragOver,
+  onLaneDrop,
+  trackHidden,
+  trackLocked,
 }: {
   label: React.ReactNode;
   width: number;
   children?: React.ReactNode;
   muted?: boolean;
+  onLanePointerDown?: (event: React.PointerEvent<HTMLDivElement>) => void;
+  onLaneDoubleClick?: (event: React.MouseEvent<HTMLDivElement>) => void;
+  onLaneDragOver?: (event: React.DragEvent<HTMLDivElement>) => void;
+  onLaneDrop?: (event: React.DragEvent<HTMLDivElement>) => void;
+  trackHidden?: boolean;
+  trackLocked?: boolean;
 }) {
   return (
-    <div className={`tl-row ${muted ? "is-muted" : ""}`}>
+    <div className={`tl-row ${muted ? "is-muted" : ""} ${trackHidden ? "is-track-hidden" : ""} ${trackLocked ? "is-track-locked" : ""}`}>
       <div className="tl-label" title={typeof label === "string" ? label : undefined}>
         {label}
       </div>
-      <div className="tl-lane" style={{ width }}>
+      <div
+        className="tl-lane"
+        style={{ width }}
+        onPointerDown={(event) => {
+          if (event.target === event.currentTarget) onLanePointerDown?.(event);
+        }}
+        onDoubleClick={(event) => {
+          if (event.target === event.currentTarget) onLaneDoubleClick?.(event);
+        }}
+        onDragOver={onLaneDragOver}
+        onDrop={onLaneDrop}
+      >
         {children}
       </div>
     </div>

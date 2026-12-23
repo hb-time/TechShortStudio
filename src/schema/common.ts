@@ -42,6 +42,15 @@ export type Tone = z.infer<typeof ToneSchema>;
 export const EasingSchema = z.enum(["linear", "easeInOut", "easeOut"]);
 export type Easing = z.infer<typeof EasingSchema>;
 
+/** CSS-style cubic-bezier control points (x1, y1, x2, y2). */
+export const BezierPointsSchema = z.tuple([
+  z.number().finite().min(0).max(1),
+  z.number().finite().min(-2).max(3),
+  z.number().finite().min(0).max(1),
+  z.number().finite().min(-2).max(3),
+]);
+export type BezierPoints = z.infer<typeof BezierPointsSchema>;
+
 export const TransitionSchema = z
   .object({
     type: z.enum(["cut", "fade", "slide", "wipe", "zoom"]),

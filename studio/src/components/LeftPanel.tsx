@@ -369,7 +369,14 @@ function AssetsTab() {
               type="button"
               className={`asset-row ${selected === asset.path ? "is-selected" : ""}`}
               onClick={() => setSelected(asset.path)}
-              title={asset.path}
+              title={`${asset.path} · ${pick(lang, "可拖到画布（图片）或时间轴（音频）", "Drag to canvas (image) or timeline (audio)")}`}
+              draggable
+              onDragStart={(e) => {
+                setSelected(asset.path);
+                e.dataTransfer.setData("application/x-techshort-asset", asset.path);
+                e.dataTransfer.setData("text/plain", asset.path);
+                e.dataTransfer.effectAllowed = "copy";
+              }}
             >
               <span className={`asset-kind asset-kind-${asset.kind}`}>{asset.kind.slice(0, 2).toUpperCase()}</span>
               <span className="asset-info">

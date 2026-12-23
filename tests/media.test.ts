@@ -40,7 +40,8 @@ describe("audio compilation", () => {
       [60, 90, 0.2],
     ]);
     expect(music[1]?.ducked).toBe(true);
-    expect(music[1]?.startFromSec).toBe(1);
+    expect(music[1]?.sourceInFrame).toBe(30);
+    expect(music[1]?.sourceOutFrame).toBe(60);
     expect(result.voiceRanges).toEqual([{ start: 30, end: 60 }]);
   });
 
@@ -59,6 +60,38 @@ describe("audio compilation", () => {
       range: { start: 42, end: 48 },
       volume: 0.4,
       kind: "sfx",
+      sourceInFrame: 0,
+      sourceOutFrame: 6,
+      fadeInFrames: 0,
+      fadeOutFrames: 0,
+    });
+  });
+
+  it("trims audio in the source without moving the timeline and applies frame-driven fades", () => {
+    const result = compileAudioEvents({
+      fps: 30,
+      durationInFrames: 120,
+      narration: [],
+      audioActions: [
+        {
+          id: "trimmed",
+          frame: 20,
+          durationFrames: 12,
+          assetId: "sfx",
+          volume: 0.5,
+          sourceInFrame: 50,
+          sourceOutFrame: 62,
+          fadeInFrames: 3,
+          fadeOutFrames: 4,
+        },
+      ],
+    });
+    expect(result.events[0]).toMatchObject({
+      range: { start: 20, end: 32 },
+      sourceInFrame: 50,
+      sourceOutFrame: 62,
+      fadeInFrames: 3,
+      fadeOutFrames: 4,
     });
   });
 

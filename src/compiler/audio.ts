@@ -15,6 +15,10 @@ export interface AudioActionInput {
   durationFrames: number;
   assetId: string;
   volume: number;
+  sourceInFrame?: number;
+  sourceOutFrame?: number;
+  fadeInFrames?: number;
+  fadeOutFrames?: number;
 }
 
 export interface AudioCompileResult {
@@ -52,7 +56,10 @@ export function compileAudioEvents(params: {
       range,
       volume: 1,
       kind: "voice",
-      startFromSec: 0,
+      sourceInFrame: 0,
+      sourceOutFrame: Math.max(1, range.end - range.start),
+      fadeInFrames: 0,
+      fadeOutFrames: 0,
     });
   }
 
@@ -87,23 +94,31 @@ export function compileAudioEvents(params: {
         range: segment.range,
         volume: segment.volume,
         kind: "music",
-        startFromSec: segment.range.start / params.fps,
+        sourceInFrame: segment.range.start,
+        sourceOutFrame: segment.range.end,
+        fadeInFrames: 0,
+        fadeOutFrames: 0,
         ducked: segment.ducked,
       });
     });
   }
 
   for (const action of params.audioActions) {
+    const sourceInFrame = Math.max(0, Math.round(action.sourceInFrame ?? 0));
+    const duration = Math.max(1, action.durationFrames);
     events.push({
       id: `sfx-${action.id}`,
       assetId: action.assetId,
       range: {
         start: action.frame,
-        end: action.frame + Math.max(1, action.durationFrames),
+        end: action.frame + duration,
       },
       volume: action.volume,
       kind: "sfx",
-      startFromSec: 0,
+      sourceInFrame,
+      sourceOutFrame: Math.max(sourceInFrame + 1, Math.round(action.sourceOutFrame ?? sourceInFrame + duration)),
+      fadeInFrames: Math.max(0, Math.round(action.fadeInFrames ?? 0)),
+      fadeOutFrames: Math.max(0, Math.round(action.fadeOutFrames ?? 0)),
     });
   }
 

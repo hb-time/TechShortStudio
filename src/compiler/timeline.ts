@@ -35,10 +35,18 @@ export interface CompiledAction {
 }
 
 export interface CameraKeyframe {
+  /** Stable editor id: scene start, or action start/end/step. */
+  id: string;
+  sceneId: string;
+  /** Null only for the read-only scene-start keyframe. */
+  actionId: string | null;
+  role: "scene-start" | "shot-start" | "shot-step" | "shot-end";
   frame: number;
   /** World-space rectangle that fills the screen at this keyframe. */
   viewport: Rect;
   easing: "linear" | "easeInOut" | "easeOut";
+  /** Optional custom cubic-bezier (shared with action tracks). */
+  easingBezier?: import("../schema/common").BezierPoints;
 }
 
 export interface CompiledTransition {
@@ -62,6 +70,8 @@ export interface CompiledScene {
   props: Record<string, unknown>;
   sourceIds: string[];
   narrationIds: string[];
+  /** Output-only track hide (elements skipped in final render). */
+  hideElements?: boolean;
 }
 
 export interface CaptionEvent {
@@ -74,11 +84,17 @@ export interface CaptionEvent {
 export interface AudioEvent {
   id: string;
   assetId: string;
+  /** Global timeline placement [start, end). */
   range: FrameRange;
   volume: number;
   kind: "music" | "voice" | "sfx";
-  /** Offset into the asset in seconds so split music segments continue the track. */
-  startFromSec: number;
+  /** Source trim offset in frames (never applied to the source file). */
+  sourceInFrame: number;
+  /** Exclusive source trim end in frames. */
+  sourceOutFrame: number;
+  /** Timeline fade lengths in frames. */
+  fadeInFrames: number;
+  fadeOutFrames: number;
   /** Music segment lowered because narration is speaking. */
   ducked?: boolean;
 }

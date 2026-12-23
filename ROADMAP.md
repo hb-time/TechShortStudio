@@ -8,12 +8,13 @@
 
 - **本地 Studio**：`npm run studio:web` → `http://127.0.0.1:4310`（仅 localhost）；`npm run studio:build`、`npm run studio:e2e`；保留原有 `npm run studio`（官方 Remotion Studio）。
 - **不另起数据模型**：Project = `VideoSpec` + UI 状态；继续使用同一编译器 / `Timeline` / 主题 / 模板 / `TechShort` 渲染组件；`@remotion/player` 预览与成片同源。
-- **画布与时间轴**：安全区/cover/网格/选框覆盖层；元素拖拽缩放与吸附；标尺/节拍/播放头、场景/焦点/对象/动作/镜头/字幕/音频波形多轨；动作与场景时长拖拽、撤销/重做。
-- **Inspector / JSON / 诊断**：按元素与动作 kind 的属性表单、原始 JSON 校验应用、编译与设计诊断定位、缺失素材、服务端复核、WCAG 对比度、SRT 导出。
+- **统一编辑事务**：`studio/src/commands.ts` 纯 command/patch（新增/删除/更新/移动/裁剪/复制/锁定/对齐/分布/轨道输出）；每个手势一次撤销事务；schema + 编译 + 帧范围/重叠/锁定校验，失败零半更新。
+- **画布与时间轴**：安全区/cover/网格/选框覆盖层；Shift 多选、框选、批量移动/复制/删除/对齐/分布；元素拖拽缩放与吸附、文本双击内联编辑、图片/音频素材拖放；标尺/节拍/播放头、场景/焦点/对象/动作/镜头/字幕/音频波形多轨；可编辑镜头关键帧、字幕裁剪/切分/文本、音频 sourceIn/out 裁剪/音量/淡入淡出；轨道锁定、预览隐藏、输出隐藏。
+- **Inspector / JSON / 诊断 / 曲线**：按元素与动作 kind 的属性表单、原始 JSON 校验应用、编译与设计诊断定位、缺失素材、服务端复核、WCAG 对比度、SRT 导出；ease 预设 + cubic-bezier 曲线手柄（元素与镜头共用确定性帧实现）。
 - **项目管理与分镜**：示例/Studio 项目列表、新建/复制、另存为（示例覆盖确认）、快照与回滚、崩溃恢复草稿；真实 `renderStill` 场景缩略图、Markdown/SRT 导出；素材上传/替换/波形（白名单 + 危险 SVG 拒绝）。
 - **渲染中心**：本地队列（`@remotion/bundler` 缓存 + `renderStill` / `renderMedia`）、阶段/进度/日志/ffprobe 元数据、响度归一化、取消清理、重试、历史持久化、提交时 spec 快照冻结；默认并发 1。
 - **安全**：API 请求头 + Origin 校验；媒体只读查询令牌仅限 `/api/media/file`；`resolveInside` + realpath 约束路径；JSON/上传大小限制；覆盖示例需显式确认并先建快照。
-- **验证**：`npm run studio:e2e` 208 项真实浏览器 + 真实渲染检查通过；证据见 `docs/studio/`（截图、`e2e-summary.json`、1080×1920 静帧与 6 秒 H.264/AAC 样片）。
+- **验证**：`npm run studio:e2e` **285 项**真实浏览器 + 真实渲染检查通过（208 基础 + 77 编辑闭环，含 `tests/studioCommands`/`easing` 单元）；证据见 `docs/studio/`（截图、两份 summary、Player/still 同帧对照、1080×1920 静帧与 6 秒/2 秒 H.264/AAC 样片）。
 
 ## v0.2 生产特性（已交付）
 
@@ -56,7 +57,9 @@
 - 第 6 个模板（terminal / checklist）与模板插件机制。
 - 数据库导出等更多数据源；多语言旁白与字幕。
 - 第三方 App（抖音 / 视频号）内实拍预览与真机自动化。
-- Studio 多选/框选、时间轴曲线编辑器、音频轨道裁剪手柄（v0.3 明确只读/未实现，见 docs/studio.md）。
+- Studio 时间轴动作框选与整组时长缩放、镜头多步 path 曲线、多关键帧曲线图（v0.3.1 为只读/未实现，见 docs/studio.md）。
+- 音频录制/波形编辑与更多本地素材管理。
+- 浏览器兼容矩阵（Firefox/Safari）与第三方 App 内预览自动化。
 
 ## 探索
 

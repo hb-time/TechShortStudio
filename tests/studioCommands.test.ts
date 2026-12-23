@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyEditorCommand, type EditorCommand } from "../studio/src/commands";
+import { compileSpec } from "../src/compiler/compile";
 import type { VideoSpec } from "../src/schema/spec";
 import { EXAMPLES } from "./helpers";
 
@@ -159,5 +160,123 @@ describe("studio editor command transactions", () => {
     const good = apply(spec, { type: "updateScene", sceneId: "hook", patch: { purpose: "新的目的" } });
     expect(good.ok).toBe(true);
     if (good.ok) expect(sceneOf(good.spec, "hook").purpose).toBe("新的目的");
+  });
+
+  it("moves multiple selected actions as one transaction", () => {
+    const spec = cloneRest();
+    const before = JSON.stringify(spec);
+    const result = apply(spec, { type: "moveActions", actionIds: ["problem-click", "problem-focus-client"], frameDelta: 4 });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const scene = sceneOf(result.spec, "problem");
+    expect(scene.actions.find((action) => action.id === "problem-click")?.atFrame).toBe(44);
+    expect(scene.actions.find((action) => action.id === "problem-focus-client")?.atFrame).toBe(84);
+    expect(JSON.stringify(spec)).toBe(before);
+
+    const locked = apply(spec, { type: "moveActions", actionIds: ["problem-click"], frameDelta: 4 }, [], ["problem-click"]);
+    expect(locked.ok).toBe(false);
+    if (!locked.ok) expect(locked.code).toBe("LOCKED");
+    expect(JSON.stringify(spec)).toBe(before);
+  });
+
+  it("carries the output-only element hide switch into the compiled timeline", () => {
+    const spec = cloneRest();
+    const hidden = apply(spec, { type: "updateScene", sceneId: "hook", patch: { hideElements: true } });
+    expect(hidden.ok).toBe(true);
+    if (!hidden.ok) return;
+    const compiled = compileSpec(hidden.spec);
+    expect(compiled.ok).toBe(true);
+    if (!compiled.ok) return;
+    expect(compiled.timeline.scenes.find((scene) => scene.id === "hook")?.hideElements).toBe(true);
+    const restored = apply(hidden.spec, { type: "updateScene", sceneId: "hook", patch: { hideElements: false } });
+    expect(restored.ok).toBe(true);
+  });
+
+  it("trims audio timelineStart and sourceIn/sourceOut independently without touching the asset", () => {
+    const spec = cloneRest();
+    const original = JSON.stringify(spec);
+    const left = apply(spec, { type: "trimAudioClip", sceneId: "problem", actionId: "problem-click", edge: "left", deltaFrames: 4 });
+    expect(left.ok).toBe(true);
+    if (!left.ok) return;
+    const scene = sceneOf(left.spec, "problem");
+    const action = scene.actions.find((item) => item.id === "problem-click");
+    if (!action || action.kind !== "audio") throw new Error("missing audio");
+    expect(action.atFrame).toBe(44);
+    expect(action.durationFrames).toBe(4);
+    expect(action.payload.sourceInFrame).toBe(4);
+    expect(action.payload.sourceOutFrame).toBe(8);
+    expect(left.spec.assets.find((asset) => asset.id === action.payload.assetId)?.localPath).toBe(
+      (EXAMPLES["rest-api"] as any).assets.find((asset: any) => asset.id === action.payload.assetId).localPath,
+    );
+
+    const right = apply(spec, { type: "trimAudioClip", sceneId: "problem", actionId: "problem-click", edge: "right", deltaFrames: 6 });
+    expect(right.ok).toBe(true);
+    if (!right.ok) return;
+    const rightAction = sceneOf(right.spec, "problem").actions.find((item) => item.id === "problem-click");
+    if (!rightAction || rightAction.kind !== "audio") throw new Error("missing audio");
+    expect(rightAction.atFrame).toBe(40);
+    expect(rightAction.durationFrames).toBe(14);
+    expect(rightAction.payload.sourceInFrame).toBe(0);
+    expect(rightAction.payload.sourceOutFrame).toBe(14);
+
+    const tooShort = apply(spec, { type: "trimAudioClip", sceneId: "problem", actionId: "problem-click", edge: "left", deltaFrames: 8 });
+    expect(tooShort.ok).toBe(false);
+    if (!tooShort.ok) expect(tooShort.code).toBe("ACTION_FRAME");
+    expect(JSON.stringify(spec)).toBe(original);
+  });
+
+  it("splits caption actions at a frame and keeps stable ids", () => {
+    const spec = cloneRest();
+    const added = apply(spec, {
+      type: "addAction",
+      sceneId: "hook",
+      action: { id: "caption-test", kind: "caption", atFrame: 10, durationFrames: 24, easing: "easeInOut", payload: { text: "测试字幕" } },
+    });
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+    const split = apply(added.spec, { type: "splitCaption", sceneId: "hook", actionId: "caption-test", splitAtFrame: 8 });
+    expect(split.ok, JSON.stringify(split)).toBe(true);
+    if (!split.ok) return;
+    const actions = sceneOf(split.spec, "hook").actions;
+    const left = actions.find((action) => action.id === "caption-test");
+    const right = actions.find((action) => action.id === split.createdActionIds?.[0]);
+    expect(left).toMatchObject({ atFrame: 10, durationFrames: 8 });
+    expect(right).toMatchObject({ atFrame: 18, durationFrames: 16 });
+    expect(right?.kind).toBe("caption");
+    expect(right?.id).not.toBe(left?.id);
+  });
+
+  it("adds camera keyframes with stable ids and moves them through the same command", () => {
+    const spec = cloneRest();
+    const added = apply(spec, {
+      type: "addAction",
+      sceneId: "problem",
+      action: {
+        id: "camera-test",
+        kind: "camera",
+        atFrame: 20,
+        durationFrames: 24,
+        easing: "easeInOut",
+        payload: { targetId: "client", preset: "detail" },
+      },
+    });
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+    const compiled = compileSpec(added.spec);
+    expect(compiled.ok).toBe(true);
+    if (!compiled.ok) return;
+    const camera = compiled.timeline.scenes.find((scene) => scene.id === "problem")?.camera ?? [];
+    expect(camera.some((keyframe) => keyframe.id === "camera-test-start" && keyframe.actionId === "camera-test")).toBe(true);
+    expect(camera.some((keyframe) => keyframe.id === "camera-test-end" && keyframe.role === "shot-end")).toBe(true);
+
+    const moved = apply(added.spec, { type: "moveAction", sceneId: "problem", actionId: "camera-test", atFrame: 44, durationFrames: 20 });
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) return;
+    const movedCompiled = compileSpec(moved.spec);
+    expect(movedCompiled.ok).toBe(true);
+    if (!movedCompiled.ok) return;
+    const movedCamera = movedCompiled.timeline.scenes.find((scene) => scene.id === "problem")?.camera ?? [];
+    expect(movedCamera.find((keyframe) => keyframe.id === "camera-test-start")?.frame).toBe(104);
+    expect(movedCamera.find((keyframe) => keyframe.id === "camera-test-end")?.frame).toBe(124);
   });
 });

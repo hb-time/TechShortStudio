@@ -77,6 +77,7 @@ function parseSpec(raw: unknown): { spec: VideoSpec } | { diagnostics: Diagnosti
 }
 
 function compileCameraKeyframes(params: {
+  sceneId: string;
   start: number;
   end: number;
   width: number;
@@ -84,9 +85,17 @@ function compileCameraKeyframes(params: {
   actions: CompiledAction[];
   elementsById: Map<string, SceneSpec["elements"][number]>;
 }): CameraKeyframe[] {
-  const { start, width, height } = params;
+  const { sceneId, start, width, height } = params;
   const keyframes: CameraKeyframe[] = [
-    { frame: start, viewport: canvasViewport(width, height), easing: "linear" },
+    {
+      id: `${sceneId}-camera-start`,
+      sceneId,
+      actionId: null,
+      role: "scene-start",
+      frame: start,
+      viewport: canvasViewport(width, height),
+      easing: "linear",
+    },
   ];
   const cameraActions = params.actions
     .filter((entry) => entry.action.kind === "camera")
@@ -129,10 +138,28 @@ function compileCameraKeyframes(params: {
           ).viewport;
       const last = keyframes[keyframes.length - 1] as CameraKeyframe;
       if (cursor > last.frame) {
-        keyframes.push({ frame: cursor, viewport: last.viewport, easing: "linear" });
+        keyframes.push({
+          id: `${action.id}-start`,
+          sceneId,
+          actionId: action.id,
+          role: "shot-start",
+          frame: cursor,
+          viewport: last.viewport,
+          easing: "linear",
+        });
       }
       cursor += durations[index] ?? 0;
-      keyframes.push({ frame: cursor, viewport, easing: action.easing });
+      const isLast = index === steps.length - 1;
+      keyframes.push({
+        id: isLast ? `${action.id}-end` : `${action.id}-step-${index}`,
+        sceneId,
+        actionId: action.id,
+        role: isLast ? "shot-end" : "shot-step",
+        frame: cursor,
+        viewport,
+        easing: action.easing,
+        easingBezier: action.easingBezier,
+      });
     });
   }
 
@@ -160,6 +187,10 @@ function buildTimeline(
     durationFrames: number;
     assetId: string;
     volume: number;
+    sourceInFrame?: number;
+    sourceOutFrame?: number;
+    fadeInFrames?: number;
+    fadeOutFrames?: number;
   }[] = [];
 
   spec.scenes.forEach((scene, index) => {
@@ -189,6 +220,10 @@ function buildTimeline(
           durationFrames: entry.action.durationFrames,
           assetId: entry.action.payload.assetId,
           volume: entry.action.payload.volume,
+          sourceInFrame: entry.action.payload.sourceInFrame,
+          sourceOutFrame: entry.action.payload.sourceOutFrame,
+          fadeInFrames: entry.action.payload.fadeInFrames,
+          fadeOutFrames: entry.action.payload.fadeOutFrames,
         });
       }
     }
@@ -236,6 +271,7 @@ function buildTimeline(
       actions,
       focusRanges: focus.ranges,
       camera: compileCameraKeyframes({
+        sceneId: scene.id,
         start: range.start,
         end: range.end,
         width: spec.output.width,
@@ -246,6 +282,7 @@ function buildTimeline(
       props: templateProps.props,
       sourceIds: scene.sourceIds,
       narrationIds: scene.narrationIds,
+      hideElements: scene.hideElements,
     });
   });
 

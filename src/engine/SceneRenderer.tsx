@@ -41,6 +41,10 @@ export function SceneRenderer({
     style = transitionStyle(transition.type, progress, scale);
   }
 
+  const renderScene = scene.hideElements
+    ? { ...scene, elements: [] }
+    : scene;
+
   return (
     <AbsoluteFill
       style={{
@@ -57,7 +61,7 @@ export function SceneRenderer({
         <SceneRegistry
           ctx={{
             timeline,
-            scene,
+            scene: renderScene,
             theme,
             frame,
             localFrame,

@@ -4,7 +4,6 @@ import type { Asset, SceneSpec } from "../../src/schema/scene";
 import { VideoSpecSchema, type VideoSpec } from "../../src/schema/spec";
 import { compileSpec } from "../../src/compiler/compile";
 import { formatDiagnostics } from "../../src/schema/diagnostics";
-import { findActionOverlap } from "./model";
 
 /**
  * Pure command/patch layer for the Studio editor.
@@ -32,9 +31,12 @@ export type EditorCommand =
   | { type: "duplicateElements"; sceneId: string; elementIds: string[]; offset?: { x: number; y: number } }
   | { type: "alignElements"; sceneId: string; elementIds: string[]; mode: AlignMode }
   | { type: "distributeElements"; sceneId: string; elementIds: string[]; axis: "x" | "y" }
-  | { type: "addAction"; sceneId: string; action: Action }
+  | { type: "addAction"; sceneId: string; action: Action; asset?: Asset }
   | { type: "updateAction"; sceneId: string; actionId: string; patch: Record<string, unknown> }
   | { type: "moveAction"; sceneId: string; actionId: string; atFrame?: number; durationFrames?: number }
+  | { type: "moveActions"; actionIds: string[]; frameDelta: number }
+  | { type: "trimAudioClip"; sceneId: string; actionId: string; edge: "left" | "right"; deltaFrames: number }
+  | { type: "splitCaption"; sceneId: string; actionId: string; splitAtFrame: number }
   | { type: "deleteActions"; actionIds: string[] }
   | { type: "duplicateActions"; actionIds: string[] }
   | { type: "updateScene"; sceneId: string; patch: Record<string, unknown> };
@@ -100,21 +102,25 @@ function isLocked(context: CommandContext, elementIds: string[] = [], actionIds:
 function overlapsOtherAction(
   scene: SceneSpec,
   action: Action,
-  excludeId?: string,
+  exclude?: string | Set<string>,
 ): string | null {
+  const excludeIds = typeof exclude === "string" ? new Set([exclude]) : exclude;
   const targetId = "targetId" in action ? action.targetId : null;
-  const overlap = findActionOverlap(
-    scene,
-    action.kind,
-    targetId,
-    action.atFrame,
-    action.durationFrames,
-    excludeId,
-  );
-  if (overlap) {
-    return `与已有动作 ${overlap.id}（${overlap.kind}）在 [${overlap.atFrame}, ${overlap.atFrame + Math.max(1, overlap.durationFrames)} ) 帧重叠`;
+  for (const other of scene.actions) {
+    if (excludeIds?.has(other.id)) continue;
+    if (other.kind !== action.kind) continue;
+    if (action.kind !== "camera" && actionTargetIdOf(other) !== targetId) continue;
+    const [aStart, aEnd] = [action.atFrame, action.atFrame + Math.max(1, action.durationFrames)];
+    const [bStart, bEnd] = [other.atFrame, other.atFrame + Math.max(1, other.durationFrames)];
+    if (aStart < bEnd && bStart < aEnd) {
+      return `与已有动作 ${other.id}（${other.kind}）在 [${other.atFrame}, ${other.atFrame + Math.max(1, other.durationFrames)} ) 帧重叠`;
+    }
   }
   return null;
+}
+
+function actionTargetIdOf(action: Action): string | null {
+  return "targetId" in action ? action.targetId : null;
 }
 
 function actionFrameError(scene: SceneSpec, action: Action): string | null {
@@ -380,16 +386,28 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
     case "addAction": {
       const scene = findScene(draft, command.sceneId);
       if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      if (command.asset) {
+        const existing = draft.assets.find((asset) => asset.id === command.asset?.id);
+        if (existing && existing.localPath !== command.asset.localPath) {
+          return fail("ASSET_ID_CONFLICT", `素材 id ${command.asset.id} 已指向 ${existing.localPath}`);
+        }
+        if (!existing) draft.assets.push(command.asset);
+      }
       if (allActionIds(draft).has(command.action.id)) return fail("DUPLICATE_ACTION_ID", `动作 id 已存在: ${command.action.id}`);
-      const frameError = actionFrameError(scene, command.action);
+      const action = command.action;
+      const frameError = actionFrameError(scene, action);
       if (frameError) return fail("ACTION_FRAME", frameError);
-      if (actionTargetError(scene, command.action)) return fail("ACTION_TARGET", actionTargetError(scene, command.action) as string);
-      if (isLocked(context, [], [command.action.id])) return fail("LOCKED", `动作 ${command.action.id} 已锁定`);
-      const overlap = overlapsOtherAction(scene, command.action);
+      if (actionTargetError(scene, action)) return fail("ACTION_TARGET", actionTargetError(scene, action) as string);
+      if (action.kind === "audio") {
+        const asset = draft.assets.find((item) => item.id === action.payload.assetId);
+        if (!asset || asset.type !== "audio") return fail("ASSET_MISSING", `音频素材 ${action.payload.assetId} 未声明或类型不是 audio`);
+      }
+      if (isLocked(context, [], [action.id])) return fail("LOCKED", `动作 ${action.id} 已锁定`);
+      const overlap = overlapsOtherAction(scene, action);
       if (overlap) return fail("ACTION_OVERLAP", overlap);
-      scene.actions.push(command.action);
+      scene.actions.push(action);
       const result = validateResult(draft, beforeCompiled, "addAction");
-      return result.ok ? { ...result, createdActionIds: [command.action.id] } : result;
+      return result.ok ? { ...result, createdActionIds: [action.id] } : result;
     }
     case "updateAction": {
       const found = findAction(draft, command.actionId, command.sceneId);
@@ -398,7 +416,11 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       if (locked) return fail("LOCKED", locked);
       if (typeof command.patch.id === "string" && command.patch.id !== found.action.id) return fail("ID_IMMUTABLE", "不能通过属性补丁修改动作 id");
       if (typeof command.patch.kind === "string" && command.patch.kind !== found.action.kind) return fail("KIND_IMMUTABLE", "不能修改动作 kind");
-      Object.assign(found.action, command.patch);
+      const { payload, ...rest } = command.patch;
+      if (payload && typeof payload === "object" && "payload" in found.action && found.action.payload && typeof found.action.payload === "object") {
+        Object.assign(found.action.payload, payload as Record<string, unknown>);
+      }
+      Object.assign(found.action, rest);
       const frameError = actionFrameError(found.scene, found.action);
       if (frameError) return fail("ACTION_FRAME", frameError);
       const overlap = overlapsOtherAction(found.scene, found.action, found.action.id);
@@ -417,6 +439,90 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       const overlap = overlapsOtherAction(found.scene, found.action, found.action.id);
       if (overlap) return fail("ACTION_OVERLAP", overlap);
       return validateResult(draft, beforeCompiled, "moveAction");
+    }
+    case "moveActions": {
+      if (command.actionIds.length === 0) return fail("EMPTY_SELECTION", "没有要移动的动作");
+      if (!Number.isFinite(command.frameDelta)) return fail("INVALID_DELTA", "动作位移必须是有限帧");
+      const delta = Math.round(command.frameDelta);
+      const locked = isLocked(context, [], command.actionIds);
+      if (locked) return fail("LOCKED", locked);
+      const selected = new Set(command.actionIds);
+      const foundActions: NonNullable<ReturnType<typeof findAction>>[] = [];
+      for (const id of command.actionIds) {
+        const found = findAction(draft, id);
+        if (!found) return fail("ACTION_NOT_FOUND", `动作 ${id} 不存在`);
+        foundActions.push(found);
+      }
+      for (const found of foundActions) found.action.atFrame = Math.round(found.action.atFrame + delta);
+      for (const found of foundActions) {
+        const frameError = actionFrameError(found.scene, found.action);
+        if (frameError) return fail("ACTION_FRAME", frameError);
+        const overlap = overlapsOtherAction(found.scene, found.action, selected);
+        if (overlap) return fail("ACTION_OVERLAP", overlap);
+      }
+      return validateResult(draft, beforeCompiled, "moveActions");
+    }
+    case "trimAudioClip": {
+      const found = findAction(draft, command.actionId, command.sceneId);
+      if (!found) return fail("ACTION_NOT_FOUND", `动作 ${command.actionId} 不存在`);
+      if (found.action.kind !== "audio") return fail("NOT_AUDIO", `动作 ${command.actionId} 不是音频片段`);
+      const locked = isLocked(context, [], [command.actionId]);
+      if (locked) return fail("LOCKED", locked);
+      if (!Number.isFinite(command.deltaFrames)) return fail("INVALID_DELTA", "裁剪量必须是有限帧");
+      const delta = Math.round(command.deltaFrames);
+      const payload = found.action.payload;
+      const sourceIn = payload.sourceInFrame ?? 0;
+      const duration = found.action.durationFrames;
+      const sourceOut = payload.sourceOutFrame ?? sourceIn + duration;
+      if (command.edge === "left") {
+        const newAt = found.action.atFrame + delta;
+        const newSourceIn = sourceIn + delta;
+        const newDuration = duration - delta;
+        if (newAt < 0) return fail("ACTION_FRAME", "左裁剪后起始帧不能为负");
+        if (newSourceIn < 0) return fail("AUDIO_SOURCE", "左裁剪超出素材起点");
+        if (newDuration < 1) return fail("ACTION_FRAME", "音频片段最短为 1 帧");
+        if (newAt + newDuration > found.scene.durationFrames) return fail("ACTION_FRAME", "左裁剪后片段超出场景时长");
+        found.action.atFrame = newAt;
+        found.action.durationFrames = newDuration;
+        payload.sourceInFrame = newSourceIn;
+        payload.sourceOutFrame = newSourceIn + newDuration;
+      } else {
+        const newDuration = duration + delta;
+        if (newDuration < 1) return fail("ACTION_FRAME", "音频片段最短为 1 帧");
+        if (found.action.atFrame + newDuration > found.scene.durationFrames) return fail("ACTION_FRAME", "右裁剪后片段超出场景时长");
+        found.action.durationFrames = newDuration;
+        payload.sourceInFrame = sourceIn;
+        payload.sourceOutFrame = sourceOut + delta;
+        if (payload.sourceOutFrame <= sourceIn) return fail("AUDIO_SOURCE", "右裁剪后素材窗口为空");
+      }
+      const overlap = overlapsOtherAction(found.scene, found.action, found.action.id);
+      if (overlap) return fail("ACTION_OVERLAP", overlap);
+      return validateResult(draft, beforeCompiled, "trimAudioClip");
+    }
+    case "splitCaption": {
+      const found = findAction(draft, command.actionId, command.sceneId);
+      if (!found) return fail("ACTION_NOT_FOUND", `动作 ${command.actionId} 不存在`);
+      if (found.action.kind !== "caption") return fail("NOT_CAPTION", `动作 ${command.actionId} 不是字幕片段`);
+      const splitAt = Math.round(command.splitAtFrame);
+      if (splitAt <= 0 || splitAt >= found.action.durationFrames) {
+        return fail("SPLIT_RANGE", `切分帧 ${splitAt} 必须位于片段内部 (0, ${found.action.durationFrames})`);
+      }
+      const locked = isLocked(context, [], [command.actionId]);
+      if (locked) return fail("LOCKED", locked);
+      const leftDuration = splitAt;
+      const rightDuration = found.action.durationFrames - splitAt;
+      const right: Action = {
+        ...clone(found.action),
+        id: uniqueId(`${found.action.id}-b`, allActionIds(draft)),
+        atFrame: found.action.atFrame + splitAt,
+        durationFrames: rightDuration,
+      };
+      found.action.durationFrames = leftDuration;
+      found.scene.actions.push(right);
+      const frameError = actionFrameError(found.scene, right);
+      if (frameError) return fail("ACTION_FRAME", frameError);
+      const result = validateResult(draft, beforeCompiled, "splitCaption");
+      return result.ok ? { ...result, createdActionIds: [right.id] } : result;
     }
     case "deleteActions": {
       if (command.actionIds.length === 0) return fail("EMPTY_SELECTION", "没有要删除的动作");
@@ -510,6 +616,33 @@ export function selectionAfterCommand(command: EditorCommand, result: CommandRes
       elementIds: [],
       actionId: result.createdActionIds[0] ?? null,
       actionIds: result.createdActionIds,
+    };
+  }
+  if (command.type === "moveActions") {
+    return {
+      sceneId: null,
+      elementId: null,
+      elementIds: [],
+      actionId: command.actionIds[0] ?? null,
+      actionIds: command.actionIds,
+    };
+  }
+  if (command.type === "trimAudioClip") {
+    return {
+      sceneId: command.sceneId,
+      elementId: null,
+      elementIds: [],
+      actionId: command.actionId,
+      actionIds: [command.actionId],
+    };
+  }
+  if (command.type === "splitCaption") {
+    return {
+      sceneId: command.sceneId,
+      elementId: null,
+      elementIds: [],
+      actionId: result.createdActionIds?.[0] ?? command.actionId,
+      actionIds: result.createdActionIds ?? [command.actionId],
     };
   }
   if (command.type === "moveElements" || command.type === "alignElements" || command.type === "distributeElements") {

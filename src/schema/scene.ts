@@ -23,6 +23,8 @@ export const SceneSchema = z.object({
   contextIds: z.array(IdSchema).default([]),
   /** Optional layer whitelist. Elements on other layers are hidden. */
   visibleLayers: z.array(z.number().int().min(0)).optional(),
+  /** Output-only track hide: skip all elements in final render. */
+  hideElements: z.boolean().optional(),
   /** Layout hints consumed by relayout (v0.2). */
   layout: LayoutSchema.optional(),
   elements: z.array(ElementSchema).min(1),

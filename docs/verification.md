@@ -383,5 +383,38 @@ npm run studio:e2e                    → 208 项检查全部通过（Edge headl
 - 取消/重试：取消运行中 1080 帧长任务、取消排队任务、重试已取消任务再取消，最终均为 `cancelled` 且无输出文件残留；重启第二个 `RenderQueue` 后完成任务的 180 帧元数据仍在。
 - UI：命令面板过滤并切换分镜、快捷键弹窗、深浅主题、中英文、专注模式与 Esc 退出；截图 `05-command-palette-1366.png`。
 
-**限制（如实记录）**：单元素选择/复制，无多选框选；时间轴上镜头关键帧/字幕/音频只读定位；无缓动曲线编辑器、素材拖放、画布内联改字、音频裁剪手柄；仅元素级锁定；未在 Firefox/Safari 验证；缩略图/音频预览依赖本机 Edge 编解码器能力。
+**限制（v0.3 初版记录，后续已扩展）**：单元素选择/复制、时间轴上镜头关键帧/字幕/音频只读、无曲线/拖放/内联/裁剪等限制已在 v0.3.1 编辑闭环中补齐，见第 24 节。
+
+## 24. v0.3.1 统一编辑事务 / 时间轴 / 画布 / 曲线验证
+
+代码：`studio/src/commands.ts`（纯 command/patch）、`studio/src/store.ts`、`TimelineView`、`CanvasArea`、`Inspector`、`src/compiler/bezier.ts`、`AudioMixer`、`SceneRenderer`。新增单元：`tests/studioCommands.test.ts`、`tests/easing.test.ts`。
+
+**命令与结果**
+
+```text
+npm run typecheck                     → 通过
+npm run lint                          → 通过
+npm test                              → 28 files / 226 tests passed
+npm run validate -- examples/*.json   → 6 示例通过，0 警告
+npx tsx scripts/qa.ts --file out/rest-api.mp4 --spec examples/rest-api.json
+                                      → 13 通过 / 0 失败
+npm run studio:build                  → 通过
+npm run studio:e2e                    → 285 checks passed（208 原有闭环 + 77 编辑闭环）
+```
+
+**编辑闭环 E2E 实测**（`docs/studio/editing-summary.json`）
+
+- 从 rest-api 示例改 id/topic 另存为 `studio-e2e-edit.json`；添加镜头关键帧并通过 Timeline 拖动，`atFrame 30→36`，Inspector atFrame 与 JSON/编译相机关键帧一致，撤销恢复；镜头起点/终点共享稳定 action id。
+- 字幕 action：添加、左裁剪（start+duration 同步）、播放头切分得到两个 id、将右侧文本改为「拆分后的字幕文本」，JSON 持久化。
+- 音频：将 `click.mp3` 拖入 SFX 轨生成 `audio-clip`，左裁剪 1 帧后 `timelineStart +1 / sourceIn 1 / sourceOut 不变 / duration -1`，Inspector 设置 volume 0.72、fadeIn/Out 2 帧；素材路径未变。
+- 图片：将 `techshort-mark.svg` 拖入画布，生成 image 元素并注册稳定 image asset id（安全区钳制）。
+- Canvas Shift 多选 title+note，批量同 delta 移动；undo/redo 精确恢复；锁定 title 后批量拖动整体被拒绝，note 零位移并出现真实拒绝提示。
+- 双击文本内联编辑：Esc 不改 JSON、Enter 提交、失焦提交；最终保存内容为「失焦提交的内联标题」。
+- 轨道：预览隐藏不写 spec；对象输出隐藏写 `hideElements=true` 并可从预览消失，undo 恢复；字幕输出隐藏关闭 captions；动作轨锁定后拖动被拒绝且 atFrame 不变。
+- cubic-bezier：Inspector 切换 custom，拖动控制柄提交 `[0.51,0.31,0.58,1]`；x 控制点保持 [0,1]；元素动作与相机共用 `easeBezier`；单元测试覆盖 0/1、极端控制点、重复帧、不同 FPS。
+- 保存→刷新→重开：镜头、两个字幕半段与文本、音频 source+音量+淡入淡出、图片、内联文本、贝塞尔曲线全部一致，项目启动为已保存。
+- 同帧 45 的 Player 截图 `06-editing-player-frame45.png` 与真实 still `evidence-edit-still.png`（1080×1920）内容一致；2 秒导出 `evidence-edit-clip.mp4` 为 60 帧 H.264+AAC（−15.0 LUFS / −3.3 dBTP）。
+- 越界左裁剪被事务拒绝，JSON 保持原值并提示；无异常 console/page error。
+
+**仍未实现 / 只读**：时间轴动作 Shift 多选只做整组移动（无整组时长缩放/动作框选）；镜头 path 中间 step、narration 字幕、音乐/旁白轨只读；曲线按单 action 配置（无多关键帧曲线图）；内联编辑只限 text；无音频录制/波形编辑；无 Firefox/Safari 验证。
 

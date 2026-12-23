@@ -1,6 +1,7 @@
 import type { Rect } from "../schema/common";
 import type { Easing } from "../schema/common";
 import type { CameraKeyframe } from "./timeline";
+import { easeBezier } from "./bezier";
 
 export interface ViewportResult {
   viewport: Rect;
@@ -93,7 +94,10 @@ export function cameraAt(
     if (frame < next.frame) {
       const span = next.frame - previous.frame;
       const t = span <= 0 ? 1 : (frame - previous.frame) / span;
-      return interpolateRect(previous.viewport, next.viewport, ease(next.easing, t));
+      const eased = next.easingBezier
+        ? easeBezier(t, next.easingBezier)
+        : ease(next.easing as Easing, t);
+      return interpolateRect(previous.viewport, next.viewport, eased);
     }
     previous = next;
   }

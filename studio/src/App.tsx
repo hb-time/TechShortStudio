@@ -128,6 +128,10 @@ function Shell() {
           store.toggleFocusMode();
           return;
         }
+        if ((st.selection.elementIds ?? []).length > 0 || (st.selection.actionIds ?? []).length > 0) {
+          store.clearSelection();
+          return;
+        }
       }
       if (mod && key === "k") {
         e.preventDefault();
@@ -155,7 +159,8 @@ function Shell() {
       }
       if (mod && key === "d") {
         e.preventDefault();
-        if (st.selection.elementId) store.duplicateElement(st.selection.elementId);
+        if (st.selection.actionId) store.duplicateSelectedActions();
+        else if (st.selection.elementId) store.duplicateSelectedElements();
         return;
       }
       if (mod && key === "c") {
@@ -179,10 +184,10 @@ function Shell() {
       if (e.key === "Delete" || e.key === "Backspace") {
         if (st.selection.actionId) {
           e.preventDefault();
-          store.removeAction(st.selection.actionId);
+          store.deleteSelectedActions();
         } else if (st.selection.elementId) {
           e.preventDefault();
-          store.removeElement(st.selection.elementId);
+          store.deleteSelectedElements();
         }
         return;
       }
@@ -202,6 +207,12 @@ function Shell() {
         const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
         const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
         nudgeSelected(dx, dy);
+        return;
+      }
+      if (st.selection.actionId && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        e.preventDefault();
+        const step = e.shiftKey ? 10 : 1;
+        store.moveSelectedActions(e.key === "ArrowLeft" ? -step : step);
         return;
       }
       if (e.key === "ArrowLeft") {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EasingSchema, IdSchema } from "./common";
+import { BezierPointsSchema, EasingSchema, IdSchema } from "./common";
 
 const actionBase = {
   id: IdSchema,
@@ -7,6 +7,8 @@ const actionBase = {
   atFrame: z.number().int().min(0),
   durationFrames: z.number().int().min(0).default(0),
   easing: EasingSchema.default("easeInOut"),
+  /** Optional custom cubic-bezier curve; wins over the easing preset when set. */
+  easingBezier: BezierPointsSchema.optional(),
 };
 
 const target = { targetId: IdSchema };
@@ -111,6 +113,14 @@ export const AudioActionSchema = z.object({
   payload: z.object({
     assetId: IdSchema,
     volume: z.number().min(0).max(1).default(0.6),
+    /** Source trim in integer frames; does not modify the original asset. */
+    sourceInFrame: z.number().int().min(0).optional(),
+    /** Exclusive source trim end in integer frames. */
+    sourceOutFrame: z.number().int().min(1).optional(),
+    /** Timeline fade-in frames (volume 0 → payload volume). */
+    fadeInFrames: z.number().int().min(0).max(600).optional(),
+    /** Timeline fade-out frames (payload volume → 0). */
+    fadeOutFrames: z.number().int().min(0).max(600).optional(),
   }),
 });
 

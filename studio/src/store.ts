@@ -5,6 +5,8 @@ import { analyze, assertSpec, clampSceneDuration, defaultAction, sceneAtFrame } 
 import { createScene, duplicateScene, uniqueId } from "./model";
 import { analyze as recompute } from "./model";
 import { relayoutSpec } from "../../src/compiler/relayout";
+import { safeAreaRect } from "../../src/theme/layout";
+import { getTheme } from "../../src/theme/themes";
 import { migrateSpec } from "../../src/schema/migrate";
 import { VideoSpecSchema, type VideoSpec } from "../../src/schema/spec";
 import type { SceneSpec } from "../../src/schema/scene";
@@ -93,7 +95,13 @@ export interface StudioState {
   lastSavedAt: string | null;
   busyAction: string | null;
   recent: string[];
+  /** Track-level editor locks (never serialized). */
+  trackLocks: Record<string, boolean>;
+  /** Track-level preview-only visibility (never serialized). */
+  trackHidden: Record<string, boolean>;
 }
+
+export type TrackKey = "objects" | "actions" | "camera" | "captions" | "audio";
 
 const PREFS_KEY = "techshort-studio-prefs-v1";
 
@@ -228,6 +236,8 @@ export class StudioStore {
       lastSavedAt: null,
       busyAction: null,
       recent: [],
+      trackLocks: {},
+      trackHidden: {},
     };
     void editorOnlyKeys;
   }
@@ -406,6 +416,8 @@ export class StudioStore {
       editorHidden: {},
       editorSolo: {},
       editorLocked: [],
+      trackLocks: {},
+      trackHidden: {},
       lastSavedAt: null,
     } as Partial<StudioState>);
     void analysis;
@@ -690,9 +702,29 @@ export class StudioStore {
   executeCommand(command: EditorCommand, opts: { silent?: boolean } = {}): boolean {
     const current = this.state.spec;
     if (!current) return false;
+    const trackLocks = this.state.trackLocks;
+    const elementCommands = new Set(["addElement", "updateElement", "moveElements", "deleteElements", "duplicateElements", "alignElements", "distributeElements"]);
+    if (trackLocks.objects && elementCommands.has(command.type)) {
+      if (!opts.silent) this.toast("warn", pick(this.state.lang, "元素轨道已锁定，无法编辑元素。", "Objects track is locked; element editing is blocked."));
+      return false;
+    }
+    if (command.type === "addAction") {
+      const kind = command.action.kind;
+      const track = kind === "camera" ? "camera" : kind === "caption" ? "captions" : kind === "audio" ? "audio" : "actions";
+      if (trackLocks.actions || trackLocks[track]) {
+        if (!opts.silent) this.toast("warn", pick(this.state.lang, `轨道 ${track} 已锁定，无法添加动作。`, `Track ${track} is locked; cannot add actions.`));
+        return false;
+      }
+    }
+    const allElementIds = trackLocks.objects ? current.scenes.flatMap((scene) => scene.elements.map((element) => element.id)) : this.state.editorLocked;
+    const actionIds: string[] = [];
+    if (trackLocks.actions) actionIds.push(...current.scenes.flatMap((scene) => scene.actions.map((action) => action.id)));
+    if (trackLocks.camera) actionIds.push(...current.scenes.flatMap((scene) => scene.actions.filter((action) => action.kind === "camera").map((action) => action.id)));
+    if (trackLocks.captions) actionIds.push(...current.scenes.flatMap((scene) => scene.actions.filter((action) => action.kind === "caption").map((action) => action.id)));
+    if (trackLocks.audio) actionIds.push(...current.scenes.flatMap((scene) => scene.actions.filter((action) => action.kind === "audio").map((action) => action.id)));
     const result = applyEditorCommand(current, command, {
-      lockedElementIds: this.state.editorLocked,
-      lockedActionIds: this.state.editorLocked,
+      lockedElementIds: allElementIds,
+      lockedActionIds: actionIds,
     });
     if (!result.ok) {
       if (!opts.silent) this.toast("warn", pick(this.state.lang, `未应用：${result.error}`, `Not applied: ${result.error}`));
@@ -805,13 +837,18 @@ export class StudioStore {
     const timeline = this.state.timeline;
     if (!timeline) return;
     const clamped = Math.max(0, Math.min(timeline.durationInFrames - 1, Math.round(frame)));
-    const sceneId = timeline.scenes.find((s) => clamped >= s.range.start && clamped < s.range.end)?.id ?? null;
+    const selectedScene = timeline.scenes.find((scene) => scene.id === this.state.selection.sceneId);
+    const selectedContainsFrame = selectedScene && clamped >= selectedScene.range.start && clamped < selectedScene.range.end;
+    const sceneId = selectedContainsFrame
+      ? (selectedScene as (typeof timeline.scenes)[number]).id
+      : (timeline.scenes.find((s) => clamped >= s.range.start && clamped < s.range.end)?.id ?? null);
     const spec = this.state.spec;
     const selection = this.state.selection;
     let nextSelection = selection;
     if (sceneId !== selection.sceneId) {
       const scene = spec?.scenes.find((s) => s.id === sceneId);
       nextSelection = {
+        ...selection,
         sceneId,
         elementId: scene?.elements.some((e) => e.id === selection.elementId) ? selection.elementId : null,
         actionId: scene?.actions.some((a) => a.id === selection.actionId) ? selection.actionId : null,
@@ -862,11 +899,15 @@ export class StudioStore {
     if (!spec) return;
     const scene = spec.scenes.find((s) => s.id === sceneId);
     if (!scene) return;
-    this.set({ selection: { sceneId, elementId: null, elementIds: [], actionId: null, actionIds: [] } });
+    const selection = { sceneId, elementId: null, elementIds: [], actionId: null, actionIds: [] };
     if (seek) {
       const range = timeline?.scenes.find((s) => s.id === sceneId)?.range;
       this.seekTo(range ? range.start : 0);
     }
+    // Keep explicit scene selection even when the target frame sits in the
+    // previous scene's transition overlap (playhead sync would otherwise
+    // select the earlier scene).
+    this.set({ selection });
   }
 
   selectElement(elementId: string | null, additive = false): void {
@@ -892,8 +933,7 @@ export class StudioStore {
     });
   }
 
-  selectAction(actionId: string | null, sceneId: string | null = null, additive = false): void {
-    const spec = this.state.spec;
+  selectAction(actionId: string | null, sceneId: string | null = null, additive = false): void {    const spec = this.state.spec;
     if (!actionId || !spec) {
       this.set({ selection: { ...this.state.selection, actionId: null, actionIds: [] } });
       return;
@@ -926,6 +966,141 @@ export class StudioStore {
 
   clearSelection(): void {
     this.set({ selection: { ...this.state.selection, elementId: null, elementIds: [], actionId: null, actionIds: [] } });
+  }
+
+  selectActions(actionIds: string[], sceneId: string | null = null): void {
+    const selection = this.state.selection;
+    this.set({
+      selection: {
+        ...selection,
+        sceneId: sceneId ?? selection.sceneId,
+        actionId: actionIds[0] ?? null,
+        actionIds,
+        elementId: null,
+        elementIds: [],
+      },
+    });
+  }
+
+  selectElements(elementIds: string[], sceneId: string | null = null, additive = false): void {
+    const selection = this.state.selection;
+    const next = additive
+      ? [...new Set([...(selection.elementIds ?? (selection.elementId ? [selection.elementId] : [])), ...elementIds])]
+      : elementIds;
+    this.set({
+      selection: {
+        ...selection,
+        sceneId: sceneId ?? selection.sceneId,
+        elementId: next[next.length - 1] ?? null,
+        elementIds: next,
+        actionId: null,
+        actionIds: [],
+      },
+    });
+  }
+
+  addImageAssetAt(assetPath: string, at: { x: number; y: number }): boolean {
+    const spec = this.state.spec;
+    const sceneId = this.state.selection.sceneId;
+    if (!spec || !sceneId) return false;
+    const scene = spec.scenes.find((item) => item.id === sceneId);
+    const record = this.state.assets.find((asset) => asset.path === assetPath);
+    if (!scene || !record || record.kind !== "image") {
+      this.toast("warn", pick(this.state.lang, "拖入的不是可用图片素材。", "The dropped file is not an available image asset."));
+      return false;
+    }
+    const declared = spec.assets.find((asset) => asset.type === "image" && asset.localPath === assetPath);
+    const elementId = uniqueId("image", new Set(scene.elements.map((element) => element.id)));
+    const metaWidth = Number(record.meta.width);
+    const metaHeight = Number(record.meta.height);
+    const aspect = Number.isFinite(metaWidth) && Number.isFinite(metaHeight) && metaHeight > 0 ? metaWidth / metaHeight : 1;
+    let w = Math.min(520, Math.round(spec.output.width * 0.42));
+    let h = Math.round(w / Math.max(0.05, aspect));
+    if (h > spec.output.height * 0.55) {
+      h = Math.round(spec.output.height * 0.55);
+      w = Math.round(h * aspect);
+    }
+    const rect = {
+      x: Math.max(0, Math.min(spec.output.width - w, Math.round(at.x - w / 2))),
+      y: Math.max(0, Math.min(spec.output.height - h, Math.round(at.y - h / 2))),
+      w,
+      h,
+    };
+    const safe = safeAreaRect(getTheme(spec.themeId), spec.output.width, spec.output.height);
+    if (w <= safe.w && h <= safe.h) {
+      rect.x = Math.max(safe.x, Math.min(safe.x + safe.w - w, rect.x));
+      rect.y = Math.max(safe.y, Math.min(safe.y + safe.h - h, rect.y));
+    }
+    if (declared) {
+      return this.executeCommand({
+        type: "addElement",
+        sceneId,
+        element: { id: elementId, type: "image", layer: 5, bleed: false, rect, assetId: declared.id, fit: "contain", radius: 12, border: false },
+      });
+    }
+    const assetId = uniqueId(record.name.replace(/\.[^.]+$/, ""), new Set(spec.assets.map((asset) => asset.id)));
+    return this.executeCommand({
+      type: "addElement",
+      sceneId,
+      element: { id: elementId, type: "image", layer: 5, bleed: false, rect, assetId, fit: "contain", radius: 12, border: false },
+      asset: {
+        id: assetId,
+        localPath: record.path,
+        type: "image",
+        license: "CC0-1.0",
+        attribution: `Studio 拖入 ${record.name}`,
+        synthetic: true,
+      },
+    });
+  }
+
+  addAudioAssetAt(assetPath: string, globalFrame: number): boolean {
+    const spec = this.state.spec;
+    const timeline = this.state.timeline;
+    const sceneId = this.state.selection.sceneId;
+    if (!spec || !timeline || !sceneId) return false;
+    const scene = spec.scenes.find((item) => item.id === sceneId);
+    const range = timeline.scenes.find((item) => item.id === sceneId)?.range;
+    const record = this.state.assets.find((asset) => asset.path === assetPath);
+    if (!scene || !range || !record || record.kind !== "audio") {
+      this.toast("warn", pick(this.state.lang, "拖入时间轴的不是可用音频素材。", "The dropped file is not an available audio asset."));
+      return false;
+    }
+    const localFrame = Math.max(0, Math.min(scene.durationFrames - 1, Math.round(globalFrame) - range.start));
+    const metaDuration = Number(record.meta.durationSec);
+    const fallbackFrames = Math.max(1, Math.min(90, scene.durationFrames - localFrame));
+    const requestedFrames = Number.isFinite(metaDuration) && metaDuration > 0 ? Math.round(metaDuration * spec.output.fps) : fallbackFrames;
+    const durationFrames = Math.max(1, Math.min(requestedFrames, scene.durationFrames - localFrame));
+    const declared = spec.assets.find((asset) => asset.type === "audio" && asset.localPath === assetPath);
+    const actionId = uniqueId("audio-clip", new Set(spec.scenes.flatMap((item) => item.actions.map((action) => action.id))));
+    let asset: import("../../src/schema/scene").Asset | undefined;
+    let assetId: string;
+    if (declared) {
+      assetId = declared.id;
+    } else {
+      assetId = uniqueId(record.name.replace(/\.[^.]+$/, ""), new Set(spec.assets.map((item) => item.id)));
+      asset = {
+        id: assetId,
+        localPath: record.path,
+        type: "audio",
+        license: "CC0-1.0",
+        attribution: `Studio 拖入 ${record.name}`,
+        synthetic: true,
+      };
+    }
+    return this.executeCommand({
+      type: "addAction",
+      sceneId,
+      asset,
+      action: {
+        id: actionId,
+        kind: "audio",
+        atFrame: localFrame,
+        durationFrames,
+        easing: "easeInOut",
+        payload: { assetId, volume: 0.7, sourceInFrame: 0, sourceOutFrame: durationFrames, fadeInFrames: 0, fadeOutFrames: 0 },
+      },
+    });
   }
 
   // ---------- scene/element/action structural operations ----------
@@ -1242,6 +1417,56 @@ export class StudioStore {
     this.executeCommand({ type: "duplicateActions", actionIds });
   }
 
+  moveSelectedActions(frameDelta: number): void {
+    const actionIds = this.selectedActionIds();
+    if (actionIds.length === 0) return;
+    this.executeCommand({ type: "moveActions", actionIds, frameDelta });
+  }
+
+  splitSelectedCaptionAtPlayhead(): void {
+    const spec = this.state.spec;
+    const timeline = this.state.timeline;
+    const actionId = this.state.selection.actionId;
+    if (!spec || !timeline || !actionId) return;
+    for (const scene of spec.scenes) {
+      const action = scene.actions.find((item) => item.id === actionId);
+      if (!action || action.kind !== "caption") continue;
+      const range = timeline.scenes.find((item) => item.id === scene.id)?.range;
+      if (!range) return;
+      const splitAtFrame = this.state.playhead - range.start - action.atFrame;
+      this.executeCommand({ type: "splitCaption", sceneId: scene.id, actionId, splitAtFrame });
+      return;
+    }
+  }
+
+  addCameraKeyframeAtGlobalFrame(globalFrame: number): void {
+    const spec = this.state.spec;
+    const timeline = this.state.timeline;
+    const sceneId = this.state.selection.sceneId;
+    if (!spec || !timeline || !sceneId) return;
+    const scene = spec.scenes.find((item) => item.id === sceneId);
+    const range = timeline.scenes.find((item) => item.id === sceneId)?.range;
+    if (!scene || !range) return;
+    const localFrame = Math.max(0, Math.min(scene.durationFrames - 1, Math.round(globalFrame) - range.start));
+    const remaining = scene.durationFrames - localFrame;
+    const durationFrames = Math.max(1, Math.min(24, remaining));
+    const targetId = this.state.selection.elementId;
+    const existingIds = new Set(spec.scenes.flatMap((item) => item.actions.map((action) => action.id)));
+    const action: import("../../src/schema/actions").Action = {
+      id: uniqueId("camera", existingIds),
+      kind: "camera",
+      atFrame: localFrame,
+      durationFrames,
+      easing: "easeInOut",
+      payload: targetId ? { targetId, preset: "detail" } : { preset: "overview" },
+    };
+    this.executeCommand({ type: "addAction", sceneId, action });
+  }
+
+  addCameraKeyframeAtPlayhead(): void {
+    this.addCameraKeyframeAtGlobalFrame(this.state.playhead);
+  }
+
   applyRelayout(): void {
     const spec = this.state.spec;
     if (!spec) return;
@@ -1310,6 +1535,26 @@ export class StudioStore {
   ): void {
     this.set({ [key]: value } as Partial<StudioState>);
     if (key !== "showCover") this.persistPrefs({ [key]: value } as Partial<Prefs>);
+  }
+
+  setTrackLock(track: TrackKey, locked: boolean): void {
+    this.set({ trackLocks: { ...this.state.trackLocks, [track]: locked } });
+  }
+
+  setTrackHidden(track: TrackKey, hidden: boolean): void {
+    this.set({ trackHidden: { ...this.state.trackHidden, [track]: hidden } });
+  }
+
+  setElementsOutputHidden(hidden: boolean): void {
+    const sceneId = this.state.selection.sceneId;
+    if (!sceneId) return;
+    this.executeCommand({ type: "updateScene", sceneId, patch: { hideElements: hidden } });
+  }
+
+  setCaptionsOutputHidden(hidden: boolean): void {
+    this.updateSpec((draft) => {
+      draft.captions.enabled = !hidden;
+    }, "captions-output");
   }
 
   setPxPerFrame(pxPerFrame: number): void {
