@@ -341,7 +341,9 @@ envelope min/max: 0.014 / 0.226   (旧版恒定正弦包络几乎不变)
 
 - `tests/relayout.test.ts` 新增：`placeAnnotationBox` 四方向与钳制；`layout.columns=3` 与 `--columns 3` 产出 3 列；`density` compact 比 roomy 更紧凑；v02-features 重排到 9:16 后标注仍锚定目标、不重叠、在安全区内。
 
-**测试总览**：25 个测试文件，185 个测试全部通过；`typecheck` / `lint` 通过。
+**重渲与 QA**：主题/示例变更后重渲 rest-api（-15.0 LUFS）、6s 片段（-15.1）、语音版（-15.2）、code-execution、product-demo（-15.0）、data-story、v02-features；comparison（clean-dark 未改）复核。8 个输出 QA 全部通过：含音频的 13/13，静音的 8/8。
+
+**测试总览**：25 个测试文件，185 个测试全部通过；`typecheck` / `lint` 通过；6 个示例 `validate` 0 警告、`lint:design --max-warnings 0` 0 错误 0 警告。
 
 ## 22. 未验证 / 已知限制
 
