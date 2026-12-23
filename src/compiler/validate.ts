@@ -120,6 +120,7 @@ const TEXT_BEARING_TYPES = new Set<SceneElement["type"]>([
   "ui",
   "compare",
   "node",
+  "annotation",
 ]);
 
 function textBearingElement(element: SceneElement): boolean {
@@ -390,7 +391,47 @@ export function validateSpec(
           });
         }
       }
+      if (element.type === "image") {
+        usedAssetIds.add(element.assetId);
+        const asset = assetById.get(element.assetId);
+        if (!asset) {
+          error("ASSET_REF", `image ${element.id} 引用了不存在的 asset ${element.assetId}`, {
+            sceneId: scene.id,
+            elementId: element.id,
+          });
+        } else if (asset.type !== "image") {
+          error("ASSET_TYPE", `image ${element.id} 引用的 asset 不是图片素材`, {
+            sceneId: scene.id,
+            elementId: element.id,
+          });
+        }
+      }
     });
+
+    // Annotation targets can only be checked once every element is known.
+    for (const element of scene.elements) {
+      if (element.type !== "annotation") continue;
+      const target = elementsById.get(element.targetId);
+      if (!target) {
+        error(
+          "ANNOTATION_TARGET",
+          `annotation ${element.id} 指向不存在的元素 ${element.targetId}`,
+          { sceneId: scene.id, elementId: element.id },
+        );
+      } else if (target.type === "annotation") {
+        error(
+          "ANNOTATION_TARGET",
+          `annotation ${element.id} 不能指向另一个 annotation`,
+          { sceneId: scene.id, elementId: element.id },
+        );
+      } else if (target.bleed) {
+        error(
+          "ANNOTATION_TARGET",
+          `annotation ${element.id} 不能指向 bleed 元素 ${target.id}`,
+          { sceneId: scene.id, elementId: element.id },
+        );
+      }
+    }
 
     // Flow endpoints can only be checked once every element of the scene is known.
     for (const element of scene.elements) {

@@ -1,0 +1,453 @@
+{
+  "schemaVersion": "0.2",
+  "id": "v02-features",
+  "language": "zh-CN",
+  "topic": "一次请求经过哪些环节（v0.2 特性示例）",
+  "audience": "关注技术短视频生产的开发者",
+  "keyQuestion": "v0.2 的标注、图片素材、字幕样式与布局提示怎么用？",
+  "takeaway": "路由与鉴权决定后续处理；响应回来界面才更新。",
+  "template": "mechanism",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "format": "mp4"
+  },
+  "themeId": "clean-light",
+  "targetDurationSec": 10,
+  "bpm": 120,
+  "beatOffsetSec": 0,
+  "sources": [],
+  "assets": [
+    {
+      "id": "brand-mark",
+      "localPath": "assets/images/techshort-mark.svg",
+      "type": "image",
+      "license": "CC0-1.0",
+      "attribution": "TechShort Engine 自制矢量标记",
+      "synthetic": true
+    }
+  ],
+  "narration": [
+    {
+      "id": "n1",
+      "text": "请求先到网关，再交给后面的服务处理。",
+      "startMs": 0,
+      "endMs": 4800
+    },
+    {
+      "id": "n2",
+      "text": "响应回来，界面才更新。",
+      "startMs": 5000,
+      "endMs": 9600
+    }
+  ],
+  "captions": {
+    "enabled": true,
+    "position": "bottom",
+    "maxLines": 2,
+    "style": "plain"
+  },
+  "scenes": [
+    {
+      "id": "request",
+      "kind": "mechanism",
+      "purpose": "用标注指出网关先鉴权再路由",
+      "durationFrames": 150,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "gateway"
+      ],
+      "contextIds": [
+        "title",
+        "flow-main",
+        "client",
+        "service",
+        "db",
+        "mark"
+      ],
+      "layout": {
+        "density": "normal"
+      },
+      "elements": [
+        {
+          "id": "title",
+          "type": "text",
+          "layer": 4,
+          "role": "headline",
+          "content": "一次请求经过哪些环节",
+          "tone": "neutral",
+          "align": "left",
+          "animation": "fade",
+          "rect": {
+            "x": 100,
+            "y": 140,
+            "w": 1000,
+            "h": 100
+          }
+        },
+        {
+          "id": "mark",
+          "type": "image",
+          "layer": 3,
+          "assetId": "brand-mark",
+          "fit": "contain",
+          "radius": 24,
+          "border": false,
+          "alt": "TechShort 标记",
+          "rect": {
+            "x": 1640,
+            "y": 140,
+            "w": 120,
+            "h": 120
+          }
+        },
+        {
+          "id": "flow-main",
+          "type": "flow",
+          "layer": 1,
+          "bleed": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1920,
+            "h": 1080
+          },
+          "edges": [
+            {
+              "fromId": "client",
+              "toId": "gateway"
+            },
+            {
+              "fromId": "gateway",
+              "toId": "service"
+            },
+            {
+              "fromId": "service",
+              "toId": "db"
+            }
+          ]
+        },
+        {
+          "id": "client",
+          "type": "node",
+          "layer": 3,
+          "tone": "neutral",
+          "variant": "card",
+          "title": "客户端",
+          "subtitle": "发起请求",
+          "rect": {
+            "x": 100,
+            "y": 250,
+            "w": 520,
+            "h": 120
+          }
+        },
+        {
+          "id": "gateway",
+          "type": "node",
+          "layer": 3,
+          "tone": "accent",
+          "variant": "card",
+          "title": "网关",
+          "subtitle": "鉴权 · 路由",
+          "rect": {
+            "x": 100,
+            "y": 390,
+            "w": 520,
+            "h": 120
+          }
+        },
+        {
+          "id": "service",
+          "type": "node",
+          "layer": 3,
+          "tone": "neutral",
+          "variant": "card",
+          "title": "用户服务",
+          "subtitle": "查询数据",
+          "rect": {
+            "x": 100,
+            "y": 530,
+            "w": 520,
+            "h": 120
+          }
+        },
+        {
+          "id": "db",
+          "type": "node",
+          "layer": 3,
+          "tone": "neutral",
+          "variant": "card",
+          "title": "数据库",
+          "subtitle": "返回记录",
+          "rect": {
+            "x": 100,
+            "y": 670,
+            "w": 520,
+            "h": 120
+          }
+        },
+        {
+          "id": "callout",
+          "type": "annotation",
+          "layer": 6,
+          "targetId": "gateway",
+          "label": "先鉴权，再路由",
+          "tone": "accent",
+          "side": "right",
+          "rect": {
+            "x": 760,
+            "y": 405,
+            "w": 420,
+            "h": 80
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "flow-1",
+          "kind": "flow",
+          "targetId": "flow-main",
+          "atFrame": 10,
+          "durationFrames": 25,
+          "payload": {
+            "fromNodeId": "client",
+            "toNodeId": "gateway"
+          }
+        },
+        {
+          "id": "gateway-state",
+          "kind": "state",
+          "targetId": "gateway",
+          "atFrame": 35,
+          "durationFrames": 0,
+          "payload": {
+            "from": "idle",
+            "to": "鉴权通过"
+          }
+        },
+        {
+          "id": "flow-2",
+          "kind": "flow",
+          "targetId": "flow-main",
+          "atFrame": 45,
+          "durationFrames": 25,
+          "payload": {
+            "fromNodeId": "gateway",
+            "toNodeId": "service"
+          }
+        },
+        {
+          "id": "service-state",
+          "kind": "state",
+          "targetId": "service",
+          "atFrame": 70,
+          "durationFrames": 0,
+          "payload": {
+            "from": "idle",
+            "to": "查询中"
+          }
+        },
+        {
+          "id": "focus-service-callout",
+          "kind": "focus",
+          "atFrame": 70,
+          "durationFrames": 0,
+          "payload": {
+            "ids": [
+              "service",
+              "callout"
+            ],
+            "mode": "active"
+          }
+        },
+        {
+          "id": "flow-3",
+          "kind": "flow",
+          "targetId": "flow-main",
+          "atFrame": 80,
+          "durationFrames": 25,
+          "payload": {
+            "fromNodeId": "service",
+            "toNodeId": "db"
+          }
+        },
+        {
+          "id": "db-state",
+          "kind": "state",
+          "targetId": "db",
+          "atFrame": 105,
+          "durationFrames": 0,
+          "payload": {
+            "from": "idle",
+            "to": "已返回"
+          }
+        },
+        {
+          "id": "focus-db",
+          "kind": "focus",
+          "atFrame": 112,
+          "durationFrames": 0,
+          "payload": {
+            "ids": [
+              "db"
+            ],
+            "mode": "active"
+          }
+        }
+      ],
+      "narrationIds": [
+        "n1"
+      ],
+      "sourceIds": [],
+      "props": {
+        "legend": false
+      }
+    },
+    {
+      "id": "conclusion",
+      "kind": "mechanism",
+      "purpose": "回扣结论，展示图片标记与 plain 字幕",
+      "durationFrames": 150,
+      "transitionIn": {
+        "type": "fade",
+        "durationFrames": 6
+      },
+      "focusIds": [
+        "takeaway"
+      ],
+      "contextIds": [
+        "title",
+        "flow-main",
+        "req",
+        "res",
+        "mark"
+      ],
+      "layout": {
+        "density": "normal"
+      },
+      "elements": [
+        {
+          "id": "title",
+          "type": "text",
+          "layer": 4,
+          "role": "headline",
+          "content": "结论",
+          "tone": "neutral",
+          "align": "left",
+          "animation": "fade",
+          "rect": {
+            "x": 100,
+            "y": 140,
+            "w": 560,
+            "h": 100
+          }
+        },
+        {
+          "id": "mark",
+          "type": "image",
+          "layer": 3,
+          "assetId": "brand-mark",
+          "fit": "contain",
+          "radius": 24,
+          "border": true,
+          "alt": "TechShort 标记",
+          "rect": {
+            "x": 1640,
+            "y": 140,
+            "w": 120,
+            "h": 120
+          }
+        },
+        {
+          "id": "flow-main",
+          "type": "flow",
+          "layer": 1,
+          "bleed": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1920,
+            "h": 1080
+          },
+          "edges": [
+            {
+              "fromId": "req",
+              "toId": "res"
+            }
+          ]
+        },
+        {
+          "id": "req",
+          "type": "node",
+          "layer": 3,
+          "tone": "accent",
+          "variant": "card",
+          "title": "请求先到服务器",
+          "subtitle": "client → gateway",
+          "rect": {
+            "x": 100,
+            "y": 340,
+            "w": 520,
+            "h": 120
+          }
+        },
+        {
+          "id": "res",
+          "type": "node",
+          "layer": 3,
+          "tone": "success",
+          "variant": "card",
+          "title": "响应再更新界面",
+          "subtitle": "200 OK",
+          "rect": {
+            "x": 100,
+            "y": 500,
+            "w": 520,
+            "h": 120
+          }
+        },
+        {
+          "id": "takeaway",
+          "type": "text",
+          "layer": 4,
+          "role": "title",
+          "content": "路由鉴权决定处理；\n响应回来界面才更新。",
+          "tone": "neutral",
+          "align": "left",
+          "animation": "kinetic",
+          "rect": {
+            "x": 700,
+            "y": 340,
+            "w": 1000,
+            "h": 300
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "flow-fin",
+          "kind": "flow",
+          "targetId": "flow-main",
+          "atFrame": 10,
+          "durationFrames": 30,
+          "payload": {
+            "fromNodeId": "req",
+            "toNodeId": "res"
+          }
+        }
+      ],
+      "narrationIds": [
+        "n2"
+      ],
+      "sourceIds": [],
+      "props": {
+        "legend": false
+      }
+    }
+  ]
+}

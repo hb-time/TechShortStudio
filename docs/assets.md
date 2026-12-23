@@ -30,7 +30,8 @@ npm run assets        # = node scripts/make-bgm.mjs && node scripts/make-assets.
 
 ## 图片 / 视频 / 模型
 
-v0.1 没有使用任何外部图片、视频、模型或图标包。产品界面是 React 合成的虚构界面，并标注「演示界面」；数据图为标注过的演示数据。
+- `public/assets/images/techshort-mark.svg`（CC0-1.0）：v0.2 自制矢量标记（圆角蓝底 + 三条白线 + 播放三角），用于 `examples/v02-features.json` 的 `image` 元素，并在该 spec 的 `assets` 中登记 `type: "image"`、`license: "CC0-1.0"`、`attribution`、`synthetic: true`。
+- v0.1 没有使用任何外部图片、视频、模型或图标包。产品界面是 React 合成的虚构界面，并标注「演示界面」；数据图为标注过的演示数据。
 
 ## 离线语音（不提交）
 

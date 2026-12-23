@@ -34,6 +34,11 @@ npm run typecheck
 npm run lint
 npm test
 npm run validate -- examples/rest-api.json
+npm run lint:design -- examples/rest-api.json examples/v02-features.json --max-warnings 0
+npm run storyboard -- --spec examples/rest-api.json --out out/storyboards/rest-api.md
+npm run captions:export -- --spec examples/rest-api.json --out out/rest-api.srt
+npm run new -- --template mechanism --id my-video --out examples/my-video.json
+npm run migrate -- --spec examples/rest-api.json --out out/rest-api-v02.json
 npm run studio
 npm run still -- --spec examples/rest-api.json --frame 30 --out out/hook.png
 npm run render -- --spec examples/rest-api.json --out out/rest-api.mp4
@@ -64,15 +69,38 @@ npm run device:cover -- --file out/rest-api.mp4 --spec examples/rest-api.json --
 含音频的输出默认经过确定性的响度归一化：ebur128 实测 → 增益 + 真峰值限制器 → 复测（最多 3 轮），视频流直接复制。
 `qa` 可加 `--no-loudness` 跳过响度检查，或用 `--from/--to` 检查片段。
 
-## 五个示例
+## v0.2 新特性
 
-| 文件 | 模板 | 画布 | 主题 | 时长 | 音频 |
-|---|---|---|---|---|---|
-| `examples/rest-api.json` | mechanism | 1080×1920 9:16 | clean-light | 1080 帧 / 36s | 合成音乐 + 音效，无真人旁白 |
-| `examples/comparison.json` | comparison | 1080×1920 9:16 | clean-dark | 300 帧 / 10s | 静音 |
-| `examples/code-execution.json` | code | 1080×1920 9:16 | clean-dark | 240 帧 / 8s | 静音 |
-| `examples/product-demo.json` | product | 1080×1920 9:16 | clean-light | 300 帧 / 10s | 合成音乐 + 音效 |
-| `examples/data-story.json` | data | 1920×1080 16:9 | clean-light | 300 帧 / 10s | 静音 |
+规划与验收清单见 [docs/v0.2-plan.md](./docs/v0.2-plan.md)。
+
+| 能力 | 用法 |
+|---|---|
+| Schema 0.2 + 迁移 | `schemaVersion: "0.2"`；0.1 自动规范化；`npm run migrate -- --spec x.json --out y.json` |
+| `annotation` 元素 | `{ type: "annotation", targetId, label, tone?, side: "top｜right｜bottom｜left", rect }`，画标注框 + 虚线引线 + 箭头 + 目标描边 |
+| `image` 元素 | `{ type: "image", assetId, fit: "cover｜contain", radius?, border?, alt? }`，素材类型必须是 `image` |
+| 字幕样式 | `captions: { style: "boxed｜plain", maxLines: 1｜2 }` |
+| 布局提示 | `scenes[].layout: { columns: 1｜2｜3, density: "compact｜normal｜roomy" }`；`relayout --columns --density` 可覆盖 |
+| 设计审查 | `npm run lint:design -- <spec…> [--max-warnings 0] [--contrast] [--json]`：对比度、文本重叠、字幕超行、过短可见、从未可见、小字 |
+| 分镜文档 | `npm run storyboard -- --spec x.json [--out x.md]` → Markdown 分镜（场景表、旁白、来源、素材、统计） |
+| 字幕导出 | `npm run captions:export -- --spec x.json --out x.srt`（与 `npm run captions` 导入可往返） |
+| 脚手架 | `npm run new -- --template mechanism --id my-video [--topic …] [--theme …] [--out …]`，5 个模板均生成 0 警告可编译 spec |
+| 迁移 | `npm run migrate -- --spec old.json [--out new.json]` |
+
+设计审查规则（`src/compiler/designLint.ts`）：`COLOR_CONTRAST`（error <3.0，warning <4.5）、`TEXT_OVERLAP`（error）、`CAPTION_TOO_LONG`、`SHORT_VISIBILITY`、`NEVER_VISIBLE`、`SMALL_TEXT`（warning）。
+
+## 六个示例（v0.1 ×5 + v0.2 ×1）
+
+| 文件 | schema | 模板 | 画布 | 主题 | 时长 | 音频 |
+|---|---|---|---|---|---|---|
+| `examples/rest-api.json` | 0.1 | mechanism | 1080×1920 9:16 | clean-light | 1080 帧 / 36s | 合成音乐 + 音效 |
+| `examples/comparison.json` | 0.1 | comparison | 1080×1920 9:16 | clean-dark | 300 帧 / 10s | 静音 |
+| `examples/code-execution.json` | 0.1 | code | 1080×1920 9:16 | clean-dark | 240 帧 / 8s | 静音 |
+| `examples/product-demo.json` | 0.1 | product | 1080×1920 9:16 | clean-light | 300 帧 / 10s | 合成音乐 + 音效 |
+| `examples/data-story.json` | 0.1 | data | 1920×1080 16:9 | clean-light | 300 帧 / 10s | 静音 |
+| `examples/v02-features.json` | **0.2** | mechanism | 1920×1080 16:9 | clean-light | 294 帧 / 9.8s | 静音（plain 字幕） |
+
+`v02-features` 展示 v0.2 新特性：`annotation` 标注框 + 引线指向「网关」节点、`image` 引用本地矢量标记、`captions: { style: "plain", maxLines: 2 }`、`layout: { density: "normal" }`。
+schema 0.1 的文件不需要修改即可编译（编译器自动规范化为 0.2）。
 
 `examples/derived/` 是由工具生成的变体（同样的内容，不同画布或语音）：
 
@@ -237,7 +265,10 @@ techshort-engine/
 
 渲染代码中禁止 `Math.random`、`Date.now`、`new Date`、`setTimeout`、`setInterval`、`requestAnimationFrame`、`fetch`、CSS animation / transition。`tests/determinism.test.ts` 会扫描源码强制检查；动画一律由 `useCurrentFrame` + 编译后的数据计算。
 
-## 已知边界（v0.1）
+## 已知边界（v0.2）
+
+- 自定义主题 JSON 文件未实现（三套内置主题）；已修正 clean-light / warm-paper 的 tone 对比度到 AA ≥ 4.5:1。
+- 第 6 个模板（terminal / checklist）尚未加入。
 
 - 语音是可选的离线 Windows SAPI 流程（`npm run voiceover`），只在 Windows 且有中文语音时可用；派生示例 `rest-api-voice.json` 因此长到 44.7s。生成的 WAV 不随仓库提交。
 - Code Hike 在 CLI 侧预分词（`src/prepare/codeTokens.ts`），Remotion 包内不含高亮器；Studio 预览没有预分词时使用内置展示分词器。两者都不执行输入代码。

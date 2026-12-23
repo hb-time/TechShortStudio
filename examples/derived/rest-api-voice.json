@@ -211,7 +211,9 @@
   },
   "captions": {
     "enabled": true,
-    "position": "bottom"
+    "position": "bottom",
+    "maxLines": 2,
+    "style": "boxed"
   },
   "scenes": [
     {
@@ -1084,7 +1086,7 @@
           "rect": {
             "x": 132,
             "y": 760,
-            "w": 390,
+            "w": 380,
             "h": 210
           },
           "bleed": false,
@@ -1098,9 +1100,9 @@
           "id": "response",
           "layer": 3,
           "rect": {
-            "x": 498,
+            "x": 524,
             "y": 760,
-            "w": 390,
+            "w": 380,
             "h": 210
           },
           "bleed": false,

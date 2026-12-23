@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { IdSchema, TemplateSchema, ThemeIdSchema } from "./common";
+import { IdSchema, SchemaVersionSchema, TemplateSchema, ThemeIdSchema } from "./common";
 import { AssetSchema, MusicSchema, NarrationSchema, SceneSchema, SourceSchema } from "./scene";
 
 export const OutputSchema = z.object({
@@ -14,11 +14,15 @@ export const CaptionsSchema = z
   .object({
     enabled: z.boolean().default(true),
     position: z.enum(["bottom", "top"]).default("bottom"),
+    /** Maximum lines rendered; longer captions are clamped (design lint warns). */
+    maxLines: z.union([z.literal(1), z.literal(2)]).default(2),
+    /** boxed (default): rounded card; plain: no background, text with soft shadow. */
+    style: z.enum(["boxed", "plain"]).default("boxed"),
   })
-  .default({ enabled: true, position: "bottom" });
+  .default({ enabled: true, position: "bottom", maxLines: 2, style: "boxed" });
 
 export const VideoSpecSchema = z.object({
-  schemaVersion: z.literal("0.1"),
+  schemaVersion: SchemaVersionSchema,
   id: IdSchema,
   language: z.string().min(2).default("zh-CN"),
   topic: z.string().min(1),

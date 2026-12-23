@@ -65,7 +65,9 @@
       "focusIds": [
         "code-main"
       ],
-      "contextIds": [],
+      "contextIds": [
+        "title-1"
+      ],
       "elements": [
         {
           "id": "title-1",
@@ -173,7 +175,9 @@
       "focusIds": [
         "code-main"
       ],
-      "contextIds": [],
+      "contextIds": [
+        "title-2"
+      ],
       "elements": [
         {
           "id": "title-2",

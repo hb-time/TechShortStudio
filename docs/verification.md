@@ -224,7 +224,7 @@ PSNR average: 34.86 dB
 
 纯函数测试：`src/prepare/deviceFit.ts`（contain/cover 数学）与 `src/prepare/deviceTimes.ts`（截图时刻）共 10 个用例。
 
-## 19. cover-safe 修复、模板加深与音频对齐自动化
+## 18. cover-safe 修复、模板加深与音频对齐自动化
 
 **cover-safe（真机裁切修复）**
 
@@ -251,7 +251,7 @@ PSNR average: 34.86 dB
 结果: 14 通过, 0 失败
 ```
 
-## 20. 真机 cover（铺满）模式实测
+## 19. 真机 cover（铺满）模式实测
 
 命令：`npm run device:cover -- --file out/rest-api.mp4 --spec examples/rest-api.json --serial farmer-2:5555 --at "1,7,14"`
 
@@ -275,7 +275,7 @@ cover 预期（视频坐标）: 每侧裁 111px，可见 x=111–969，可见宽
 - 「数据从哪里来?」「客户端发出请求」标题、节点 `#1 浏览器 / #2 服务器 / #3 页面 / #2 GET /users`、以及底部字幕框全部完整可见，文字距屏幕边缘约 21px（视频坐标 132 − 111）；
 - 结论：132px cover-safe 安全区在真机实际 cover 裁切下有效，没有被切字。
 
-## 21. 背景音乐重做（用户反馈「嗡嗡声」）
+## 20. 背景音乐重做（用户反馈「嗡嗡声」）
 
 问题：旧 `bgm-calm-120.mp3` 是 3 个恒定正弦（196/293.66/392 Hz）叠加 + tremolo，听感是持续嗡声，没有和声进行与节奏。
 
@@ -298,6 +298,50 @@ envelope min/max: 0.014 / 0.226   (旧版恒定正弦包络几乎不变)
 四小节频谱峰随和弦切换，包络存在明显节拍起伏。素材响度 -20.1 LUFS / 真峰值 -5.8 dBFS。
 
 `npm run assets` 现在先跑 `make-bgm.mjs` 再跑 `make-assets.mjs`（后者已移除旧嗡声段）。含音乐的 4 个输出（rest-api、6s 片段、语音版、product-demo）用新音乐重新渲染并 QA。
+
+## 21. v0.2 实施验证
+
+规划与验收清单见 `docs/v0.2-plan.md`（6 个里程碑全部完成）。
+
+**Schema 0.2 与迁移**
+
+- `examples/v02-features.json` 为 `0.2`；5 个 v0.1 示例未改 schemaVersion，编译后 `timeline.schemaVersion = "0.2"`、`captionStyle = "boxed"`、`captionMaxLines = 2`。
+- `npm run migrate -- --spec examples/rest-api.json --out out/rest-api-v02.json` → `schemaVersion 0.1 → 0.2 · 编译 1080 帧`。
+- 测试 `tests/v02Schema.test.ts`（10 项）：解析、迁移不改其它字段、未知版本拒绝、annotation 目标校验（不存在 / 嵌套 / bleed）、annotation 越出 cover-safe、image 素材缺失/类型错误、layout 非法值。
+
+**设计审查 `npm run lint:design`**
+
+- 首次运行发现 3 类真实问题并已修复：
+  1. 对比度：clean-light 的 success 4.45/4.29、error 4.82/4.35、warning 3.23/3.10、muted 4.29/4.13 均低于 4.5:1 → 加深为 success `#15703F`（5.44/5.24）、error `#B02A1F`（5.82/5.26）、warning `#8A5A10`（5.24/5.04）、muted `#5F6673`（5.12/4.94）；warm-paper 同步加深（accent `#B03A0B`、muted `#746355` 等）。
+  2. 文本重叠：rest-api 404 场景 `route` 与 `response` 卡片重叠 24px（x 132+390 vs 498）→ 改为 132+380 / 524+380；data-story 标题与说明重叠 32px → 标题 132..224、说明 228..282、图表 286..782。
+  3. 从未可见：code-execution 的 `title-1` / `title-2` 没有出现在 focus/context 中，实际从未渲染 → 加入 contextIds（重渲后标题可见）。
+- 修复后 6 个示例输出：全部 `0 错误 / 0 警告`。
+- `tests/designLint.test.ts`（6 项）：对比度数学、三主题 AA、低对比度报错、重叠报错、字幕超行、从未可见/过短可见。
+
+**v0.2 示例 `examples/v02-features.json`**
+
+- 1920×1080 16:9 mechanism，294 帧 / 9.80s，`annotation` 标注「先鉴权，再路由」指向网关（第 70 帧起 active），`image` 引用自制 `techshort-mark.svg`，`captions: plain`，`layout.density: normal`。
+- 校验 0 警告；`lint:design` 0 错误 0 警告。
+- 关键帧：`out/keyframes/v02-annotation.png`（帧 100：标注框 + 虚线引线 + 箭头 + 目标描边 + plain 字幕 + 右上角标记）、`out/keyframes/v02-conclusion.png`（帧 260）。
+- 实际渲染 `out/v02-features.mp4`：294 帧 / 9.800s / 1920×1080@30，QA 8/8 通过（静音）。
+
+**工作流 CLI**
+
+```text
+✓ out/storyboards/rest-api.md: 7 场景 · 1080 帧 / 36.00s · 7 字幕
+✓ out/rest-api.srt: 7 条字幕 (30fps)
+✓ out/scaffold/mechanism.json: mechanism · 300 帧 / 10.00s · 0 警告   （其余 4 模板同为 0 警告）
+✓ out/rest-api-v02.json: schemaVersion 0.1 → 0.2 · 编译 1080 帧
+```
+
+- `scaffoldSpec` 生成的 5 个模板 spec 均 `compileSpec` 0 诊断且 `lintDesign` 0 诊断（`tests/workflow.test.ts`）。
+- SRT 导出与 `parseSrt` 往返一致（7 条，首条 0–2000ms）。
+
+**布局提示**
+
+- `tests/relayout.test.ts` 新增：`placeAnnotationBox` 四方向与钳制；`layout.columns=3` 与 `--columns 3` 产出 3 列；`density` compact 比 roomy 更紧凑；v02-features 重排到 9:16 后标注仍锚定目标、不重叠、在安全区内。
+
+**测试总览**：25 个测试文件，185 个测试全部通过；`typecheck` / `lint` 通过。
 
 ## 22. 未验证 / 已知限制
 

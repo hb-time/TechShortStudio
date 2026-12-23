@@ -22,6 +22,8 @@ export function Captions({ timeline }: { timeline: Timeline }) {
     (event.range.end - frame) / 6,
   );
   const opacity = Math.min(1, Math.max(0, fade));
+  const plain = timeline.captionStyle === "plain";
+  const maxLines = timeline.captionMaxLines;
 
   return (
     <div
@@ -41,16 +43,25 @@ export function Captions({ timeline }: { timeline: Timeline }) {
         style={{
           maxWidth: "100%",
           boxSizing: "border-box",
-          padding: `${16 * scale}px ${24 * scale}px`,
-          borderRadius: theme.radii.m,
-          background: theme.colors.captionBg,
-          border: `${theme.stroke.thin}px solid ${theme.colors.border}`,
+          padding: plain ? `${6 * scale}px ${10 * scale}px` : `${16 * scale}px ${24 * scale}px`,
+          borderRadius: plain ? 0 : theme.radii.m,
+          background: plain ? "transparent" : theme.colors.captionBg,
+          border: plain ? "none" : `${theme.stroke.thin}px solid ${theme.colors.border}`,
           color: theme.colors.captionText,
           fontFamily: theme.typography.families.sans,
           fontSize: theme.typography.roles.caption.size * scale,
-          fontWeight: theme.typography.roles.caption.weight,
+          fontWeight: plain ? 700 : theme.typography.roles.caption.weight,
           lineHeight: theme.typography.roles.caption.lineHeight,
           textAlign: "center",
+          textShadow: plain
+            ? theme.mode === "light"
+              ? `0 ${2 * scale}px ${8 * scale}px rgba(255,255,255,0.95), 0 0 ${3 * scale}px rgba(255,255,255,0.95)`
+              : `0 ${2 * scale}px ${10 * scale}px rgba(0,0,0,0.9), 0 0 ${3 * scale}px rgba(0,0,0,0.9)`
+            : undefined,
+          display: "-webkit-box",
+          WebkitLineClamp: maxLines,
+          WebkitBoxOrient: "vertical",
+          overflow: "hidden",
         }}
       >
         {event.text}

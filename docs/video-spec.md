@@ -1,6 +1,6 @@
-# VideoSpec 数据契约（v0.1）
+# VideoSpec 数据契约（v0.2）
 
-一份 `VideoSpec` JSON 描述一条视频。引擎只读取它和本地素材，不读取任何模型或网络内容。运行时校验在 `src/schema/`，语义校验在 `src/compiler/validate.ts`。
+一份 `VideoSpec` JSON 描述一条视频。引擎只读取它和本地素材，不读取任何模型或网络内容。运行时校验在 `src/schema/`，语义校验在 `src/compiler/validate.ts`，设计审查在 `src/compiler/designLint.ts`。
 
 ## 0. 单位与不变量
 
@@ -15,21 +15,21 @@
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `schemaVersion` | `"0.1"` | 版本 |
+| `schemaVersion` | `"0.1" \| "0.2"` | 版本；0.1 编译时自动规范化为 0.2（`src/schema/migrate.ts`） |
 | `id` | id | 视频标识 |
 | `language` | string，默认 `zh-CN` | 语言 |
 | `topic` / `audience` / `keyQuestion` / `takeaway` | string | 主题、受众、核心问题、一句结论 |
 | `template` | `mechanism \| comparison \| code \| product \| data` | 主模板 |
 | `output` | `{width, height, fps: 24｜30｜60, format: "mp4"}` | 画布与输出 |
-| `themeId` | `clean-light \| clean-dark` | 主题 |
+| `themeId` | `clean-light \| clean-dark \| warm-paper` | 主题 |
 | `targetDurationSec` | number | 目标秒数；与编译时长差超过 1s 会产生警告（不改变时间轴） |
 | `bpm` | 40–240 | 节拍 |
 | `beatOffsetSec` | number，默认 0 | 第一拍偏移 |
 | `sources` | Source[] | 证据来源 |
-| `assets` | Asset[] | 本地素材 |
+| `assets` | Asset[] | 本地素材（音频 / 图片 / 字体 / 视频 / 数据） |
 | `narration` | Narration[] | 旁白/字幕文本与毫秒区间 |
 | `music` | `{assetId, volume, duckTo}`，可选 | 背景音乐与 ducking 音量 |
-| `captions` | `{enabled: boolean, position: "bottom"｜"top"}` | 字幕开关与位置 |
+| `captions` | `{enabled, position, maxLines: 1｜2, style: "boxed"｜"plain"}` | 字幕开关、位置、最大行数与样式（v0.2 新增后两项） |
 | `scenes` | Scene[]，至少 1 个 | 场景 |
 
 ### Source
@@ -71,6 +71,7 @@
 | `focusIds` | id[]，最多 2 | 初始 active 元素 |
 | `contextIds` | id[] | 低干扰上下文 |
 | `visibleLayers` | int[]，可选 | 图层白名单 |
+| `layout` | `{columns?: 1｜2｜3, density?: "compact"｜"normal"｜"roomy"}`，可选（v0.2） | 重排时的列数与间距提示 |
 | `elements` | Element[] | 元素 |
 | `actions` | Action[] | 动作（场景相对帧） |
 | `narrationIds` | id[] | 引用 narration |
@@ -94,6 +95,8 @@
 | `chart` | `chartType`（bar/line）、`unit`、`categories[{label,value}]`、`axisMax?`、`sourceNote`、`synthetic` |
 | `shape` | `shape`（rect/circle/line/arrow）、`tone`、`fill`、`direction` |
 | `flow` | `edges[{fromId,toId,label?}]`、`tone` |
+| `annotation`（v0.2） | `targetId`（同场景存在的非 annotation、非 bleed 元素）、`label`、`tone`、`side`（top/right/bottom/left）；`rect` 为标注框，渲染虚线引线 + 箭头 + 目标描边 |
+| `image`（v0.2） | `assetId`（`type: "image"` 的本地素材，存在于 `public/`）、`fit`（cover/contain）、`radius`（0–200）、`border`、`alt?` |
 
 `tone`：`neutral`、`accent`、`success`、`error`、`warning`、`muted`。
 
@@ -163,9 +166,13 @@
 | 布局 | `ELEMENT_OUT_OF_CANVAS`、`ELEMENT_OUT_OF_SAFE_AREA`、`ELEMENT_OUT_OF_COVER_SAFE`、`CAPTION_ZONE`、`TEXT_OVERFLOW`、`CODE_OVERFLOW`、`MOVE_OUT_OF_CANVAS`、`MOVE_OUT_OF_SAFE_AREA`、`ODD_DIMENSIONS` |
 | 媒体 | `ASSET_REF`、`ASSET_TYPE`、`ASSET_PATH`、`ASSET_UNUSED`、`SOURCE_REF`、`SOURCE_UNUSED`、`NARRATION_RANGE`、`NARRATION_OVERLAP`、`NARRATION_OUTSIDE_SCENE`、`NARRATION_UNUSED`、`NARRATION_INVISIBLE`、`MUSIC_DUCK`、`AUDIO_DURATION`、`CAPTION_DURATION` |
 | 模板 / 镜头 | `TEMPLATE_PROPS`、`TEMPLATE_RULE`、`MAIN_TEMPLATE_UNUSED`、`CAMERA_TARGET`、`CAMERA_CLAMPED` |
+| v0.2 新元素 | `ANNOTATION_TARGET`（目标不存在 / 是 annotation / 是 bleed） |
+| 设计审查（`lint:design`） | `COLOR_CONTRAST`、`TEXT_OVERLAP`、`CAPTION_TOO_LONG`、`SHORT_VISIBILITY`、`NEVER_VISIBLE`、`SMALL_TEXT` |
 
 错误带 `severity`、`code`、`path`，尽可能带 `sceneId`、`actionId`、`elementId`。CLI 以非零退出码表示失败。
 
 ## 9. 版本演进
 
-`schemaVersion` 是显式版本。新增可选字段不改变已有含义时保持 `0.1`；改变语义或必填项时升级版本，并在 `src/schema/`、docs 与测试中同步。
+- **0.1 → 0.2**（v0.2）：仅新增可选能力，旧 spec 无需修改。新增 `annotation` / `image` 元素、`captions.maxLines` / `captions.style`、`scenes[].layout`；`captions` 缺省为 `{ enabled: true, position: "bottom", maxLines: 2, style: "boxed" }`。
+- 编译器接受 `"0.1"` 与 `"0.2"`，读到 0.1 时通过 `migrateSpec()` 规范化为 0.2（Timeline 的 `schemaVersion` 恒为 `"0.2"`）；`npm run migrate` 可把文件显式升级。
+- 未来改变语义或必填项时升级版本，并在 `src/schema/`、docs 与测试中同步。

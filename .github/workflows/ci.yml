@@ -21,4 +21,5 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
-      - run: npm run validate -- examples/rest-api.json examples/comparison.json examples/code-execution.json examples/product-demo.json examples/data-story.json
+      - run: npm run validate -- examples/rest-api.json examples/comparison.json examples/code-execution.json examples/product-demo.json examples/data-story.json examples/v02-features.json
+      - run: npm run lint:design -- examples/rest-api.json examples/comparison.json examples/code-execution.json examples/product-demo.json examples/data-story.json examples/v02-features.json --max-warnings 0

@@ -2,6 +2,7 @@ import type { Action, VideoSpec } from "../schema";
 import type { Diagnostic } from "../schema/diagnostics";
 import { hasErrors } from "../schema/diagnostics";
 import { VideoSpecSchema } from "../schema/spec";
+import { migrateSpec } from "../schema/migrate";
 import type { SceneSpec } from "../schema/scene";
 import { compileAudioEvents } from "./audio";
 import { beatFrames } from "./beats";
@@ -61,7 +62,8 @@ function contextForPath(
 }
 
 function parseSpec(raw: unknown): { spec: VideoSpec } | { diagnostics: Diagnostic[] } {
-  const parsed = VideoSpecSchema.safeParse(raw);
+  const migrated = migrateSpec(raw);
+  const parsed = VideoSpecSchema.safeParse(migrated.raw);
   if (parsed.success) return { spec: parsed.data };
   return {
     diagnostics: parsed.error.issues.map((issue) => ({
@@ -271,6 +273,7 @@ function buildTimeline(
 
   return {
     specId: spec.id,
+    schemaVersion: spec.schemaVersion,
     language: spec.language,
     topic: spec.topic,
     audience: spec.audience,
@@ -294,6 +297,8 @@ function buildTimeline(
     narration: spec.narration,
     music: spec.music,
     captionPosition: spec.captions.position,
+    captionMaxLines: spec.captions.maxLines,
+    captionStyle: spec.captions.style,
     stats: {
       sceneCount: scenes.length,
       elementCount: scenes.reduce((sum, scene) => sum + scene.elements.length, 0),

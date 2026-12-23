@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { relayoutSpec } from "../src/compiler/relayout";
+import { placeAnnotationBox, rectOverlapArea, relayoutSpec } from "../src/compiler/relayout";
 import { compileSpec } from "../src/compiler/compile";
 import type { Rect } from "../src/schema/common";
 import { VideoSpecSchema, type VideoSpec } from "../src/schema/spec";
-import { rectsIntersect } from "../src/theme/layout";
+import { coverSafeRect, rectsIntersect } from "../src/theme/layout";
+import { getTheme } from "../src/theme/themes";
 import { EXAMPLES } from "./helpers";
 
 function specOf(name: keyof typeof EXAMPLES): VideoSpec {
@@ -139,6 +140,66 @@ describe("semantic relayout", () => {
       expect(action.payload.to.x - element.rect.x).toBeCloseTo(24, 5);
       expect(action.payload.to.y - element.rect.y).toBeCloseTo(20, 5);
     }
+    expect(compileSpec(relaid).ok).toBe(true);
+  });
+
+  it("places annotation boxes on the requested side and clamps into the safe rect", () => {
+    const safe: Rect = { x: 100, y: 100, w: 1000, h: 800 };
+    const target: Rect = { x: 300, y: 300, w: 400, h: 200 };
+    const right = placeAnnotationBox({ target, w: 200, h: 80, side: "right", safe, gap: 20 });
+    expect(right).toEqual({ x: 720, y: 360, w: 200, h: 80 });
+    const left = placeAnnotationBox({ target, w: 200, h: 80, side: "left", safe, gap: 20 });
+    expect(left.x).toBe(100); // 300 - 200 - 20 = 80 → clamped to safe.x
+    const top = placeAnnotationBox({ target, w: 200, h: 80, side: "top", safe, gap: 20 });
+    expect(top.y).toBe(200);
+    const bottom = placeAnnotationBox({ target, w: 200, h: 80, side: "bottom", safe, gap: 20 });
+    expect(bottom.y).toBe(520);
+    expect(rectOverlapArea(right, target)).toBe(0);
+  });
+
+  it("honours layout.columns hints and the columns option", () => {
+    const hint = specOf("rest-api");
+    hint.scenes[3]!.layout = { columns: 3 };
+    const relaid = relayoutSpec(hint, { width: 1920, height: 1080 });
+    const scene = relaid.scenes[3]!;
+    const main = scene.elements.filter(
+      (element) => !element.bleed && element.type !== "flow" && !(element.type === "text" && element.role === "headline"),
+    );
+    const xs = new Set(main.map((element) => Math.round(element.rect.x)));
+    expect(xs.size).toBe(3);
+    expect(compile(relaid).width).toBe(1920);
+
+    const forced = relayoutSpec(specOf("rest-api"), { width: 1920, height: 1080, columns: 3 });
+    const forcedScene = forced.scenes[3]!;
+    const forcedXs = new Set(
+      forcedScene.elements
+        .filter((element) => !element.bleed && element.type !== "flow" && !(element.type === "text" && element.role === "headline"))
+        .map((element) => Math.round(element.rect.x)),
+    );
+    expect(forcedXs.size).toBe(3);
+  });
+
+  it("changes spacing with scene.layout.density", () => {
+    const compact = specOf("rest-api");
+    compact.scenes[0]!.layout = { density: "compact" };
+    const roomy = specOf("rest-api");
+    roomy.scenes[0]!.layout = { density: "roomy" };
+    const noteY = (spec: VideoSpec) =>
+      relayoutSpec(spec, { width: 1080, height: 1920 }).scenes[0]!.elements.find((e) => e.id === "note")!.rect.y;
+    expect(noteY(compact)).toBeLessThan(noteY(roomy));
+  });
+
+  it("keeps annotations anchored to their target after relayout", () => {
+    const relaid = relayoutSpec(specOf("v02-features"), { width: 1080, height: 1920 });
+    const scene = relaid.scenes[0]!;
+    const gateway = scene.elements.find((element) => element.id === "gateway")!;
+    const callout = scene.elements.find((element) => element.id === "callout")!;
+    const safe = coverSafeRect(getTheme(relaid.themeId), 1080, 1920);
+    expect(rectOverlapArea(gateway.rect, callout.rect)).toBe(0);
+    expect(callout.rect.x).toBeGreaterThanOrEqual(safe.x);
+    expect(callout.rect.y).toBeGreaterThanOrEqual(safe.y);
+    expect(callout.rect.x + callout.rect.w).toBeLessThanOrEqual(safe.x + safe.w);
+    expect(callout.rect.y + callout.rect.h).toBeLessThanOrEqual(safe.y + safe.h);
     expect(compileSpec(relaid).ok).toBe(true);
   });
 });

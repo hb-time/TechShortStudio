@@ -142,6 +142,28 @@ export const FlowElementSchema = z.object({
   tone: ToneSchema.default("accent"),
 });
 
+export const AnnotationElementSchema = z.object({
+  ...baseShape,
+  type: z.literal("annotation"),
+  /** Element this callout points at (must exist in the same scene). */
+  targetId: IdSchema,
+  label: z.string().min(1),
+  tone: ToneSchema.default("accent"),
+  side: z.enum(["top", "right", "bottom", "left"]).default("right"),
+});
+
+export const ImageElementSchema = z.object({
+  ...baseShape,
+  type: z.literal("image"),
+  /** Must reference an asset of type "image" that exists under public/. */
+  assetId: IdSchema,
+  fit: z.enum(["cover", "contain"]).default("cover"),
+  /** Corner radius in reference px (scaled by content scale). */
+  radius: z.number().min(0).max(200).default(0),
+  border: z.boolean().default(false),
+  alt: z.string().optional(),
+});
+
 export const ElementSchema = z.discriminatedUnion("type", [
   TextElementSchema,
   NodeElementSchema,
@@ -152,6 +174,8 @@ export const ElementSchema = z.discriminatedUnion("type", [
   ChartElementSchema,
   ShapeElementSchema,
   FlowElementSchema,
+  AnnotationElementSchema,
+  ImageElementSchema,
 ]);
 export type SceneElement = z.infer<typeof ElementSchema>;
 export type ElementType = SceneElement["type"];
@@ -164,3 +188,5 @@ export type UiElement = z.infer<typeof UiElementSchema>;
 export type ChartElement = z.infer<typeof ChartElementSchema>;
 export type ShapeElement = z.infer<typeof ShapeElementSchema>;
 export type FlowElement = z.infer<typeof FlowElementSchema>;
+export type AnnotationElement = z.infer<typeof AnnotationElementSchema>;
+export type ImageElement = z.infer<typeof ImageElementSchema>;

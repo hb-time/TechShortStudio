@@ -3,6 +3,14 @@ import { ActionSchema } from "./actions";
 import { IdSchema, TemplateSchema, TransitionSchema } from "./common";
 import { ElementSchema } from "./elements";
 
+export const LayoutSchema = z.object({
+  /** Grid columns used by relayout; default is 1 (portrait/square) or 2 (landscape). */
+  columns: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+  /** Spacing multiplier: compact 0.7, normal 1, roomy 1.4. */
+  density: z.enum(["compact", "normal", "roomy"]).optional(),
+});
+export type SceneLayout = z.infer<typeof LayoutSchema>;
+
 export const SceneSchema = z.object({
   id: IdSchema,
   kind: TemplateSchema,
@@ -15,6 +23,8 @@ export const SceneSchema = z.object({
   contextIds: z.array(IdSchema).default([]),
   /** Optional layer whitelist. Elements on other layers are hidden. */
   visibleLayers: z.array(z.number().int().min(0)).optional(),
+  /** Layout hints consumed by relayout (v0.2). */
+  layout: LayoutSchema.optional(),
   elements: z.array(ElementSchema).min(1),
   actions: z.array(ActionSchema).default([]),
   narrationIds: z.array(IdSchema).default([]),

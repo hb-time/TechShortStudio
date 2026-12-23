@@ -96,6 +96,8 @@ export interface TimelineStats {
 
 export interface Timeline {
   specId: string;
+  /** Normalized schema version after migration (always the current version). */
+  schemaVersion: string;
   language: string;
   topic: string;
   audience: string;
@@ -119,6 +121,8 @@ export interface Timeline {
   narration: Narration[];
   music?: Music;
   captionPosition: "bottom" | "top";
+  captionMaxLines: 1 | 2;
+  captionStyle: "boxed" | "plain";
   stats: TimelineStats;
 }
 

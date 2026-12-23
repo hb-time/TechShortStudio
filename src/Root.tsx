@@ -5,6 +5,7 @@ import comparison from "../examples/comparison.json";
 import dataStory from "../examples/data-story.json";
 import productDemo from "../examples/product-demo.json";
 import restApi from "../examples/rest-api.json";
+import v02Features from "../examples/v02-features.json";
 import { compileSpec } from "./compiler/compile";
 import { TechShortVideo, type TechShortVideoProps } from "./engine/TechShortVideo";
 import { formatDiagnostics } from "./schema/diagnostics";
@@ -38,6 +39,7 @@ const calculateMetadata: CalculateMetadataFunction<TechShortVideoProps> = ({ pro
 
 const EXAMPLES: { id: string; raw: unknown }[] = [
   { id: "rest-api", raw: restApi },
+  { id: "v02-features", raw: v02Features },
   { id: "comparison", raw: comparison },
   { id: "code-execution", raw: codeExecution },
   { id: "product-demo", raw: productDemo },

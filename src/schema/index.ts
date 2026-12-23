@@ -4,3 +4,4 @@ export * from "./elements";
 export * from "./actions";
 export * from "./scene";
 export * from "./spec";
+export * from "./migrate";

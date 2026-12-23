@@ -23,10 +23,23 @@ if (!parsed.success) {
   process.exit(1);
 }
 
+const density = flagString(args, "density");
+if (density !== undefined && !["compact", "normal", "roomy"].includes(density)) {
+  console.error("--density 只能是 compact / normal / roomy");
+  process.exit(2);
+}
+const columnsRaw = flagNumber(args, "columns");
+if (columnsRaw !== undefined && ![1, 2, 3].includes(columnsRaw)) {
+  console.error("--columns 只能是 1 / 2 / 3");
+  process.exit(2);
+}
+
 const relaid = relayoutSpec(parsed.data, {
   width,
   height,
   spread: args.flags["spread"] === true,
+  columns: columnsRaw as 1 | 2 | 3 | undefined,
+  density: density as "compact" | "normal" | "roomy" | undefined,
 });
 const result = compileSpec(relaid);
 if (!result.ok) {

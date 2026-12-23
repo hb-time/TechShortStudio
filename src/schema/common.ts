@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+export const SCHEMA_VERSION = "0.2" as const;
+export const SUPPORTED_SCHEMA_VERSIONS = ["0.1", "0.2"] as const;
+export const SchemaVersionSchema = z.enum(SUPPORTED_SCHEMA_VERSIONS);
+export type SchemaVersion = z.infer<typeof SchemaVersionSchema>;
+
 /** Stable ids for scenes, elements, actions, sources, assets and narration. */
 export const IdSchema = z
   .string()

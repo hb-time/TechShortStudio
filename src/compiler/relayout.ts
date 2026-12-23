@@ -10,7 +10,81 @@ export interface RelayoutOptions {
   height: number;
   /** Distribute leftover vertical space between rows (or to a single row). */
   spread?: boolean;
+  /** Override scene.layout.columns for every scene (1..3). */
+  columns?: 1 | 2 | 3;
+  /** Override scene.layout.density for every scene. */
+  density?: "compact" | "normal" | "roomy";
 }
+
+const DENSITY_FACTOR: Record<"compact" | "normal" | "roomy", number> = {
+  compact: 0.7,
+  normal: 1,
+  roomy: 1.4,
+};
+
+export function densityFactor(density: "compact" | "normal" | "roomy"): number {
+  return DENSITY_FACTOR[density];
+}
+
+/**
+ * Places an annotation label box beside its target on the requested side,
+ * clamped inside the safe rect. Returns the rect; the caller may flip sides.
+ */
+export function placeAnnotationBox(params: {
+  target: Rect;
+  w: number;
+  h: number;
+  side: "top" | "right" | "bottom" | "left";
+  safe: Rect;
+  gap: number;
+}): Rect {
+  const { target, w, h, side, safe, gap } = params;
+  const width = Math.min(w, safe.w);
+  const height = Math.min(h, safe.h);
+  let x: number;
+  let y: number;
+  if (side === "right") {
+    x = target.x + target.w + gap;
+    y = target.y + (target.h - height) / 2;
+  } else if (side === "left") {
+    x = target.x - width - gap;
+    y = target.y + (target.h - height) / 2;
+  } else if (side === "top") {
+    x = target.x + (target.w - width) / 2;
+    y = target.y - height - gap;
+  } else {
+    x = target.x + (target.w - width) / 2;
+    y = target.y + target.h + gap;
+  }
+  const clamp = (value: number, min: number, max: number) =>
+    Math.min(Math.max(value, min), Math.max(min, max));
+  return {
+    x: clamp(x, safe.x, safe.x + safe.w - width),
+    y: clamp(y, safe.y, safe.y + safe.h - height),
+    w: width,
+    h: height,
+  };
+}
+
+export function rectOverlapArea(a: Rect, b: Rect): number {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+
+const OPPOSITE_SIDE = {
+  left: "right",
+  right: "left",
+  top: "bottom",
+  bottom: "top",
+} as const;
+
+const PERPENDICULAR_SIDES = {
+  left: ["top", "bottom"],
+  right: ["top", "bottom"],
+  top: ["left", "right"],
+  bottom: ["left", "right"],
+} as const;
 
 const TEXT_ROLES_IN_HEADER = new Set(["title", "headline", "label", "caption"]);
 
@@ -42,6 +116,10 @@ function naturalHeight(
     const ratio = element.rect.h / element.rect.w;
     return Math.min(Math.max(columnWidth * ratio, 110 * scale), 260 * scale);
   }
+  if (element.type === "image") {
+    const ratio = element.rect.h / element.rect.w;
+    return Math.min(Math.max(columnWidth * ratio, 80 * scale), 260 * scale);
+  }
   const ratio = element.rect.h / element.rect.w;
   return Math.max(120 * scale, columnWidth * ratio);
 }
@@ -56,8 +134,9 @@ function layoutScene(
   const scale = contentScale(width, height);
   const safe = coverSafeRect(theme, width, height);
   const caption = captionRect(theme, width, height);
-  const gap = 20 * scale;
-  const columns = aspectClass(width, height) === "landscape" ? 2 : 1;
+  const density = options.density ?? scene.layout?.density ?? "normal";
+  const gap = 20 * scale * densityFactor(density);
+  const columns = options.columns ?? scene.layout?.columns ?? (aspectClass(width, height) === "landscape" ? 2 : 1);
   const columnWidth = (safe.w - gap * (columns - 1)) / columns;
 
   const nextRects = new Map<string, Rect>();
@@ -65,8 +144,9 @@ function layoutScene(
     if (element.bleed) nextRects.set(element.id, { x: 0, y: 0, w: width, h: height });
   }
 
+  // Annotations are overlays anchored to their target, not grid items.
   const ordered = scene.elements
-    .filter((element) => !element.bleed)
+    .filter((element) => !element.bleed && element.type !== "annotation")
     .sort((a, b) => a.rect.y - b.rect.y || a.rect.x - b.rect.x);
 
   const header = ordered.filter((element) => isHeaderElement(element));
@@ -140,6 +220,47 @@ function layoutScene(
       index += 1;
     }
     rowY += rowHeight + singleRowExtra + gap + extraGap;
+  }
+
+  // Place annotations relative to their (possibly moved) target.
+  for (const element of scene.elements) {
+    if (element.type !== "annotation" || element.bleed) continue;
+    const oldTarget = scene.elements.find((item) => item.id === element.targetId);
+    const target = nextRects.get(element.targetId) ?? oldTarget?.rect;
+    if (!target) continue;
+    const annotationGap = 24 * scale;
+    const candidates: ("top" | "right" | "bottom" | "left")[] = [
+      element.side,
+      OPPOSITE_SIDE[element.side],
+      ...PERPENDICULAR_SIDES[element.side],
+    ];
+    let chosen: Rect | null = null;
+    for (const side of candidates) {
+      const box = placeAnnotationBox({
+        target,
+        w: element.rect.w,
+        h: element.rect.h,
+        side,
+        safe,
+        gap: annotationGap,
+      });
+      if (rectOverlapArea(box, target) === 0) {
+        chosen = box;
+        break;
+      }
+    }
+    nextRects.set(
+      element.id,
+      chosen ??
+        placeAnnotationBox({
+          target,
+          w: element.rect.w,
+          h: element.rect.h,
+          side: element.side,
+          safe,
+          gap: annotationGap,
+        }),
+    );
   }
 
   const elements = scene.elements.map((element) => {

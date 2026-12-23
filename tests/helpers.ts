@@ -6,6 +6,7 @@ import comparison from "../examples/comparison.json";
 import dataStory from "../examples/data-story.json";
 import productDemo from "../examples/product-demo.json";
 import restApi from "../examples/rest-api.json";
+import v02Features from "../examples/v02-features.json";
 
 export const EXAMPLES = {
   "rest-api": restApi,
@@ -13,6 +14,7 @@ export const EXAMPLES = {
   "code-execution": codeExecution,
   "product-demo": productDemo,
   "data-story": dataStory,
+  "v02-features": v02Features,
 } as const;
 
 export type ExampleName = keyof typeof EXAMPLES;
