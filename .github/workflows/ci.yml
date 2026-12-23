@@ -18,6 +18,7 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
@@ -35,6 +36,7 @@ jobs:
           node-version: "24"
           cache: npm
       - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: node node_modules/playwright-core/cli.js install --with-deps chromium
       - run: npm run studio:build
       - run: npm run studio:smoke
