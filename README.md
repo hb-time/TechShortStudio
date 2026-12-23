@@ -228,10 +228,10 @@ techshort-engine/
 
 ## 素材与许可
 
-- 所有音频由 `scripts/make-assets.mjs` 使用 ffmpeg 正弦波现场合成，许可为 CC0-1.0，无第三方采样。
+- 音频全部本地合成，许可 CC0-1.0，无第三方采样：背景音乐 `bgm-calm-120.mp3` 由 `scripts/make-bgm.mjs` 逐采样合成（120 BPM，Am–F–C–G 和弦 Pad + 琶音 + 贝斯 + 轻打击，`loudnorm` 到 -20 LUFS）；音效由 `scripts/make-assets.mjs` 用 ffmpeg 生成并峰值归一化到 -6 dBFS。
 - 字体使用系统字体，不随仓库分发。
 - 没有下载任何模型、图片、音乐或字体。
-- 重新生成音频：`node scripts/make-assets.mjs`（需要 ffmpeg）。
+- 重新生成音频：`npm run assets`（= `node scripts/make-bgm.mjs && node scripts/make-assets.mjs`，需要 ffmpeg）。
 
 ## 确定性约束
 

@@ -62,7 +62,7 @@
       "localPath": "assets/audio/bgm-calm-120.mp3",
       "type": "audio",
       "license": "CC0-1.0",
-      "attribution": "TechShort Engine 合成音轨（ffmpeg 正弦波，无第三方采样）",
+      "attribution": "TechShort Engine 自研合成音乐（Node 合成：Am–F–C–G 和弦 Pad / 琶音 / 贝斯 / 轻打击，无第三方采样）",
       "synthetic": true
     },
     {
