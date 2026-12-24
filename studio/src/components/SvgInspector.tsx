@@ -398,9 +398,9 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
                 />
                 {keyframe.spring ? (
                   <div className="field-grid">
-                    <NumberField label="stiffness" value={keyframe.spring.stiffness} min={1} onCommit={(v) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { spring: { ...keyframe.spring!, stiffness: v } })} />
-                    <NumberField label="damping" value={keyframe.spring.damping} min={1} onCommit={(v) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { spring: { ...keyframe.spring!, damping: v } })} />
-                    <NumberField label="mass" value={keyframe.spring.mass} min={0.1} step={0.1} onCommit={(v) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { spring: { ...keyframe.spring!, mass: v } })} />
+                    <NumberField label="stiffness" value={keyframe.spring.stiffness} min={1} testId={`svg-key-stiffness-${keyframe.frame}`} onCommit={(v) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { spring: { ...keyframe.spring!, stiffness: v } })} />
+                    <NumberField label="damping" value={keyframe.spring.damping} min={1} testId={`svg-key-damping-${keyframe.frame}`} onCommit={(v) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { spring: { ...keyframe.spring!, damping: v } })} />
+                    <NumberField label="mass" value={keyframe.spring.mass} min={0.1} step={0.1} testId={`svg-key-mass-${keyframe.frame}`} onCommit={(v) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { spring: { ...keyframe.spring!, mass: v } })} />
                   </div>
                 ) : null}
                 <button type="button" className="btn btn-tiny" onClick={() => store.selectSvgKeys([{ trackId: selectedTrack.id, frame: keyframe.frame }])}>

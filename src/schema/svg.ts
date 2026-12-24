@@ -234,7 +234,7 @@ export const SvgMaskSchema = z.object({
   r: z.number().finite().min(0).default(0),
   d: z.string().max(200_000).optional(),
   opacity: z.number().min(0).max(1).default(1),
-  /** Path-shape morph for masks/clips (shape must be "path"). */
+  /** Mask shape morph. Path uses its own d; rect/circle are converted to a deterministic base path first. */
   morph: z
     .object({
       d: z.string().max(200_000),

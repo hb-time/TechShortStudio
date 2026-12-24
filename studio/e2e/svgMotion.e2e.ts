@@ -208,6 +208,7 @@ async function main(): Promise<void> {
     const pathNodeRow = page.locator('[data-svg-node-id="e2eCurve"]');
     await pathNodeRow.click();
     check((await page.locator("[data-path-ref]").count()) >= 4, "Canvas renders draggable anchors and Bezier control handles");
+    check((await page.locator('[data-testid="svg-path-tangent"]').count()) >= 2, "Canvas draws control-handle tangent guides");
     const pathHandle = page.locator("[data-path-ref]").nth(2);
     const pathHandleBox = await pathHandle.boundingBox();
     check(Boolean(pathHandleBox), "path control handle is visible");
@@ -350,6 +351,11 @@ async function main(): Promise<void> {
     await seekFrame(30);
     const propsPanel = page.locator('[data-testid="canvas-svg-props"]');
     check((await propsPanel.count()) === 1, "Canvas shows live SVG keyframe properties");
+    check((await page.locator('[data-svg-def="e2eGrad"]').count()) === 1, "Canvas evaluates defs-level gradient tracks");
+    const defColor = await page.locator('[data-svg-def-prop="gradientStopColor[0]"]').innerText();
+    check(defColor.length > 0 && !defColor.includes("—"), `Canvas shows the evaluated gradient stop (${defColor})`);
+    const defFinal = await page.locator('[data-svg-def-prop="final stops"]').innerText();
+    check(/final stops/.test(defFinal), `Canvas shows the final evaluated gradient stops (${defFinal.slice(0, 60)})`);
     const propX30 = await page.locator('[data-svg-prop="x"]').innerText();
     check(/x\s+0/.test(propX30), `Canvas property label reflects f30 (${propX30})`);
     await seekFrame(90);
@@ -384,6 +390,92 @@ async function main(): Promise<void> {
     spec = await readSpec();
     const undoCurveKey = spec.scenes[0].elements.find((element: any) => element.id === imported.id).tracks.find((item: any) => item.id === "e2eRoot-x").keyframes.find((key: any) => key.frame === 30);
     check(JSON.stringify(undoCurveKey?.easingBezier) === JSON.stringify(draggedBezier), "curve edit undo restores the previous bezier");
+
+    const x2Input = page.locator('[data-testid="tl-svg-curve-x2"]');
+    await x2Input.fill("0.25");
+    await x2Input.press("Enter");
+    await page.waitForTimeout(300);
+    spec = await readSpec();
+    const numericKey = spec.scenes[0].elements.find((element: any) => element.id === imported.id).tracks.find((item: any) => item.id === "e2eRoot-x").keyframes.find((key: any) => key.frame === 30);
+    check(numericKey?.easingBezier?.[2] === 0.25, `curve numeric input commits x2 (${JSON.stringify(numericKey?.easingBezier)})`);
+    await page.keyboard.press("Control+z");
+    await page.waitForTimeout(300);
+
+    await page.locator('[data-testid="tl-svg-curve-copy"]').click();
+    await page.locator('[data-svg-track-id="e2eRoot-x"][data-key-frame="90"]').click({ modifiers: ["Shift"] });
+    await page.waitForTimeout(300);
+    const mixedMeta = await page.locator('[data-testid="tl-svg-curve-meta"]').innerText();
+    check(/2 keys/.test(mixedMeta) && /mixed/.test(mixedMeta), `multi-select shows mixed curves instead of merging (${mixedMeta.slice(0, 70)})`);
+    await page.locator('[data-testid="tl-svg-curve-paste"]').click();
+    await page.waitForTimeout(300);
+    spec = await readSpec();
+    const pastedKeys = spec.scenes[0].elements.find((element: any) => element.id === imported.id).tracks.find((item: any) => item.id === "e2eRoot-x").keyframes;
+    check(
+      JSON.stringify(pastedKeys.find((key: any) => key.frame === 30)?.easingBezier) === JSON.stringify(draggedBezier) &&
+        JSON.stringify(pastedKeys.find((key: any) => key.frame === 90)?.easingBezier) === JSON.stringify(draggedBezier),
+      "paste curve applies the copied bezier to every selected keyframe",
+    );
+    check(
+      JSON.stringify(pastedKeys.find((key: any) => key.frame === 30)?.easingBezier) === JSON.stringify(pastedKeys.find((key: any) => key.frame === 90)?.easingBezier),
+      "pasted keyframes share the same bezier",
+    );
+    await page.keyboard.press("Control+z");
+    await page.waitForTimeout(300);
+    spec = await readSpec();
+    const afterPasteUndo = spec.scenes[0].elements.find((element: any) => element.id === imported.id).tracks.find((item: any) => item.id === "e2eRoot-x").keyframes;
+    check(afterPasteUndo.find((key: any) => key.frame === 90)?.easingBezier === undefined, "one undo reverts the batch paste transaction");
+
+    await page.locator('[data-testid="tl-svg-curve-linear"]').click();
+    await page.waitForTimeout(300);
+    spec = await readSpec();
+    const linearKeys = spec.scenes[0].elements.find((element: any) => element.id === imported.id).tracks.find((item: any) => item.id === "e2eRoot-x").keyframes;
+    check(
+      JSON.stringify(linearKeys.find((key: any) => key.frame === 30)?.easingBezier) === JSON.stringify([0, 0, 1, 1]) &&
+        JSON.stringify(linearKeys.find((key: any) => key.frame === 90)?.easingBezier) === JSON.stringify([0, 0, 1, 1]),
+      "batch preset applies to every selected keyframe",
+    );
+    await page.keyboard.press("Control+z");
+    await page.waitForTimeout(300);
+
+    await page.locator('[data-svg-track-id="e2eRoot-x"][data-key-frame="30"]').click();
+    await page.waitForTimeout(200);
+    await page.locator('[data-testid="tl-svg-curve-spring-toggle"]').click();
+    await page.waitForTimeout(300);
+    spec = await readSpec();
+    const springKey = spec.scenes[0].elements.find((element: any) => element.id === imported.id).tracks.find((item: any) => item.id === "e2eRoot-x").keyframes.find((key: any) => key.frame === 30);
+    check(springKey?.spring?.stiffness === 170, "curve lane enables a deterministic spring");
+    const stiffnessInput = page.locator('[data-testid="tl-svg-curve-stiffness"]');
+    await stiffnessInput.fill("240");
+    await stiffnessInput.press("Enter");
+    await page.waitForTimeout(300);
+    spec = await readSpec();
+    const stiffKey = spec.scenes[0].elements.find((element: any) => element.id === imported.id).tracks.find((item: any) => item.id === "e2eRoot-x").keyframes.find((key: any) => key.frame === 30);
+    check(stiffKey?.spring?.stiffness === 240, "curve lane edits spring stiffness");
+    const springMeta = await page.locator('[data-testid="tl-svg-curve-meta"]').innerText();
+    check(/spring 240/.test(springMeta), `curve lane shows the actual spring parameters (${springMeta.slice(0, 70)})`);
+    await propsTab();
+    await page.locator('.svg-track-row[data-svg-track-id="e2eRoot-x"]').click();
+    await page.waitForTimeout(200);
+    const inspectorStiffness = await page.locator('[data-testid="svg-key-stiffness-30"]').inputValue();
+    check(Number(inspectorStiffness) === 240, `Inspector spring field stays in sync (${inspectorStiffness})`);
+    await page.locator('[data-svg-track-id="e2eRoot-x"][data-key-frame="30"]').click();
+    await page.waitForTimeout(200);
+    await page.locator('[data-testid="tl-svg-curve-unspring"]').click();
+    await page.waitForTimeout(300);
+    spec = await readSpec();
+    const bezierKey = spec.scenes[0].elements.find((element: any) => element.id === imported.id).tracks.find((item: any) => item.id === "e2eRoot-x").keyframes.find((key: any) => key.frame === 30);
+    check(bezierKey?.spring === undefined && Array.isArray(bezierKey?.easingBezier), "switch from spring back to bezier clears spring");
+
+    const svgFilter = page.locator('[data-testid="timeline-svg-filter"]');
+    await svgFilter.fill("no-such-track");
+    await page.waitForTimeout(200);
+    check((await page.locator('.tl-svg-key[data-svg-track-id="e2eRoot-x"]').count()) === 0, "SVG track filter hides non-matching lanes");
+    await svgFilter.fill("e2eRoot.x");
+    await page.waitForTimeout(200);
+    check((await page.locator('.tl-svg-key[data-svg-track-id="e2eRoot-x"]').count()) > 0, "SVG track filter keeps the matching property lane");
+    check((await page.locator('.tl-svg-key[data-svg-track-id="e2eGrad-gradientStopColor-s0"]').count()) === 0, "SVG track filter hides other definition lanes");
+    await svgFilter.fill("");
+    await page.waitForTimeout(200);
 
     console.log("\n[4] save, close and reopen without losing the node tree/tracks");
     await propsTab();

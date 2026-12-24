@@ -74,6 +74,12 @@ export type EditorCommand =
       frame: number;
       patch: Partial<SvgKeyframe>;
     }
+  | {
+      type: "updateSvgKeyframes";
+      sceneId: string;
+      elementId: string;
+      updates: { trackId: string; frame: number; patch: Partial<SvgKeyframe> }[];
+    }
   | { type: "deleteSvgKeyframes"; sceneId: string; elementId: string; items: { trackId: string; frame: number }[] }
   | { type: "moveSvgKeyframes"; sceneId: string; elementId: string; items: { trackId: string; frame: number }[]; deltaFrames: number }
   | { type: "duplicateSvgKeyframes"; sceneId: string; elementId: string; items: { trackId: string; frame: number }[]; offsetFrames?: number }
@@ -355,6 +361,17 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       Object.assign(keyframe, command.patch);
       sortKeyframes(target.track);
       return validateResult(draft, beforeCompiled, "updateSvgKeyframe");
+    }
+    case "updateSvgKeyframes": {
+      for (const update of command.updates) {
+        const target = svgKeyframeTarget(command.sceneId, command.elementId, draft, update.trackId);
+        if (!target) return fail("TRACK_NOT_FOUND", `属性轨道 ${update.trackId} 不存在`);
+        const keyframe = target.track.keyframes.find((item) => item.frame === update.frame);
+        if (!keyframe) return fail("KEYFRAME_NOT_FOUND", `轨道 ${update.trackId} 在帧 ${update.frame} 没有关键帧`);
+        Object.assign(keyframe, update.patch);
+        sortKeyframes(target.track);
+      }
+      return validateResult(draft, beforeCompiled, "updateSvgKeyframes");
     }
     case "deleteSvgKeyframes": {
       const scene = findScene(draft, command.sceneId);

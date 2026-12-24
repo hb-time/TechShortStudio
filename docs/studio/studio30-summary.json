@@ -43,13 +43,6 @@
     "browserExecutable": "C:\\Users\\12523\\AppData\\Local\\ms-playwright\\chromium-1097\\chrome-win\\chrome.exe",
     "checks": [
       {
-        "id": "network",
-        "ok": true,
-        "state": "ok",
-        "detail": "检测到 2 个网络接口",
-        "source": "node:os.networkInterfaces"
-      },
-      {
         "id": "ffmpeg",
         "ok": true,
         "state": "ok",
@@ -64,6 +57,13 @@
         "source": "PATH"
       },
       {
+        "id": "network",
+        "ok": true,
+        "state": "ok",
+        "detail": "检测到 2 个网络接口",
+        "source": "node:os.networkInterfaces"
+      },
+      {
         "id": "output",
         "ok": true,
         "state": "ok",
@@ -72,6 +72,20 @@
       },
       {
         "id": "resources",
+        "ok": true,
+        "state": "ok",
+        "detail": "资源目录存在: D:\\Project\\CodingMe\\techshort-engine\\public\\assets；内存 1.4 / 15.2 GB 可用",
+        "source": "public/assets + node:os"
+      },
+      {
+        "id": "disk",
+        "ok": true,
+        "state": "ok",
+        "detail": "输出磁盘可用 328668 MB",
+        "source": "D:\\Project\\CodingMe\\techshort-engine\\studio\\exports"
+      },
+      {
+        "id": "assets",
         "ok": true,
         "state": "ok",
         "detail": "资源目录存在: D:\\Project\\CodingMe\\techshort-engine\\public\\assets",
@@ -85,7 +99,7 @@
         "source": "STUDIO_BROWSER_EXECUTABLE"
       }
     ],
-    "checkedAt": "2026-12-24T09:07:10.297Z"
+    "checkedAt": "2026-12-24T10:21:57.176Z"
   },
   "checksNames": [
     "project is 450 frames (15s @ 30fps) (450)",
@@ -139,11 +153,11 @@
     "Player remains usable in a 1024px window",
     "timeline ruler remains visible in a narrow window",
     "narrow window does not overflow horizontally",
-    "preflight READY ([\"network:ok\",\"ffmpeg:ok\",\"ffprobe:ok\",\"output:ok\",\"resources:ok\",\"browser:ok\"])",
+    "preflight READY ([\"ffmpeg:ok\",\"ffprobe:ok\",\"network:ok\",\"output:ok\",\"resources:ok\",\"disk:ok\",\"assets:ok\",\"browser:ok\"])",
     "preflight verifies ffmpeg",
     "preflight verifies ffprobe",
     "preflight actually launches the browser",
-    "render center shows preflight READY (环境预检\nREADY\n重新检测\nnetwork · ok · 检测到 2 个网络接口\nffmpeg · ok · ffmpeg version 7.0-essentials_build-www.gyan.dev Copyright (c) )",
+    "render center shows preflight READY (环境预检\nREADY\n重新检测\nffmpeg · ok · ffmpeg version 7.0-essentials_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg develo)",
     "acceptance project saved",
     "reopen kept narration text",
     "reopen kept music volume",

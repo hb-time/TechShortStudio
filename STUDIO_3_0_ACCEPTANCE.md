@@ -101,8 +101,25 @@ verification stays deferred by the maintainer decision.
   Remotion terms.
 - Agreement: no account/cloud/multi-tenant features were added.
 
-## SVG Motion upgrade (post-3.0, schema 0.3)
+## P0 production readiness (asset snapshots + render preflight)
 
+Render jobs now freeze the complete `public/` tree at submit time into a content-addressed snapshot
+(`studio/renders/assets/<version>/public`, atomic temp-dir rename, per-version lock, `.snapshot-ok`
+with file list). Queue mutation cannot alter a submitted job; retry reuses the original snapshot and
+fails with an actionable 410 if it was reclaimed instead of silently switching to current assets.
+Reference counts are derived from retained jobs and unreferenced snapshots are garbage-collected;
+referenced snapshots are never deleted. Source assets are only read, never overwritten.
+
+Preflight reports READY / NEEDS_SETUP / BLOCKED from real checks: network interfaces, ffmpeg/ffprobe,
+output write, disk free space, memory/resources, current-spec missing assets, and an actual browser
+launch. Exceptions are captured into failed check details rather than thrown as opaque errors.
+
+Verified this round: `tests/assetSnapshots.test.ts` (3), `tests/renderPreflight.test.ts` (4),
+`studio:release` 30 checks (retry reused original red snapshot), `studio:ci-render` 14 checks,
+`studio:acceptance` 76 checks (preflight READY), `studio:e2e` 208+129. Full details and remaining
+P1 gaps: `docs/studio/RELEASE_READINESS.md`.
+
+## SVG Motion upgrade (post-3.0, schema 0.3)
 The engine now contains a native, node-level SVG scene graph with property
 tracks, path morph/follow, trim, defs gradients, dynamic clip/mask, repeater
 stagger, node-tracking camera and curved branching flow. `schemaVersion` is
@@ -112,7 +129,7 @@ interpolation/conflict rules, demos and remaining limits are in
 
 Executed gates for this upgrade (Chromium + ffmpeg/ffprobe):
 
-- `npm run studio:svg-e2e` — **57/57 PASSED** (real import → editable-SVG
+- `npm run studio:svg-e2e` — **75/75 PASSED** (real import → editable-SVG
   asset replacement → Canvas anchor drag → Bezier anchor/control drag →
   reverse path → Timeline SVG node hierarchy + lane marquee → Canvas live
   evaluated-property panel → Timeline curve lane (cubic-bezier handles +
@@ -121,17 +138,18 @@ Executed gates for this upgrade (Chromium + ffmpeg/ffprobe):
   editing → Player reverse-seek determinism → queue/CLI identical decoded
   pixels → 45-frame MP4).
 - `npm run studio:svg-perf` — **9/9 PASSED** (60 s / 101 nodes / 300 tracks:
-  worst seek 17 ms, ≈26.93 fps playback, add-keyframe 277 ms, save 55 ms).
+  worst seek 19 ms, ≈26.80 fps playback, add-keyframe 268 ms, save 112 ms).
 - `npm run studio:svg-demos` — 3 demos, each real PNG + 45-frame MP4,
   repeated-frame hashes equal.
-- `npm test` — **260 tests passed**; existing `studio:e2e` 208+129,
+- `npm test` — **269 tests passed**; existing `studio:e2e` 208+129,
   `studio:acceptance` 76 and `studio:perf` 12 remain green.
 
-Evidence: `docs/studio/svg-motion/`. Known limitations (documented, not hidden): non-path mask morph,
-bit-identical browser composite vs offline render (direct pixel comparison
-currently 0.27% anti-aliasing difference), control-handle tangent guide lines,
-and Safari/iOS real-device checks remain future work. No account/cloud/
-multi-tenant features were added and no release was published.
+Evidence: `docs/studio/svg-motion/`. Known limitations (documented, not hidden): animated gradient stop-count changes,
+follow-without-centering camera mode, control-handle tangent guide lines, large-project
+track virtualization, bit-identical browser composite vs offline render (direct pixel
+comparison currently 0.27% anti-aliasing difference), and Safari/iOS real-device checks
+remain future work. No account/cloud/multi-tenant features were added and no release was
+published.
 
 ## Reproduction
 

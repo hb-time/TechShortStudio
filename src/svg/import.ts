@@ -26,7 +26,7 @@ interface XmlNode {
 const MAX_XML_BYTES = 2 * 1024 * 1024;
 const MAX_NODES = 2000;
 const FORBIDDEN_TAGS = new Set(["script", "style", "foreignobject", "iframe", "animate", "animatemotion", "animatetransform", "set", "use", "image", "filter", "feimage"]);
-const FORBIDDEN_ATTRS = new Set(["href", "xlink:href", "src", "style", "class", "onload", "onerror", "onclick", "onmouseover", "onmouseout", "onfocus", "onblur"]);
+const FORBIDDEN_ATTRS = new Set(["href", "xlink:href", "src", "style", "class", "filter", "onload", "onerror", "onclick", "onmouseover", "onmouseout", "onfocus", "onblur"]);
 
 const ALLOWED_TAGS = new Set([
   "svg",

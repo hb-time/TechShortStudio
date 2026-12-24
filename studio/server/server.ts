@@ -336,11 +336,16 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
         const abs = resolveInside({ root, input: file, allowedPrefixes: MEDIA_PREFIXES, mustExist: true });
         return serveFileWithRange(req, res, abs, contentType(abs));
       }
-      if (path === "/api/render/preflight" && method === "GET") {
-        return sendJson(res, 200, { preflight: await runRenderPreflight({ root }) });
+      if (path === "/api/render/preflight" && (method === "GET" || method === "POST")) {
+        let spec: unknown;
+        if (method === "POST") {
+          const body = await readJson(req);
+          spec = body?.spec;
+        }
+        return sendJson(res, 200, { preflight: await runRenderPreflight({ root, spec }) });
       }
       if (path === "/api/render/jobs" && method === "GET") {
-        return sendJson(res, 200, { jobs: queue.list() });
+        return sendJson(res, 200, { jobs: queue.list(), assets: queue.assetStoreStatus() });
       }
       if (path === "/api/render/jobs" && method === "POST") {
         const body = await readJson(req);

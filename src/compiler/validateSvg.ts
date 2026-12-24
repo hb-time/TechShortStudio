@@ -1,6 +1,6 @@
 import type { SvgElement } from "../schema/elements";
 import type { SvgNode, SvgProperty } from "../schema/svg";
-import { parsePoints, parsePathData, morphCompatibility } from "../svg/path";
+import { parsePoints, parsePathData, morphCompatibility, shapeToPathData } from "../svg/path";
 import { trackConflicts } from "../svg/evaluate";
 
 export interface SvgDiagnosticSink {
@@ -166,24 +166,27 @@ export function validateSvgElement(element: SvgElement, sceneDuration: number, s
           sink.error("SVG_MASK", `clipPath/mask ${mask.id} 的 d 无效: ${error instanceof Error ? error.message : String(error)}`);
         }
       }
-      if (mask.morph) {
-        try {
-          parsePathData(mask.morph.d);
-          if (mask.d) {
-            const compat = morphCompatibility(mask.d, mask.morph.d);
-            if (!compat.compatible && mask.morph.mode === "reject") {
-              sink.error("SVG_MASK_MORPH", `clipPath/mask ${mask.id} 的 morph 不兼容且要求 reject: ${compat.reason}`);
-            }
-          }
-        } catch (error) {
-          sink.error("SVG_MASK_MORPH", `clipPath/mask ${mask.id} 的 morph 目标无效: ${error instanceof Error ? error.message : String(error)}`);
-        }
-      }
-    } else if (mask.morph) {
-      sink.error("SVG_MASK_MORPH", `clipPath/mask ${mask.id} 只有 path 形状支持 morph`);
+    } else if (mask.shape === "rect" && (mask.w <= 0 || mask.h <= 0)) {
+      sink.error("SVG_MASK", `clipPath/mask ${mask.id} 的 rect 尺寸必须大于 0`);
+    } else if (mask.shape === "circle" && mask.r <= 0) {
+      sink.error("SVG_MASK", `clipPath/mask ${mask.id} 的 circle r 必须大于 0`);
     }
-    if (mask.shape === "rect" && (mask.w <= 0 || mask.h <= 0)) sink.error("SVG_MASK", `clipPath/mask ${mask.id} 的 rect 尺寸必须大于 0`);
-    if (mask.shape === "circle" && mask.r <= 0) sink.error("SVG_MASK", `clipPath/mask ${mask.id} 的 circle r 必须大于 0`);
+    if (mask.morph) {
+      try {
+        parsePathData(mask.morph.d);
+        const basePath = mask.shape === "path"
+          ? mask.d
+          : shapeToPathData(mask.shape, { x: mask.x, y: mask.y, w: mask.w, h: mask.h, cx: mask.cx, cy: mask.cy, r: mask.r });
+        if (basePath) {
+          const compat = morphCompatibility(basePath, mask.morph.d);
+          if (!compat.compatible && mask.morph.mode === "reject") {
+            sink.error("SVG_MASK_MORPH", `clipPath/mask ${mask.id} 的 morph 不兼容且要求 reject: ${compat.reason}`);
+          }
+        }
+      } catch (error) {
+        sink.error("SVG_MASK_MORPH", `clipPath/mask ${mask.id} 的 morph 目标无效: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
   }
 
   for (const conflict of trackConflicts(element)) sink.error("SVG_TRACK_CONFLICT", conflict);

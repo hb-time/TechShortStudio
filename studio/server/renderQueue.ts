@@ -1,5 +1,5 @@
 import { randomUUID, createHash } from "node:crypto";
-import { existsSync, cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { bundle } from "@remotion/bundler";
@@ -11,6 +11,7 @@ import { VideoSpecSchema, type VideoSpec } from "../../src/schema/spec";
 import { normalizeLoudness, type LoudnessMeasurement } from "./loudness";
 import { resolveBrowserExecutable } from "./renderPreflight";
 import { StudioError } from "./security";
+import { AssetSnapshotStore, type AssetManifest } from "./assetSnapshots";
 import { missingAssetsFor, resolveOutputAbsolute, resolveOutputPath, studioPaths } from "./workspace";
 
 export type RenderMode = "video" | "still";
@@ -76,11 +77,6 @@ export interface RenderJob {
 interface StoredJob {
   spec: unknown;
   assetVersion?: string;
-}
-
-interface AssetManifest {
-  version: string;
-  files: { path: string; size: number; hash: string }[];
 }
 
 interface ActiveJob {
@@ -192,13 +188,18 @@ function probeFile(file: string, kind: RenderMode): RenderMetadata {
   };
 }
 
+type AssetGcStatus = { removedVersions: string[]; removedBytes: number; keptBytes: number; overCapBytes: number } | null;
+
 export class RenderQueue {
   private jobs: RenderJob[] = [];
   private stored = new Map<string, StoredJob>();
   private pending: string[] = [];
   private active = new Map<string, ActiveJob>();
   private readonly bundleByVersion = new Map<string, Promise<string>>();
-  private readonly snapshotByVersion = new Map<string, Promise<string>>();
+  private readonly snapshots: AssetSnapshotStore;
+  private readonly autoStart: boolean;
+  private lastGc: AssetGcStatus = null;
+  private lastGcAt = 0;
   private maxConcurrent: number;
   private readonly entryPoint: string;
   private readonly publicDir: string;
@@ -206,13 +207,16 @@ export class RenderQueue {
 
   constructor(
     private readonly root: string,
-    options: { maxConcurrent?: number; entryPoint?: string; publicDir?: string } = {},
+    options: { maxConcurrent?: number; entryPoint?: string; publicDir?: string; autoStart?: boolean; assetCacheBytes?: number } = {},
   ) {
     this.maxConcurrent = Math.max(1, options.maxConcurrent ?? 1);
     this.entryPoint = options.entryPoint ?? resolve(root, "src/index.ts");
     this.publicDir = options.publicDir ?? resolve(root, "public");
     this.persistDir = resolve(root, "studio/renders");
+    this.autoStart = options.autoStart !== false;
+    this.snapshots = new AssetSnapshotStore(root, this.publicDir, { maxBytes: options.assetCacheBytes });
     this.loadHistory();
+    this.syncAssetCache();
   }
 
   setMaxConcurrent(value: number): void {
@@ -222,7 +226,15 @@ export class RenderQueue {
 
   /** Current content fingerprint of the render asset tree (add/overwrite/delete change it). */
   assetFingerprint(): string {
-    return this.assetManifest().version;
+    return this.snapshots.capture().version;
+  }
+
+  /** Snapshot store accounting for diagnostics (never used as a substitute for hasSnapshot). */
+  assetStoreStatus(): { referencedVersions: string[]; lastGc: AssetGcStatus } {
+    return {
+      referencedVersions: this.jobs.map((job) => job.assetVersion).filter((version): version is string => Boolean(version)),
+      lastGc: this.lastGc,
+    };
   }
 
   list(): RenderJob[] {
@@ -278,17 +290,43 @@ export class RenderQueue {
     if (!Number.isFinite(scale) || scale <= 0 || scale > 2) {
       throw new StudioError(400, "SCALE", "scale 必须在 (0, 2]");
     }
-    const missing = missingAssetsFor(this.root, spec);
-    if (missing.length > 0) {
-      throw new StudioError(
-        422,
-        "MISSING_ASSETS",
-        missing.map((m) => `${m.assetId}: public/${m.localPath}`).join("\n"),
-      );
-    }
     const now = new Date().toISOString();
-    const assets = this.assetManifest();
-    this.writeManifest(assets);
+    const requestedVersion = options.assetVersion;
+    let assetVersion: string;
+    let frozenCreated = false;
+    if (requestedVersion) {
+      try {
+        this.snapshots.ensure(requestedVersion);
+      } catch (error) {
+        throw new StudioError(410, "ASSET_SNAPSHOT_MISSING", (error as Error).message);
+      }
+      const missingInSnapshot = spec.assets.filter((asset) => !this.snapshots.hasFile(requestedVersion, asset.localPath));
+      if (missingInSnapshot.length > 0) {
+        throw new StudioError(
+          410,
+          "ASSET_SNAPSHOT_INCOMPLETE",
+          `原素材快照缺少：${missingInSnapshot.map((asset) => `${asset.id}: ${asset.localPath}`).join("、")}；请重新提交渲染`,
+        );
+      }
+      assetVersion = requestedVersion;
+    } else {
+      const missing = missingAssetsFor(this.root, spec);
+      if (missing.length > 0) {
+        throw new StudioError(
+          422,
+          "MISSING_ASSETS",
+          missing.map((m) => `${m.assetId}: public/${m.localPath}`).join("\n"),
+        );
+      }
+      const manifest: AssetManifest = this.snapshots.capture();
+      try {
+        const frozen = this.snapshots.freeze(manifest);
+        assetVersion = frozen.version;
+        frozenCreated = frozen.created;
+      } catch (error) {
+        throw new StudioError(409, "ASSET_RACE", (error as Error).message);
+      }
+    }
     const job: RenderJob = {
       id: `job_${randomUUID().slice(0, 8)}`,
       status: "queued",
@@ -297,9 +335,12 @@ export class RenderQueue {
       request: { mode, outputPath, from, to, frame: request.frame ?? 0, crf, concurrency, scale, loudnorm: request.loudnorm !== false },
       specId: spec.id,
       specHash: createHash("sha256").update(JSON.stringify(spec)).digest("hex").slice(0, 12),
-      assetVersion: options.assetVersion ?? assets.version,
+      assetVersion,
       createdAt: now,
-      logs: [`已提交：${mode === "still" ? `still 帧 ${request.frame ?? 0}` : `${from}–${to} 帧`} → ${outputPath}`, `素材版本 ${options.assetVersion ?? assets.version}`],
+      logs: [
+        `已提交：${mode === "still" ? `still 帧 ${request.frame ?? 0}` : `${from}–${to} 帧`} → ${outputPath}`,
+        `素材已冻结快照 ${assetVersion}${requestedVersion ? "（沿用历史提交快照）" : frozenCreated ? "（新建）" : "（复用同内容快照）"}`,
+      ],
     };
     this.jobs.push(job);
     this.stored.set(job.id, { spec: JSON.parse(JSON.stringify(spec)) as unknown, assetVersion: job.assetVersion });
@@ -382,105 +423,74 @@ export class RenderQueue {
     return file;
   }
 
-  private async buildInputProps(spec: VideoSpec): Promise<Record<string, unknown>> {
+  private async buildInputProps(spec: VideoSpec, assetVersion?: string): Promise<Record<string, unknown>> {
     let codeTokens;
     try {
       codeTokens = await prepareCodeTokens(spec);
     } catch {
       codeTokens = undefined;
     }
+    const fontPath = "assets/fonts/techshort-sans.woff2";
+    const hasFont = assetVersion
+      ? this.snapshots.hasFile(assetVersion, fontPath)
+      : existsSync(resolve(this.publicDir, fontPath));
     return {
       spec,
       debug: false,
       codeTokens,
-      useSubsetFont: existsSync(resolve(this.publicDir, "assets/fonts/techshort-sans.woff2")),
+      useSubsetFont: hasFont,
     };
-  }
-
-  /** Content+size fingerprint of the public asset tree; changes on add/overwrite/delete. */
-  private assetManifest(baseDir = this.publicDir): AssetManifest {
-    const files: { path: string; size: number; hash: string }[] = [];
-    const visit = (dir: string, prefix: string) => {
-      if (!existsSync(dir)) return;
-      for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        const absolute = resolve(dir, entry.name);
-        const relativePath = prefix ? `${prefix}/${entry.name}` : entry.name;
-        if (entry.isDirectory()) {
-          visit(absolute, relativePath);
-        } else if (entry.isFile()) {
-          const bytes = readFileSync(absolute);
-          files.push({
-            path: relativePath,
-            size: bytes.length,
-            hash: createHash("sha256").update(bytes).digest("hex"),
-          });
-        }
-      }
-    };
-    visit(baseDir, "");
-    files.sort((a, b) => a.path.localeCompare(b.path));
-    const version = createHash("sha256").update(JSON.stringify(files)).digest("hex").slice(0, 12);
-    return { version, files };
-  }
-
-  private manifestPath(version: string): string {
-    return resolve(this.persistDir, "assets", "manifests", `${version}.json`);
-  }
-
-  private writeManifest(manifest: AssetManifest): void {
-    mkdirSync(dirname(this.manifestPath(manifest.version)), { recursive: true });
-    writeFileSync(this.manifestPath(manifest.version), JSON.stringify(manifest), "utf8");
-  }
-
-  private async snapshotFor(version: string): Promise<string> {
-    const cached = this.snapshotByVersion.get(version);
-    if (cached) return cached;
-    const dir = resolve(this.persistDir, "assets", version, "public");
-    const marker = resolve(this.persistDir, "assets", version, ".snapshot-ok");
-    if (existsSync(marker)) {
-      const resolved = Promise.resolve(dir);
-      this.snapshotByVersion.set(version, resolved);
-      return resolved;
-    }
-    const promise = (async () => {
-      const manifestFile = this.manifestPath(version);
-      if (!existsSync(manifestFile)) {
-        throw new StudioError(409, "ASSET_SNAPSHOT", `素材快照 ${version} 不存在，无法按提交时素材重试；请重新提交渲染`);
-      }
-      rmSync(resolve(this.persistDir, "assets", version), { recursive: true, force: true });
-      mkdirSync(dirname(dir), { recursive: true });
-      cpSync(this.publicDir, dir, { recursive: true });
-      const snapshot = this.assetManifest(dir);
-      if (snapshot.version !== version) {
-        rmSync(resolve(this.persistDir, "assets", version), { recursive: true, force: true });
-        throw new StudioError(409, "ASSET_RACE", "素材在打包期间发生变化；渲染已拒绝，请重新提交");
-      }
-      writeFileSync(marker, "ok", "utf8");
-      return dir;
-    })();
-    this.snapshotByVersion.set(version, promise);
-    promise.catch(() => this.snapshotByVersion.delete(version));
-    return promise;
   }
 
   private async ensureBundle(version?: string): Promise<string> {
     let resolvedVersion = version;
     if (!resolvedVersion) {
-      const manifest = this.assetManifest();
-      this.writeManifest(manifest);
+      const manifest = this.snapshots.capture();
       resolvedVersion = manifest.version;
     }
     const cached = this.bundleByVersion.get(resolvedVersion);
     if (cached) return cached;
     const versionKey = resolvedVersion;
-    const promise = this.snapshotFor(versionKey)
-      .then((publicDir) => bundle({ entryPoint: this.entryPoint, publicDir }));
+    const promise = Promise.resolve().then(() => {
+      let publicDir: string;
+      try {
+        publicDir = this.snapshots.ensure(versionKey);
+      } catch (error) {
+        throw new StudioError(410, "ASSET_SNAPSHOT_MISSING", (error as Error).message);
+      }
+      return bundle({ entryPoint: this.entryPoint, publicDir });
+    });
     this.bundleByVersion.set(versionKey, promise);
     promise.catch(() => this.bundleByVersion.delete(versionKey));
     return promise;
   }
 
+  /** Sync refcounts and reclaim unreferenced snapshots after every history change. */
+  private syncAssetCache(): void {
+    const versions = this.jobs.map((job) => job.assetVersion).filter((version): version is string => Boolean(version));
+    try {
+      this.snapshots.syncRefcounts(versions);
+      const now = Date.now();
+      if (now - this.lastGcAt >= 60_000) {
+        this.lastGc = this.snapshots.gc(versions);
+        this.lastGcAt = now;
+      }
+    } catch {
+      // Cache maintenance must never break submission or rendering.
+    }
+  }
+
+  /** Force immediate reclamation (used by tests and maintenance endpoints). */
+  reclaimAssets(): AssetGcStatus {
+    const versions = this.jobs.map((job) => job.assetVersion).filter((version): version is string => Boolean(version));
+    this.snapshots.syncRefcounts(versions);
+    this.lastGc = this.snapshots.gc(versions);
+    this.lastGcAt = Date.now();
+    return this.lastGc;
+  }
+
   private pump(): void {
+    if (!this.autoStart) return;
     while (this.active.size < this.maxConcurrent && this.pending.length > 0) {
       const id = this.pending.shift() as string;
       const job = this.get(id);
@@ -531,7 +541,7 @@ export class RenderQueue {
       );
       this.setStage(job, "bundling", 0.08, "打包 Remotion bundle（首次较慢，随后复用）");
       const serveUrl = await this.ensureBundle(job.assetVersion);
-      const inputProps = await this.buildInputProps(spec);
+      const inputProps = await this.buildInputProps(spec, job.assetVersion);
       const browserExecutable = resolveBrowserExecutable();
       const composition = await selectComposition({
         serveUrl,
@@ -703,6 +713,7 @@ export class RenderQueue {
     } catch {
       // history persistence must never break rendering
     }
+    this.syncAssetCache();
   }
 
   private loadHistory(): void {

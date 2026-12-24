@@ -1196,6 +1196,14 @@ export class StudioStore {
     this.executeCommand({ type: "updateSvgKeyframe", sceneId: current.sceneId, elementId: current.element.id, trackId, frame, patch }, { silent: true });
   }
 
+  /** One transaction/undo for edits applied to several selected keyframes. */
+  updateSvgKeyframes(updates: { trackId: string; frame: number; patch: Partial<SvgKeyframe> }[]): void {
+    if (updates.length === 0) return;
+    const current = this.currentSvg();
+    if (!current) return;
+    this.executeCommand({ type: "updateSvgKeyframes", sceneId: current.sceneId, elementId: current.element.id, updates }, { silent: true });
+  }
+
   updateSvgDefs(defs: import("../../src/schema/svg").SvgDefs): void {
     const current = this.currentSvg();
     if (!current) return;

@@ -164,6 +164,13 @@ describe("safe SVG import", () => {
     expect(() => importSvg(`<svg viewBox="0 0 10 10"><rect fill="url(https://evil/x)" width="1" height="1"/></svg>`)).toThrow(SvgImportError);
     expect(() => importSvg(`<svg viewBox="0 0 10 10"><path d="M 0" /></svg>`)).toThrow(SvgImportError);
   });
+
+  it("documents unsupported features as explicit import failures (no silent loss)", () => {
+    expect(() => importSvg(`<svg viewBox="0 0 10 10"><rect transform="skewX(12)" width="1" height="1"/></svg>`)).toThrow(/skew/i);
+    expect(() => importSvg(`<svg viewBox="0 0 10 10"><use href="#x"/></svg>`)).toThrow(/禁止|不支持|unsupported/i);
+    expect(() => importSvg(`<svg viewBox="0 0 10 10"><rect filter="url(#f)" width="1" height="1"/></svg>`)).toThrow(/禁止|不支持|unsupported|属性/i);
+    expect(() => importSvg(`<svg viewBox="0 0 10 10"><foreignObject width="1" height="1"/></svg>`)).toThrow(/禁止|不支持|unsupported/i);
+  });
 });
 
 describe("SVG path editing", () => {
@@ -218,6 +225,37 @@ describe("SVG defs animation", () => {
     expect(() => parsePathData(at0.d ?? "")).not.toThrow();
     expect(() => parsePathData(at10.d ?? "")).not.toThrow();
     expect(at10.d).not.toBe(at0.d);
+  });
+
+  it("morphs non-path rect and circle masks through documented base paths", () => {
+    for (const shape of ["rect", "circle"] as const) {
+      const mask = {
+        id: `mask-${shape}`,
+        usage: "clip" as const,
+        shape,
+        x: 10,
+        y: 10,
+        w: 80,
+        h: 40,
+        cx: 50,
+        cy: 40,
+        r: 25,
+        opacity: 1,
+        morph: { d: "M 20 20 L 80 20 L 100 100 L 0 80 Z", mode: "resample" as const },
+      };
+      const el = svgElement({
+        defs: { gradients: [], masks: [mask] },
+        tracks: [{ id: `${mask.id}-p`, targetId: mask.id, property: "maskMorphProgress", keyframes: [{ frame: 0, value: 0 }, { frame: 10, value: 1 }] }],
+      });
+      const def = el.defs.masks[0]!;
+      const at0 = maskAt(el, def, 0);
+      const at10 = maskAt(el, def, 10);
+      expect(at0.shape).toBe("path");
+      expect(at10.shape).toBe("path");
+      expect(() => parsePathData(at0.d ?? "")).not.toThrow();
+      expect(() => parsePathData(at10.d ?? "")).not.toThrow();
+      expect(at10.d).not.toBe(at0.d);
+    }
   });
 });
 

@@ -25,28 +25,80 @@ const CURVE_PRESETS = {
   easeOut: [0.33, 1, 0.68, 1] as BezierPoints,
 } satisfies Record<string, BezierPoints>;
 
-function curveX(p: number): number {
-  return CURVE_PAD + p * (CURVE_W - CURVE_PAD * 2);
+const CURVE_BY_EASING = (easing: string): BezierPoints => CURVE_PRESETS[easing as keyof typeof CURVE_PRESETS] ?? CURVE_PRESETS.easeInOut;
+
+let curveClipboard: { bezier?: BezierPoints; spring?: SvgKeyframe["spring"] } | null = null;
+
+interface SvgCurveTarget {
+  track: SvgTrack;
+  keyframe: SvgKeyframe;
+  previousFrame: number | null;
 }
 
-function curveY(value: number): number {
-  const norm = (value - CURVE_Y_MIN) / (CURVE_Y_MAX - CURVE_Y_MIN);
-  return CURVE_PAD + (1 - norm) * (CURVE_H - CURVE_PAD * 2);
+function sameJson(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 }
 
-/** Timeline lane that edits one SVG keyframe's cubic-bezier through the keyframe command. */
+function CurveNumberField({
+  label,
+  value,
+  min,
+  max,
+  testId,
+  onPreview,
+  onCommit,
+}: {
+  label: string;
+  value: number | null;
+  min: number;
+  max: number;
+  testId: string;
+  onPreview: (value: number | null) => void;
+  onCommit: (value: number | null) => void;
+}) {
+  const [draft, setDraft] = useState(value === null ? "" : String(Number(value.toFixed(3))));
+  useEffect(() => setDraft(value === null ? "" : String(Number(value.toFixed(3)))), [value]);
+  const parse = (raw: string): number | null => {
+    if (!raw.trim()) return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? Math.min(max, Math.max(min, parsed)) : null;
+  };
+  return (
+    <label className="tl-curve-num" title={`${label} (${min}..${max})`}>
+      <span>{label}</span>
+      <input
+        type="number"
+        step={0.01}
+        min={min}
+        max={max}
+        value={draft}
+        data-testid={testId}
+        placeholder="mixed"
+        onChange={(event) => {
+          setDraft(event.target.value);
+          onPreview(parse(event.target.value));
+        }}
+        onBlur={() => onCommit(parse(draft))}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            (event.target as HTMLInputElement).blur();
+          }
+          if (event.key === "Escape") setDraft(value === null ? "" : String(value));
+        }}
+      />
+    </label>
+  );
+}
+
+/** Timeline lane that edits one or more SVG keyframes' easing/spring through one command. */
 function SvgCurveLane({
   store,
-  track,
-  keyframe,
-  previousFrame,
+  targets,
   fps,
   lang,
 }: {
   store: StudioStore;
-  track: SvgTrack;
-  keyframe: SvgKeyframe;
-  previousFrame: number | null;
+  targets: SvgCurveTarget[];
   fps: number;
   lang: "zh" | "en";
 }) {
@@ -54,32 +106,50 @@ function SvgCurveLane({
   const dragRef = useRef<{ handle: 1 | 2; points: BezierPoints } | null>(null);
   const latestRef = useRef<BezierPoints | null>(null);
   const [preview, setPreview] = useState<BezierPoints | null>(null);
-  const base = keyframe.easingBezier ?? CURVE_PRESETS[keyframe.easing] ?? CURVE_PRESETS.easeInOut;
-  const points = preview ?? base;
-  const spring = keyframe.spring;
+  const [springDraft, setSpringDraft] = useState<SvgKeyframe["spring"] | null | undefined>(undefined);
+  const first = targets[0]!;
+  const count = targets.length;
+  const firstBase = first.keyframe.easingBezier ?? CURVE_BY_EASING(first.keyframe.easing);
+  const mixedBezier = targets.some((target) => !sameJson(target.keyframe.easingBezier ?? CURVE_BY_EASING(target.keyframe.easing), firstBase));
+  const firstSpring = first.keyframe.spring;
+  const mixedSpring = targets.some((target) => !sameJson(target.keyframe.spring, firstSpring));
+  const spring = springDraft === undefined ? (mixedSpring ? null : firstSpring) : springDraft;
+  const points = preview ?? (mixedBezier ? firstBase : firstBase);
+  const shownSpring = spring !== undefined && spring !== null ? spring : null;
 
-  const commit = (next: BezierPoints) => {
+  const patchAll = (patch: Partial<SvgKeyframe>) => {
+    setPreview(null);
+    setSpringDraft(undefined);
+    latestRef.current = null;
+    store.updateSvgKeyframes(targets.map((target) => ({ trackId: target.track.id, frame: target.keyframe.frame, patch })));
+  };
+
+  const commitBezier = (next: BezierPoints) => patchAll({ easingBezier: next, spring: undefined });
+  const commitSpring = (next: NonNullable<SvgKeyframe["spring"]>) => {
     setPreview(null);
     latestRef.current = null;
-    store.updateSvgKeyframe(track.id, keyframe.frame, { easingBezier: next, spring: undefined });
+    store.updateSvgKeyframes(
+      targets.map((target) => ({ trackId: target.track.id, frame: target.keyframe.frame, patch: { spring: next } })),
+    );
   };
 
   const curvePoints = useMemo(() => {
     const coords: string[] = [];
-    if (spring) {
-      const span = Math.max(1, keyframe.frame - (previousFrame ?? 0));
+    if (shownSpring) {
+      const span = Math.max(1, first.keyframe.frame - (first.previousFrame ?? 0));
       for (let index = 0; index <= 40; index += 1) {
         const p = index / 40;
-        coords.push(`${curveX(p)},${curveY(springProgress(p * span, fps, spring))}`);
+        coords.push(`${curveX(p)},${curveY(springProgress(p * span, fps, shownSpring))}`);
       }
     } else {
+      const pointsForCurve = mixedBezier ? firstBase : points;
       for (let index = 0; index <= 40; index += 1) {
         const p = index / 40;
-        coords.push(`${curveX(p)},${curveY(easeBezier(p, points))}`);
+        coords.push(`${curveX(p)},${curveY(easeBezier(p, pointsForCurve))}`);
       }
     }
     return coords.join(" ");
-  }, [spring, keyframe.frame, previousFrame, fps, points]);
+  }, [shownSpring, first.keyframe.frame, first.previousFrame, fps, points, mixedBezier, firstBase]);
 
   const updateFromPointer = (event: React.PointerEvent<SVGCircleElement>) => {
     const drag = dragRef.current;
@@ -95,6 +165,27 @@ function SvgCurveLane({
     setPreview(next);
   };
 
+  const setPointComponent = (index: 0 | 1 | 2 | 3, value: number | null) => {
+    if (value === null) {
+      setPreview(null);
+      return;
+    }
+    const next = [...(preview ?? points)] as BezierPoints;
+    next[index] = value;
+    setPreview(next);
+  };
+
+  const meta = (() => {
+    const prefix = count > 1 ? `${count} keys · ` : "";
+    const targetsLabel = count > 1
+      ? `${first.track.targetId}.${first.track.property}`
+      : `${first.track.targetId}.${first.track.property}[${first.keyframe.frame}]`;
+    if (shownSpring) return `${prefix}${targetsLabel} · f${first.keyframe.frame} · spring ${shownSpring.stiffness}/${shownSpring.damping}/${shownSpring.mass}`;
+    if (mixedSpring) return `${prefix}${targetsLabel} · f${first.keyframe.frame} · mixed spring`;
+    if (mixedBezier) return `${prefix}${targetsLabel} · f${first.keyframe.frame} · mixed bezier (edit to apply to all)`;
+    return `${prefix}${targetsLabel} · f${first.keyframe.frame} · ${first.keyframe.easing}${first.keyframe.easingBezier ? " · custom" : " (default)"}`;
+  })();
+
   return (
     <div className="tl-svg-curve-wrap">
       <svg ref={svgRef} className="tl-svg-curve" data-testid="tl-svg-curve" width={CURVE_W} height={CURVE_H} viewBox={`0 0 ${CURVE_W} ${CURVE_H}`}>
@@ -106,10 +197,21 @@ function SvgCurveLane({
           <line key={`h${p}`} x1={CURVE_PAD} y1={curveY(p)} x2={CURVE_W - CURVE_PAD} y2={curveY(p)} stroke="rgba(142,230,198,0.18)" strokeWidth={1} />
         ))}
         <line x1={curveX(0)} y1={curveY(0)} x2={curveX(1)} y2={curveY(1)} stroke="rgba(255,255,255,0.2)" strokeDasharray="3 4" strokeWidth={1} />
-        <polyline points={curvePoints} fill="none" stroke="#ffd166" strokeWidth={2} />
-        {spring ? (
+        <polyline
+          points={curvePoints}
+          fill="none"
+          stroke="#ffd166"
+          strokeWidth={2}
+          strokeDasharray={mixedBezier && !shownSpring ? "4 3" : undefined}
+          opacity={mixedBezier && !shownSpring ? 0.75 : 1}
+        />
+        {shownSpring ? (
           <text x={CURVE_W - CURVE_PAD} y={CURVE_PAD + 12} textAnchor="end" fill="#8ee6c6" fontSize={10}>
-            spring {spring.stiffness}/{spring.damping}/{spring.mass}
+            spring {shownSpring.stiffness}/{shownSpring.damping}/{shownSpring.mass}
+          </text>
+        ) : mixedBezier ? (
+          <text x={CURVE_W - CURVE_PAD} y={CURVE_PAD + 12} textAnchor="end" fill="#ef476f" fontSize={10}>
+            mixed · first shown
           </text>
         ) : (
           <>
@@ -140,7 +242,7 @@ function SvgCurveLane({
                 onPointerUp={() => {
                   const next = latestRef.current;
                   dragRef.current = null;
-                  if (next) commit(next);
+                  if (next) commitBezier(next);
                 }}
                 onPointerCancel={() => {
                   dragRef.current = null;
@@ -156,9 +258,7 @@ function SvgCurveLane({
       </svg>
       <div className="tl-svg-curve-side">
         <span className="tl-svg-curve-meta mono" data-testid="tl-svg-curve-meta">
-          {track.targetId}.{track.property} · f{keyframe.frame} · {spring ? "spring" : keyframe.easing}
-          {!spring && !keyframe.easingBezier ? " (default)" : ""}
-          {points ? ` · ${points.map((value) => value.toFixed(2)).join(", ")}` : ""}
+          {meta}
         </span>
         <div className="row gap wrap">
           {(Object.keys(CURVE_PRESETS) as string[]).map((name) => (
@@ -167,20 +267,105 @@ function SvgCurveLane({
               type="button"
               className="btn btn-tiny"
               data-testid={`tl-svg-curve-${name.toLowerCase()}`}
-              onClick={() => commit(CURVE_PRESETS[name as keyof typeof CURVE_PRESETS])}
+              onClick={() => commitBezier(CURVE_PRESETS[name as keyof typeof CURVE_PRESETS])}
             >
               {name}
             </button>
           ))}
-          {spring ? (
-            <button type="button" className="btn btn-tiny" data-testid="tl-svg-curve-unspring" onClick={() => commit(CURVE_PRESETS.easeInOut)}>
+          <button type="button" className="btn btn-tiny" data-testid="tl-svg-curve-reset" onClick={() => patchAll({ easingBezier: undefined, spring: undefined })}>
+            {pick(lang, "重置", "Reset")}
+          </button>
+          <button
+            type="button"
+            className="btn btn-tiny"
+            data-testid="tl-svg-curve-copy"
+            disabled={mixedBezier || mixedSpring}
+            onClick={() => {
+              curveClipboard = { bezier: points, spring: shownSpring ?? undefined };
+            }}
+          >
+            {pick(lang, "复制曲线", "Copy")}
+          </button>
+          <button
+            type="button"
+            className="btn btn-tiny"
+            data-testid="tl-svg-curve-paste"
+            disabled={!curveClipboard}
+            onClick={() => {
+              if (!curveClipboard) return;
+              patchAll({ easingBezier: curveClipboard.bezier, spring: curveClipboard.spring });
+            }}
+          >
+            {pick(lang, "粘贴曲线", "Paste")}
+          </button>
+          {shownSpring ? (
+            <button type="button" className="btn btn-tiny" data-testid="tl-svg-curve-unspring" onClick={() => commitBezier(CURVE_PRESETS.easeInOut)}>
               {pick(lang, "改用贝塞尔", "Use bezier")}
             </button>
-          ) : null}
+          ) : (
+            <button
+              type="button"
+              className="btn btn-tiny"
+              data-testid="tl-svg-curve-spring-toggle"
+              onClick={() => commitSpring(shownSpring ?? { stiffness: 170, damping: 26, mass: 1 })}
+            >
+              {pick(lang, "弹簧", "Spring")}
+            </button>
+          )}
         </div>
+        {spring === null ? (
+          <span className="tl-svg-curve-mixed" data-testid="tl-svg-curve-spring-mixed">{pick(lang, "弹簧参数混合", "mixed spring params")}</span>
+        ) : null}
+        {shownSpring ? (
+          <div className="row gap wrap tl-curve-spring">
+            {(["stiffness", "damping", "mass"] as const).map((key) => (
+              <CurveNumberField
+                key={key}
+                label={key}
+                value={shownSpring[key]}
+                min={key === "mass" ? 0.1 : 1}
+                max={key === "mass" ? 20 : key === "stiffness" ? 1000 : 200}
+                testId={`tl-svg-curve-${key}`}
+                onPreview={(value) => setSpringDraft(value === null ? null : { ...shownSpring, [key]: value })}
+                onCommit={(value) => {
+                  if (value === null) return;
+                  commitSpring({ ...shownSpring, [key]: value });
+                }}
+              />
+            ))}
+          </div>
+        ) : mixedBezier || mixedSpring ? null : (
+          <div className="row gap wrap tl-curve-nums">
+            {(["x1", "y1", "x2", "y2"] as const).map((name, index) => (
+              <CurveNumberField
+                key={name}
+                label={name}
+                value={points[index] ?? 0}
+                min={index % 2 === 0 ? 0 : -2}
+                max={index % 2 === 0 ? 1 : 3}
+                testId={`tl-svg-curve-${name}`}
+                onPreview={(value) => setPointComponent(index as 0 | 1 | 2 | 3, value)}
+                onCommit={(value) => {
+                  if (value === null) return;
+                  const next = [...(preview ?? points)] as BezierPoints;
+                  next[index as 0 | 1 | 2 | 3] = value;
+                  commitBezier(next);
+                }}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
+}
+function curveX(p: number): number {
+  return CURVE_PAD + p * (CURVE_W - CURVE_PAD * 2);
+}
+
+function curveY(value: number): number {
+  const norm = (value - CURVE_Y_MIN) / (CURVE_Y_MAX - CURVE_Y_MIN);
+  return CURVE_PAD + (1 - norm) * (CURVE_H - CURVE_PAD * 2);
 }
 
 interface SvgKeyDrag {
@@ -306,6 +491,7 @@ export function TimelineView() {
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [svgKeyDrag, setSvgKeyDrag] = useState<SvgKeyDrag | null>(null);
   const [svgTreeOpen, setSvgTreeOpen] = useState(false);
+  const [svgTrackFilter, setSvgTrackFilter] = useState("");
   const svgKeyDragRef = useRef<SvgKeyDrag | null>(null);
   const dragRef = useRef<DragState | null>(null);
   dragRef.current = dragging;
@@ -420,15 +606,24 @@ export function TimelineView() {
     (element): element is SvgElement => element.type === "svg" && element.id === player.selection.elementId,
   ) ?? null;
   const svgCurveTarget = (() => {
-    if (!selectedSvgElement || player.selectedSvgKeys.length !== 1) return null;
-    const selection = player.selectedSvgKeys[0];
-    if (!selection) return null;
-    const track = selectedSvgElement.tracks.find((item) => item.id === selection.trackId);
-    const keyframe = track?.keyframes.find((key) => key.frame === selection.frame);
-    if (!track || !keyframe) return null;
-    const previous = [...track.keyframes].filter((key) => key.frame < keyframe.frame).sort((a, b) => b.frame - a.frame)[0] ?? null;
-    return { track, keyframe, previousFrame: previous ? previous.frame : null };
+    if (!selectedSvgElement || player.selectedSvgKeys.length === 0) return null;
+    const targets: SvgCurveTarget[] = [];
+    for (const selection of player.selectedSvgKeys) {
+      const track = selectedSvgElement.tracks.find((item) => item.id === selection.trackId);
+      const keyframe = track?.keyframes.find((key) => key.frame === selection.frame);
+      if (!track || !keyframe) continue;
+      const previous = [...track.keyframes].filter((key) => key.frame < keyframe.frame).sort((a, b) => b.frame - a.frame)[0] ?? null;
+      targets.push({ track, keyframe, previousFrame: previous ? previous.frame : null });
+    }
+    return targets.length > 0 ? targets : null;
   })();
+  const svgVisibleTracks = selectedSvgElement
+    ? selectedSvgElement.tracks.filter((track) => {
+        const query = svgTrackFilter.trim().toLowerCase();
+        if (!query) return true;
+        return `${track.targetId}.${track.property}`.toLowerCase().includes(query);
+      })
+    : [];
   const renderSvgNodeRows = (nodes: SvgElement["nodes"], depth = 0): React.ReactNode[] =>
     nodes.flatMap((node) => {
       const expanded = player.expandedSvgNodes[node.id] ?? false;
@@ -1145,6 +1340,14 @@ export function TimelineView() {
           <button type="button" className={`tool-btn text ${player.followPlayhead ? "is-on" : ""}`} onClick={() => store.setFlag("followPlayhead", !player.followPlayhead)} title={pick(lang, "播放时自动滚动跟随", "Follow playhead")}>
             {pick(lang, "跟随", "Follow")}
           </button>
+          <input
+            className="input tl-svg-filter"
+            data-testid="timeline-svg-filter"
+            value={svgTrackFilter}
+            onChange={(event) => setSvgTrackFilter(event.target.value)}
+            placeholder={pick(lang, "筛选 SVG 轨道…", "Filter SVG tracks…")}
+            title={pick(lang, "按 target.property 筛选 SVG 属性轨道", "Filter SVG tracks by target.property")}
+          />
         </div>
         <div className="toolbar-group">
           <button type="button" className="tool-btn text" onClick={() => store.addCameraKeyframeAtPlayhead()} title={pick(lang, "在播放头添加镜头关键帧", "Add camera keyframe at playhead")} data-testid="add-camera-keyframe">
@@ -1420,7 +1623,7 @@ export function TimelineView() {
           {selectedSvgElement && svgTreeOpen ? renderSvgNodeRows(selectedSvgElement.nodes) : null}
 
           {selectedSvgElement
-            ? selectedSvgElement.tracks.map((track) => {
+            ? svgVisibleTracks.map((track) => {
                 const keySelected = (frame: number) => player.selectedSvgKeys.some((item) => item.trackId === track.id && item.frame === frame);
                 return (
                   <TimelineRow
@@ -1484,16 +1687,15 @@ export function TimelineView() {
               tall
               label={
                 <span className="tl-svg-curve-label" data-testid="tl-svg-curve-row">
-                  {pick(lang, "曲线 / Curve", "Curve")} · f{svgCurveTarget.keyframe.frame}
+                  {pick(lang, "曲线 / Curve", "Curve")} · f{svgCurveTarget[0]!.keyframe.frame}
+                  {svgCurveTarget.length > 1 ? ` · ${svgCurveTarget.length} keys` : ""}
                 </span>
               }
               width={totalWidth}
             >
               <SvgCurveLane
                 store={store}
-                track={svgCurveTarget.track}
-                keyframe={svgCurveTarget.keyframe}
-                previousFrame={svgCurveTarget.previousFrame}
+                targets={svgCurveTarget}
                 fps={timeline.fps}
                 lang={lang}
               />

@@ -81,6 +81,19 @@ describe("SVG Studio commands", () => {  it("updates nodes, adds tracks/keyframe
     expect(rotation.keyframes[2]?.spring?.stiffness).toBe(170);
 
     spec = run(spec, {
+      type: "updateSvgKeyframes",
+      sceneId: "logo-build",
+      elementId: element.id,
+      updates: [
+        { trackId: "mark-rotation", frame: 10, patch: { easingBezier: [0.2, 0, 0.4, 1] } },
+        { trackId: "mark-rotation", frame: 70, patch: { easingBezier: [0.2, 0, 0.4, 1], spring: undefined } },
+      ],
+    });
+    const batched = svgElement(spec).tracks.find((item) => item.id === "mark-rotation")!;
+    expect(batched.keyframes[0]?.easingBezier).toEqual([0.2, 0, 0.4, 1]);
+    expect(batched.keyframes[1]?.easingBezier).toEqual([0.2, 0, 0.4, 1]);
+
+    spec = run(spec, {
       type: "moveSvgKeyframes",
       sceneId: "logo-build",
       elementId: element.id,

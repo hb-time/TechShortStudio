@@ -584,6 +584,30 @@ export function assertValidPath(d: string): void {
 }
 
 /** Bounding box of a flattened path. */
+/**
+ * Deterministic base path for non-path mask shapes:
+ * - rect: sharp-corner rectangle path (no rounded corner is representable today)
+ * - circle: 4 cubic Bézier segments with the standard kappa approximation
+ * This is the documented contract for non-path mask morph.
+ */
+export function shapeToPathData(shape: "rect" | "circle", box: { x: number; y: number; w: number; h: number; cx: number; cy: number; r: number }): string {
+  if (shape === "rect") {
+    const { x, y, w, h } = box;
+    return `M ${x} ${y} L ${x + w} ${y} L ${x + w} ${y + h} L ${x} ${y + h} Z`;
+  }
+  const kappa = 0.5522847498307936;
+  const { cx, cy, r } = box;
+  const k = r * kappa;
+  return [
+    `M ${cx + r} ${cy}`,
+    `C ${cx + r} ${cy + k} ${cx + k} ${cy + r} ${cx} ${cy + r}`,
+    `C ${cx - k} ${cy + r} ${cx - r} ${cy + k} ${cx - r} ${cy}`,
+    `C ${cx - r} ${cy - k} ${cx - k} ${cy - r} ${cx} ${cy - r}`,
+    `C ${cx + k} ${cy - r} ${cx + r} ${cy - k} ${cx + r} ${cy}`,
+    "Z",
+  ].join(" ");
+}
+
 export function pathBounds(d: string): { x: number; y: number; w: number; h: number } {
   const sample = samplePathData(d, 16);
   if (sample.points.length === 0) return { x: 0, y: 0, w: 0, h: 0 };

@@ -258,6 +258,8 @@ details[open] > summary { color: var(--text); }
 .canvas-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .canvas-svg-props { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 2px; max-width: 210px; padding: 6px 8px; border-radius: 6px; background: rgba(6, 20, 23, 0.82); border: 1px solid rgba(142, 230, 198, 0.28); color: #d8f3ee; font-size: 10px; line-height: 1.35; }
 .canvas-svg-props-head { color: #8ee6c6; font-weight: 600; }
+.canvas-svg-defs { display: flex; flex-direction: column; gap: 1px; padding-top: 2px; border-top: 1px solid rgba(142, 230, 198, 0.18); }
+.canvas-svg-defs-head { color: #ffd166; }
 .canvas-marquee-surface { position: absolute; inset: 0; pointer-events: auto; z-index: 1; cursor: crosshair; }
 .canvas-marquee-box { position: absolute; border: 1px solid var(--accent); background: var(--accent-soft); pointer-events: none; z-index: 6; }
 .inline-text-editor { position: absolute; z-index: 20; box-sizing: border-box; resize: none; border: 2px solid var(--accent); border-radius: 3px; background: var(--panel); color: var(--text); padding: 3px 5px; outline: none; font-family: inherit; line-height: 1.25; box-shadow: var(--shadow); }
@@ -282,7 +284,8 @@ details[open] > summary { color: var(--text); }
 .svg-path-end { position: absolute; width: 12px; height: 12px; margin-left: -6px; margin-top: -6px; border-radius: 2px; transform: rotate(45deg); border: 1px solid #061417; pointer-events: none; z-index: 13; }
 .svg-path-end.is-start { background: #8ee6c6; }
 .svg-path-end.is-end { background: #ef476f; }
-.svg-anchor-handle { position: absolute; width: 16px; height: 16px; margin-left: -8px; margin-top: -8px; border-radius: 50%; background: #ffffff; border: 2px solid #3aa7a0; color: #0b1418; font-size: 9px; font-weight: 700; display: flex; align-items: center; justify-content: center; pointer-events: auto; cursor: crosshair; z-index: 15; box-shadow: 0 0 0 2px rgba(0,0,0,0.35); }.svg-node-box.is-child { border-color: rgba(240, 193, 94, 0.65); z-index: 10; }
+.svg-anchor-handle { position: absolute; width: 16px; height: 16px; margin-left: -8px; margin-top: -8px; border-radius: 50%; background: #ffffff; border: 2px solid #3aa7a0; color: #0b1418; font-size: 9px; font-weight: 700; display: flex; align-items: center; justify-content: center; pointer-events: auto; cursor: crosshair; z-index: 15; box-shadow: 0 0 0 2px rgba(0,0,0,0.35); }
+.svg-path-tangents { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9; overflow: visible; }.svg-node-box.is-child { border-color: rgba(240, 193, 94, 0.65); z-index: 10; }
 .svg-node-box.is-selected { border: 1.5px solid #8ee6c6; background: rgba(142, 230, 198, 0.08); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); z-index: 12; }
 .svg-node-tag { position: absolute; left: 0; top: -19px; padding: 0 4px; font-size: 10px; background: #102328; color: #8ee6c6; white-space: nowrap; border: 1px solid rgba(142, 230, 198, 0.6); border-radius: 2px; }
 .svg-node-handle { position: absolute; width: 9px; height: 9px; background: #8ee6c6; border: 1px solid #061417; border-radius: 50%; pointer-events: auto; }
@@ -390,6 +393,12 @@ details[open] > summary { color: var(--text); }
 .tl-svg-curve-side { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .tl-svg-curve-label { font-size: 10px; color: var(--muted); }
 .tl-svg-curve-meta { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+.tl-svg-filter { width: 150px; height: 24px; font-size: 11px; }
+.tl-svg-curve-mixed { font-size: 10px; color: #ef476f; }
+.tl-curve-nums, .tl-curve-spring { gap: 4px; }
+.tl-curve-num { display: inline-flex; align-items: center; gap: 2px; font-size: 10px; color: var(--muted); }
+.tl-curve-num input { width: 52px; padding: 1px 3px; font-size: 10px; background: rgba(6, 20, 23, 0.6); border: 1px solid rgba(142, 230, 198, 0.25); border-radius: 3px; color: #d8f3ee; }
+.tl-curve-num input::-webkit-outer-spin-button, .tl-curve-num input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .tl-row.is-muted .tl-lane { opacity: 0.4; }
 .tl-row.is-track-hidden .tl-lane { opacity: 0.12; pointer-events: none; filter: grayscale(0.7); }
 .tl-row.is-track-hidden .clip-label, .tl-row.is-track-hidden .waveform { pointer-events: none; }

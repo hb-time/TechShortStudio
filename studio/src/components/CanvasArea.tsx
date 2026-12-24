@@ -5,7 +5,7 @@ import { elementMotion } from "../../../src/engine/actionMath";
 import { focusStateAt } from "../../../src/compiler/focus";
 import type { SceneElement } from "../../../src/schema/elements";
 import type { SvgElement } from "../../../src/schema/elements";
-import { svgNodeBoxes, evaluateSingleNode, viewBoxToRect, applyMatrix } from "../../../src/svg/evaluate";
+import { svgNodeBoxes, evaluateSingleNode, viewBoxToRect, applyMatrix, gradientAt, maskAt, trackValue } from "../../../src/svg/evaluate";
 import { pointAtProgress, samplePathData } from "../../../src/svg/path";
 import { movePathPoint, pathEditPoints, pathEndpoints, type PathPointRef } from "../../../src/svg/pathEdit";
 import type { Rect } from "../../../src/schema/common";
@@ -319,11 +319,81 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
   const selectedSvgAnimatedTracks = selectedSvgElement && selectedSvgNode
     ? selectedSvgElement.tracks.filter((track) => track.targetId === selectedSvgNode.id)
     : [];
+  const selectedSvgDefsView = (() => {
+    if (!selectedSvgElement || !selectedSvgNode || !currentScene) return [];
+    const frame = Math.max(0, s.playhead - currentScene.range.start);
+    const refs = new Set<string>();
+    const collectRefs = (node: SvgElement["nodes"][number]) => {
+      for (const paint of [node.style.fill, node.style.stroke]) {
+        const match = paint?.match(/url\(#([^)]+)\)/);
+        if (match?.[1]) refs.add(match[1]);
+      }
+      if (node.style.clipPathId) refs.add(node.style.clipPathId);
+      if (node.style.maskId) refs.add(node.style.maskId);
+      for (const child of node.children) collectRefs(child);
+    };
+    collectRefs(selectedSvgNode);
+    const selectedTrack = selectedSvgElement.tracks.find((track) => track.id === s.selection.svgTrackId);
+    if (selectedTrack) refs.add(selectedTrack.targetId);
+    const entries: { id: string; kind: "gradient" | "clip" | "mask"; rows: { key: string; label: string; value: string }[] }[] = [];
+    for (const id of refs) {
+      const tracks = selectedSvgElement.tracks.filter((track) => track.targetId === id);
+      const gradient = selectedSvgElement.defs.gradients.find((item) => item.id === id);
+      const mask = selectedSvgElement.defs.masks.find((item) => item.id === id);
+      if (gradient && tracks.length > 0) {
+        const evaluated = gradientAt(selectedSvgElement, gradient, frame);
+        const rows = tracks.map((track) => {
+          const raw = trackValue(selectedSvgElement, track.targetId, track.property, frame, track.stopIndex);
+          const label = track.stopIndex === undefined ? track.property : `${track.property}[${track.stopIndex}]`;
+          let value = raw === null ? "—" : typeof raw === "number" ? String(Number(raw.toFixed(2))) : String(raw);
+          if (track.property === "gradientStopColor" && track.stopIndex !== undefined) {
+            const stop = gradient.stops[track.stopIndex];
+            value = `${value}${stop ? ` (base ${stop.color})` : ""}`;
+          }
+          return { key: `${track.id}`, label, value };
+        });
+        entries.push({
+          id,
+          kind: "gradient",
+          rows: [...rows, { key: `${id}-final`, label: "final stops", value: evaluated.stops.map((stop) => `${Number(stop.offset.toFixed(2))}:${stop.color}`).join(" ") }],
+        });
+      }
+      if (mask && tracks.length > 0) {
+        const evaluatedMask = maskAt(selectedSvgElement, mask, frame);
+        const rows: { key: string; label: string; value: string }[] = tracks.map((track) => {
+          const raw = trackValue(selectedSvgElement, track.targetId, track.property, frame, track.stopIndex);
+          return {
+            key: `${track.id}`,
+            label: track.property,
+            value: raw === null ? "—" : typeof raw === "number" ? String(Number(raw.toFixed(2))) : String(raw),
+          };
+        });
+        rows.push({
+          key: `${id}-final`,
+          label: "final",
+          value: `opacity ${Number(evaluatedMask.opacity.toFixed(2))} · x ${Number(evaluatedMask.x.toFixed(2))} · y ${Number(evaluatedMask.y.toFixed(2))} · r ${Number(evaluatedMask.r.toFixed(2))}`,
+        });
+        entries.push({ id, kind: mask.usage === "clip" ? "clip" : "mask", rows });
+      }
+    }
+    return entries;
+  })();
   const pathHandlePoints = selectedPathD && pathEditContext
     ? pathEditPoints(selectedPathD).map((entry) => {
         const mapped = applyMatrix(pathEditContext.matrix, entry.point);
         const canvas = viewBoxToRect(pathEditContext.element, { x: mapped.x, y: mapped.y, w: 0, h: 0 });
         return { ...entry, left: canvas.x, top: canvas.y };
+      })
+    : [];
+  const pathTangentLinks = pathHandlePoints.length > 0
+    ? pathHandlePoints.flatMap((entry) => {
+        if (entry.kind !== "control") return [];
+        const target = entry.ref.field === "c1"
+          ? pathHandlePoints.find((point) => point.kind === "anchor" && point.ref.subpath === entry.ref.subpath &&
+              ((entry.ref.segment === 0 && point.ref.field === "start") || (point.ref.field === "to" && point.ref.segment === entry.ref.segment - 1)))
+          : pathHandlePoints.find((point) => point.kind === "anchor" && point.ref.subpath === entry.ref.subpath && point.ref.field === "to" && point.ref.segment === entry.ref.segment);
+        if (!target) return [];
+        return [{ key: `${entry.ref.subpath}-${entry.ref.segment}-${entry.ref.field}`, from: entry, to: target }];
       })
     : [];
   const pathEndpointMarkers = (() => {
@@ -999,6 +1069,24 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                       );
                     })
                   : null}
+                {pathTangentLinks.length > 0 ? (
+                  <svg className="svg-path-tangents" aria-hidden="true">
+                    {pathTangentLinks.map((link) => (
+                      <line
+                        key={link.key}
+                        data-testid="svg-path-tangent"
+                        x1={link.from.left}
+                        y1={link.from.top}
+                        x2={link.to.left}
+                        y2={link.to.top}
+                        stroke="#8ee6c6"
+                        strokeWidth={1}
+                        strokeDasharray="3 3"
+                        opacity={0.7}
+                      />
+                    ))}
+                  </svg>
+                ) : null}
                 {selectedSvgElement && selectedMotionD ? (
                   <svg
                     className="svg-motion-path"
@@ -1103,20 +1191,32 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                     <div className="canvas-svg-props-head mono">
                       {selectedSvgNode.id} · f{Math.max(0, s.playhead - currentScene!.range.start)}
                     </div>
-                    {selectedSvgAnimatedTracks.length === 0 ? (
+                    {selectedSvgAnimatedTracks.length === 0 && selectedSvgDefsView.length === 0 ? (
                       <span className="muted">{pick(lang, "无属性轨道", "no property tracks")}</span>
                     ) : (
-                      selectedSvgAnimatedTracks.map((track) => {
-                        const raw = (pathEditContext.pose as unknown as Record<string, number | string>)[track.property];
-                        const shown = typeof raw === "number"
-                          ? Number.isInteger(raw) ? String(raw) : raw.toFixed(1)
-                          : typeof raw === "string" ? raw : "—";
-                        return (
-                          <span key={track.id} className="mono" data-svg-prop={track.property}>
-                            {track.property} {shown}
-                          </span>
-                        );
-                      })
+                      <>
+                        {selectedSvgAnimatedTracks.map((track) => {
+                          const raw = (pathEditContext.pose as unknown as Record<string, number | string>)[track.property];
+                          const shown = typeof raw === "number"
+                            ? Number.isInteger(raw) ? String(raw) : raw.toFixed(1)
+                            : typeof raw === "string" ? raw : "—";
+                          return (
+                            <span key={track.id} className="mono" data-svg-prop={track.property}>
+                              {track.property} {shown}
+                            </span>
+                          );
+                        })}
+                        {selectedSvgDefsView.map((def) => (
+                          <div key={def.id} className="canvas-svg-defs" data-svg-def={def.id}>
+                            <span className="canvas-svg-defs-head mono">{def.kind}:{def.id}</span>
+                            {def.rows.map((row) => (
+                              <span key={row.key} className="mono" data-svg-def-prop={row.label}>
+                                {row.label} {row.value}
+                              </span>
+                            ))}
+                          </div>
+                        ))}
+                      </>
                     )}
                   </div>
                 ) : null}

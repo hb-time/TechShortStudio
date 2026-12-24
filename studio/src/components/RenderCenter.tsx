@@ -50,14 +50,14 @@ export function RenderCenter() {
   const refreshPreflight = () => {
     setPreflightError(null);
     api
-      .renderPreflight()
+      .renderPreflight(spec ?? undefined)
       .then((response) => setPreflight(response.preflight))
       .catch((error) => setPreflightError(error instanceof Error ? error.message : String(error)));
   };
   useEffect(() => {
     refreshPreflight();
-    // Preflight is environment-level; no need to re-run on every project edit.
-  }, []);
+    // Environment-level checks plus current spec's missing-asset diagnosis.
+  }, [spec?.id]);
 
   // Reset output name when the project changes.
   useEffect(() => {

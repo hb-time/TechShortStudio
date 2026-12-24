@@ -2,7 +2,7 @@ import type { SvgElement } from "../schema/elements";
 import type { SvgKeyframe, SvgProperty, SvgTrack, SvgNode, SvgGradient, SvgMask } from "../schema/svg";
 import { ease } from "../engine/easing";
 import { easeBezier } from "../compiler/bezier";
-import { parsePathData, pointAtProgress, samplePathData, tangentDegreesAtProgress, pathBounds, parsePoints, morphPathData, type PathSample, type Vec } from "./path";
+import { parsePathData, pointAtProgress, samplePathData, tangentDegreesAtProgress, pathBounds, parsePoints, morphPathData, shapeToPathData, type PathSample, type Vec } from "./path";
 
 export type Matrix = [a: number, b: number, c: number, d: number, e: number, f: number];
 
@@ -546,9 +546,25 @@ export function maskAt(element: SvgElement, mask: SvgMask, frame: number): SvgMa
   const opacity = trackValue(element, mask.id, "maskOpacity", frame);
   const morph = trackValue(element, mask.id, "maskMorphProgress", frame);
   let d = mask.d;
-  if (mask.shape === "path" && mask.morph && typeof morph === "number" && mask.d) {
-    const result = morphPathData(mask.d, mask.morph.d, morph);
-    if (result) d = result.d;
+  if (mask.morph && typeof morph === "number") {
+    const basePath = mask.shape === "path" ? mask.d : shapeToPathData(mask.shape, { x: mask.x, y: mask.y, w: mask.w, h: mask.h, cx: mask.cx, cy: mask.cy, r: mask.r });
+    if (basePath) {
+      const result = morphPathData(basePath, mask.morph.d, morph);
+      if (result) {
+        d = result.d;
+        return {
+          ...mask,
+          shape: "path",
+          x: typeof x === "number" ? x : mask.x,
+          y: typeof y === "number" ? y : mask.y,
+          cx: typeof x === "number" ? mask.cx + x : mask.cx,
+          cy: typeof y === "number" ? mask.cy + y : mask.cy,
+          r: typeof scale === "number" ? mask.r * scale : mask.r,
+          opacity: typeof opacity === "number" ? opacity : mask.opacity,
+          d,
+        };
+      }
+    }
   }
   return {
     ...mask,
