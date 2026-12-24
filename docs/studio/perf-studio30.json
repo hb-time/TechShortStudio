@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-24T02:28:30.089Z",
+  "ranAt": "2026-12-24T02:47:06.964Z",
   "browser": "edge",
   "browserVersion": "159.0.4402.72",
   "project": {
@@ -12,31 +12,31 @@
     "path": "examples/studio-3-0-acceptance.json",
     "frames": 450,
     "elements": 9,
-    "openMs": 992,
-    "zoomMs": 558
+    "openMs": 1225,
+    "zoomMs": 552
   },
   "large": {
-    "openMs": 572,
-    "zoomMs": 553,
-    "selectMs": 415,
-    "dragMs": 310,
-    "saveMs": 4,
-    "playbackFrames": 89,
-    "playbackElapsedMs": 3273,
-    "effectiveFps": 27.19
+    "openMs": 593,
+    "zoomMs": 568,
+    "selectMs": 450,
+    "dragMs": 312,
+    "saveMs": 5,
+    "playbackFrames": 90,
+    "playbackElapsedMs": 3308,
+    "effectiveFps": 27.21
   },
   "checks": 11,
   "checkNames": [
-    "baseline 450f open/zoom times measured (992/558 ms)",
-    "60s / 129 element project opens (572 ms)",
-    "timeline zoom cycle stays responsive (553 ms)",
+    "baseline 450f open/zoom times measured (1225/552 ms)",
+    "60s / 129 element project opens (593 ms)",
+    "timeline zoom cycle stays responsive (568 ms)",
     "large project renders at least 20 canvas boxes (60)",
     "12-element multi-select works on the large project",
-    "12-element multi-select measured (415 ms)",
+    "12-element multi-select measured (450 ms)",
     "large-project element is visible",
-    "multi-element drag measured (310 ms)",
-    "dirty 60s project save measured (4 ms)",
-    "3s playback advanced frames (0 → 89 in 3273 ms, ~27.2 fps)",
+    "multi-element drag measured (312 ms)",
+    "dirty 60s project save measured (5 ms)",
+    "3s playback advanced frames (0 → 90 in 3308 ms, ~27.2 fps)",
     "measured effective playback fps (27.2)"
   ]
 }

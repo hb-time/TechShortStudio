@@ -182,6 +182,14 @@ async function main(): Promise<void> {
       await jsonTab();
       return JSON.parse(await page.locator('[data-testid="json-editor"]').inputValue());
     }
+    async function setInlineText(value: string): Promise<void> {
+      await page.locator(".inline-text-editor").evaluate((element, next) => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+        setter?.call(element, next);
+        element.dispatchEvent(new Event("input", { bubbles: true }));
+      }, value);
+      await page.waitForTimeout(120);
+    }
     async function applyJsonMutation(mutator: (spec: any) => void): Promise<any> {
       await jsonTab();
       const spec = JSON.parse(await page.locator('[data-testid="json-editor"]').inputValue());
@@ -469,24 +477,9 @@ async function main(): Promise<void> {
     const sfxLane = page.locator(".tl-row").filter({ hasText: /音效|SFX/ }).last().locator(".tl-lane");
     await revealInTimeline(sfxLane);
     const audioAsset = page.locator(".asset-row", { hasText: "click.mp3" }).first();
-    await page.evaluate(() => {
-      const w = window as unknown as { __dnd: string[] };
-      w.__dnd = [];
-      for (const type of ["dragstart", "dragenter", "dragover", "drop"]) {
-        window.addEventListener(
-          type,
-          (e) => {
-            const de = e as DragEvent;
-            w.__dnd.push(`${type}:${Array.from(de.dataTransfer?.types ?? []).join(",")}:plain=${de.dataTransfer?.getData("text/plain") ?? ""}:custom=${de.dataTransfer?.getData("application/x-techshort-asset") ?? ""}:${(e.target as HTMLElement)?.className ?? ""}`);
-          },
-          true,
-        );
-      }
-    });
     const beforeAudioIds = new Set(scene(await readSpec(), "request").actions.filter((item: any) => item.kind === "audio").map((item: any) => item.id));
     await audioAsset.dragTo(sfxLane, { targetPosition: { x: 300 * 8, y: 10 } });
     await page.waitForTimeout(600);
-    console.log("PROBE dnd", JSON.stringify(await page.evaluate(() => (window as unknown as { __dnd?: string[] }).__dnd ?? [])));
     spec = await readSpec();
     const newAudio = scene(spec, "request").actions.find((item: any) => item.kind === "audio" && !beforeAudioIds.has(item.id));
     check(Boolean(newAudio), "audio asset drag creates a new audio action with stable id");
@@ -759,7 +752,7 @@ async function main(): Promise<void> {
     await titleBox.click({ position: { x: 20, y: 8 } });
     await titleBox.dblclick({ position: { x: 20, y: 8 } });
     await page.locator(".inline-text-editor").waitFor({ state: "visible" });
-    await page.locator(".inline-text-editor").fill("ESC 不应提交");
+    await setInlineText("ESC 不应提交");
     await page.keyboard.press("Escape");
     await page.waitForTimeout(250);
     spec = await readSpec();
@@ -768,7 +761,7 @@ async function main(): Promise<void> {
     await propsTab();
     await titleBox.dblclick({ position: { x: 20, y: 8 } });
     await page.locator(".inline-text-editor").waitFor({ state: "visible" });
-    await page.locator(".inline-text-editor").fill("Enter 提交的内联标题");
+    await setInlineText("Enter 提交的内联标题");
     await page.keyboard.press("Enter");
     await page.waitForTimeout(300);
     spec = await readSpec();
@@ -777,7 +770,7 @@ async function main(): Promise<void> {
     await propsTab();
     await titleBox.dblclick({ position: { x: 20, y: 8 } });
     await page.locator(".inline-text-editor").waitFor({ state: "visible" });
-    await page.locator(".inline-text-editor").fill("失焦提交的内联标题");
+    await setInlineText("失焦提交的内联标题");
     await page.mouse.click(1200, 60);
     await page.waitForTimeout(300);
     spec = await readSpec();

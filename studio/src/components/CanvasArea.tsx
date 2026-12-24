@@ -390,6 +390,7 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
   const commitInlineEdit = () => {
     if (!inlineEdit || inlineCommitRef.current) return;
     inlineCommitRef.current = true;
+    setInlineComposing(false);
     const sceneId = store.state.selection.sceneId;
     const current = store.state.spec?.scenes.find((scene) => scene.id === sceneId)?.elements.find((element) => element.id === inlineEdit.elementId);
     const value = inlineEdit.value;
@@ -708,6 +709,7 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                             if (element.type !== "text" || locked || objectsTrackLocked) return;
                             store.selectElement(element.id);
                             inlineCommitRef.current = false;
+                            setInlineComposing(false);
                             setInlineEdit({ elementId: element.id, value: element.content });
                           }}
                           title={`${element.id} · ${element.type}${locked ? " · " + pick(lang, "已锁定", "locked") : ""}${element.type === "text" ? " · " + pick(lang, "双击内联编辑", "double-click to edit inline") : ""}`}
@@ -761,6 +763,10 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                       ...(inlineElement.rotation ? { transform: `rotate(${inlineElement.rotation}deg)`, transformOrigin: "50% 50%" } : {}),
                     }}
                     onChange={(e) => setInlineEdit({ ...inlineEdit, value: e.target.value })}
+                    onInput={(e) => {
+                      const inputType = (e.nativeEvent as InputEvent).inputType;
+                      if (inlineComposing && inputType && inputType !== "insertCompositionText") setInlineComposing(false);
+                    }}
                     data-composing={inlineComposing ? "true" : "false"}
                     onCompositionStart={() => setInlineComposing(true)}
                     onCompositionEnd={() => setInlineComposing(false)}
@@ -768,9 +774,10 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                     onKeyDown={(e) => {
                       e.stopPropagation();
                       // Never commit a partially composed CJK string on Enter/Escape.
-                      if (inlineComposing || e.nativeEvent.isComposing) return;
+                      if (inlineComposing) return;
                       if (e.key === "Escape") {
                         e.preventDefault();
+                        setInlineComposing(false);
                         setInlineEdit(null);
                       } else if (e.key === "Enter" && !e.shiftKey) {
                         e.preventDefault();

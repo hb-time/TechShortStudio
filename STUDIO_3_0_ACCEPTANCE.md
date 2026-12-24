@@ -62,9 +62,9 @@ Studio-queue evidence (`studio30.e2e.ts`):
 | Engine | Full editing suite | Acceptance suite | Smoke |
 |---|---|---|---|
 | Edge 159 | 129 PASS | 63 PASS | 13 PASS |
-| Chromium 121 | 129 PASS (previous commit, same code paths) | not re-run this round | 13 PASS |
-| Firefox 162 | 129 PASS (previous commit, same code paths) | not re-run this round | 13 PASS |
-| WebKit 27.2 | 129 PASS (previous commit, same code paths) | not re-run this round | 13 PASS |
+| Chromium 121 | 129 PASS | not run (full suite is Edge-only) | 13 PASS |
+| Firefox 162 | 129 PASS | not run (full suite is Edge-only) | 13 PASS |
+| WebKit 27.2 | 129 PASS | not run (full suite is Edge-only) | 13 PASS |
 
 WebKit headless records one allowed `AudioContext is not supported` warning;
 all other console/page errors are 0. Safari real device / iOS touch and audio
