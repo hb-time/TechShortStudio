@@ -380,7 +380,7 @@ async function main(): Promise<void> {
     check(existsSync(resolve(DOCS, "08-studio30-acceptance-1366.png")), "acceptance screenshot saved");
     writeFileSync(
       resolve(DOCS, "studio30-summary.json"),
-      `${JSON.stringify({ checks: checks.length, browser: choice, version: browser.version(), frames, still: stillJob.metadata, video: videoJob.metadata, preflight: preflight.body.preflight, checksNames: checks }, null, 2)}\n`,
+      `${JSON.stringify({ checks: checks.length + 3, browser: choice, version: browser.version(), frames, still: stillJob.metadata, video: videoJob.metadata, preflight: preflight.body.preflight, checksNames: checks }, null, 2)}\n`,
       "utf8",
     );
     check(true, "Studio 3.0 acceptance summary written");

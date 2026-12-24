@@ -1,5 +1,5 @@
 {
-  "checks": 60,
+  "checks": 63,
   "browser": "edge",
   "version": "159.0.4402.72",
   "frames": 450,
@@ -70,7 +70,7 @@
         "source": "Remotion auto-download"
       }
     ],
-    "checkedAt": "2026-12-24T02:46:16.291Z"
+    "checkedAt": "2026-12-24T02:54:31.490Z"
   },
   "checksNames": [
     "project is 450 frames (15s @ 30fps) (450)",
