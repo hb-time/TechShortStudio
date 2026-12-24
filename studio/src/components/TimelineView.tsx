@@ -5,6 +5,7 @@ import { pick } from "../i18n";
 import { shallowEqual, useStudioSelector, useStudioStore } from "../useStudio";
 import type { TrackKey } from "../store";
 import { splitPathDuration } from "../../../src/compiler/camera";
+import { clampLeftTrimDelta } from "../timelineMath";
 
 const LABEL_WIDTH = 132;
 
@@ -685,7 +686,11 @@ export function TimelineView() {
         start += delta;
         end += delta;
       } else if (mode === "resize-left") {
-        const applied = Math.max(delta, -state.baseSourceIn);
+        const applied = clampLeftTrimDelta(delta, {
+          start: state.baseStart,
+          sourceIn: state.baseSourceIn,
+          duration: state.baseEnd - state.baseStart,
+        });
         start += applied;
         sourceIn = state.baseSourceIn + applied;
       } else end += delta;
@@ -766,7 +771,11 @@ export function TimelineView() {
       let sourceIn = state.baseSourceIn;
       if (mode === "move") start += delta;
       else if (mode === "resize-left") {
-        const applied = Math.max(delta, -state.baseSourceIn);
+        const applied = clampLeftTrimDelta(delta, {
+          start: state.baseStart,
+          sourceIn: state.baseSourceIn,
+          duration: state.baseDuration,
+        });
         start += applied;
         duration -= applied;
         sourceIn = state.baseSourceIn + applied;

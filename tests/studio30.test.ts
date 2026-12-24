@@ -7,6 +7,7 @@ import { VideoSpecSchema } from "../src/schema/spec";
 import { applyEditorCommand } from "../studio/src/commands";
 import { runRenderPreflight } from "../studio/server/renderPreflight";
 import { RenderQueue } from "../studio/server/renderQueue";
+import { clampLeftTrimDelta } from "../studio/src/timelineMath";
 import { EXAMPLES } from "./helpers";
 
 function cloneRest(): any {
@@ -230,5 +231,23 @@ describe("Studio 3.0 data extensions", () => {
     writeFileSync(join(publicDir, "assets", "c.svg"), "<svg>cyan</svg>", "utf8");
     expect(queue.assetFingerprint()).toBe(first);
     rmSync(root, { recursive: true, force: true });
+  });
+
+  it("keeps left-trim timeline and source in-point in lockstep at every boundary", () => {
+    const base = { start: 10, sourceIn: 30, duration: 100 };
+    expect(clampLeftTrimDelta(-30, base)).toBe(-10);
+    const moved = clampLeftTrimDelta(-40, base);
+    expect(moved).toBe(-10);
+    expect(base.start + moved).toBe(0);
+    expect(base.sourceIn + moved).toBe(20);
+    const sourceBound = { start: 100, sourceIn: 30, duration: 100 };
+    expect(clampLeftTrimDelta(-40, sourceBound)).toBe(-30);
+    expect(sourceBound.sourceIn + clampLeftTrimDelta(-40, sourceBound)).toBe(0);
+    expect(clampLeftTrimDelta(200, base)).toBe(99);
+    const atZero = clampLeftTrimDelta(-5, { start: 0, sourceIn: 30, duration: 100 });
+    expect(atZero).toBe(0);
+    expect(clampLeftTrimDelta(5, { start: 0, sourceIn: 0, duration: 100 })).toBe(5);
+    expect(clampLeftTrimDelta(-5, { start: 20, sourceIn: 0, duration: 100 })).toBe(0);
+    expect(clampLeftTrimDelta(0, base)).toBe(0);
   });
 });

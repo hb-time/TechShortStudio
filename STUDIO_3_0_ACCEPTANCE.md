@@ -18,6 +18,25 @@ presence or documentation claims are not treated as acceptance.
 
 Overall: **PASS for all P0 items and P1.5/P1.6**. P1.7 splits into verified engine/browser/license evidence plus deferred Safari real device.
 
+## Final release-hardening round (review basis `084b9c5`)
+
+The independent review of `084b9c5` raised four release blockers. They were
+fixed and re-verified on commit `772a63a` with real renders, not just
+unit-level assertions.
+
+| ID | Review finding | Result | Real execution evidence |
+|---|---|---|---|
+| P0.1 | RenderQueue kept a stale Remotion bundle after new assets were uploaded | **PASS** | `studio/server/renderQueue.ts` fingerprints the whole `public/` asset tree (SHA-256 per file + sorted manifest), writes versioned manifests, copies a per-version `public` snapshot before bundling, and caches bundles by asset version. Every job records `assetVersion`; retry reuses the original spec snapshot and the original asset snapshot. `npm run studio:release` (30/30 checks) rendered still A → uploaded red image → saved → still B (different pixels) → overwrote image green → still C (different pixels) → retried job B (pixel hash equals B, asset version stays `2236478f90bc`). Evidence: `docs/studio/release-cache-audio.json`, `docs/studio/evidence-release-cache-{a,b,c,retry}.png`. Unchanged assets reuse the same in-memory bundle, so the fix does not re-bundle unconditionally. |
+| P0.2 | Music/narration left trim changed only timeline while audio still started at source frame 0 | **PASS** | Optional `sourceInFrame` added to `MusicSchema`/`NarrationSchema` (old projects load as 0). Compiler computes music source window as `sourceIn + offset` and voice source window from `sourceIn`; timeline drag for narration/music advances `previewSourceIn` on left trim only, move and right trim keep it, Inspector exposes the field. Unit tests cover clamps, right-trim/move invariance, compiled windows and untouched assets. `studio:release` renders a synthesized 440 Hz→880 Hz WAV: untrimmed second-second clip and left-trimmed clip produce identical decoded audio (`MD5=f3e5ea1c…`), while first and second seconds differ; all three outputs carry AAC. Evidence: `evidence-release-audio-{a0,a1,b}.mp4`. |
+| P1.1 | Preflight only checked that files existed and could call a not-yet-downloaded browser “ok” | **PASS** | `studio/server/renderPreflight.ts` now actually launches the browser through Playwright, enumerates Node network interfaces, runs `ffmpeg -version` and `ffprobe -version`, creates/writes the export directory, checks `public/assets`, and returns `READY` / `NEEDS_SETUP` / `BLOCKED`. Auto-download is never reported as success. The resolved browser is passed to the Studio queue, `scripts/still.ts`, `scripts/render.ts` and `selectComposition`; the earlier mismatch (selectComposition pinned but renderStill/renderMedia auto) was found by Studio-vs-CLI pixel comparison and fixed. Acceptance asserts `READY` plus “实际启动” browser detail; unit tests cover READY/NEEDS_SETUP/BLOCKED and missing-browser diagnostics. |
+| P1.2 | UI/package said 3.0.0 while `/api/health` returned 0.3.0 | **PASS** | `src/version.ts` reads `package.json` as the single source (`APP_VERSION`, `APP_NAME`); `studio/src/version.ts` only re-exports; `/api/health` returns `APP_NAME`/`APP_VERSION`; `tests/version.test.ts` asserts package/UI/API consistency and that `0.3.0` is gone. |
+| P0.3 | Release CI only ran smoke tests; no real PNG/MP4 export | **PASS** | New Ubuntu job `studio-render` installs ffmpeg + pinned Chromium, runs `studio:ci-render` (14 checks: real PNG 1080×1920 signature/decode; 45-frame H.264 yuv420p 1080×1920 30 fps with AAC, ffmpeg full decode) and `studio:acceptance` (65 checks incl. 450-frame project), and uploads evidence artifacts. Local full gates: 237 unit tests, 208 + 129 Studio E2E, 65 acceptance, 30 release checks, 12 perf checks (60 s / 129 elements, 26.9 fps), 8 template/orientation PNGs. CI run: `https://github.com/hb-time/TechShortStudio/actions/runs/51507469144`. |
+
+Release conclusion: **GO for the local desktop release** once the linked CI
+run is green; no account/cloud/multi-tenant features were added and no
+deployment was performed.
+
+
 ## Commands actually run
 
 ```text
@@ -25,14 +44,16 @@ npm ci
 npx tsc --noEmit
 npm run lint
 npm run format:check
-npm test                                     # 29 files / 232 tests
+npm test                                     # 30 files / 237 tests
 npm run validate -- examples/*.json          # includes studio-3-0-acceptance
 npm run lint:design:strict -- 6 examples
 npm run studio:build
-npm run studio:smoke                         # Edge, 13 checks
+npm run studio:smoke                         # Chromium, 13 checks
 npm run studio:e2e                           # 208 + 129 checks
-npm run studio:acceptance                    # 64 checks (450-frame project)
+npm run studio:acceptance                    # 65 checks (450-frame project)
+npm run studio:release                       # 30 checks (asset cache + real audio trim)
 npm run studio:perf                          # 12 checks (60s/129 elements)
+npm run studio:ci-render                     # 14 checks (real PNG + 45-frame MP4)
 npm run verify:visuals                       # 8 real PNGs: 5 templates + 3 orientations
 ```
 
@@ -48,8 +69,9 @@ npx tsx scripts/qa.ts --file out/acceptance.mp4 --spec examples/studio-3-0-accep
 
 Studio-queue evidence (`studio30.e2e.ts`):
 
-- Preflight: Node + ffmpeg + ffprobe + browser (auto or pinned path) with
-  per-check state and environment-vs-product wording.
+- Preflight: Node network interfaces + ffmpeg + ffprobe + output write test +
+  resources + real browser launch, each with READY / NEEDS_SETUP / BLOCKED
+  status and per-check diagnostics; auto-download is never reported as success.
 - Still frame 45 through `/api/render/jobs`: completed, ffprobe 1080×1920.
 - Full 450-frame video through `/api/render/jobs`: completed, ffprobe H.264
   1080×1920, 450 frames, 15.00s, AAC audio track.
@@ -85,8 +107,10 @@ verification stays deferred by the maintainer decision.
 npm ci
 npm run studio:build
 npm run studio:acceptance
+npm run studio:release
+npm run studio:ci-render
 ```
 
 Outputs are written to `out/studio30-frame45.png` and
-`out/studio30-acceptance.mp4` (git-ignored); summaries and screenshots are in
-`docs/studio/`.
+`out/studio30-acceptance.mp4` (git-ignored); summaries, screenshots and
+reproducible evidence clips are in `docs/studio/`.
