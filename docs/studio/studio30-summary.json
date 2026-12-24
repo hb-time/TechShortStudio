@@ -1,11 +1,11 @@
 {
-  "checks": 76,
-  "browser": "chromium",
-  "version": "121.0.6167.57",
+  "checks": 75,
+  "browser": "firefox",
+  "version": "162.0.1",
   "frames": 450,
   "still": {
     "file": "D:\\Project\\CodingMe\\techshort-engine\\out\\studio30-frame45.png",
-    "bytes": 105393,
+    "bytes": 105865,
     "width": 1080,
     "height": 1920,
     "fps": null,
@@ -20,7 +20,7 @@
   },
   "video": {
     "file": "D:\\Project\\CodingMe\\techshort-engine\\out\\studio30-acceptance.mp4",
-    "bytes": 631096,
+    "bytes": 620621,
     "width": 1080,
     "height": 1920,
     "fps": 30,
@@ -40,7 +40,7 @@
     "ok": true,
     "status": "READY",
     "node": "v24.24.0",
-    "browserExecutable": "C:\\Users\\12523\\AppData\\Local\\ms-playwright\\chromium-1097\\chrome-win\\chrome.exe",
+    "browserExecutable": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
     "checks": [
       {
         "id": "ffmpeg",
@@ -74,14 +74,14 @@
         "id": "resources",
         "ok": true,
         "state": "ok",
-        "detail": "资源目录存在: D:\\Project\\CodingMe\\techshort-engine\\public\\assets；内存 2.0 / 15.2 GB 可用",
+        "detail": "资源目录存在: D:\\Project\\CodingMe\\techshort-engine\\public\\assets；内存 2.3 / 15.2 GB 可用",
         "source": "public/assets + node:os"
       },
       {
         "id": "disk",
         "ok": true,
         "state": "ok",
-        "detail": "输出磁盘可用 328656 MB",
+        "detail": "输出磁盘可用 328436 MB",
         "source": "D:\\Project\\CodingMe\\techshort-engine\\studio\\exports"
       },
       {
@@ -95,11 +95,11 @@
         "id": "browser",
         "ok": true,
         "state": "ok",
-        "detail": "实际启动 121.0.6167.57（C:\\Users\\12523\\AppData\\Local\\ms-playwright\\chromium-1097\\chrome-win\\chrome.exe）",
-        "source": "STUDIO_BROWSER_EXECUTABLE"
+        "detail": "实际启动 159.0.4402.72（C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe）",
+        "source": "local browser candidate"
       }
     ],
-    "checkedAt": "2026-12-24T11:20:11.719Z"
+    "checkedAt": "2026-12-24T12:38:38.459Z"
   },
   "checksNames": [
     "project is 450 frames (15s @ 30fps) (450)",
@@ -148,8 +148,7 @@
     "Inspector exposes rotation",
     "rotation persisted to JSON",
     "canvas element applies the rotation transform",
-    "Enter during IME composition does not close the editor",
-    "Enter after composition commits the Chinese text",
+    "Firefox commits Chinese inline text without a synthetic IME session",
     "Player remains usable in a 1024px window",
     "timeline ruler remains visible in a narrow window",
     "narrow window does not overflow horizontally",

@@ -145,7 +145,12 @@ function compileCameraKeyframes(params: {
       const last = keyframes[keyframes.length - 1] as CameraKeyframe;
       const track =
         target && target.type === "svg" && step.nodeId && step.lock !== "unlock"
-          ? { trackElementId: target.id, trackNodeId: step.nodeId }
+          ? {
+              trackElementId: target.id,
+              trackNodeId: step.nodeId,
+              trackMode: step.lock === "follow" ? ("follow" as const) : ("center" as const),
+              trackBaseFrame: entry.globalStart,
+            }
           : {};
       if (cursor > last.frame) {
         keyframes.push({

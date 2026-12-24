@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-24T11:26:40.694Z",
+  "ranAt": "2026-12-24T12:31:26.763Z",
   "browser": "chromium",
   "browserVersion": "121.0.6167.57",
   "allowedConsoleIssues": [],
@@ -188,7 +188,7 @@
     "path": "docs/studio/evidence-edit-still.png",
     "metadata": {
       "file": "D:\\Project\\CodingMe\\techshort-engine\\out\\studio-edit-preview.png",
-      "bytes": 121013,
+      "bytes": 118738,
       "width": 1080,
       "height": 1920,
       "fps": null,
@@ -206,7 +206,7 @@
     "path": "docs/studio/evidence-edit-clip.mp4",
     "metadata": {
       "file": "D:\\Project\\CodingMe\\techshort-engine\\out\\studio-edit-clip.mp4",
-      "bytes": 120487,
+      "bytes": 120687,
       "width": 1080,
       "height": 1920,
       "fps": 30,

@@ -234,6 +234,31 @@ async function main(): Promise<void> {
     await importedRow.click();
     await page.locator('[data-testid="svg-tree"]').waitFor({ state: "visible" });
     await page.locator('[data-svg-node-id="e2eCurve"]').click();
+    await page.waitForTimeout(200);
+    await page.locator("[data-path-ref]").first().click();
+    check((await page.locator('[data-testid="svg-path-actions"]').count()) === 1, "selecting a path anchor exposes insert/delete actions");
+    await page.locator('[data-testid="svg-insert-anchor"]').click();
+    await page.waitForTimeout(250);
+    spec = await readSpec();
+    const insertedD = flattenNodes(spec.scenes[0].elements.find((element: any) => element.id === imported.id).nodes).find((node: any) => node.id === "e2eCurve")?.geometry.d;
+    check(insertedD && insertedD !== reversedD, "insert anchor rewrites the path data");
+    await propsTab();
+    await importedRow.scrollIntoViewIfNeeded();
+    await importedRow.click();
+    await page.locator('[data-testid="svg-tree"]').waitFor({ state: "visible" });
+    await page.locator('[data-svg-node-id="e2eCurve"]').click();
+    await page.waitForTimeout(200);
+    await page.locator("[data-path-ref]").last().click({ force: true });
+    await page.locator('[data-testid="svg-delete-anchor"]').click({ force: true });
+    await page.waitForTimeout(250);
+    spec = await readSpec();
+    const deletedAnchorD = flattenNodes(spec.scenes[0].elements.find((element: any) => element.id === imported.id).nodes).find((node: any) => node.id === "e2eCurve")?.geometry.d;
+    check(deletedAnchorD && deletedAnchorD !== insertedD, "delete anchor rewrites the path data");
+    await propsTab();
+    await importedRow.scrollIntoViewIfNeeded();
+    await importedRow.click();
+    await page.locator('[data-testid="svg-tree"]').waitFor({ state: "visible" });
+    await page.locator('[data-svg-node-id="e2eCurve"]').click();
     const anchorHandle = page.locator('[data-testid="svg-anchor-handle"]');
     check((await anchorHandle.count()) === 1, "Canvas exposes an anchor drag handle");
     const anchorBox = await anchorHandle.boundingBox();
@@ -335,6 +360,19 @@ async function main(): Promise<void> {
     check(track.keyframes.length === 2, `property track has 2 keyframes (${track.keyframes.map((key: any) => key.frame).join(", ")})`);
     check(track.keyframes[1].frame === 90, "keyframe uses the scene-local frame for the playhead");
     check(Boolean(editedSvg.tracks.find((item: any) => item.targetId === "e2eGrad" && item.property === "gradientStopColor" && item.stopIndex === 0)), "Inspector created a per-stop gradient color track");
+    await propsTab();
+    await page.locator('[data-testid="svg-gradient-init-morph-e2eGrad"]').scrollIntoViewIfNeeded();
+    await page.locator('[data-testid="svg-gradient-init-morph-e2eGrad"]').click();
+    await page.waitForTimeout(250);
+    await page.locator('[data-testid="svg-gradient-add-morph-e2eGrad"]').click();
+    await page.waitForTimeout(250);
+    await page.locator('[data-svg-gradient-morph="e2eGrad"]').click();
+    await page.waitForTimeout(250);
+    spec = await readSpec();
+    const morphGrad = spec.scenes[0].elements.find((element: any) => element.id === imported.id).defs.gradients.find((gradient: any) => gradient.id === "e2eGrad");
+    check(morphGrad?.morphStops?.length === 3, `Studio created a 2→3 gradient stop morph (${morphGrad?.morphStops?.length})`);
+    const morphTrack = spec.scenes[0].elements.find((element: any) => element.id === imported.id).tracks.find((track: any) => track.targetId === "e2eGrad" && track.property === "gradientMorphProgress");
+    check(Boolean(morphTrack), "Studio added a gradientMorphProgress track");
 
     console.log("\n[3b] keyframe value edit, Canvas live properties, Timeline curve lane");
     await propsTab();
@@ -607,6 +645,8 @@ async function main(): Promise<void> {
     ] as const) {
       copyFileSync(resolve(ROOT, from), resolve(DOCS, to));
     }
+    check(consoleIssues.length === 0, `no unexpected console warnings/errors (${consoleIssues.length})${consoleIssues.length ? `: ${consoleIssues.slice(0, 3).join(" | ")}` : ""}`);
+    check(pageErrors.length === 0, "no uncaught page errors");
     writeFileSync(
       resolve(DOCS, "svg-motion-e2e.json"),
       `${JSON.stringify({
@@ -624,8 +664,6 @@ async function main(): Promise<void> {
       }, null, 2)}\n`,
       "utf8",
     );
-    check(consoleIssues.length === 0, `no unexpected console warnings/errors (${consoleIssues.length})${consoleIssues.length ? `: ${consoleIssues.slice(0, 3).join(" | ")}` : ""}`);
-    check(pageErrors.length === 0, "no uncaught page errors");
     console.log(`\n[svg-e2e] PASSED ${checks.length} checks`);
   } finally {
     if (browser) await browser.close().catch(() => undefined);

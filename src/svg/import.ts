@@ -306,6 +306,7 @@ function collectDefs(svg: XmlNode, ctx: ImportContext): void {
         cy: numberAttr(node.attrs, "cy") ?? 0.5,
         r: numberAttr(node.attrs, "r") ?? 0.5,
         stops,
+        morphMode: "resample",
       };
       ctx.defs.gradients.push(gradient);
       return;

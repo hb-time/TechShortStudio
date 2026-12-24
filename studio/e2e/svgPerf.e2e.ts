@@ -118,6 +118,9 @@ async function main(): Promise<void> {
     await page.evaluate(() => (document.querySelector('[data-testid="svg-add-keyframe"]') as HTMLElement | null)?.click());
     await page.waitForTimeout(200);
     const editMs = Date.now() - editStarted;
+    const virtualized = await page.locator('[data-testid="svg-track-block"]').getAttribute("data-virtualized");
+    const renderedTrackRows = await page.locator(".tl-svg-track-block .tl-row").count();
+    check(virtualized === "true" && renderedTrackRows <= 120, `SVG tracks are virtualized (${renderedTrackRows} rows rendered for 300+ tracks)`);
     await jsonTab();
     const spec = JSON.parse(await page.locator('[data-testid="json-editor"]').inputValue());
     const element = spec.scenes[0].elements.find((item: any) => item.type === "svg");
@@ -134,6 +137,10 @@ async function main(): Promise<void> {
     await page.screenshot({ path: resolve(DOCS, "stress-60s-100-nodes-1366.png") });
     check(consoleIssues.length === 0, `no browser console errors during stress run (${consoleIssues.length})`);
     check(pageErrors.length === 0, "no page errors during stress run");
+    const memory = await page.evaluate(`(() => {
+      const m = performance.memory;
+      return m ? { usedJSHeapSize: m.usedJSHeapSize, totalJSHeapSize: m.totalJSHeapSize, jsHeapSizeLimit: m.jsHeapSizeLimit } : null;
+    })()`);
     const summary = {
       ranAt: new Date().toISOString(),
       browser: browser.version(),
@@ -150,6 +157,8 @@ async function main(): Promise<void> {
         keyframes: (element?.tracks ?? []).reduce((sum: number, track: any) => sum + track.keyframes.length, 0),
       },
       timings: { openMs, seekMs: seekTimings, maxSeekMs: maxSeek, editKeyframeMs: editMs, saveMs, playbackFrames: after - before, playbackElapsedMs: elapsed, effectiveFps: Number(fps.toFixed(2)) },
+      virtualization: { virtualized: virtualized === "true", renderedTrackRows, totalTracks: element?.tracks?.length ?? 0 },
+      memory,
       checks: checks.length,
       checkNames: checks,
       consoleErrors: consoleIssues,

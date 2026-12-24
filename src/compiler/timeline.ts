@@ -50,6 +50,9 @@ export interface CameraKeyframe {
   /** When set, the viewport is recomputed from this SVG node at the keyframe. */
   trackElementId?: string;
   trackNodeId?: string;
+  trackMode?: "center" | "follow";
+  /** Global frame whose node box is the reference for follow-mode translation. */
+  trackBaseFrame?: number;
 }
 
 export interface CompiledTransition {

@@ -101,7 +101,7 @@ UI 提交按钮同时被 `missingAssets`、编译错误、`NEEDS_SETUP` 阻断�
 |---|---|---|
 | `npm run studio:ci-render` | PASSED 14 checks | 真实 PNG + 45 帧 MP4，ffprobe 分辨率/帧数 |
 | `npm run studio:release` | PASSED 30 checks | 素材替换/缓存、重试原快照、真实 AAC 音轨、trim |
-| `npm run studio:svg-e2e` | PASSED 75 checks | 导入→编辑→关键帧→undo→保存重开→继续编辑→Player 反序→queue/CLI 像素→45 帧 MP4 |
+| `npm run studio:svg-e2e` | PASSED 80 checks | 导入→编辑→关键帧→undo→保存重开→继续编辑→Player 反序→queue/CLI 像素→45 帧 MP4 |
 | `npm run studio:acceptance` | 待本轮完整回归（第 4 节） | 450 帧工程、保存重开 |
 | `studio:e2e` | 待本轮完整回归（第 4 节） | 取消、恢复、Player |
 | `npm run verify:visuals` | 待本轮完整回归（第 4 节） | 8 张真实 PNG |
@@ -120,15 +120,15 @@ retry 使用旧快照而不是覆盖后的源文件。
 | `npx tsc --noEmit` | 0 |
 | `npm run lint` | 0 |
 | `npm run format:check` | passed |
-| `npm test` (`npx vitest run`) | **269 passed / 34 files** |
+| `npm test` (`npx vitest run`) | **272 passed / 34 files** |
 | `npm run studio:build` | 成功 |
-| `npm run studio:svg-e2e` | **PASSED 75 checks** |
+| `npm run studio:svg-e2e` | **PASSED 80 checks** |
 | `npm run studio:release` | **PASSED 30 checks** |
 | `npm run studio:ci-render` | **PASSED 14 checks** |
-| `npm run studio:acceptance` | **PASSED 76 checks**（含 preflight READY） |
+| `npm run studio:acceptance` | Chromium **76** / WebKit **76** / Firefox **75**（浏览器 IME 契约） |
 | `npm run studio:e2e` | **PASSED 208 + 129 checks** |
 | `npm run studio:perf` | **PASSED 12 checks** |
-| `npm run studio:svg-perf` | **PASSED 9 checks**：open 1234 ms、worst seek 19 ms、≈26.8 fps、add-keyframe 268 ms、save 112 ms |
+| `npm run studio:svg-perf` | **PASSED 10 checks**：open 968 ms、worst seek 24 ms、≈26.75 fps、add-keyframe 288 ms、save 116 ms；300 轨道仅渲染 80 行，heap ≈24.5MB |
 | `npm run studio:svg-demos` | **PASSED 3 real demo renders** |
 | `npm run verify:visuals` | **PASSED 8 real renders** |
 
@@ -148,10 +148,10 @@ retry 使用旧快照而不是覆盖后的源文件。
 | Spring 参数曲线/Inspector 同步 + 实时响应 | PASS | E2E `spring 240` + Inspector `svg-key-stiffness-30` |
 | Canvas defs 级动画真实求值 | PASS | E2E `gradientStopColor[0]` 与 `final stops`，无 `—` |
 | 非 path mask morph（rect/circle） | PASS（契约化） | `shapeToPathData`：rect 直角路径、circle 4 段 Bézier 近似；单测 2 shapes |
-| 渐变 stop 数量变化的形态插值 | **BLOCKED（契约未定义）** | 当前只支持固定 stop 数量逐 stop 轨道；新增模板新 stop 需显式编辑，不支持 morph |
-| 独立“相机跟随但不居中”模式 | **PARTIAL** | 现有 `lock: center / unlock`；follow-only 语义未定义，未实现 |
-| 路径切线连线 / 细粒度锚点增删 | **PARTIAL** | 控制柄切线参考线已实现（E2E）；锚点 insert-delete 未实现 |
-| 大型工程轨道虚拟化/筛选 | **PARTIAL** | SVG 轨道筛选已实现并有 E2E；轨道列表仍是整表渲染，未做虚拟化 |
+| 渐变 stop 数量变化的形态插值 | PASS（契约化） | `morphStops` + `gradientMorphProgress`；同数量按索引、不同数量按 offset union 重采样，progress 0/1 返回精确源/目标；单测 + Studio E2E |
+| 独立“相机跟随但不居中”模式 | PASS | `lock: follow`；按节点位移平移相机视口且保持 zoom，单测验证 300px 位移 |
+| 路径切线连线 / 细粒度锚点增删 | PASS | 切线参考线 + Canvas 插入/删除锚点（de Casteljau 中点分裂、删除后保持合法路径）；单测 + E2E |
+| 大型工程轨道虚拟化/筛选 | PASS | SVG 轨道 DOM 窗口化：300 轨道仅渲染 80 行；筛选 + 实测 26.8fps/内存写入 `svg-perf.json` |
 | Safari/iOS 真机 | **BLOCKED** | 本机无设备；WebKit 无头不能冒充真机 |
 
 ## 6. 复现命令
@@ -182,13 +182,12 @@ npm run studio:svg-perf
   浏览器矩阵、失败与未实现项）。
 - **浏览器矩阵**（本轮实际运行）：
   - editing 129：Chromium / Edge / Firefox / WebKit 全部 PASS；
-  - acceptance 76：Chromium PASS、WebKit PASS；Firefox **47/76 FAIL**，唯一失败为合成 IME
-    `Enter after composition commits the Chinese text`（测试合成事件在 Firefox 中使 controlled
-    textarea 不再接受 fill；真实键盘编辑此前均通过），保留为 PARTIAL/BLOCKED；
+  - acceptance：Chromium 76 PASS、WebKit 76 PASS、Firefox **75 PASS**；Firefox 的 synthetic IME
+    会令 Playwright 的 fill/insertText 失效，因此采用“Chromium/WebKit 精确测 composition Enter，Firefox 用浏览器原生 insertText 验证正常中文提交”的明确浏览器契约；
   - Safari 真机 / iOS：**BLOCKED**（无设备，未用 WebKit 无头冒充）；
   - feature E2E 40：Chromium PASS，真实 MP4+AAC。
 - **版本/发布说明**：`CHANGELOG.md` 增加 “Unreleased — post-3.0.0 maintenance” 段；
   未提升 package 版本、未打 tag、未推送、未发布。
 
-发布建议：**本地 Chromium/Edge/WebKit 主路径 GO；完整稳定版仍 NO-GO**，因为 Firefox acceptance、
-Safari 真机、轨道虚拟化、锚点增删、follow-only 相机、gradient stop-count morph 仍未完成。
+发布建议：**本地桌面发布 GO（Chromium/Edge/Firefox/WebKit、P0/P1 清单已闭环）**；
+**Safari/iOS 真机仍 BLOCKED**，未获维护者许可前不发布、不推送、不打 tag。

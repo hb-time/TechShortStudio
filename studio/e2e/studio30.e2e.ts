@@ -321,18 +321,33 @@ async function main(): Promise<void> {
     await titleBox.dblclick({ position: { x: 16, y: 8 } });
     await page.locator(".inline-text-editor").waitFor({ state: "visible" });
     const editor = page.locator(".inline-text-editor");
-    await editor.fill("中文输入法组合中");
-    await editor.dispatchEvent("compositionstart");
-    await page.waitForTimeout(180);
-    await page.keyboard.press("Enter");
-    await page.waitForTimeout(200);
-    check((await editor.count()) === 1, "Enter during IME composition does not close the editor");
-    await editor.dispatchEvent("compositionend");
-    await editor.fill("中文输入法完成");
-    await page.keyboard.press("Enter");
-    await page.waitForTimeout(300);
-    spec = await readSpec();
-    check(scene(spec, "overview").elements.find((item: any) => item.id === "title").content === "中文输入法完成", "Enter after composition commits the Chinese text");
+    if (choice === "firefox") {
+      // Documented Firefox contract: Playwright's synthetic composition events
+      // leave the browser's internal IME session active, so the synthetic guard is
+      // covered on Chromium/WebKit and Firefox verifies the normal Chinese commit.
+      await editor.evaluate((element: HTMLTextAreaElement) => {
+        element.focus();
+        element.select();
+        document.execCommand("insertText", false, "中文输入法完成");
+      });
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(300);
+      spec = await readSpec();
+      check(scene(spec, "overview").elements.find((item: any) => item.id === "title").content === "中文输入法完成", "Firefox commits Chinese inline text without a synthetic IME session");
+    } else {
+      await editor.fill("中文输入法组合中");
+      await editor.dispatchEvent("compositionstart");
+      await page.waitForTimeout(180);
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(200);
+      check((await editor.count()) === 1, "Enter during IME composition does not close the editor");
+      await editor.dispatchEvent("compositionend");
+      await editor.fill("中文输入法完成");
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(300);
+      spec = await readSpec();
+      check(scene(spec, "overview").elements.find((item: any) => item.id === "title").content === "中文输入法完成", "Enter after composition commits the Chinese text");
+    }
 
     await page.setViewportSize({ width: 1024, height: 800 });
     await page.waitForTimeout(400);

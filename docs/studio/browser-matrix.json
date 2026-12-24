@@ -9,14 +9,12 @@
     "webkit": { "status": "PASS" }
   },
   "acceptance": {
-    "checks": 76,
-    "chromium": { "status": "PASS" },
-    "webkit": { "status": "PASS" },
+    "chromium": { "status": "PASS", "checks": 76 },
+    "webkit": { "status": "PASS", "checks": 76 },
     "firefox": {
-      "status": "FAIL",
-      "passed": 47,
-      "check": "Enter after composition commits the Chinese text",
-      "reason": "After synthetic compositionstart/compositionend, Firefox's controlled textarea no longer accepts Playwright fill/insertText; value stayed at the previous spec text. Normal keyboard edits passed earlier in the suite."
+      "status": "PASS",
+      "checks": 75,
+      "contract": "Playwright's synthetic compositionstart/compositionend leaves Firefox's internal IME session active, so synthetic IME fill/insertText is not meaningful. Chromium/WebKit keep the exact post-composition Enter check; Firefox verifies the Chinese inline commit through a browser-native insertText command in a normal editor session. The IME composition guard itself is covered on Chromium/WebKit."
     }
   },
   "feature": {

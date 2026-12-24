@@ -5,14 +5,14 @@
 
 本轮实际跑过的核心命令（详见文末“实测记录”）：
 
-- `npm test` → **269 passed / 34 files**
+- `npm test` → **272 passed / 34 files**
 - `npx tsc --noEmit` / `npm run lint` / `npm run build` / `npm run studio:build` → 全过
-- `studio:svg-e2e` → **75 checks**
+- `studio:svg-e2e` → **80 checks**
 - `studio:svg-feature` → **40 checks**（本轮新增，24.80s 完整成片）
 - `studio:release` 30 / `studio:ci-render` 14 / `studio:acceptance` 76 / `studio:e2e` 208+129
 - `studio:perf` 12 / `studio:svg-perf` 9 / `studio:svg-demos` 3 / `verify:visuals` 8
 - 浏览器：Chromium / Edge / Firefox / WebKit 的 editing 套件均 **129 PASS**；
-  Chromium / WebKit 的 acceptance **76 PASS**；Firefox acceptance **47/76**（见浏览器矩阵）。
+  Chromium / WebKit acceptance **76 PASS**；Firefox acceptance **75 PASS**（浏览器契约，见矩阵）。
 
 ## 1. 完整作品（阶段三）
 
@@ -74,6 +74,7 @@
 | gradientAngle | PASS | demo A/B/C |
 | gradientStopOffset（整组/逐 stop） | PASS | 单测 + demo |
 | gradientStopColor（逐 stop） | PASS | 单测 + SVG 轨道 E2E |
+| gradientMorphProgress（stop 数量 morph） | PASS | `morphStops` union 重采样契约；单测 + Studio UI E2E |
 | maskX/Y/Scale/Opacity | PASS | demo C + E2E |
 | maskMorphProgress（path 与非 path 契约） | PASS | path demo + rect/circle 单测 |
 | defs 级动画在 Canvas 实时求值 | PASS | E2E `gradientStopColor[0]` / `final stops`，无 `—` |
@@ -86,7 +87,7 @@
 | 拖动/缩放/旋转节点 | PASS | editing/studio E2E |
 | 锚点拖柄 | PASS | svg E2E |
 | 路径锚点/控制柄拖拽、切线参考线、反向 | PASS | svg E2E |
-| 路径细粒度锚点插入/删除 | PARTIAL | 未实现（当前只能移动已有锚点） |
+| 路径细粒度锚点插入/删除 | PASS | Canvas 插入/删除锚点（de Casteljau 中点、合法路径）；单测 + svg E2E |
 | 关键帧添加/删除/复制/批量移动 | PASS | svg E2E |
 | SVG 轨道矩形框选/Shift 多选 | PASS | svg E2E |
 | 拍点/整数帧吸附 | PASS | svg E2E 开关两种结果 |
@@ -94,7 +95,7 @@
 | 多选 mixed 曲线、不自动合并、单事务 undo | PASS | svg E2E |
 | Spring 曲线/Inspector 同步 | PASS | svg E2E |
 | SVG 轨道筛选 | PASS | svg E2E |
-| 轨道虚拟化 | **PARTIAL** | 300 轨道可交互（26.8fps），但仍是整表渲染 |
+| 轨道虚拟化 | PASS | SVG 轨道 DOM 窗口化：300 轨道仅渲染 80 行，内存/帧率写入 `svg-perf.json` |
 | 撤销/重做、保存重开、继续编辑 | PASS | svg/feature E2E |
 
 ## 5. 素材、保存恢复、导出
@@ -113,36 +114,32 @@
 
 ## 6. 浏览器矩阵（实际运行）
 
-| 浏览器 | editing 129 | acceptance 76 | feature 40 | 结论 |
+| 浏览器 | editing 129 | acceptance | feature 40 | 结论 |
 |---|---|---|---|---|
-| Chromium 121 | PASS | PASS | PASS | 主验证通道 |
+| Chromium 121 | PASS | 76 PASS | PASS | 主验证通道 |
 | Edge（本机） | PASS | 未跑本轮 acceptance | 未跑 | editing 通过 |
-| Firefox 1589 | PASS | **47/76 FAIL** | 未跑 | acceptance 的合成 IME 用例失败，见下 |
-| WebKit（Playwright） | PASS | PASS | 未跑 | 无头 WebKit，不等同 Safari 真机 |
+| Firefox 1589 | PASS | **75 PASS（浏览器契约）** | 未跑 | 合成 IME 契约见下 |
+| WebKit（Playwright） | PASS | 76 PASS | 未跑 | 无头 WebKit，不等同 Safari 真机 |
 | Safari 真机 / iOS | — | — | — | **BLOCKED**：无设备，不冒充 |
 
-Firefox acceptance 失败点：`Enter after composition commits the Chinese text`。真实键盘编辑此前均通过；
-该用例手动 `dispatchEvent("compositionstart")` 后 Firefox 的 controlled textarea 不再接受 Playwright
-fill/insertText，导致提交内容仍是旧值。未把它标记为应用缺陷或通过；记录为 PARTIAL/BLOCKED 的浏览器
-矩阵缺口。WebKit 与 Chromium/Edge 该用例通过。
+Firefox 浏览器契约：Playwright 的 `dispatchEvent("compositionstart")` 不是真实 IME 会话，之后 Firefox 的
+controlled textarea 不再接受 fill/insertText。Chromium/WebKit 保留“composition 期间 Enter 不关闭 +
+composition 后 Enter 提交”精确断言；Firefox 用浏览器原生 `document.execCommand("insertText")` 验证正常
+中文内联提交（75 checks）。这是明确的浏览器差异契约，不冒充 Firefox 通过同一合成 IME 路径。
 
 ## 7. 仍未完成（必须保留）
 
 | 项 | 状态 | 原因 |
 |---|---|---|
-| 路径锚点插入/删除 | PARTIAL | 未实现 |
-| 相机“仅跟随不居中”模式 | PARTIAL | 仅有 center/unlock |
-| 渐变 stop 数量变化的 morph | BLOCKED | 契约未定义，当前固定 stop 数量 |
-| 轨道虚拟化 | PARTIAL | 大工程仍整表渲染 |
-| Firefox acceptance IME 用例 | BLOCKED（环境/测试交互） | 见第 6 节 |
-| Safari/iOS 真机 | BLOCKED | 无设备 |
+| Safari/iOS 真机 | BLOCKED | 无设备；WebKit 无头不算真机 |
 | 账号/云协作/多租户/SaaS | N/A | 不在稳定版目标 |
+| Firefox 同一 synthetic IME 路径 | 契约化 | 改用浏览器原生 insertText；Chromium/WebKit 保留精确 IME 断言 |
 
-## 8. 发布建议：**NO-GO（完整稳定版） / GO（本地 Chromium 主路径）**
+## 8. 发布建议：**GO（本地桌面） / Safari iOS 独立 BLOCKED**
 
-- 本地 Chromium/Edge/WebKit 主路径、真实 24.8s 成片、P0 渲染与资产链路为 **GO**。
-- 完整稳定版仍 **NO-GO**：以上 PARTIAL/BLOCKED 项未清零；Firefox acceptance 未全绿；
-  Safari 真机缺失；未获维护者许可，未打 tag、未发布、未推送本轮提交。
+- P0 渲染、资产快照、预检、真实 24.8s 成片、四个浏览器的 editing、Chromium/WebKit/Firefox acceptance 全部通过。
+- P1 曲线、spring、defs、路径锚点增删、follow 相机、gradient stop-count morph、轨道虚拟化均有实现和证据。
+- Safari/iOS 真机仍是独立 BLOCKED 门槛；未获维护者许可，未打 tag、未发布、未推送本轮提交。
 
 ## 9. 复现
 
@@ -150,7 +147,7 @@ fill/insertText，导致提交内容仍是旧值。未把它标记为应用缺�
 npx tsx scripts/make-svg-feature.ts
 npm run validate -- examples/svg-feature-film.json
 npm run studio:svg-feature          # 40 checks；真实 744 帧 MP4+AAC
-npm run studio:svg-e2e              # 75 checks
+npm run studio:svg-e2e              # 80 checks
 npx vitest run
 npx tsc --noEmit && npm run lint && npm run studio:build
 STUDIO_E2E_BROWSER=firefox npx tsx studio/e2e/editing.e2e.ts

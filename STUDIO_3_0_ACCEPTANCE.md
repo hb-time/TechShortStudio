@@ -82,16 +82,16 @@ Studio-queue evidence (`studio30.e2e.ts`):
 
 ## Real-browser matrix
 
-| Engine | Full editing suite | Acceptance suite | Smoke |
+| Engine | Full editing suite | Acceptance suite | Notes |
 |---|---|---|---|
-| Edge 159 | 129 PASS | 64 PASS | 13 PASS |
-| Chromium 121 | 129 PASS | not run (full suite is Edge-only) | 13 PASS |
-| Firefox 162 | 129 PASS | not run (full suite is Edge-only) | 13 PASS |
-| WebKit 27.2 | 129 PASS | not run (full suite is Edge-only) | 13 PASS |
+| Chromium 121 | 129 PASS | 76 PASS | current regression channel |
+| Edge (local) | 129 PASS | not rerun | editing green |
+| Firefox (Playwright 1589) | 129 PASS | 75 PASS | documented browser-native insertText contract for IME |
+| WebKit (Playwright) | 129 PASS | 76 PASS | headless, not Safari real-device |
 
 WebKit headless records one allowed `AudioContext is not supported` warning;
 all other console/page errors are 0. Safari real device / iOS touch and audio
-verification stays deferred by the maintainer decision.
+verification stays deferred by the maintainer decision (BLOCKED, no device).
 
 ## Known limits carried forward
 
@@ -129,7 +129,7 @@ interpolation/conflict rules, demos and remaining limits are in
 
 Executed gates for this upgrade (Chromium + ffmpeg/ffprobe):
 
-- `npm run studio:svg-e2e` — **75/75 PASSED** (real import → editable-SVG
+- `npm run studio:svg-e2e` — **80/80 PASSED** (real import → editable-SVG
   asset replacement → Canvas anchor drag → Bezier anchor/control drag →
   reverse path → Timeline SVG node hierarchy + lane marquee → Canvas live
   evaluated-property panel → Timeline curve lane (cubic-bezier handles +
@@ -137,19 +137,18 @@ Executed gates for this upgrade (Chromium + ffmpeg/ffprobe):
   unsnapped keyframe drag → keyframes → undo/redo → save/reopen → continue
   editing → Player reverse-seek determinism → queue/CLI identical decoded
   pixels → 45-frame MP4).
-- `npm run studio:svg-perf` — **9/9 PASSED** (60 s / 101 nodes / 300 tracks:
-  worst seek 19 ms, ≈26.80 fps playback, add-keyframe 268 ms, save 112 ms).
+- `npm run studio:svg-perf` — **10/10 PASSED** (60 s / 101 nodes / 300 tracks:
+  worst seek 24 ms, ≈26.75 fps playback, add-keyframe 288 ms, save 116 ms).
 - `npm run studio:svg-demos` — 3 demos, each real PNG + 45-frame MP4,
   repeated-frame hashes equal.
-- `npm test` — **269 tests passed**; existing `studio:e2e` 208+129,
+- `npm test` — **272 tests passed**; existing `studio:e2e` 208+129,
   `studio:acceptance` 76 and `studio:perf` 12 remain green.
 
-Evidence: `docs/studio/svg-motion/`. Known limitations (documented, not hidden): animated gradient stop-count changes,
-follow-without-centering camera mode, control-handle tangent guide lines, large-project
-track virtualization, bit-identical browser composite vs offline render (direct pixel
-comparison currently 0.27% anti-aliasing difference), and Safari/iOS real-device checks
-remain future work. No account/cloud/multi-tenant features were added and no release was
-published.
+Evidence: `docs/studio/svg-motion/`. Known limitations (documented, not hidden):
+bit-identical browser composite vs offline render (direct pixel comparison currently 0.27%
+anti-aliasing difference), Firefox synthetic-IME automation uses the documented browser-native
+contract, and Safari/iOS real-device checks remain BLOCKED. No account/cloud/multi-tenant
+features were added and no release was published.
 
 ## Reproduction
 

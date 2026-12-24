@@ -31,6 +31,7 @@ export const SVG_PROPERTIES = [
   "gradientAngle",
   "gradientStopOffset",
   "gradientStopColor",
+  "gradientMorphProgress",
   "maskX",
   "maskY",
   "maskScale",
@@ -218,6 +219,9 @@ export const SvgGradientSchema = z.object({
   cy: z.number().finite().default(0.5),
   r: z.number().finite().min(0).default(0.5),
   stops: z.array(SvgGradientStopSchema).min(2).max(32),
+  /** Optional stop-count morph target; resampled by offset unless mode=reject refuses count changes. */
+  morphStops: z.array(SvgGradientStopSchema).min(2).max(32).optional(),
+  morphMode: z.enum(["resample", "reject"]).default("resample"),
 });
 export type SvgGradient = z.infer<typeof SvgGradientSchema>;
 

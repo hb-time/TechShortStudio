@@ -21,6 +21,17 @@ export function resolveCameraKeyframes(
     const localFrame = keyframe.frame - scene.range.start;
     const box = svgWorldRect(element, keyframe.trackNodeId, localFrame);
     if (!box) return keyframe;
+    if (keyframe.trackMode === "follow") {
+      const baseFrame = (keyframe.trackBaseFrame ?? scene.range.start) - scene.range.start;
+      const base = svgWorldRect(element, keyframe.trackNodeId, baseFrame);
+      if (!base) return keyframe;
+      const dx = box.x + box.w / 2 - (base.x + base.w / 2);
+      const dy = box.y + box.h / 2 - (base.y + base.h / 2);
+      return {
+        ...keyframe,
+        viewport: { ...keyframe.viewport, x: keyframe.viewport.x + dx, y: keyframe.viewport.y + dy },
+      };
+    }
     const zoom = Math.max(1, Math.min(3, width / Math.max(1, keyframe.viewport.w)));
     const result = viewportForTarget(width, height, box, zoom);
     return { ...keyframe, viewport: result.viewport };

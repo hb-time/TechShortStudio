@@ -22,7 +22,7 @@ function nodeById(nodes: SvgNode[], id: string | null): SvgNode | null {
 const NUMERIC = new Set<SvgProperty>([
   "x", "y", "scaleX", "scaleY", "rotation", "anchorX", "anchorY", "letterSpacing", "opacity", "strokeWidth",
   "trimStart", "trimEnd", "trimOffset", "pathProgress", "morphProgress", "dashOffset", "gradientAngle",
-  "gradientStopOffset", "maskX", "maskY", "maskScale", "maskOpacity",
+  "gradientStopOffset", "gradientMorphProgress", "maskX", "maskY", "maskScale", "maskOpacity",
 ]);
 
 function basePropertyValue(element: SvgElement, node: SvgNode, property: SvgProperty): number | string {
@@ -291,6 +291,72 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
               <button type="button" className="btn btn-tiny" onClick={() => store.setSvgNodeKeyframe(gradient.id, "gradientAngle", 0)}>
                 ◆ angle
               </button>
+              {gradient.morphStops ? (
+                <>
+                  <span className="muted">
+                    morph {gradient.stops.length} → {gradient.morphStops.length} ({gradient.morphMode})
+                  </span>
+                  {gradient.morphStops.map((stop, index) => (
+                    <div key={`morph-${gradient.id}-${index}`} className="svg-stop-row">
+                      <NumberField
+                        label={`target ${index}`}
+                        value={stop.offset}
+                        min={0}
+                        max={1}
+                        step={0.01}
+                        onCommit={(value) => {
+                          const gradients = element.defs.gradients.map((item) => item.id === gradient.id
+                            ? { ...item, morphStops: item.morphStops?.map((entry, stopIndex) => (stopIndex === index ? { ...entry, offset: value } : entry)) }
+                            : item);
+                          store.updateSvgDefs({ ...element.defs, gradients });
+                        }}
+                      />
+                      <TextField
+                        label="target color"
+                        value={stop.color}
+                        onCommit={(value) => {
+                          const gradients = element.defs.gradients.map((item) => item.id === gradient.id
+                            ? { ...item, morphStops: item.morphStops?.map((entry, stopIndex) => (stopIndex === index ? { ...entry, color: value } : entry)) }
+                            : item);
+                          store.updateSvgDefs({ ...element.defs, gradients });
+                        }}
+                      />
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    className="btn btn-tiny"
+                    data-testid={`svg-gradient-add-morph-${gradient.id}`}
+                    onClick={() => {
+                      const last = gradient.morphStops?.[gradient.morphStops.length - 1] ?? gradient.stops[gradient.stops.length - 1]!;
+                      const previous = gradient.morphStops?.[gradient.morphStops.length - 2] ?? gradient.stops[gradient.stops.length - 2] ?? last;
+                      const gradients = element.defs.gradients.map((item) => item.id === gradient.id
+                        ? { ...item, morphStops: [...(item.morphStops ?? item.stops), { offset: Math.min(1, Math.max(0, (last.offset + previous.offset) / 2)), color: last.color }] }
+                        : item);
+                      store.updateSvgDefs({ ...element.defs, gradients });
+                    }}
+                  >
+                    ＋ stop
+                  </button>
+                  <button type="button" className="btn btn-tiny" data-svg-gradient-morph={gradient.id} onClick={() => store.setSvgNodeKeyframe(gradient.id, "gradientMorphProgress", 0)}>
+                    ◆ morph
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-tiny"
+                  data-testid={`svg-gradient-init-morph-${gradient.id}`}
+                  onClick={() => {
+                    const gradients = element.defs.gradients.map((item) => item.id === gradient.id
+                      ? { ...item, morphStops: item.stops.map((stop) => ({ ...stop })) }
+                      : item);
+                    store.updateSvgDefs({ ...element.defs, gradients });
+                  }}
+                >
+                  morph stops
+                </button>
+              )}
             </div>
           ))}
           {element.defs.masks.map((mask) => (

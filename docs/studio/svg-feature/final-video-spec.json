@@ -673,7 +673,8 @@
                     "offset": 1,
                     "color": "#14343a"
                   }
-                ]
+                ],
+                "morphMode": "resample"
               },
               {
                 "id": "glow-grad",
@@ -694,7 +695,8 @@
                     "offset": 1,
                     "color": "#0b1418"
                   }
-                ]
+                ],
+                "morphMode": "resample"
               }
             ],
             "masks": []
@@ -1639,7 +1641,8 @@
                     "offset": 1,
                     "color": "#123437"
                   }
-                ]
+                ],
+                "morphMode": "resample"
               },
               {
                 "id": "chip-grad",
@@ -1660,7 +1663,8 @@
                     "offset": 1,
                     "color": "#0a2024"
                   }
-                ]
+                ],
+                "morphMode": "resample"
               },
               {
                 "id": "hero-grad",
@@ -1681,7 +1685,8 @@
                     "offset": 1,
                     "color": "#8ee6c6"
                   }
-                ]
+                ],
+                "morphMode": "resample"
               }
             ],
             "masks": []
@@ -3096,7 +3101,8 @@
                     "offset": 1,
                     "color": "#1a2f3a"
                   }
-                ]
+                ],
+                "morphMode": "resample"
               },
               {
                 "id": "band-grad",
@@ -3121,7 +3127,8 @@
                     "offset": 1,
                     "color": "#ef476f"
                   }
-                ]
+                ],
+                "morphMode": "resample"
               },
               {
                 "id": "orb-grad-0",
@@ -3142,7 +3149,8 @@
                     "offset": 1,
                     "color": "#3aa7a0"
                   }
-                ]
+                ],
+                "morphMode": "resample"
               },
               {
                 "id": "orb-grad-1",
@@ -3163,7 +3171,8 @@
                     "offset": 1,
                     "color": "#ef476f"
                   }
-                ]
+                ],
+                "morphMode": "resample"
               }
             ],
             "masks": [

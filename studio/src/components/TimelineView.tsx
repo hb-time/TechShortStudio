@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Timeline, CameraKeyframe } from "../../../src/compiler/timeline";
 import { actionHasDuration, actionLabel, actionTargetId, formatFrameTime } from "../model";
 import { pick } from "../i18n";
@@ -492,9 +492,20 @@ export function TimelineView() {
   const [svgKeyDrag, setSvgKeyDrag] = useState<SvgKeyDrag | null>(null);
   const [svgTreeOpen, setSvgTreeOpen] = useState(false);
   const [svgTrackFilter, setSvgTrackFilter] = useState("");
+  const [timelineScrollTop, setTimelineScrollTop] = useState(0);
+  const [svgBlockTop, setSvgBlockTop] = useState(0);
+  const svgTrackBlockRef = useRef<HTMLDivElement | null>(null);
   const svgKeyDragRef = useRef<SvgKeyDrag | null>(null);
   const dragRef = useRef<DragState | null>(null);
   dragRef.current = dragging;
+
+  useLayoutEffect(() => {
+    const block = svgTrackBlockRef.current;
+    const scroller = scrollRef.current;
+    if (!block || !scroller) return;
+    const top = block.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+    setSvgBlockTop((current) => (Math.abs(current - top) > 1 ? top : current));
+  }, [timelineScrollTop, svgTreeOpen, player.expandedSvgNodes, player.selection.elementId]);
 
   const totalWidth = timeline ? Math.max(200, timeline.durationInFrames * ppf) : 0;
 
@@ -624,6 +635,17 @@ export function TimelineView() {
         return `${track.targetId}.${track.property}`.toLowerCase().includes(query);
       })
     : [];
+  const SVG_TRACK_ROW_HEIGHT = 28;
+  const SVG_VIRTUAL_LIMIT = 30;
+  const SVG_VIRTUAL_OVERSCAN = 80;
+  const svgVirtualized = svgVisibleTracks.length > SVG_VIRTUAL_LIMIT;
+  const svgWindowStart = svgVirtualized
+    ? Math.max(0, Math.floor((timelineScrollTop - svgBlockTop) / SVG_TRACK_ROW_HEIGHT) - 8)
+    : 0;
+  const svgWindowEnd = svgVirtualized
+    ? Math.min(svgVisibleTracks.length, svgWindowStart + SVG_VIRTUAL_OVERSCAN)
+    : svgVisibleTracks.length;
+
   const renderSvgNodeRows = (nodes: SvgElement["nodes"], depth = 0): React.ReactNode[] =>
     nodes.flatMap((node) => {
       const expanded = player.expandedSvgNodes[node.id] ?? false;
@@ -1441,7 +1463,11 @@ export function TimelineView() {
         </div>
       </div>
 
-      <div className="timeline-body" ref={scrollRef}>
+      <div
+        className="timeline-body"
+        ref={scrollRef}
+        onScroll={(event) => setTimelineScrollTop(event.currentTarget.scrollTop)}
+      >
         <div className="tl-inner" style={{ width: LABEL_WIDTH + totalWidth }}>
           {/* Ruler row */}
           <div className="tl-row tl-ruler-row">
@@ -1622,8 +1648,12 @@ export function TimelineView() {
           ) : null}
           {selectedSvgElement && svgTreeOpen ? renderSvgNodeRows(selectedSvgElement.nodes) : null}
 
-          {selectedSvgElement
-            ? svgVisibleTracks.map((track) => {
+          {selectedSvgElement ? (
+            <div className="tl-svg-track-block" ref={svgTrackBlockRef} data-testid="svg-track-block" data-virtualized={svgVirtualized ? "true" : "false"}>
+              {svgVirtualized && svgWindowStart > 0 ? (
+                <div className="tl-virtual-spacer" data-testid="svg-virtual-before" style={{ height: svgWindowStart * SVG_TRACK_ROW_HEIGHT }} />
+              ) : null}
+              {svgVisibleTracks.slice(svgWindowStart, svgWindowEnd).map((track) => {
                 const keySelected = (frame: number) => player.selectedSvgKeys.some((item) => item.trackId === track.id && item.frame === frame);
                 return (
                   <TimelineRow
@@ -1679,8 +1709,12 @@ export function TimelineView() {
                     })}
                   </TimelineRow>
                 );
-              })
-            : null}
+              })}
+              {svgVirtualized && svgWindowEnd < svgVisibleTracks.length ? (
+                <div className="tl-virtual-spacer" data-testid="svg-virtual-after" style={{ height: (svgVisibleTracks.length - svgWindowEnd) * SVG_TRACK_ROW_HEIGHT }} />
+              ) : null}
+            </div>
+          ) : null}
 
           {svgCurveTarget ? (
             <TimelineRow

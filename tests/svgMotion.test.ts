@@ -8,8 +8,9 @@ import type { SvgElement } from "../src/schema/elements";
 import type { SvgNode } from "../src/schema/svg";
 import { importSvg, SvgImportError } from "../src/svg/import";
 import { morphCompatibility, morphPathData, parsePathData, parsePoints, pointAtProgress, samplePathData, tangentDegreesAtProgress } from "../src/svg/path";
-import { movePathPoint, pathEditPoints, pathEndpoints, reversePathData } from "../src/svg/pathEdit";
-import { evaluateNodePose, gradientAt, maskAt, springProgress, trackConflicts, trackValue, walkNodes } from "../src/svg/evaluate";
+import { movePathPoint, pathEditPoints, pathEndpoints, reversePathData, insertPathAnchor, deletePathAnchor } from "../src/svg/pathEdit";
+import { evaluateNodePose, gradientAt, gradientStopsAt, maskAt, springProgress, trackConflicts, trackValue, walkNodes } from "../src/svg/evaluate";
+import { resolveCameraKeyframes } from "../src/svg/cameraTracking";
 import { clone, EXAMPLES } from "./helpers";
 
 function rectNode(overrides: Partial<SvgNode> = {}): SvgNode {
@@ -189,6 +190,22 @@ describe("SVG path editing", () => {
     expect(after.end).toEqual(before.start);
     expect(parsePathData(reversed)[0]?.segments.length).toBe(before.segments);
   });
+
+  it("inserts and deletes anchors while keeping valid cubic geometry", () => {
+    const d = "M 0 0 C 10 0 20 10 30 10 L 40 0";
+    const inserted = insertPathAnchor(d, { subpath: 0, segment: 0, field: "start" });
+    expect(() => parsePathData(inserted)).not.toThrow();
+    const beforeAnchors = pathEditPoints(d).filter((point) => point.kind === "anchor").length;
+    const afterAnchors = pathEditPoints(inserted).filter((point) => point.kind === "anchor").length;
+    expect(afterAnchors).toBe(beforeAnchors + 1);
+    const deleted = deletePathAnchor(inserted, { subpath: 0, segment: 0, field: "to" });
+    expect(deleted).not.toBeNull();
+    expect(() => parsePathData(deleted ?? "")).not.toThrow();
+    expect(pathEditPoints(deleted ?? "").filter((point) => point.kind === "anchor").length).toBe(afterAnchors - 1);
+    const startDeleted = deletePathAnchor(d, { subpath: 0, segment: 0, field: "start" });
+    expect(startDeleted).not.toBeNull();
+    expect(() => parsePathData(startDeleted ?? "")).not.toThrow();
+  });
 });
 
 describe("SVG defs animation", () => {
@@ -216,6 +233,27 @@ describe("SVG defs animation", () => {
     const at10 = gradientAt(element, gradient, 10);
     expect(at10.stops.some((stop) => stop.color === "#ff0000")).toBe(true);
     expect(at10.stops.some((stop) => Math.abs(stop.offset - 0.6) < 0.001)).toBe(true);
+  });
+
+  it("morphs gradient stop counts with the documented resampling contract", () => {
+    const from = [{ offset: 0, color: "#000000" }, { offset: 1, color: "#ffffff" }];
+    const to = [{ offset: 0, color: "#ff0000" }, { offset: 0.5, color: "#00ff00" }, { offset: 1, color: "#0000ff" }];
+    expect(gradientStopsAt(from, to, 0)).toEqual(from);
+    expect(gradientStopsAt(from, to, 1)).toEqual(to);
+    const mid = gradientStopsAt(from, to, 0.5);
+    expect(mid.length).toBeGreaterThanOrEqual(3);
+    expect(mid.every((stop) => stop.offset >= 0 && stop.offset <= 1)).toBe(true);
+    expect(mid.filter((stop) => stop.offset === 0.5)).toHaveLength(1);
+
+    const el = svgElement({
+      defs: {
+        gradients: [{ id: "count-grad", type: "linear", x1: 0, y1: 0, x2: 1, y2: 0, cx: 0.5, cy: 0.5, r: 0.5, stops: from, morphStops: to, morphMode: "resample" }],
+        masks: [],
+      },
+      tracks: [{ id: "count-progress", targetId: "count-grad", property: "gradientMorphProgress", keyframes: [{ frame: 0, value: 0 }, { frame: 10, value: 1 }] }],
+    });
+    const gradient = el.defs.gradients[0]!;
+    expect(gradientAt(el, gradient, 10).stops).toEqual(to);
   });
 
   it("morphs a path mask and keeps valid clip geometry", () => {
@@ -275,6 +313,26 @@ describe("camera node lock semantics", () => {
     if (!a.ok || !b.ok) return;
     expect(a.timeline.scenes[0]?.camera.some((keyframe) => keyframe.trackNodeId === "box")).toBe(true);
     expect(b.timeline.scenes[0]?.camera.some((keyframe) => keyframe.trackNodeId === "box")).toBe(false);
+  });
+
+  it("follow mode translates the camera with node movement without re-centering", () => {
+    const spec = clone(EXAMPLES["rest-api"]) as any;
+    const scene = spec.scenes[0];
+    const svg = svgElement({
+      tracks: [{ id: "box-x", targetId: "box", property: "x", keyframes: [{ frame: 0, value: 0 }, { frame: 30, value: 300 }] }],
+    });
+    scene.elements.push(svg);
+    scene.actions.push({ id: "follow", kind: "camera", atFrame: 0, durationFrames: 30, payload: { targetId: "motion", nodeId: "box", zoom: 1, lock: "follow" } });
+    const result = compileSpec(spec);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const compiledScene = result.timeline.scenes[0]!;
+    const camera = resolveCameraKeyframes(compiledScene, result.timeline.width, result.timeline.height);
+    const start = camera.find((keyframe) => keyframe.role === "shot-start") ?? camera[0]!;
+    const end = camera.find((keyframe) => keyframe.role === "shot-end") ?? camera[camera.length - 1]!;
+    expect(end.viewport.w).toBeCloseTo(start.viewport.w, 3);
+    expect(end.viewport.x - start.viewport.x).toBeCloseTo(300, 1);
+    expect(end.viewport.y - start.viewport.y).toBeCloseTo(0, 1);
   });
 });
 

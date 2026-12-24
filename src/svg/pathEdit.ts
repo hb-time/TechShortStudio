@@ -54,6 +54,57 @@ export function movePathPoint(d: string, ref: PathPointRef, point: Vec): string 
   return serializeSubPaths(subpaths);
 }
 
+/** Insert a new anchor at the midpoint of the segment adjacent to the given point. */
+export function insertPathAnchor(d: string, ref: PathPointRef): string {
+  const subpaths = parsePathData(d);
+  const sub = subpaths[ref.subpath];
+  if (!sub) return d;
+  const segmentIndex = ref.field === "start" ? 0 : ref.segment;
+  const segment = sub.segments[segmentIndex];
+  if (!segment) return d;
+  const mid = (a: Vec, b: Vec): Vec => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  const p01 = mid(segment.from, segment.c1);
+  const p12 = mid(segment.c1, segment.c2);
+  const p23 = mid(segment.c2, segment.to);
+  const p012 = mid(p01, p12);
+  const p123 = mid(p12, p23);
+  const center = mid(p012, p123);
+  const first = { from: { ...segment.from }, c1: p01, c2: p012, to: center };
+  const second = { from: { ...center }, c1: p123, c2: p23, to: { ...segment.to } };
+  sub.segments.splice(segmentIndex, 1, first, second);
+  return serializeSubPaths(subpaths);
+}
+
+/** Delete an anchor segment and keep the path valid; returns null when the subpath itself is removed. */
+export function deletePathAnchor(d: string, ref: PathPointRef): string | null {
+  const subpaths = parsePathData(d);
+  const sub = subpaths[ref.subpath];
+  if (!sub) return d;
+  if (ref.field === "start") {
+    if (sub.segments.length === 0) {
+      const remaining = subpaths.filter((_, index) => index !== ref.subpath);
+      return remaining.length > 0 ? serializeSubPaths(remaining) : null;
+    }
+    sub.start = { ...sub.segments[0]!.to };
+    sub.segments.shift();
+    if (sub.segments[0]) sub.segments[0].from = { ...sub.start };
+  } else if (ref.field === "to") {
+    const index = ref.segment;
+    if (!sub.segments[index]) return d;
+    const previous = sub.segments[index - 1];
+    sub.segments.splice(index, 1);
+    const next = sub.segments[index];
+    if (previous && next) next.from = { ...previous.to };
+  } else {
+    return d;
+  }
+  if (sub.segments.length === 0 && !sub.closed) {
+    const remaining = subpaths.filter((_, itemIndex) => itemIndex !== ref.subpath);
+    return remaining.length > 0 ? serializeSubPaths(remaining) : null;
+  }
+  return serializeSubPaths(subpaths);
+}
+
 /** Reverse the drawing direction of every subpath. */
 export function reversePathData(d: string): string {
   const subpaths = parsePathData(d);

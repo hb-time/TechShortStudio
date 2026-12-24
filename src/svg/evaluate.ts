@@ -116,6 +116,7 @@ const NUMERIC_PROPERTIES = new Set<SvgProperty>([
   "dashOffset",
   "gradientAngle",
   "gradientStopOffset",
+  "gradientMorphProgress",
   "maskX",
   "maskY",
   "maskScale",
@@ -504,10 +505,60 @@ export function svgNodeBoxes(element: SvgElement, frame: number): { id: string; 
   return result;
 }
 
+type GradientStop = SvgGradient["stops"][number];
+
+/**
+ * Deterministic stop-count morph contract:
+ * - same count: pair by index (offset/color lerp)
+ * - different count: union of offsets; each union offset samples both stop
+ *   lists by position and lerps the color
+ * - progress 0/1 returns the exact source/target list
+ */
+export function gradientStopsAt(from: GradientStop[], to: GradientStop[], progress: number): GradientStop[] {
+  const p = Math.min(1, Math.max(0, progress));
+  if (p <= 0) return from.map((stop) => ({ ...stop }));
+  if (p >= 1) return to.map((stop) => ({ ...stop }));
+  const sample = (stops: GradientStop[], offset: number): string => {
+    if (stops.length === 0) return "#000000";
+    if (offset <= stops[0]!.offset) return stops[0]!.color;
+    const lastStop = stops[stops.length - 1]!;
+    if (offset >= lastStop.offset) return lastStop.color;
+    for (let index = 1; index < stops.length; index += 1) {
+      const right = stops[index]!;
+      const left = stops[index - 1]!;
+      if (offset <= right.offset) {
+        const span = right.offset - left.offset;
+        const t = span <= 1e-9 ? 1 : (offset - left.offset) / span;
+        return interpolateValue(left.color, right.color, t) as string;
+      }
+    }
+    return lastStop.color;
+  };
+  if (from.length === to.length) {
+    return from.map((stop, index) => {
+      const target = to[index]!;
+      return {
+        offset: stop.offset + (target.offset - stop.offset) * p,
+        color: interpolateValue(stop.color, target.color, p) as string,
+      };
+    });
+  }
+  const offsets = [...new Set([...from, ...to].map((stop) => Math.min(1, Math.max(0, stop.offset))))].sort((a, b) => a - b);
+  return offsets.map((offset) => ({
+    offset,
+    color: interpolateValue(sample(from, offset), sample(to, offset), p) as string,
+  }));
+}
+
 export function gradientAt(element: SvgElement, gradient: SvgGradient, frame: number): SvgGradient {
   const angle = trackValue(element, gradient.id, "gradientAngle", frame);
   const offset = trackValue(element, gradient.id, "gradientStopOffset", frame);
-  const next = { ...gradient, stops: gradient.stops.map((stop) => ({ ...stop })) };
+  const morphProgress = trackValue(element, gradient.id, "gradientMorphProgress", frame);
+  const sourceStops: GradientStop[] =
+    gradient.morphStops && typeof morphProgress === "number"
+      ? gradientStopsAt(gradient.stops, gradient.morphStops, morphProgress)
+      : gradient.stops;
+  const next = { ...gradient, stops: sourceStops.map((stop) => ({ ...stop })) };
   if (typeof angle === "number" && gradient.type === "linear") {
     const rad = (angle * Math.PI) / 180;
     const length = 0.5;
@@ -518,7 +569,7 @@ export function gradientAt(element: SvgElement, gradient: SvgGradient, frame: nu
   }
   if (typeof offset === "number") {
     const shift = ((offset % 1) + 1) % 1;
-    next.stops = gradient.stops.map((stop, index) => {
+    next.stops = sourceStops.map((stop, index) => {
       const perStopOffset = trackValue(element, gradient.id, "gradientStopOffset", frame, index);
       const perStopColor = trackValue(element, gradient.id, "gradientStopColor", frame, index);
       return {
@@ -527,7 +578,7 @@ export function gradientAt(element: SvgElement, gradient: SvgGradient, frame: nu
       };
     }).sort((a, b) => a.offset - b.offset);
   } else {
-    next.stops = gradient.stops.map((stop, index) => {
+    next.stops = sourceStops.map((stop, index) => {
       const perStopOffset = trackValue(element, gradient.id, "gradientStopOffset", frame, index);
       const perStopColor = trackValue(element, gradient.id, "gradientStopColor", frame, index);
       return {

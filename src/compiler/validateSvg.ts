@@ -27,6 +27,7 @@ const NUMERIC: SvgProperty[] = [
   "dashOffset",
   "gradientAngle",
   "gradientStopOffset",
+  "gradientMorphProgress",
   "maskX",
   "maskY",
   "maskScale",
@@ -152,6 +153,12 @@ export function validateSvgElement(element: SvgElement, sceneDuration: number, s
         sink.warn("SVG_GRADIENT_STOP", `渐变 ${gradient.id} 有重复 offset ${stop.offset}`);
       }
     });
+    if (gradient.morphStops) {
+      if (gradient.morphStops.length < 2) sink.error("SVG_GRADIENT_MORPH", `渐变 ${gradient.id} 的 morphStops 至少需要 2 个 stop`);
+      if (gradient.morphMode === "reject" && gradient.morphStops.length !== gradient.stops.length) {
+        sink.error("SVG_GRADIENT_MORPH", `渐变 ${gradient.id} 的 morph 要求 stop 数量一致（${gradient.stops.length} → ${gradient.morphStops.length}）`);
+      }
+    }
   }
   const maskIds = new Set<string>();
   for (const mask of element.defs.masks) {
@@ -195,7 +202,7 @@ export function validateSvgElement(element: SvgElement, sceneDuration: number, s
   for (const track of element.tracks) {
     if (trackIds.has(track.id)) sink.error("SVG_TRACK_ID", `属性轨道 id 重复: ${track.id}`);
     trackIds.add(track.id);
-    const isGradient = track.property === "gradientAngle" || track.property === "gradientStopOffset" || track.property === "gradientStopColor";
+    const isGradient = track.property === "gradientAngle" || track.property === "gradientStopOffset" || track.property === "gradientStopColor" || track.property === "gradientMorphProgress";
     const isMask = track.property === "maskX" || track.property === "maskY" || track.property === "maskScale" || track.property === "maskOpacity" || track.property === "maskMorphProgress";
     if (isGradient && !gradientIds.has(track.targetId)) {
       sink.error("SVG_TRACK_TARGET", `轨道 ${track.id} 的目标 ${track.targetId} 不是本元素中的渐变`);

@@ -24,14 +24,16 @@
 | Path Morph（兼容直接、不同构重采样） | **PASS** | `morphPathData`；demo A |
 | 动态 mask/clipPath | **PASS** | defs + `maskX/Y/Scale/Opacity`；demo C |
 | Mask 路径 shape morph | **PASS** | `mask.morph` + `maskMorphProgress`；demo C `veil` |
-| 渐变动画 | **PASS（逐 stop）** | `gradientAngle`、`gradientStopOffset`、`gradientStopColor` + `stopIndex`；demo A/B/C |
+| 渐变动画 | **PASS（逐 stop + stop-count morph）** | `gradientAngle`、`gradientStopOffset`、`gradientStopColor` + `stopIndex`；`morphStops` + `gradientMorphProgress`；demo/单测/E2E |
 | 重复器 + 分批错峰 | **PASS** | `repeat.count/offset/delay`；demo C |
 | 曲线网络分支数据流 | **PASS** | `flow.edges[].d` + 多活动 flow；demo B |
-| 相机跟踪节点 / 锁定与解锁 | **PASS** | `camera.payload.nodeId` + `lock: center/unlock`；demo A/C；单测覆盖 |
+| 相机跟踪节点 / 锁定、跟随与解锁 | **PASS** | `nodeId` + `lock: center/follow/unlock`；center 重定中心，follow 保持 zoom 并按节点位移平移；单测覆盖 |
 | 运动路径可视化 | **PASS** | Canvas 虚线路径 + 起终点标记 |
 | 贝塞尔锚点/控制柄图形化编辑 | **PASS** | Canvas `data-path-ref` 锚点/控制柄拖拽，`path d` 回写；E2E 拖拽验证 |
 | 路径起终点 / 方向控制 | **PASS** | Canvas 起终点标记 + Inspector 反向路径按钮 |
 | 控制柄切线参考线 | **PASS** | Canvas 锚点—控制柄虚线切线；E2E 验证 |
+| 细粒度锚点插入/删除 | **PASS** | `insertPathAnchor`（de Casteljau 中点）/`deletePathAnchor` + Canvas 操作；单测 + E2E |
+| Timeline 轨道虚拟化 | **PASS** | 300 轨道仅渲染 80 行；筛选 + 实测内存/帧率 `svg-perf.json` |
 | Timeline SVG lane 矩形框选 | **PASS** | SVG lane marquee + Shift 多选 + 批量拖动；E2E 验证 |
 | Player/queue/CLI 同帧对照 | **PASS（像素级容差）** | 1080×1920 Player 导出与 queue/CLI 同帧直接像素对照：0.27% 抗锯齿差异，mean 0.31；queue=CLI 哈希完全一致 |
 | 旧项目 0.1/0.2 兼容 | **PASS** | migration + tests；`schemaVersion` 0.3 |
@@ -83,7 +85,7 @@
 
 ## 3. 属性关键帧
 
-轨道属性：`x`、`y`、`scaleX`、`scaleY`、`rotation`、`anchorX`、`anchorY`、`letterSpacing`、`opacity`、`fill`、`stroke`、`strokeWidth`、`trimStart`、`trimEnd`、`trimOffset`、`pathProgress`、`morphProgress`、`dashOffset`、`gradientAngle`、`gradientStopOffset`、`maskX`、`maskY`、`maskScale`、`maskOpacity`。
+轨道属性：`x`、`y`、`scaleX`、`scaleY`、`rotation`、`anchorX`、`anchorY`、`letterSpacing`、`opacity`、`fill`、`stroke`、`strokeWidth`、`trimStart`、`trimEnd`、`trimOffset`、`pathProgress`、`morphProgress`、`dashOffset`、`gradientAngle`、`gradientStopOffset`、`gradientStopColor`、`gradientMorphProgress`、`maskX`、`maskY`、`maskScale`、`maskOpacity`、`maskMorphProgress`。
 
 规则：
 
@@ -104,9 +106,9 @@
 - **Path Follow**：弧长采样后取点/切线；`orient` 控制旋转；进度由 `pathProgress` 轨道驱动，因此速度曲线、停留、倒序都由关键帧决定。
 - **Trim / Dash**：`pathLength=1` + dash 窗口实现 Trim Path；`strokeDasharray` 与 `dashOffset` 独立。
 - **Mask / Clip**：支持 rect/circle/path 的本地 clipPath/mask；`maskX/maskY/maskScale/maskOpacity` 可动画。
-- **渐变**：支持 linear/radial stops；`gradientAngle` 平滑改变线性方向，`gradientStopOffset` 平移 stop 位置。
+- **渐变**：支持 linear/radial stops；`gradientAngle` 平滑改变线性方向，`gradientStopOffset` 平移 stop 位置；`morphStops` + `gradientMorphProgress` 按 offset union 插值改变 stop 数量（同数量按索引）。
 - **Repeater / Stagger**：`repeat.count/offsetX/offsetY/delayFrames`，同一轨道在副本间延迟评估。
-- **相机跟踪节点**：`camera.payload.nodeId` 指定 SVG 子节点；编译 keyframe 记录 `trackElementId/trackNodeId`，渲染时按该 keyframe 自己的帧求节点世界包围盒，再交给原有相机插值。坐标只从 viewBox 映射到画布一次。
+- **相机跟踪节点**：`camera.payload.nodeId` 指定 SVG 子节点；编译 keyframe 记录 `trackElementId/trackNodeId/trackMode/trackBaseFrame`。center 模式重算节点包围盒并居中；follow 模式保持 authored zoom，并按节点中心相对基准帧的位移平移视口；unlock 不跟踪。坐标只从 viewBox 映射到画布一次。
 - **曲线网络数据流**：`flow.edges[].d` 可指定真实曲线；同一 flow 元素允许同帧多分支启动，`FlowPath` 同时绘制所有活动分支，信号点沿每条 edge 的弧长移动；状态动作可在到达后切换节点状态。
 
 ## 5. Studio 编辑闭环
@@ -130,21 +132,21 @@
 
 ## 7. 实际证据
 
-- `npm run studio:svg-e2e` (Chromium): **75/75 PASSED** - real import, editable SVG asset replacement, node edit, Canvas anchor drag, Bezier anchor/control drag, reverse path, SVG timeline node tree + lane marquee, beat-snapped and unsnapped keyframe drag, Canvas live evaluated property panel + defs gradient evaluation, Timeline curve lane (drag handle, numeric x2, preset, batch paste, mixed multi-select, spring parameter sync, undo), per-stop gradient keyframe, undo/redo, save/reopen, continue editing, Player reverse-seek hash, Player vs queue/CLI 1080x1920 direct pixel comparison (0.27% anti-alias diff), 45-frame H.264/AAC MP4.
-- `npm run studio:svg-perf`：**9 checks PASSED**。60s/101 节点/300 轨道/801 keyframes 项目：open ≈1234ms，最差 seek ≈19ms，3s 播放 ≈26.80fps，添加关键帧 ≈268ms，保存 ≈112ms；无 page/console error。
+- `npm run studio:svg-e2e` (Chromium): **80/80 PASSED** - real import, editable SVG asset replacement, node edit, Canvas anchor drag, Bezier anchor/control drag, reverse path, SVG timeline node tree + lane marquee, beat-snapped and unsnapped keyframe drag, Canvas live evaluated property panel + defs gradient evaluation, Timeline curve lane (drag handle, numeric x2, preset, batch paste, mixed multi-select, spring parameter sync, undo), per-stop gradient keyframe, undo/redo, save/reopen, continue editing, Player reverse-seek hash, Player vs queue/CLI 1080x1920 direct pixel comparison (0.27% anti-alias diff), 45-frame H.264/AAC MP4.
+- `npm run studio:svg-perf`：**10 checks PASSED**。60s/101 节点/300 轨道/801 keyframes 项目：open ≈968ms，最差 seek ≈24ms，3s 播放 ≈26.75fps，添加关键帧 ≈288ms，保存 ≈116ms；300 轨道仅渲染 80 行，JS heap ≈24.5MB；无 page/console error。
 - `npm run studio:svg-demos`：三个 demo 各真实 PNG + 45 帧 MP4，重复帧哈希一致；ffprobe 校验 PNG 1080×1920、H.264 1080×1920、45 帧、AAC。
 - 证据目录：`docs/studio/svg-motion/`（`demos.json`、`svg-motion-e2e.json`、`svg-perf.json`、PNG/MP4）。
-- 回归：`npm test` 269 passed；`studio:e2e` 208+129；`studio:acceptance` 76；`studio:perf` 12 passed；typecheck/lint/format/build 通过。
+- 回归：`npm test` 272 passed；`studio:e2e` 208+129；`studio:acceptance` 76；`studio:perf` 12 passed；typecheck/lint/format/build 通过。
 
 ## 8. 剩余限制
 
 - SVG 导入不接受 `skew`/filter/foreignObject/`use`/外部图片引用；遇到时明确拒绝或提示先在源文件展开，不会静默生成错误树。
-- 路径编辑支持锚点/贝塞尔控制柄拖拽、参考切线、反向；细粒度锚点创建/删除（在任意段插点/删点）尚未实现。
-- 关键帧拖动只支持整数帧与 3 帧阈值的拍点吸附；没有子帧缓动曲线编辑器之外的自由时间轴缩放。
-- 动态 mask/clip 支持 rect/circle/path 的平移/缩放/透明度；rect/circle 自身 morph 使用明确的 base path 契约（rect 直角、circle 4 段 Bézier 近似），非路径目标按 `morphPathData` 处理。
-- 渐变动画支持逐 stop 颜色与位置轨道（`stopIndex`），但任意“颜色停靠点数量变化”的 morph 不支持；新增 stop 需要显式编辑 defs，不会自动插值。
-- Curve lane 支持多选与 mixed 提示；但不同属性轨道（如 x 与 rotation）在一起多选时只显示第一组的目标标签，实际批量编辑按各自 keyframe 应用。
-- 相机支持节点居中锁定与解锁；推拉通过 `zoom`，没有独立的“仅跟随但不居中”模式。
+- 路径编辑支持锚点/贝塞尔控制柄拖拽、参考切线、反向、插入/删除锚点；删除锚点按段删除并保持路径合法，不保证删除前后视觉形状相同。
+- 关键帧拖动只支持整数帧与 3 帧阈值的拍点吸附；没有子帧自由时间轴。
+- 动态 mask/clip 支持 rect/circle/path 的平移/缩放/透明度；rect/circle 自身 morph 使用明确 base path 契约。
+- 渐变动画支持逐 stop 颜色/位置与 stop 数量 morph（offset union 重采样）；任意颜色空间/渐变类型 morph 不扩展到 radial 几何。
+- Curve lane 多选不同属性轨道时只显示第一组目标标签，实际批量编辑按各自 keyframe 应用。
+- 相机支持 center/follow/unlock；推拉通过 zoom，没有“仅跟随不居中且自动变焦”的组合模式。
 - Player 与 queue/CLI 的同帧直接像素对照达到 0.27% 抗锯齿差异（mean 0.31）；不是浏览器合成与离线渲染的 bit-identical。
 - Safari 真机/iOS 未在本轮验证；Chromium/Firefox/WebKit 的既有回归范围不变。
 - 这些项目为本地工作台演示，未发布正式版本、未加入账号/云协作/多租户。

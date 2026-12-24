@@ -7,7 +7,7 @@ import type { SceneElement } from "../../../src/schema/elements";
 import type { SvgElement } from "../../../src/schema/elements";
 import { svgNodeBoxes, evaluateSingleNode, viewBoxToRect, applyMatrix, gradientAt, maskAt, trackValue } from "../../../src/svg/evaluate";
 import { pointAtProgress, samplePathData } from "../../../src/svg/path";
-import { movePathPoint, pathEditPoints, pathEndpoints, type PathPointRef } from "../../../src/svg/pathEdit";
+import { movePathPoint, pathEditPoints, pathEndpoints, insertPathAnchor, deletePathAnchor, type PathPointRef } from "../../../src/svg/pathEdit";
 import type { Rect } from "../../../src/schema/common";
 import { captionRect, coverSafeRect, safeAreaRect } from "../../../src/theme/layout";
 import { getTheme } from "../../../src/theme/themes";
@@ -90,6 +90,7 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
   const [inlineEdit, setInlineEdit] = useState<InlineEdit | null>(null);
   const [inlineComposing, setInlineComposing] = useState(false);
   const [svgDrag, setSvgDrag] = useState<SvgNodeDrag | null>(null);
+  const [activePathPoint, setActivePathPoint] = useState<PathPointRef | null>(null);
   const svgDragRef = useRef<SvgNodeDrag | null>(null);
   const inlineCommitRef = useRef(false);
 
@@ -182,6 +183,10 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
     : 1;
   const displayScale = Math.max(0.05, fit) * s.canvasZoom;
   const displayW = timeline ? timeline.width * displayScale : 0;
+
+  useEffect(() => {
+    setActivePathPoint(null);
+  }, [s.selection.elementId, s.selection.svgNodeId]);
 
   useEffect(() => {
     const onMove = (event: PointerEvent) => {
@@ -731,6 +736,7 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
     };
     svgDragRef.current = drag;
     setSvgDrag(drag);
+    setActivePathPoint(ref);
     store.selectSvgNode(node.id);
   };
 
@@ -766,6 +772,22 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
     svgDragRef.current = drag;
     setSvgDrag(drag);
     store.selectSvgNode(node.id);
+  };
+
+  const applyPathInsert = () => {
+    if (!selectedPathD || !pathEditContext || !activePathPoint) return;
+    const next = insertPathAnchor(selectedPathD, activePathPoint);
+    if (next === selectedPathD) return;
+    store.updateSvgNode(pathEditContext.node.id, { geometry: { d: next } });
+    setActivePathPoint(null);
+  };
+
+  const applyPathDelete = () => {
+    if (!selectedPathD || !pathEditContext || !activePathPoint) return;
+    const next = deletePathAnchor(selectedPathD, activePathPoint);
+    if (!next || next === selectedPathD) return;
+    store.updateSvgNode(pathEditContext.node.id, { geometry: { d: next } });
+    setActivePathPoint(null);
   };
 
   return (
@@ -1131,6 +1153,18 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                     onPointerDown={(e) => beginSvgAnchorDrag(e, pathEditContext.node, pathEditContext.element)}
                   >
                     A
+                  </div>
+                ) : null}
+                {selectedSvgElement && selectedSvgNode?.type === "path" && pathEditContext && activePathPoint ? (
+                  <div className="svg-path-actions" data-testid="svg-path-actions">
+                    <button type="button" className="btn btn-tiny" data-testid="svg-insert-anchor" onClick={applyPathInsert}>
+                      ＋ {pick(lang, "插入锚点", "Insert anchor")}
+                    </button>
+                    {activePathPoint.field === "start" || activePathPoint.field === "to" ? (
+                      <button type="button" className="btn btn-tiny" data-testid="svg-delete-anchor" onClick={applyPathDelete}>
+                        − {pick(lang, "删除锚点", "Delete anchor")}
+                      </button>
+                    ) : null}
                   </div>
                 ) : null}
                 {selectedSvgElement

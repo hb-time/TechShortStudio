@@ -23,7 +23,10 @@ These changes are verified locally but deliberately not published as a release.
 - Timeline Curve lane numeric x1/y1/x2/y2, reset, copy/paste, multi-select mixed
   display, batch keyframe command with one undo, and spring/Inspector sync.
 - Canvas defs-level evaluation (gradient/mask/clip tracks and final stops), control
-  handle tangent guides, and SVG track filtering.
+  handle tangent guides, fine-grained path anchor insert/delete, `lock: follow`
+  camera mode (translate with node movement without re-centering), gradient
+  stop-count morph (`morphStops` + `gradientMorphProgress`) and SVG track DOM
+  virtualization (300 tracks render 80 rows) plus filtering.
 - Non-path mask morph contract for rect/circle (`shapeToPathData`), explicit import
   compatibility matrix (skew/use/filter rejected), deterministic default SVG font
   (`FONT_SANS`) so Player and offline text rendering agree.
@@ -31,17 +34,19 @@ These changes are verified locally but deliberately not published as a release.
 
 ### Verified
 
-- 269 unit tests; `studio:svg-e2e` 75; `studio:svg-feature` 40; release 30;
-  ci-render 14; acceptance 76; e2e 208+129; perf 12; svg-perf 9; demos 3;
-  visuals 8; typecheck/lint/build green.
+- 272 unit tests; `studio:svg-e2e` 80; `studio:svg-feature` 40; release 30;
+  ci-render 14; acceptance 76 (Chromium/WebKit) / 75 (Firefox contract); e2e 208+129;
+  perf 12; svg-perf 10; demos 3; visuals 8; typecheck/lint/build green.
 - Browser matrix: editing 129 PASS on Chromium/Edge/Firefox/WebKit; acceptance 76
-  PASS on Chromium/WebKit, Firefox 47/76 (synthetic IME composition interaction).
+  PASS on Chromium/WebKit and 75 PASS on Firefox via the documented
+  browser-native-insertText contract (synthetic IME is not a real Firefox session).
 
 ### Known limits
 
-- Track virtualization, path anchor insertion/deletion, follow-without-centering
-  camera, gradient stop-count morph remain PARTIAL/BLOCKED.
-- Firefox acceptance IME case and Safari/iOS real-device checks remain blocked.
+- Safari/iOS real-device verification remains BLOCKED (no device; headless WebKit
+  is not a real-device claim).
+- Firefox uses the documented IME contract instead of the synthetic composition
+  path used by Chromium/WebKit; the app guard itself is covered there.
 - No release/tag/push was made for this maintenance round without maintainer approval.
 
 ## 3.0.0 — 2026-12-24
