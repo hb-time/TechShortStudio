@@ -42,3 +42,36 @@ jobs:
       - run: npm run studio:smoke
         env:
           STUDIO_E2E_BROWSER: chromium
+
+  studio-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: node node_modules/playwright-core/cli.js install --with-deps chromium
+      - name: Pin the installed Chromium for Studio, CLI and preflight
+        run: echo "STUDIO_BROWSER_EXECUTABLE=$(node -e 'console.log(require("playwright-core").chromium.executablePath())')" >> "$GITHUB_ENV"
+      - run: npm run studio:build
+      - run: npm run studio:ci-render
+      - run: npm run studio:acceptance
+        env:
+          STUDIO_E2E_BROWSER: chromium
+      - name: Upload real render evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-render-evidence
+          path: |
+            docs/studio/ci-render.json
+            docs/studio/studio30-summary.json
+            docs/studio/*.png
+            docs/studio/*.mp4
+            out/ci-render-still.png
+            out/ci-render-short.mp4
+          if-no-files-found: warn

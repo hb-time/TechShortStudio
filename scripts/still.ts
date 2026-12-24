@@ -6,6 +6,7 @@ import { compileSpec } from "../src/compiler/compile";
 import { prepareCodeTokens } from "../src/prepare/codeTokens";
 import { formatDiagnostics } from "../src/schema/diagnostics";
 import { VideoSpecSchema } from "../src/schema/spec";
+import { resolveBrowserExecutable } from "../src/renderEnvironment";
 import {
   flagBool,
   flagNumber,
@@ -63,10 +64,12 @@ const serveUrl = await bundle({
   entryPoint: resolve("src/index.ts"),
   publicDir: resolve("public"),
 });
+const browserExecutable = resolveBrowserExecutable();
 const composition = await selectComposition({
   serveUrl,
   id: "TechShort",
   inputProps,
+  ...(browserExecutable ? { browserExecutable } : {}),
 });
 await renderStill({
   composition,
@@ -75,6 +78,7 @@ await renderStill({
   frame,
   inputProps,
   imageFormat: "png",
+  ...(browserExecutable ? { browserExecutable } : {}),
 });
 console.log(
   `✓ ${out} · frame ${frame} · ${timeline.width}x${timeline.height} · scene ${

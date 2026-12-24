@@ -89,6 +89,7 @@ export const api = {
     request<{
       preflight: {
         ok: boolean;
+        status: "READY" | "NEEDS_SETUP" | "BLOCKED";
         node: string;
         browserExecutable: string | null;
         checks: { id: string; ok: boolean; state: string; detail: string; source: string }[];

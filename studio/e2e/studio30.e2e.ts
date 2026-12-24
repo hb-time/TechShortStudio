@@ -322,12 +322,22 @@ async function main(): Promise<void> {
 
     console.log("\n[6] Preflight + save/reopen");
     const preflight = await api("/api/render/preflight");
-    check(preflight.status === 200 && preflight.body.preflight.ok, `preflight ok (${JSON.stringify(preflight.body.preflight.checks?.map((item: any) => `${item.id}:${item.state}`))})`);
+    check(preflight.status === 200 && preflight.body.preflight.status === "READY", `preflight READY (${JSON.stringify(preflight.body.preflight.checks?.map((item: any) => `${item.id}:${item.state}`))})`);
     check(preflight.body.preflight.checks.some((item: any) => item.id === "ffmpeg" && item.ok), "preflight verifies ffmpeg");
     check(preflight.body.preflight.checks.some((item: any) => item.id === "ffprobe" && item.ok), "preflight verifies ffprobe");
+    check(preflight.body.preflight.checks.some((item: any) => item.id === "browser" && item.ok && /实际启动/.test(item.detail)), "preflight actually launches the browser");
     await page.locator('.view-tabs [role="tab"]').filter({ hasText: /渲染|Render/ }).first().click();
     await page.locator('[data-testid="render-preflight"]').waitFor({ state: "visible" });
-    check((await page.locator('[data-testid="render-preflight"]').innerText()).includes("OK"), "render center shows preflight OK");
+    await page.waitForFunction(
+      () => {
+        const text = document.querySelector('[data-testid="render-preflight"]')?.textContent ?? "";
+        return /READY|NEEDS_SETUP|BLOCKED/.test(text);
+      },
+      undefined,
+      { timeout: 30000 },
+    );
+    const preflightText = await page.locator('[data-testid="render-preflight"]').innerText();
+    check(preflightText.includes("READY"), `render center shows preflight READY (${preflightText.slice(0, 120)})`);
     await page.locator('.view-tabs [role="tab"]').filter({ hasText: /工作区|Workspace/ }).first().click();
 
     await page.keyboard.press("Control+s");

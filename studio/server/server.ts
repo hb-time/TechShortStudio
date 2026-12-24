@@ -5,6 +5,7 @@ import { compileSpec } from "../../src/compiler/compile";
 import { lintDesign } from "../../src/compiler/designLint";
 import { formatDiagnostics, type Diagnostic } from "../../src/schema/diagnostics";
 import { VideoSpecSchema } from "../../src/schema/spec";
+import { APP_NAME, APP_VERSION } from "../../src/version";
 import { RenderQueue, type RenderRequest } from "./renderQueue";
 import { runRenderPreflight } from "./renderPreflight";
 import { assertJsonSize, resolveInside, StudioError } from "./security";
@@ -200,8 +201,8 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
       if (path === "/api/health" && method === "GET") {
         return sendJson(res, 200, {
           ok: true,
-          name: "TechShort Studio",
-          version: "0.3.0",
+          name: APP_NAME,
+          version: APP_VERSION,
           root,
           staticReady: existsSync(resolve(staticDir, "index.html")),
         });
@@ -327,7 +328,7 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
         return serveFileWithRange(req, res, abs, contentType(abs));
       }
       if (path === "/api/render/preflight" && method === "GET") {
-        return sendJson(res, 200, { preflight: runRenderPreflight() });
+        return sendJson(res, 200, { preflight: await runRenderPreflight({ root }) });
       }
       if (path === "/api/render/jobs" && method === "GET") {
         return sendJson(res, 200, { jobs: queue.list() });

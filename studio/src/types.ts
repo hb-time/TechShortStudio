@@ -88,6 +88,7 @@ export interface RenderJob {
   request: RenderRequest;
   specId: string;
   specHash: string;
+  assetVersion?: string;
   createdAt: string;
   startedAt?: string;
   finishedAt?: string;

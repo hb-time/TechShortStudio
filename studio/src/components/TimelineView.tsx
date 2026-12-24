@@ -52,8 +52,10 @@ type DragState =
       startX: number;
       baseStart: number;
       baseEnd: number;
+      baseSourceIn: number;
       previewStart: number;
       previewEnd: number;
+      previewSourceIn: number;
       invalid: boolean;
       reason: string | null;
     }
@@ -63,8 +65,10 @@ type DragState =
       startX: number;
       baseStart: number;
       baseDuration: number;
+      baseSourceIn: number;
       previewStart: number;
       previewDuration: number;
+      previewSourceIn: number;
       invalid: boolean;
       reason: string | null;
     };
@@ -646,6 +650,7 @@ export function TimelineView() {
     ev.stopPropagation();
     const base = narrationRange(narrationId);
     if (!base || !timeline) return;
+    const baseSourceIn = spec.narration.find((item) => item.id === narrationId)?.sourceInFrame ?? 0;
     const total = timeline.durationInFrames;
     const others = spec.narration
       .filter((item) => item.id !== narrationId)
@@ -660,8 +665,10 @@ export function TimelineView() {
       startX: ev.clientX,
       baseStart: base.start,
       baseEnd: base.end,
+      baseSourceIn,
       previewStart: base.start,
       previewEnd: base.end,
+      previewSourceIn: baseSourceIn,
       invalid: false,
       reason: null,
     };
@@ -673,11 +680,15 @@ export function TimelineView() {
       const delta = Math.round((e.clientX - state.startX) / ppf);
       let start = state.baseStart;
       let end = state.baseEnd;
+      let sourceIn = state.baseSourceIn;
       if (mode === "move") {
         start += delta;
         end += delta;
-      } else if (mode === "resize-left") start += delta;
-      else end += delta;
+      } else if (mode === "resize-left") {
+        const applied = Math.max(delta, -state.baseSourceIn);
+        start += applied;
+        sourceIn = state.baseSourceIn + applied;
+      } else end += delta;
       start = Math.max(0, Math.min(total - 1, start));
       end = Math.max(1, Math.min(total, end));
       if (mode !== "resize-right") end = Math.max(start + 1, end);
@@ -695,6 +706,7 @@ export function TimelineView() {
         ...(dragRef.current as Extract<DragState, { kind: "narration" }>),
         previewStart: start,
         previewEnd: end,
+        previewSourceIn: sourceIn,
         invalid: Boolean(overlap),
         reason: overlap,
       };
@@ -711,10 +723,11 @@ export function TimelineView() {
         if (cur.reason) store.toast("warn", pick(player.lang, `未应用：${cur.reason}`, `Not applied: ${cur.reason}`));
         return;
       }
-      if (cur.previewStart === cur.baseStart && cur.previewEnd === cur.baseEnd) return;
+      if (cur.previewStart === cur.baseStart && cur.previewEnd === cur.baseEnd && cur.previewSourceIn === cur.baseSourceIn) return;
       store.updateNarration(cur.narrationId, {
         startMs: framesToMs(cur.previewStart),
         endMs: framesToMs(cur.previewEnd),
+        ...(cur.mode === "resize-left" ? { sourceInFrame: Math.round(cur.previewSourceIn) } : {}),
       });
     };
     window.addEventListener("pointermove", move);
@@ -727,6 +740,7 @@ export function TimelineView() {
     ev.stopPropagation();
     const base = musicBase();
     if (!base) return;
+    const baseSourceIn = spec.music?.sourceInFrame ?? 0;
     const total = timeline.durationInFrames;
     const state: DragState = {
       kind: "music",
@@ -734,8 +748,10 @@ export function TimelineView() {
       startX: ev.clientX,
       baseStart: base.start,
       baseDuration: base.duration,
+      baseSourceIn,
       previewStart: base.start,
       previewDuration: base.duration,
+      previewSourceIn: baseSourceIn,
       invalid: false,
       reason: null,
     };
@@ -747,10 +763,13 @@ export function TimelineView() {
       const delta = Math.round((e.clientX - state.startX) / ppf);
       let start = state.baseStart;
       let duration = state.baseDuration;
+      let sourceIn = state.baseSourceIn;
       if (mode === "move") start += delta;
       else if (mode === "resize-left") {
-        start += delta;
-        duration -= delta;
+        const applied = Math.max(delta, -state.baseSourceIn);
+        start += applied;
+        duration -= applied;
+        sourceIn = state.baseSourceIn + applied;
       } else duration += delta;
       start = Math.max(0, Math.min(total - 1, start));
       duration = Math.max(1, Math.min(total - start, duration));
@@ -758,6 +777,7 @@ export function TimelineView() {
         ...(dragRef.current as Extract<DragState, { kind: "music" }>),
         previewStart: start,
         previewDuration: duration,
+        previewSourceIn: sourceIn,
       };
       dragRef.current = updated;
       setDragging(updated);
@@ -768,8 +788,12 @@ export function TimelineView() {
       const cur = dragRef.current;
       setDragging(null);
       if (!cur || cur.kind !== "music") return;
-      if (cur.previewStart === cur.baseStart && cur.previewDuration === cur.baseDuration) return;
-      store.updateMusic({ startFrame: cur.previewStart, durationFrames: cur.previewDuration });
+      if (cur.previewStart === cur.baseStart && cur.previewDuration === cur.baseDuration && cur.previewSourceIn === cur.baseSourceIn) return;
+      store.updateMusic({
+        startFrame: cur.previewStart,
+        durationFrames: cur.previewDuration,
+        ...(cur.mode === "resize-left" ? { sourceInFrame: Math.round(cur.previewSourceIn) } : {}),
+      });
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);

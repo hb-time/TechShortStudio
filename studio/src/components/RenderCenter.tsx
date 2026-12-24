@@ -44,7 +44,7 @@ export function RenderCenter() {
   const [scale, setScale] = useState(1);
   const [loudnorm, setLoudnorm] = useState(true);
   const [confirmWarnings, setConfirmWarnings] = useState(false);
-  type Preflight = { ok: boolean; node: string; browserExecutable: string | null; checks: { id: string; ok: boolean; state: string; detail: string; source: string }[] };
+  type Preflight = { ok: boolean; status: "READY" | "NEEDS_SETUP" | "BLOCKED"; node: string; browserExecutable: string | null; checks: { id: string; ok: boolean; state: string; detail: string; source: string }[] };
   const [preflight, setPreflight] = useState<Preflight | null>(null);
   const [preflightError, setPreflightError] = useState<string | null>(null);
   const refreshPreflight = () => {
@@ -81,7 +81,7 @@ export function RenderCenter() {
     setTo(end);
   };
 
-  const blocking = s.errorCount > 0 || !spec || !timeline || s.missingAssets.length > 0 || preflight?.ok === false;
+  const blocking = s.errorCount > 0 || !spec || !timeline || s.missingAssets.length > 0 || preflight?.status === "BLOCKED" || preflight?.status === "NEEDS_SETUP";
   const needsWarningConfirm = s.warningCount > 0 && !confirmWarnings;
   const canSubmit = !blocking && !needsWarningConfirm && outputPath.trim().length > 0 && (mode === "still" ? frame >= 0 && frame < duration : rangeMode === "full" || (from >= 0 && to <= duration && from < to));
 
@@ -140,7 +140,7 @@ export function RenderCenter() {
           <div className="row gap wrap">
             <strong>{pick(lang, "环境预检", "Environment preflight")}</strong>
             {preflight ? (
-              <span className={preflight.ok ? "ok-chip" : "bad-chip"}>{preflight.ok ? "OK" : "BLOCKED"}</span>
+              <span className={preflight.status === "READY" ? "ok-chip" : "bad-chip"}>{preflight.status}</span>
             ) : preflightError ? (
               <span className="bad-chip">{pick(lang, "预检失败", "preflight failed")}</span>
             ) : (

@@ -56,8 +56,9 @@ export function compileAudioEvents(params: {
       range,
       volume: 1,
       kind: "voice",
-      sourceInFrame: 0,
-      sourceOutFrame: Math.max(1, range.end - range.start),
+      sourceInFrame: Math.max(0, Math.round(item.sourceInFrame ?? 0)),
+      sourceOutFrame:
+        Math.max(1, Math.round(item.sourceInFrame ?? 0)) + Math.max(1, range.end - range.start),
       fadeInFrames: 0,
       fadeOutFrames: 0,
     });
@@ -102,8 +103,8 @@ export function compileAudioEvents(params: {
         range: segment.range,
         volume: segment.volume,
         kind: "music",
-        sourceInFrame: segment.range.start - musicStart,
-        sourceOutFrame: segment.range.end - musicStart,
+        sourceInFrame: ((params.music as Music).sourceInFrame ?? 0) + segment.range.start - musicStart,
+        sourceOutFrame: ((params.music as Music).sourceInFrame ?? 0) + segment.range.end - musicStart,
         fadeInFrames: 0,
         fadeOutFrames: 0,
         ducked: segment.ducked,

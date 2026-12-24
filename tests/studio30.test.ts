@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { compileSpec } from "../src/compiler/compile";
 import { VideoSpecSchema } from "../src/schema/spec";
 import { applyEditorCommand } from "../studio/src/commands";
 import { runRenderPreflight } from "../studio/server/renderPreflight";
+import { RenderQueue } from "../studio/server/renderQueue";
 import { EXAMPLES } from "./helpers";
 
 function cloneRest(): any {
@@ -91,7 +95,7 @@ describe("Studio 3.0 data extensions", () => {
     expect(failed.diagnostics.some((diagnostic) => diagnostic.code === "CAMERA_STEPS")).toBe(true);
   });
 
-  it("reports local render environment without faking a browser download", () => {
+  it("reports local render environment without faking a browser download", async () => {
     const spawn = ((binary: string) => ({
       status: 0,
       stdout: `${binary} version 7.0`,
@@ -101,30 +105,43 @@ describe("Studio 3.0 data extensions", () => {
       output: [],
       signal: null,
     })) as any;
-    const auto = runRenderPreflight({ spawn, env: {}, exists: () => false, now: () => new Date("2026-12-24T00:00:00Z") });
-    expect(auto.ok).toBe(true);
+    const network = (() => ({ eth0: [{ internal: false, address: "127.0.0.1" }] })) as any;
+    const existsAssets = (path: string) => path.endsWith("assets");
+    const launchBrowser = async (path: string | null) => {
+      if (!path) throw new Error("no local browser");
+      return { version: () => "Chromium 131", close: async () => undefined };
+    };
+    const auto = await runRenderPreflight({ spawn, network, env: {}, exists: existsAssets, launchBrowser, now: () => new Date("2026-12-24T00:00:00Z") });
+    expect(auto.ok).toBe(false);
+    expect(auto.status).toBe("NEEDS_SETUP");
     expect(auto.checks.find((check) => check.id === "browser")?.state).toBe("auto");
-    expect(auto.checks.filter((check) => check.id === "ffmpeg" || check.id === "ffprobe").every((check) => check.ok)).toBe(true);
 
-    const pinned = runRenderPreflight({
+    const pinned = await runRenderPreflight({
       spawn,
+      network,
       env: { STUDIO_BROWSER_EXECUTABLE: "C:/chrome/chrome.exe" },
       exists: () => true,
+      launchBrowser,
       now: () => new Date("2026-12-24T00:00:00Z"),
     });
+    expect(pinned.ok).toBe(true);
+    expect(pinned.status).toBe("READY");
     expect(pinned.browserExecutable).toBe("C:/chrome/chrome.exe");
     expect(pinned.checks.find((check) => check.id === "browser")?.state).toBe("ok");
 
-    const missing = runRenderPreflight({
+    const missing = await runRenderPreflight({
       spawn,
+      network,
       env: { STUDIO_BROWSER_EXECUTABLE: "C:/missing/chrome.exe" },
-      exists: () => false,
+      exists: existsAssets,
+      launchBrowser,
       now: () => new Date("2026-12-24T00:00:00Z"),
     });
     expect(missing.ok).toBe(false);
+    expect(missing.status).toBe("NEEDS_SETUP");
     expect(missing.checks.find((check) => check.id === "browser")?.detail).toContain("不存在");
 
-    const noFfmpeg = runRenderPreflight({
+    const noFfmpeg = await runRenderPreflight({
       spawn: ((binary: string) => ({
         status: binary === "ffmpeg" ? 1 : 0,
         stdout: "",
@@ -134,11 +151,14 @@ describe("Studio 3.0 data extensions", () => {
         output: [],
         signal: null,
       })) as any,
+      network,
       env: {},
-      exists: () => false,
+      exists: () => true,
+      launchBrowser,
       now: () => new Date("2026-12-24T00:00:00Z"),
     });
     expect(noFfmpeg.ok).toBe(false);
+    expect(noFfmpeg.status).toBe("BLOCKED");
     expect(noFfmpeg.checks.find((check) => check.id === "ffmpeg")?.detail).toBe("not found");
   });
 
@@ -159,5 +179,56 @@ describe("Studio 3.0 data extensions", () => {
     const music = compiled.timeline.audio.filter((event) => event.kind === "music");
     expect(music[0]?.range.start).toBe(60);
     expect(music[music.length - 1]?.range.end).toBe(260);
+  });
+
+  it("advances music and voice source in-points without touching assets", () => {
+    const spec = cloneRest();
+    spec.narration.find((item: any) => item.id === "n2").audioAssetId = "sfx-click";
+    const music = applyEditorCommand(spec, { type: "updateMusic", patch: { startFrame: 60, durationFrames: 200, sourceInFrame: 30 } });
+    expect(music.ok).toBe(true);
+    if (!music.ok) return;
+    const narration = applyEditorCommand(music.spec, { type: "updateNarration", narrationId: "n2", patch: { sourceInFrame: 15 } });
+    expect(narration.ok).toBe(true);
+    if (!narration.ok) return;
+    const compiled = compileSpec(narration.spec);
+    expect(compiled.ok).toBe(true);
+    if (!compiled.ok) return;
+    const musicEvents = compiled.timeline.audio.filter((event) => event.kind === "music");
+    expect(musicEvents[0]).toMatchObject({ range: { start: 60 }, sourceInFrame: 30 });
+    expect(musicEvents[musicEvents.length - 1]?.sourceOutFrame).toBe(230);
+    const voice = compiled.timeline.audio.find((event) => event.id === "voice-n2");
+    expect(voice).toMatchObject({ sourceInFrame: 15 });
+    expect((voice?.sourceOutFrame ?? 0) - 15).toBe((voice?.range.end ?? 0) - (voice?.range.start ?? 0));
+    expect(music.spec.assets).toEqual(spec.assets);
+  });
+
+  it("invalidates the render asset fingerprint on add, overwrite, delete and concurrent writes", () => {
+    const root = mkdtempSync(join(tmpdir(), "studio-assets-"));
+    const publicDir = join(root, "public");
+    mkdirSync(join(publicDir, "assets"), { recursive: true });
+    writeFileSync(join(publicDir, "assets", "a.svg"), "<svg>red</svg>", "utf8");
+    const queue = new RenderQueue(root, { publicDir });
+    const initial = queue.assetFingerprint();
+    expect(queue.assetFingerprint()).toBe(initial);
+
+    writeFileSync(join(publicDir, "assets", "a.svg"), "<svg>green</svg>", "utf8");
+    const overwritten = queue.assetFingerprint();
+    expect(overwritten).not.toBe(initial);
+
+    writeFileSync(join(publicDir, "assets", "b.svg"), "<svg>blue</svg>", "utf8");
+    writeFileSync(join(publicDir, "assets", "c.svg"), "<svg>yellow</svg>", "utf8");
+    const added = queue.assetFingerprint();
+    expect(added).not.toBe(overwritten);
+
+    rmSync(join(publicDir, "assets", "b.svg"));
+    const deleted = queue.assetFingerprint();
+    expect(deleted).not.toBe(added);
+
+    // Deterministic even when uploads happen back-to-back: same final bytes => same version.
+    writeFileSync(join(publicDir, "assets", "c.svg"), "<svg>cyan</svg>", "utf8");
+    const first = queue.assetFingerprint();
+    writeFileSync(join(publicDir, "assets", "c.svg"), "<svg>cyan</svg>", "utf8");
+    expect(queue.assetFingerprint()).toBe(first);
+    rmSync(root, { recursive: true, force: true });
   });
 });

@@ -62,6 +62,8 @@ export const NarrationSchema = z.object({
   startMs: z.number().min(0),
   endMs: z.number().positive(),
   audioAssetId: IdSchema.optional(),
+  /** Source in-point for the voice-over asset; left trim advances this. */
+  sourceInFrame: z.number().int().min(0).optional(),
 });
 export type Narration = z.infer<typeof NarrationSchema>;
 
@@ -74,5 +76,7 @@ export const MusicSchema = z.object({
   startFrame: z.number().int().min(0).optional(),
   /** Optional length in frames; defaults to end of timeline. */
   durationFrames: z.number().int().min(1).optional(),
+  /** Source in-point in the asset; left trim advances this without editing the file. */
+  sourceInFrame: z.number().int().min(0).optional(),
 });
 export type Music = z.infer<typeof MusicSchema>;

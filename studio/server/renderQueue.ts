@@ -1,5 +1,5 @@
 import { randomUUID, createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { bundle } from "@remotion/bundler";
@@ -62,6 +62,7 @@ export interface RenderJob {
   request: RenderRequest;
   specId: string;
   specHash: string;
+  assetVersion?: string;
   createdAt: string;
   startedAt?: string;
   finishedAt?: string;
@@ -74,6 +75,12 @@ export interface RenderJob {
 
 interface StoredJob {
   spec: unknown;
+  assetVersion?: string;
+}
+
+interface AssetManifest {
+  version: string;
+  files: { path: string; size: number; hash: string }[];
 }
 
 interface ActiveJob {
@@ -190,8 +197,8 @@ export class RenderQueue {
   private stored = new Map<string, StoredJob>();
   private pending: string[] = [];
   private active = new Map<string, ActiveJob>();
-  private bundlePromise: Promise<string> | null = null;
-  private bundleResolved: string | null = null;
+  private readonly bundleByVersion = new Map<string, Promise<string>>();
+  private readonly snapshotByVersion = new Map<string, Promise<string>>();
   private maxConcurrent: number;
   private readonly entryPoint: string;
   private readonly publicDir: string;
@@ -213,6 +220,11 @@ export class RenderQueue {
     this.pump();
   }
 
+  /** Current content fingerprint of the render asset tree (add/overwrite/delete change it). */
+  assetFingerprint(): string {
+    return this.assetManifest().version;
+  }
+
   list(): RenderJob[] {
     return [...this.jobs]
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -227,7 +239,7 @@ export class RenderQueue {
   }
 
   /** Validates and enqueues a render. Rejects invalid spec/request immediately. */
-  submit(rawSpec: unknown, request: RenderRequest): RenderJob {
+  submit(rawSpec: unknown, request: RenderRequest, options: { assetVersion?: string } = {}): RenderJob {
     const parsed = VideoSpecSchema.safeParse(rawSpec);
     if (!parsed.success) {
       throw new StudioError(
@@ -275,6 +287,8 @@ export class RenderQueue {
       );
     }
     const now = new Date().toISOString();
+    const assets = this.assetManifest();
+    this.writeManifest(assets);
     const job: RenderJob = {
       id: `job_${randomUUID().slice(0, 8)}`,
       status: "queued",
@@ -283,11 +297,12 @@ export class RenderQueue {
       request: { mode, outputPath, from, to, frame: request.frame ?? 0, crf, concurrency, scale, loudnorm: request.loudnorm !== false },
       specId: spec.id,
       specHash: createHash("sha256").update(JSON.stringify(spec)).digest("hex").slice(0, 12),
+      assetVersion: options.assetVersion ?? assets.version,
       createdAt: now,
-      logs: [`已提交：${mode === "still" ? `still 帧 ${request.frame ?? 0}` : `${from}–${to} 帧`} → ${outputPath}`],
+      logs: [`已提交：${mode === "still" ? `still 帧 ${request.frame ?? 0}` : `${from}–${to} 帧`} → ${outputPath}`, `素材版本 ${options.assetVersion ?? assets.version}`],
     };
     this.jobs.push(job);
-    this.stored.set(job.id, { spec: JSON.parse(JSON.stringify(spec)) as unknown });
+    this.stored.set(job.id, { spec: JSON.parse(JSON.stringify(spec)) as unknown, assetVersion: job.assetVersion });
     this.persist(job, spec);
     this.saveHistory();
     this.pending.push(job.id);
@@ -324,15 +339,17 @@ export class RenderQueue {
     if (!old) throw new StudioError(404, "JOB_NOT_FOUND", `任务不存在: ${id}`);
     const stored = this.stored.get(id);
     let spec: unknown = stored?.spec;
+    let assetVersion = old.assetVersion ?? stored?.assetVersion;
     if (spec === undefined) {
       try {
         const raw = JSON.parse(readFileSync(resolve(this.persistDir, "specs", `${id}.json`), "utf8")) as StoredJob;
         spec = raw.spec;
+        assetVersion = assetVersion ?? raw.assetVersion;
       } catch {
         throw new StudioError(410, "JOB_SPEC_GONE", "该任务的历史输入已不存在，无法重试；请重新提交渲染");
       }
     }
-    return this.submit(spec, { ...old.request, outputPath: old.request.outputPath });
+    return this.submit(spec, { ...old.request, outputPath: old.request.outputPath }, { assetVersion });
   }
 
   /** Renders a still synchronously (used for scene thumbnails). */
@@ -380,23 +397,87 @@ export class RenderQueue {
     };
   }
 
-  private async ensureBundle(): Promise<string> {
-    if (this.bundleResolved) return this.bundleResolved;
-    if (!this.bundlePromise) {
-      this.bundlePromise = bundle({
-        entryPoint: this.entryPoint,
-        publicDir: this.publicDir,
-      })
-        .then((url) => {
-          this.bundleResolved = url;
-          return url;
-        })
-        .catch((error: unknown) => {
-          this.bundlePromise = null;
-          throw error;
-        });
+  /** Content+size fingerprint of the public asset tree; changes on add/overwrite/delete. */
+  private assetManifest(baseDir = this.publicDir): AssetManifest {
+    const files: { path: string; size: number; hash: string }[] = [];
+    const visit = (dir: string, prefix: string) => {
+      if (!existsSync(dir)) return;
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const absolute = resolve(dir, entry.name);
+        const relativePath = prefix ? `${prefix}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) {
+          visit(absolute, relativePath);
+        } else if (entry.isFile()) {
+          const bytes = readFileSync(absolute);
+          files.push({
+            path: relativePath,
+            size: bytes.length,
+            hash: createHash("sha256").update(bytes).digest("hex"),
+          });
+        }
+      }
+    };
+    visit(baseDir, "");
+    files.sort((a, b) => a.path.localeCompare(b.path));
+    const version = createHash("sha256").update(JSON.stringify(files)).digest("hex").slice(0, 12);
+    return { version, files };
+  }
+
+  private manifestPath(version: string): string {
+    return resolve(this.persistDir, "assets", "manifests", `${version}.json`);
+  }
+
+  private writeManifest(manifest: AssetManifest): void {
+    mkdirSync(dirname(this.manifestPath(manifest.version)), { recursive: true });
+    writeFileSync(this.manifestPath(manifest.version), JSON.stringify(manifest), "utf8");
+  }
+
+  private async snapshotFor(version: string): Promise<string> {
+    const cached = this.snapshotByVersion.get(version);
+    if (cached) return cached;
+    const dir = resolve(this.persistDir, "assets", version, "public");
+    const marker = resolve(this.persistDir, "assets", version, ".snapshot-ok");
+    if (existsSync(marker)) {
+      const resolved = Promise.resolve(dir);
+      this.snapshotByVersion.set(version, resolved);
+      return resolved;
     }
-    return this.bundlePromise;
+    const promise = (async () => {
+      const manifestFile = this.manifestPath(version);
+      if (!existsSync(manifestFile)) {
+        throw new StudioError(409, "ASSET_SNAPSHOT", `素材快照 ${version} 不存在，无法按提交时素材重试；请重新提交渲染`);
+      }
+      rmSync(resolve(this.persistDir, "assets", version), { recursive: true, force: true });
+      mkdirSync(dirname(dir), { recursive: true });
+      cpSync(this.publicDir, dir, { recursive: true });
+      const snapshot = this.assetManifest(dir);
+      if (snapshot.version !== version) {
+        rmSync(resolve(this.persistDir, "assets", version), { recursive: true, force: true });
+        throw new StudioError(409, "ASSET_RACE", "素材在打包期间发生变化；渲染已拒绝，请重新提交");
+      }
+      writeFileSync(marker, "ok", "utf8");
+      return dir;
+    })();
+    this.snapshotByVersion.set(version, promise);
+    promise.catch(() => this.snapshotByVersion.delete(version));
+    return promise;
+  }
+
+  private async ensureBundle(version?: string): Promise<string> {
+    let resolvedVersion = version;
+    if (!resolvedVersion) {
+      const manifest = this.assetManifest();
+      this.writeManifest(manifest);
+      resolvedVersion = manifest.version;
+    }
+    const cached = this.bundleByVersion.get(resolvedVersion);
+    if (cached) return cached;
+    const versionKey = resolvedVersion;
+    const promise = this.snapshotFor(versionKey)
+      .then((publicDir) => bundle({ entryPoint: this.entryPoint, publicDir }));
+    this.bundleByVersion.set(versionKey, promise);
+    promise.catch(() => this.bundleByVersion.delete(versionKey));
+    return promise;
   }
 
   private pump(): void {
@@ -449,7 +530,7 @@ export class RenderQueue {
         `编译通过：${timeline.durationInFrames} 帧 / ${timeline.stats.durationSec.toFixed(2)}s · ${timeline.audio.length} 音频事件`,
       );
       this.setStage(job, "bundling", 0.08, "打包 Remotion bundle（首次较慢，随后复用）");
-      const serveUrl = await this.ensureBundle();
+      const serveUrl = await this.ensureBundle(job.assetVersion);
       const inputProps = await this.buildInputProps(spec);
       const browserExecutable = resolveBrowserExecutable();
       const composition = await selectComposition({
@@ -594,7 +675,7 @@ export class RenderQueue {
 
   private persist(job: RenderJob, spec: unknown): void {
     mkdirSync(resolve(this.persistDir, "specs"), { recursive: true });
-    writeFileSync(resolve(this.persistDir, "specs", `${job.id}.json`), JSON.stringify({ spec }), "utf8");
+    writeFileSync(resolve(this.persistDir, "specs", `${job.id}.json`), JSON.stringify({ spec, assetVersion: job.assetVersion }), "utf8");
   }
 
   private removeStored(id: string): void {

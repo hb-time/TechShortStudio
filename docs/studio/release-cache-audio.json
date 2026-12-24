@@ -1,0 +1,62 @@
+{
+  "checks": 30,
+  "checkNames": [
+    "job accepted: out/release-cache-a.png ({\"job\":{\"id\":\"job_cb38a53b\",\"status\":\"running\",\"stage\":\"bundling\",\"progress\":0.08,\"request\":{\"mode\":\"still\",\"outputPath\":\"out/release-cache-a.png\",\"from\":0,\"to\":450,\"frame\":45,\"crf\":19,\"concurrency\":2,\"scale\":1,\"loudnorm\":true},\"specId\":\"studio-3-0-acceptance\",\"specHash\":\"bb4458d3a71c\",\"assetVersion\":\"db1f4932bf76\",\"createdAt\":\"2026-12-24T04:13:38.826Z\",\"logs\":[\"已提交：still 帧 45 → out/release-cache-a.png\",\"素材版本 db1f4932bf76\",\"校验 spec 并编译 Timeline\",\"编译通过：450 帧 / 15.00s · 5 音频事件\",\"打包 Remotion bundle（首次较慢，随后复用）\"],\"startedAt\":\"2026-12-24T04:13:38.834Z\"}})",
+    "first still rendered before the asset existed",
+    "upload stored at assets/uploads/release-cache.svg",
+    "edited spec saved with the new asset",
+    "job accepted: out/release-cache-b.png ({\"job\":{\"id\":\"job_1b100d53\",\"status\":\"running\",\"stage\":\"bundling\",\"progress\":0.08,\"request\":{\"mode\":\"still\",\"outputPath\":\"out/release-cache-b.png\",\"from\":0,\"to\":450,\"frame\":45,\"crf\":19,\"concurrency\":2,\"scale\":1,\"loudnorm\":true},\"specId\":\"studio-3-0-acceptance\",\"specHash\":\"98b0bb7b4e49\",\"assetVersion\":\"2236478f90bc\",\"createdAt\":\"2026-12-24T04:13:44.308Z\",\"logs\":[\"已提交：still 帧 45 → out/release-cache-b.png\",\"素材版本 2236478f90bc\",\"校验 spec 并编译 Timeline\",\"编译通过：450 帧 / 15.00s · 5 音频事件\",\"打包 Remotion bundle（首次较慢，随后复用）\"],\"startedAt\":\"2026-12-24T04:13:44.315Z\"}})",
+    "second still rendered after upload + save",
+    "new image appears after the asset cache invalidation",
+    "overwrite upload accepted",
+    "job accepted: out/release-cache-c.png ({\"job\":{\"id\":\"job_c4a8d690\",\"status\":\"running\",\"stage\":\"bundling\",\"progress\":0.08,\"request\":{\"mode\":\"still\",\"outputPath\":\"out/release-cache-c.png\",\"from\":0,\"to\":450,\"frame\":45,\"crf\":19,\"concurrency\":2,\"scale\":1,\"loudnorm\":true},\"specId\":\"studio-3-0-acceptance\",\"specHash\":\"98b0bb7b4e49\",\"assetVersion\":\"4e546c4b2003\",\"createdAt\":\"2026-12-24T04:13:49.351Z\",\"logs\":[\"已提交：still 帧 45 → out/release-cache-c.png\",\"素材版本 4e546c4b2003\",\"校验 spec 并编译 Timeline\",\"编译通过：450 帧 / 15.00s · 5 音频事件\",\"打包 Remotion bundle（首次较慢，随后复用）\"],\"startedAt\":\"2026-12-24T04:13:49.357Z\"}})",
+    "third still rendered after overwrite",
+    "overwritten asset changes the new render",
+    "jobs bind different asset versions (2236478f90bc → 4e546c4b2003)",
+    "retry accepted for the original job",
+    "retry completed",
+    "retry reused the original red asset snapshot, not the green overwrite",
+    "retry kept the original assetVersion",
+    "synthesized two-tone test wav (440Hz then 880Hz)",
+    "test audio stored at assets/uploads/release-trimtest.wav",
+    "job accepted: out/release-audio-a0.mp4 ({\"job\":{\"id\":\"job_44bafe48\",\"status\":\"running\",\"stage\":\"bundling\",\"progress\":0.08,\"request\":{\"mode\":\"video\",\"outputPath\":\"out/release-audio-a0.mp4\",\"from\":0,\"to\":30,\"frame\":0,\"crf\":20,\"concurrency\":1,\"scale\":1,\"loudnorm\":false},\"specId\":\"release-audio-trim\",\"specHash\":\"f367c31c478f\",\"assetVersion\":\"73e874a07c76\",\"createdAt\":\"2026-12-24T04:13:57.546Z\",\"logs\":[\"已提交：0–30 帧 → out/release-audio-a0.mp4\",\"素材版本 73e874a07c76\",\"校验 spec 并编译 Timeline\",\"编译通过：450 帧 / 15.00s · 1 音频事件\",\"打包 Remotion bundle（首次较慢，随后复用）\"],\"startedAt\":\"2026-12-24T04:13:57.553Z\"}})",
+    "untrimmed first-second clip rendered",
+    "job accepted: out/release-audio-a1.mp4 ({\"job\":{\"id\":\"job_01206eaf\",\"status\":\"running\",\"stage\":\"bundling\",\"progress\":0.08,\"request\":{\"mode\":\"video\",\"outputPath\":\"out/release-audio-a1.mp4\",\"from\":30,\"to\":60,\"frame\":0,\"crf\":20,\"concurrency\":1,\"scale\":1,\"loudnorm\":false},\"specId\":\"release-audio-trim\",\"specHash\":\"f367c31c478f\",\"assetVersion\":\"73e874a07c76\",\"createdAt\":\"2026-12-24T04:14:03.827Z\",\"logs\":[\"已提交：30–60 帧 → out/release-audio-a1.mp4\",\"素材版本 73e874a07c76\",\"校验 spec 并编译 Timeline\",\"编译通过：450 帧 / 15.00s · 1 音频事件\",\"打包 Remotion bundle（首次较慢，随后复用）\"],\"startedAt\":\"2026-12-24T04:14:03.835Z\"}})",
+    "untrimmed second-second clip rendered",
+    "job accepted: out/release-audio-b.mp4 ({\"job\":{\"id\":\"job_4f061fa8\",\"status\":\"running\",\"stage\":\"bundling\",\"progress\":0.08,\"request\":{\"mode\":\"video\",\"outputPath\":\"out/release-audio-b.mp4\",\"from\":30,\"to\":60,\"frame\":0,\"crf\":20,\"concurrency\":1,\"scale\":1,\"loudnorm\":false},\"specId\":\"release-audio-trim\",\"specHash\":\"5aaf3d3d0a53\",\"assetVersion\":\"73e874a07c76\",\"createdAt\":\"2026-12-24T04:14:08.487Z\",\"logs\":[\"已提交：30–60 帧 → out/release-audio-b.mp4\",\"素材版本 73e874a07c76\",\"校验 spec 并编译 Timeline\",\"编译通过：450 帧 / 15.00s · 1 音频事件\",\"打包 Remotion bundle（首次较慢，随后复用）\"],\"startedAt\":\"2026-12-24T04:14:08.495Z\"}})",
+    "left-trimmed clip rendered",
+    "440Hz and 880Hz seconds produce different decoded audio",
+    "left trim starts at sourceIn 30 (880Hz) instead of source frame 0 (440Hz)",
+    "out/release-audio-a0.mp4 has real AAC audio",
+    "out/release-audio-a1.mp4 has real AAC audio",
+    "out/release-audio-b.mp4 has real AAC audio"
+  ],
+  "assetVersions": {
+    "before": "db1f4932bf76",
+    "red": "2236478f90bc",
+    "green": "4e546c4b2003",
+    "retry": "2236478f90bc"
+  },
+  "pixelHashes": {
+    "a": "fa38ae6ce073663a8a95b41034b949cc908c196042b31f1fa4b6e70c85e68b03",
+    "b": "2cda28b887127cbb182136c54c9f6af547ca4b4515122cd7fc7e4f055355bd55",
+    "c": "5bb869773f97bec068c422c44b96c9420b9d41f17e2dec4ca4ad35277d2e84a7",
+    "retry": "2cda28b887127cbb182136c54c9f6af547ca4b4515122cd7fc7e4f055355bd55",
+    "bEqualsRetry": true
+  },
+  "audioHashes": {
+    "a0": "MD5=4d4ab1c2001273670446b411d17b5db7",
+    "a1": "MD5=f3e5ea1c324cb3db348d2985e31b0d34",
+    "trimmedB": "MD5=f3e5ea1c324cb3db348d2985e31b0d34",
+    "trimmedEqualsSecond": true
+  },
+  "evidence": [
+    "evidence-release-cache-a.png",
+    "evidence-release-cache-b.png",
+    "evidence-release-cache-c.png",
+    "evidence-release-cache-retry.png",
+    "evidence-release-audio-a0.mp4",
+    "evidence-release-audio-a1.mp4",
+    "evidence-release-audio-b.mp4"
+  ]
+}

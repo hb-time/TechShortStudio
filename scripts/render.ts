@@ -7,6 +7,7 @@ import { compileSpec } from "../src/compiler/compile";
 import { prepareCodeTokens } from "../src/prepare/codeTokens";
 import { formatDiagnostics } from "../src/schema/diagnostics";
 import { VideoSpecSchema } from "../src/schema/spec";
+import { resolveBrowserExecutable } from "../src/renderEnvironment";
 import {
   flagBool,
   flagNumber,
@@ -64,10 +65,12 @@ const serveUrl = await bundle({
   entryPoint: resolve("src/index.ts"),
   publicDir: resolve("public"),
 });
+const browserExecutable = resolveBrowserExecutable();
 const composition = await selectComposition({
   serveUrl,
   id: "TechShort",
   inputProps,
+  ...(browserExecutable ? { browserExecutable } : {}),
 });
 
 let lastPercent = -1;
@@ -83,6 +86,7 @@ await renderMedia({
   pixelFormat: "yuv420p",
   frameRange: start === 0 && end === timeline.durationInFrames ? undefined : [start, end - 1],
   overwrite: true,
+  ...(browserExecutable ? { browserExecutable } : {}),
   ffmpegOverride: ({ type, args }) => {
     if (type !== "pre-stitcher") return args;
     const output = args[args.length - 1];

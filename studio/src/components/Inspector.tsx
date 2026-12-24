@@ -178,6 +178,16 @@ function PropsTab() {
             hint={pick(lang, "提交后字幕、旁白音频与 JSON 同步", "Caption, voice timing and JSON stay in sync")}
             onCommit={(v) => store.updateNarration(narration.id, { text: v })}
           />
+          {narration.audioAssetId ? (
+            <NumberField
+              label={pick(lang, "源入点 (帧)", "Source in (frames)")}
+              value={narration.sourceInFrame ?? 0}
+              min={0}
+              max={999999}
+              hint={pick(lang, "左裁剪同步推进源入点，不修改音频文件", "Left trim advances the source in-point; the asset is untouched")}
+              onCommit={(v) => store.updateNarration(narration.id, { sourceInFrame: Math.round(v) })}
+            />
+          ) : null}
         </div>
       ) : null}
       {music ? (
@@ -207,6 +217,14 @@ function PropsTab() {
             min={1}
             max={timeline?.durationInFrames ?? 1}
             onCommit={(v) => store.updateMusic({ durationFrames: Math.round(v) })}
+          />
+          <NumberField
+            label={pick(lang, "源入点 (帧)", "Source in (frames)")}
+            value={music.sourceInFrame ?? 0}
+            min={0}
+            max={999999}
+            hint={pick(lang, "左裁剪同步推进源入点，不修改音乐文件", "Left trim advances the source in-point; the asset is untouched")}
+            onCommit={(v) => store.updateMusic({ sourceInFrame: Math.round(v) })}
           />
           <NumberField
             label="Volume"

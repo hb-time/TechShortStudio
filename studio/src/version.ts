@@ -1,2 +1,1 @@
-export const APP_VERSION = "3.0.0";
-export const APP_NAME = "TechShort Studio";
+export { APP_VERSION, APP_NAME } from "../../src/version";
