@@ -3,6 +3,7 @@ import { pick } from "../i18n";
 import { formatBytes } from "../model";
 import { mediaUrl } from "../api";
 import type { LeftTab } from "../store";
+import { MOTION_PRESET_PROFILES } from "../store";
 import { shallowEqual, useStudioSelector, useStudioStore } from "../useStudio";
 import { ActionButton } from "./ActionButton";
 
@@ -490,6 +491,15 @@ function PresetsTab() {
   const store = useStudioStore();
   const lang = useStudioSelector((state) => state.lang);
   const selection = useStudioSelector((state) => state.selection);
+  const spec = useStudioSelector((state) => state.spec);
+  const motionNodeId = (() => {
+    const nodeId = selection.svgNodeId;
+    if (!nodeId) return null;
+    const element = spec?.scenes
+      .find((scene) => scene.id === selection.sceneId)
+      ?.elements.find((item) => item.id === selection.elementId);
+    return element?.type === "svg" ? nodeId : null;
+  })();
   const langPick = (zh: string, en: string) => pick(lang, zh, en);
   const animationPresets: { kind: import("../../../src/schema/actions").Action["kind"]; zh: string; en: string; descZh: string; descEn: string }[] = [
     { kind: "enter", zh: "淡入", en: "Enter (fade in)", descZh: "10 帧淡入", descEn: "10-frame fade in" },
@@ -517,6 +527,33 @@ function PresetsTab() {
             <span>{langPick(preset.descZh, preset.descEn)}</span>
           </button>
         ))}
+      </div>
+      <div className="divider" />
+      <div className="section-title">{langPick("运动预设（作用于选中 SVG 节点）", "Motion presets (selected SVG node)")}</div>
+      {!motionNodeId ? <div className="hint-text">{langPick("先选中一个 SVG 元素，并在画布或时间轴里选中它的节点。", "Select an SVG element and one of its nodes on the canvas or timeline.")}</div> : null}
+      <div className="preset-grid">
+        {(["rise", "overshoot", "exit"] as const).map((kind) => {
+          const profile = MOTION_PRESET_PROFILES[kind];
+          return (
+            <button
+              key={kind}
+              type="button"
+              className="preset-card"
+              data-testid={`motion-preset-${kind}`}
+              disabled={!motionNodeId}
+              onClick={() => {
+                if (motionNodeId) store.applyMotionPreset(kind, motionNodeId);
+              }}
+              title={langPick(
+                `${profile.durationFrames} 帧；应用后生成可编辑关键帧（${profile.tracks.map((track) => track.property).join(" / ")}）`,
+                `${profile.durationFrames} frames; emits editable keyframes (${profile.tracks.map((track) => track.property).join(" / ")})`,
+              )}
+            >
+              <strong>{langPick(profile.nameZh, profile.nameEn)}</strong>
+              <span>{profile.durationFrames}f · {profile.tracks.map((track) => track.property).join(" / ")}</span>
+            </button>
+          );
+        })}
       </div>
       <div className="divider" />
       <div className="section-title">{langPick("添加场景（模板）", "Add scene (templates)")}</div>

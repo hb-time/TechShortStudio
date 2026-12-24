@@ -64,6 +64,7 @@ export type EditorCommand =
       };
     }
   | { type: "addSvgTrack"; sceneId: string; elementId: string; track: SvgTrack }
+  | { type: "addSvgTracks"; sceneId: string; elementId: string; tracks: SvgTrack[] }
   | { type: "updateSvgTrack"; sceneId: string; elementId: string; trackId: string; patch: Partial<SvgTrack> }
   | { type: "addSvgKeyframe"; sceneId: string; elementId: string; trackId: string; keyframe: SvgKeyframe }
   | {
@@ -334,6 +335,26 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       element.tracks.push(command.track);
       sortKeyframes(command.track);
       return validateResult(draft, beforeCompiled, "addSvgTrack");
+    }
+    case "addSvgTracks": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const element = findSvgElement(scene, command.elementId);
+      if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      const ids = new Set(element.tracks.map((track) => track.id));
+      const slots = new Set(element.tracks.map((track) => `${track.targetId}|${track.property}|${track.stopIndex ?? ""}`));
+      for (const track of command.tracks) {
+        if (ids.has(track.id)) return fail("DUPLICATE_TRACK", `属性轨道 ${track.id} 已存在`);
+        const slot = `${track.targetId}|${track.property}|${track.stopIndex ?? ""}`;
+        if (slots.has(slot)) return fail("TRACK_EXISTS", `${track.targetId} 的 ${track.property} 轨道已存在`);
+        ids.add(track.id);
+        slots.add(slot);
+      }
+      for (const track of command.tracks) {
+        element.tracks.push(track);
+        sortKeyframes(track);
+      }
+      return validateResult(draft, beforeCompiled, "addSvgTracks");
     }
     case "updateSvgTrack": {
       const target = svgKeyframeTarget(command.sceneId, command.elementId, draft, command.trackId);

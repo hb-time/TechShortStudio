@@ -274,6 +274,36 @@ async function main(): Promise<void> {
     check(Boolean(reopened), "reopened work kept the Studio property track");
     check(Number(reopened.keyframes[0].easingBezier?.[2]) === 0.22, "reopened work kept the Studio curve");
 
+    console.log("\n[3b] apply an editable motion preset from the Presets tab, then undo it");
+    await propsTab();
+    await fitTimeline();
+    await seekFrame(work.editFrame);
+    const presetStageRow = page.locator(".tl-obj-label").filter({ hasText: work.stageId }).first();
+    await presetStageRow.scrollIntoViewIfNeeded();
+    await presetStageRow.click();
+    await page.locator('[data-testid="svg-tree"]').waitFor({ state: "visible" });
+    await page.locator(`[data-svg-node-id="${work.nodeId}"]`).click();
+    await page.waitForTimeout(200);
+    await page.locator('.left-panel [role="tab"]').filter({ hasText: /预设|Presets/ }).first().click();
+    await page.locator('[data-testid="motion-preset-overshoot"]').click();
+    await page.waitForTimeout(400);
+    spec = await readSpec();
+    const presetTracks = spec.scenes
+      .flatMap((scene: any) => scene.elements)
+      .find((element: any) => element.id === work.stageId)
+      ?.tracks.filter((track: any) => track.targetId === work.nodeId && track.id.includes("-preset-overshoot-"));
+    check(Boolean(presetTracks && presetTracks.length === 2), "motion preset added editable scaleX/scaleY tracks");
+    check(presetTracks.every((track: any) => track.keyframes.length === 3 && Array.isArray(track.keyframes[0].easingBezier)), "preset keyframes keep explicit overshoot curves");
+    await page.locator('.left-panel [role="tab"]').filter({ hasText: /预设|Presets/ }).first().click();
+    await page.keyboard.press("Control+z");
+    await page.waitForTimeout(400);
+    spec = await readSpec();
+    const afterUndo = spec.scenes
+      .flatMap((scene: any) => scene.elements)
+      .find((element: any) => element.id === work.stageId)
+      ?.tracks.some((track: any) => track.id.includes("-preset-overshoot-"));
+    check(!afterUndo, "one undo removes the whole preset in a single step");
+
     console.log("\n[4] Player determinism and native export");
     await propsTab();
     await seekFrame(work.playerFrame);

@@ -18,7 +18,43 @@ import type { SvgElement } from "../../src/schema/elements";
 import type { SvgKeyframe, SvgProperty, SvgTrack } from "../../src/schema/svg";
 import { SvgKeyframeSchema } from "../../src/schema/svg";
 import { SvgElementSchema } from "../../src/schema/elements";
+import { exitPreset, overshootPreset, risePreset } from "../../src/motion/presets";
 import { pick, type Lang } from "./i18n";
+
+export type MotionPresetKind = "rise" | "overshoot" | "exit";
+
+/** Editable defaults for the Studio motion preset cards. */
+export const MOTION_PRESET_PROFILES: Record<
+  MotionPresetKind,
+  {
+    nameZh: string;
+    nameEn: string;
+    durationFrames: number;
+    tracks: { property: SvgProperty; from: number; to: number; builder: "rise" | "overshoot" | "exit" }[];
+  }
+> = {
+  rise: {
+    nameZh: "入场跃起",
+    nameEn: "Rise in",
+    durationFrames: 26,
+    tracks: [{ property: "opacity", from: 0, to: 1, builder: "rise" }],
+  },
+  overshoot: {
+    nameZh: "强调回弹",
+    nameEn: "Impact overshoot",
+    durationFrames: 22,
+    tracks: [
+      { property: "scaleX", from: 0.86, to: 1, builder: "overshoot" },
+      { property: "scaleY", from: 0.86, to: 1, builder: "overshoot" },
+    ],
+  },
+  exit: {
+    nameZh: "退场收束",
+    nameEn: "Exit",
+    durationFrames: 12,
+    tracks: [{ property: "opacity", from: 1, to: 0, builder: "exit" }],
+  },
+};
 
 export type ViewName = "workspace" | "storyboard" | "timeline" | "render";
 export type RightTab = "props" | "json" | "diagnostics";
@@ -1188,6 +1224,75 @@ export class StudioStore {
     const track: SvgTrack = { id: trackId, targetId: nodeId, property, stopIndex, keyframes: [keyframe] };
     this.executeCommand({ type: "addSvgTrack", sceneId: current.sceneId, elementId: current.element.id, track }, { silent: true });
     this.selectSvgKeys([{ trackId, frame: localFrame }]);
+  }
+
+  /**
+   * Applies a reusable motion preset to one SVG node at the playhead.
+   * The result is plain editable SvgTrack keyframes (values, easing, bezier),
+   * never a baked effect; one command/undo covers all tracks of the preset.
+   */
+  applyMotionPreset(kind: MotionPresetKind, nodeId: string): void {
+    const spec = this.state.spec;
+    const current = this.currentSvg();
+    const timeline = this.state.timeline;
+    if (!spec || !current) return;
+    const scene = spec.scenes.find((item) => item.id === current.sceneId);
+    if (!scene) return;
+    const range = timeline?.scenes.find((item) => item.id === scene.id)?.range;
+    const localFrame = Math.max(0, Math.min(scene.durationFrames - 1, this.state.playhead - (range?.start ?? 0)));
+    const remaining = scene.durationFrames - 1 - localFrame;
+    if (remaining < 4) {
+      this.toast("warn", pick(this.state.lang, "播放头太靠后，无法容纳一个运动预设。", "The playhead is too late for a motion preset."));
+      return;
+    }
+    const profile = MOTION_PRESET_PROFILES[kind];
+    const slots = new Set(current.element.tracks.map((track) => `${track.targetId}|${track.property}|${track.stopIndex ?? ""}`));
+    const blocked = profile.tracks.find((entry) => slots.has(`${nodeId}|${entry.property}|`));
+    if (blocked) {
+      this.toast(
+        "warn",
+        pick(
+          this.state.lang,
+          `${nodeId} 已有 ${blocked.property} 轨道，请直接编辑该轨道的关键帧与曲线。`,
+          `${nodeId} already has a ${blocked.property} track; edit its keyframes/curve instead.`,
+        ),
+      );
+      return;
+    }
+    const used = new Set(current.element.tracks.map((track) => track.id));
+    const durationFrames = Math.min(profile.durationFrames, remaining);
+    const tracks: SvgTrack[] = profile.tracks.map((entry) => {
+      const builder = entry.builder === "overshoot" ? overshootPreset : entry.builder === "exit" ? exitPreset : risePreset;
+      let id = `${nodeId}-preset-${kind}-${entry.property}`.replace(/[^A-Za-z0-9._-]/g, "-");
+      let suffix = 1;
+      while (used.has(id)) {
+        id = `${id}-${suffix}`;
+        suffix += 1;
+      }
+      used.add(id);
+      return builder({
+        id,
+        targetId: nodeId,
+        property: entry.property,
+        start: localFrame,
+        from: entry.from,
+        to: entry.to,
+        durationFrames,
+        ...(entry.builder === "overshoot" ? { overshoot: 0.12 } : {}),
+      });
+    });
+    this.executeCommand({ type: "addSvgTracks", sceneId: current.sceneId, elementId: current.element.id, tracks }, { silent: true });
+    const first = tracks[0];
+    if (first) this.selectSvgKeys(first.keyframes.slice(0, 1).map((keyframe) => ({ trackId: first.id, frame: keyframe.frame })));
+    const frames = `f${localFrame}–f${localFrame + durationFrames}`;
+    this.toast(
+      "ok",
+      pick(
+        this.state.lang,
+        `已应用「${profile.nameZh}」预设（${tracks.length} 条轨道，${frames}），可直接改关键帧与曲线。`,
+        `Applied ${profile.nameEn} (${tracks.length} track(s), ${frames}); edit the keys and curves as usual.`,
+      ),
+    );
   }
 
   updateSvgKeyframe(trackId: string, frame: number, patch: Partial<SvgKeyframe>): void {

@@ -1,6 +1,6 @@
 {
   "work": "brand",
-  "ranAt": "2026-12-24T14:49:57.753Z",
+  "ranAt": "2026-12-24T14:59:12.968Z",
   "browser": "121.0.6167.57",
   "checks": [
     "brand compiles",
@@ -13,6 +13,9 @@
     "the new keyframe opens the Curve lane",
     "reopened work kept the Studio property track",
     "reopened work kept the Studio curve",
+    "motion preset added editable scaleX/scaleY tracks",
+    "preset keyframes keep explicit overshoot curves",
+    "one undo removes the whole preset in a single step",
     "playhead is exactly frame 150",
     "Player is deterministic after reverse scrubbing",
     "Player exports at native 1080×1920",
