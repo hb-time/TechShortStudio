@@ -14,6 +14,10 @@ import type { AssetRecord, MissingAsset, OpenProjectResult, ProjectSummary, Rend
 import type { DesignLintResult } from "../../src/compiler/designLint";
 import type { Timeline } from "../../src/compiler/timeline";
 import type { Diagnostic } from "../../src/schema/diagnostics";
+import type { SvgElement } from "../../src/schema/elements";
+import type { SvgKeyframe, SvgProperty, SvgTrack } from "../../src/schema/svg";
+import { SvgKeyframeSchema } from "../../src/schema/svg";
+import { SvgElementSchema } from "../../src/schema/elements";
 import { pick, type Lang } from "./i18n";
 
 export type ViewName = "workspace" | "storyboard" | "timeline" | "render";
@@ -39,6 +43,14 @@ export interface Selection {
   narrationId?: string | null;
   /** Selected background music track. */
   musicSelected?: boolean;
+  /** Selected node inside the selected SVG element. */
+  svgNodeId?: string | null;
+  /** Multi-selection of SVG nodes inside the current element. */
+  svgNodeIds?: string[];
+  /** Selected SVG property track. */
+  svgTrackId?: string | null;
+  /** Primary selected SVG keyframe frame. */
+  svgKeyframeFrame?: number | null;
 }
 
 export interface StudioState {
@@ -103,6 +115,10 @@ export interface StudioState {
   trackLocks: Record<string, boolean>;
   /** Track-level preview-only visibility (never serialized). */
   trackHidden: Record<string, boolean>;
+  /** Multi-selected SVG keyframes (track id + scene-relative frame). */
+  selectedSvgKeys: { trackId: string; frame: number }[];
+  /** Expanded SVG tree nodes (editor-only). */
+  expandedSvgNodes: Record<string, boolean>;
 }
 
 export type TrackKey = "objects" | "actions" | "camera" | "captions" | "audio";
@@ -242,6 +258,8 @@ export class StudioStore {
       recent: [],
       trackLocks: {},
       trackHidden: {},
+      selectedSvgKeys: [],
+      expandedSvgNodes: {},
     };
     void editorOnlyKeys;
   }
@@ -424,6 +442,8 @@ export class StudioStore {
       editorLocked: [],
       trackLocks: {},
       trackHidden: {},
+      selectedSvgKeys: [],
+      expandedSvgNodes: {},
       lastSavedAt: null,
     } as Partial<StudioState>);
     this.set({ dirty: false });
@@ -913,7 +933,7 @@ export class StudioStore {
     if (!spec) return;
     const scene = spec.scenes.find((s) => s.id === sceneId);
     if (!scene) return;
-    const selection = { sceneId, elementId: null, elementIds: [], actionId: null, actionIds: [] };
+    const selection = { sceneId, elementId: null, elementIds: [], actionId: null, actionIds: [], svgNodeId: null, svgTrackId: null, svgKeyframeFrame: null };
     if (seek) {
       const range = timeline?.scenes.find((s) => s.id === sceneId)?.range;
       this.seekTo(range ? range.start : 0);
@@ -927,11 +947,11 @@ export class StudioStore {
   selectElement(elementId: string | null, additive = false): void {
     const selection = this.state.selection;
     if (!elementId) {
-      this.set({ selection: { ...selection, elementId: null, elementIds: [] } });
+      this.set({ selection: { ...selection, elementId: null, elementIds: [], svgNodeId: null, svgTrackId: null, svgKeyframeFrame: null } });
       return;
     }
     if (!additive) {
-      this.set({ selection: { ...selection, elementId, elementIds: [elementId], actionId: null, actionIds: [], narrationId: null, musicSelected: false } });
+      this.set({ selection: { ...selection, elementId, elementIds: [elementId], actionId: null, actionIds: [], narrationId: null, musicSelected: false, svgNodeId: null, svgTrackId: null, svgKeyframeFrame: null }, selectedSvgKeys: [] });
       return;
     }
     const current = selection.elementIds ?? (selection.elementId ? [selection.elementId] : []);
@@ -945,7 +965,11 @@ export class StudioStore {
         actionIds: [],
         narrationId: null,
         musicSelected: false,
+        svgNodeId: null,
+        svgTrackId: null,
+        svgKeyframeFrame: null,
       },
+      selectedSvgKeys: [],
     });
   }
 
@@ -983,7 +1007,7 @@ export class StudioStore {
   }
 
   clearSelection(): void {
-    this.set({ selection: { ...this.state.selection, elementId: null, elementIds: [], actionId: null, actionIds: [], narrationId: null, musicSelected: false } });
+    this.set({ selection: { ...this.state.selection, elementId: null, elementIds: [], actionId: null, actionIds: [], narrationId: null, musicSelected: false, svgNodeId: null, svgNodeIds: [], svgTrackId: null, svgKeyframeFrame: null }, selectedSvgKeys: [] });
   }
 
   selectActions(actionIds: string[], sceneId: string | null = null, additive = false): void {
@@ -1019,8 +1043,216 @@ export class StudioStore {
         actionIds: [],
         narrationId: null,
         musicSelected: false,
+        svgNodeId: null,
+        svgTrackId: null,
+        svgKeyframeFrame: null,
+      },
+      selectedSvgKeys: [],
+    });
+  }
+
+  /** Selected SVG element in the active scene, if any. */
+  private currentSvg(): { sceneId: string; element: SvgElement } | null {
+    const spec = this.state.spec;
+    const sceneId = this.state.selection.sceneId;
+    if (!spec || !sceneId) return null;
+    const scene = spec.scenes.find((item) => item.id === sceneId);
+    const element = scene?.elements.find((item) => item.id === this.state.selection.elementId);
+    return element?.type === "svg" ? { sceneId, element } : null;
+  }
+
+  selectSvgNode(nodeId: string | null, additive = false): void {
+    const selection = this.state.selection;
+    if (!nodeId) {
+      this.set({ selection: { ...selection, svgNodeId: null, svgNodeIds: [], svgTrackId: null, svgKeyframeFrame: null }, selectedSvgKeys: [] });
+      return;
+    }
+    const current = selection.svgNodeIds ?? (selection.svgNodeId ? [selection.svgNodeId] : []);
+    const next = additive ? (current.includes(nodeId) ? current.filter((id) => id !== nodeId) : [...current, nodeId]) : [nodeId];
+    this.set({
+      selection: {
+        ...selection,
+        svgNodeId: next.includes(nodeId) ? nodeId : (next[next.length - 1] ?? null),
+        svgNodeIds: next,
+        svgTrackId: null,
+        svgKeyframeFrame: null,
+      },
+      selectedSvgKeys: [],
+    });
+  }
+
+  selectSvgTrack(trackId: string | null): void {
+    const selection = this.state.selection;
+    this.set({ selection: { ...selection, svgTrackId: trackId, svgKeyframeFrame: null }, selectedSvgKeys: [] });
+  }
+
+  selectSvgKeys(items: { trackId: string; frame: number }[], additive = false): void {
+    const selection = this.state.selection;
+    const merged = additive
+      ? [...this.state.selectedSvgKeys.filter((item) => !items.some((next) => next.trackId === item.trackId && next.frame === item.frame)), ...items]
+      : items;
+    const primary = items[items.length - 1] ?? null;
+    this.set({
+      selectedSvgKeys: merged,
+      selection: {
+        ...selection,
+        svgTrackId: primary?.trackId ?? selection.svgTrackId ?? null,
+        svgKeyframeFrame: primary?.frame ?? null,
       },
     });
+  }
+
+  updateSvgNode(nodeId: string, patch: {
+    name?: string;
+    hidden?: boolean;
+    transform?: Partial<SvgElement["nodes"][number]["transform"]>;
+    style?: Partial<SvgElement["nodes"][number]["style"]>;
+    geometry?: Partial<SvgElement["nodes"][number]["geometry"]>;
+    repeat?: Partial<SvgElement["nodes"][number]["repeat"]>;
+  }): void {
+    const current = this.currentSvg();
+    if (!current) return;
+    this.executeCommand({ type: "updateSvgNode", sceneId: current.sceneId, elementId: current.element.id, nodeId, patch }, { silent: true });
+  }
+
+  /** Adds or updates a node keyframe at the playhead. */
+  setSvgNodeKeyframe(nodeId: string, property: SvgProperty, value: number | string): void {
+    const spec = this.state.spec;
+    const current = this.currentSvg();
+    const timeline = this.state.timeline;
+    if (!spec || !current) return;
+    const scene = spec.scenes.find((item) => item.id === current.sceneId);
+    if (!scene) return;
+    const range = timeline?.scenes.find((item) => item.id === scene.id)?.range;
+    const localFrame = Math.max(0, Math.min(scene.durationFrames - 1, this.state.playhead - (range?.start ?? 0)));
+    const existing = current.element.tracks.find((track) => track.targetId === nodeId && track.property === property);
+    const keyframe = SvgKeyframeSchema.parse({ frame: localFrame, value });
+    if (existing) {
+      const same = existing.keyframes.find((item) => item.frame === localFrame);
+      if (same) {
+        this.executeCommand({
+          type: "updateSvgKeyframe",
+          sceneId: current.sceneId,
+          elementId: current.element.id,
+          trackId: existing.id,
+          frame: localFrame,
+          patch: { value },
+        }, { silent: true });
+      } else {
+        this.executeCommand({ type: "addSvgKeyframe", sceneId: current.sceneId, elementId: current.element.id, trackId: existing.id, keyframe }, { silent: true });
+      }
+      this.selectSvgKeys([{ trackId: existing.id, frame: localFrame }]);
+      return;
+    }
+    const used = new Set(current.element.tracks.map((track) => track.id));
+    let trackId = `${nodeId}-${property}`.replace(/[^A-Za-z0-9._-]/g, "-");
+    let suffix = 1;
+    while (used.has(trackId)) {
+      trackId = `${nodeId}-${property}-${suffix}`;
+      suffix += 1;
+    }
+    const track: SvgTrack = { id: trackId, targetId: nodeId, property, keyframes: [keyframe] };
+    this.executeCommand({ type: "addSvgTrack", sceneId: current.sceneId, elementId: current.element.id, track }, { silent: true });
+    this.selectSvgKeys([{ trackId, frame: localFrame }]);
+  }
+
+  updateSvgKeyframe(trackId: string, frame: number, patch: Partial<SvgKeyframe>): void {
+    const current = this.currentSvg();
+    if (!current) return;
+    this.executeCommand({ type: "updateSvgKeyframe", sceneId: current.sceneId, elementId: current.element.id, trackId, frame, patch }, { silent: true });
+  }
+
+  deleteSelectedSvgKeys(): void {
+    const current = this.currentSvg();
+    if (!current || this.state.selectedSvgKeys.length === 0) return;
+    this.executeCommand({ type: "deleteSvgKeyframes", sceneId: current.sceneId, elementId: current.element.id, items: this.state.selectedSvgKeys }, { silent: true });
+    this.set({ selectedSvgKeys: [], selection: { ...this.state.selection, svgKeyframeFrame: null } });
+  }
+
+  moveSelectedSvgKeys(deltaFrames: number): void {
+    const current = this.currentSvg();
+    if (!current || this.state.selectedSvgKeys.length === 0 || deltaFrames === 0) return;
+    this.executeCommand({ type: "moveSvgKeyframes", sceneId: current.sceneId, elementId: current.element.id, items: this.state.selectedSvgKeys, deltaFrames }, { silent: true });
+  }
+
+  duplicateSelectedSvgKeys(offsetFrames = 5): void {
+    const current = this.currentSvg();
+    if (!current || this.state.selectedSvgKeys.length === 0) return;
+    this.executeCommand({ type: "duplicateSvgKeyframes", sceneId: current.sceneId, elementId: current.element.id, items: this.state.selectedSvgKeys, offsetFrames }, { silent: true });
+  }
+
+  groupSelectedSvgNodes(): void {
+    const current = this.currentSvg();
+    const ids = this.state.selection.svgNodeIds ?? (this.state.selection.svgNodeId ? [this.state.selection.svgNodeId] : []);
+    if (!current || ids.length < 2) {
+      this.toast("warn", pick(this.state.lang, "编组需要同一层级的两个节点（Shift 点选多个节点）", "Grouping needs two selected sibling nodes (Shift-click)"));
+      return;
+    }
+    this.executeCommand({ type: "groupSvgNodes", sceneId: current.sceneId, elementId: current.element.id, nodeIds: ids }, { silent: true });
+  }
+
+  ungroupSvgNode(nodeId: string): void {
+    const current = this.currentSvg();
+    if (!current) return;
+    this.executeCommand({ type: "ungroupSvgNode", sceneId: current.sceneId, elementId: current.element.id, nodeId }, { silent: true });
+  }
+
+  toggleSvgNodeExpanded(nodeId: string): void {
+    this.set({ expandedSvgNodes: { ...this.state.expandedSvgNodes, [nodeId]: !this.state.expandedSvgNodes[nodeId] } });
+  }
+
+  /** Upload a local SVG and insert it as an editable SVG element. */
+  async importSvgAsset(file: File): Promise<boolean> {
+    try {
+      const res = await api.uploadAsset(file.name, file, false);
+      this.set({ assets: res.assets, references: res.references });
+      if (!res.svgImport) {
+        this.toast("error", pick(this.state.lang, "该文件不是可解析的 SVG，已作为普通素材上传", "Not an editable SVG; uploaded as a normal asset"));
+        return false;
+      }
+      const spec = this.state.spec;
+      const sceneId = this.state.selection.sceneId ?? spec?.scenes[0]?.id;
+      if (!spec || !sceneId) return false;
+      const scene = spec.scenes.find((item) => item.id === sceneId);
+      if (!scene) return false;
+      const base = res.asset.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9._-]/g, "-") || "svg";
+      const assetId = uniqueId(base, new Set(spec.assets.map((asset) => asset.id)));
+      const elementId = uniqueId(`${base}-motion`, new Set(scene.elements.map((element) => element.id)));
+      const svg = SvgElementSchema.parse({
+        id: elementId,
+        type: "svg",
+        layer: 2,
+        rect: { x: 0, y: 0, w: spec.output.width, h: spec.output.height },
+        bleed: true,
+        assetId,
+        viewBox: res.svgImport.viewBox,
+        preserveAspectRatio: res.svgImport.preserveAspectRatio,
+        nodes: res.svgImport.nodes,
+        tracks: res.svgImport.tracks,
+        defs: res.svgImport.defs,
+      });
+      const ok = this.executeCommand({
+        type: "addElement",
+        sceneId,
+        element: svg,
+        asset: {
+          id: assetId,
+          localPath: res.asset.path,
+          type: "image",
+          license: "CC0-1.0",
+          attribution: `Studio SVG 导入 ${res.asset.name}`,
+          synthetic: true,
+        },
+      });
+      if (ok) {
+        this.selectElement(elementId);
+        this.toast("ok", `SVG 已解析为 ${res.svgImport.nodes.length} 个顶层可编辑节点`);
+      }
+      return ok;
+    } catch (error) {
+      this.fail(error);
+      return false;
+    }
   }
 
   selectNarration(narrationId: string | null): void {

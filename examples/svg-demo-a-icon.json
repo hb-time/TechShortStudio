@@ -1,0 +1,695 @@
+{
+  "schemaVersion": "0.3",
+  "id": "svg-demo-a-icon",
+  "language": "zh-CN",
+  "topic": "图标描边到 Logo 收束",
+  "audience": "开发者与设计工程师",
+  "keyQuestion": "如何用节点级 SVG 动画把概念讲清楚？",
+  "takeaway": "一条路径可以先被绘制、再变成另一个可编辑路径，最后收束为品牌符号。",
+  "template": "mechanism",
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "format": "mp4"
+  },
+  "themeId": "clean-dark",
+  "targetDurationSec": 10,
+  "bpm": 120,
+  "beatOffsetSec": 0,
+  "sources": [],
+  "assets": [
+    {
+      "id": "demo-icon",
+      "localPath": "assets/svg/demo-icon.svg",
+      "type": "image",
+      "license": "CC0-1.0",
+      "attribution": "SVG Motion demo (generated)",
+      "synthetic": true
+    }
+  ],
+  "narration": [],
+  "captions": {
+    "enabled": false,
+    "position": "bottom",
+    "maxLines": 2,
+    "style": "boxed"
+  },
+  "scenes": [
+    {
+      "id": "logo-build",
+      "kind": "mechanism",
+      "purpose": "描边 → 形变 → 品牌收束",
+      "durationFrames": 300,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "icon-stage"
+      ],
+      "contextIds": [
+        "label-left",
+        "label-right",
+        "label-link"
+      ],
+      "elements": [
+        {
+          "id": "label-left",
+          "layer": 4,
+          "rect": {
+            "x": 132,
+            "y": 1460,
+            "w": 396,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "PATH",
+          "subtitle": "nodes",
+          "tone": "neutral",
+          "variant": "pill"
+        },
+        {
+          "id": "label-right",
+          "layer": 4,
+          "rect": {
+            "x": 552,
+            "y": 1460,
+            "w": 396,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "KEYS",
+          "subtitle": "tracks",
+          "tone": "accent",
+          "variant": "pill"
+        },
+        {
+          "id": "label-link",
+          "layer": 0,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "flow",
+          "edges": [
+            {
+              "fromId": "label-left",
+              "toId": "label-right"
+            }
+          ],
+          "tone": "muted"
+        },
+        {
+          "id": "icon-stage",
+          "layer": 2,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "svg",
+          "assetId": "demo-icon",
+          "viewBox": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "preserveAspectRatio": "xMidYMid meet",
+          "nodes": [
+            {
+              "id": "bg",
+              "type": "rect",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "url(#bg-grad)",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "x": 0,
+                "y": 0,
+                "width": 1080,
+                "height": 1920
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "glow",
+              "type": "circle",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.35,
+                "fill": "url(#glow-grad)",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "cx": 540,
+                "cy": 820,
+                "r": 330
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "icon",
+              "type": "g",
+              "hidden": false,
+              "transform": {
+                "x": 300,
+                "y": 520,
+                "scaleX": 4,
+                "scaleY": 4,
+                "rotation": -18,
+                "anchorX": 60,
+                "anchorY": 60
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "none",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {},
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": [
+                {
+                  "id": "mark",
+                  "type": "path",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 1,
+                    "fill": "none",
+                    "stroke": "#8ee6c6",
+                    "strokeWidth": 7,
+                    "strokeLinejoin": "round",
+                    "visible": true
+                  },
+                  "geometry": {
+                    "d": "M 60 8 L 104 32 L 104 88 L 60 112 L 16 88 L 16 32 Z"
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "morph": {
+                    "d": "M 24 28 L 96 28 L 96 92 L 60 112 L 24 92 Z",
+                    "mode": "resample"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "wordmark",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.95,
+                "fill": "#f3f5f7",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "TECHSHORT",
+                "x": 540,
+                "y": 1240,
+                "fontFamily": "Noto Sans SC",
+                "fontSize": 58,
+                "fontWeight": 700,
+                "textAnchor": "middle"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "subtitle",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.8,
+                "fill": "#8ee6c6",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "VECTOR MOTION",
+                "x": 540,
+                "y": 1310,
+                "fontSize": 26,
+                "fontWeight": 400,
+                "textAnchor": "middle",
+                "letterSpacing": 8
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            }
+          ],
+          "tracks": [
+            {
+              "id": "icon-in",
+              "targetId": "icon",
+              "property": "scaleX",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 0.6,
+                  "easing": "easeInOut",
+                  "spring": {
+                    "stiffness": 150,
+                    "damping": 18,
+                    "mass": 1
+                  }
+                },
+                {
+                  "frame": 40,
+                  "value": 4,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 172,
+                  "value": 4,
+                  "easing": "easeInOut",
+                  "spring": {
+                    "stiffness": 190,
+                    "damping": 20,
+                    "mass": 1
+                  }
+                },
+                {
+                  "frame": 205,
+                  "value": 4.8,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "icon-in-y",
+              "targetId": "icon",
+              "property": "scaleY",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 0.6,
+                  "easing": "easeInOut",
+                  "spring": {
+                    "stiffness": 150,
+                    "damping": 18,
+                    "mass": 1
+                  }
+                },
+                {
+                  "frame": 40,
+                  "value": 4,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 172,
+                  "value": 4,
+                  "easing": "easeInOut",
+                  "spring": {
+                    "stiffness": 190,
+                    "damping": 20,
+                    "mass": 1
+                  }
+                },
+                {
+                  "frame": 205,
+                  "value": 4.8,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "icon-rotate",
+              "targetId": "icon",
+              "property": "rotation",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": -30,
+                  "easing": "easeOut"
+                },
+                {
+                  "frame": 50,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "draw",
+              "targetId": "mark",
+              "property": "trimEnd",
+              "keyframes": [
+                {
+                  "frame": 5,
+                  "value": 0,
+                  "easing": "linear"
+                },
+                {
+                  "frame": 58,
+                  "value": 1,
+                  "easing": "linear"
+                }
+              ]
+            },
+            {
+              "id": "head-trim",
+              "targetId": "mark",
+              "property": "trimStart",
+              "keyframes": [
+                {
+                  "frame": 58,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 86,
+                  "value": 0.38,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "morph",
+              "targetId": "mark",
+              "property": "morphProgress",
+              "keyframes": [
+                {
+                  "frame": 74,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 138,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "morph-stroke",
+              "targetId": "mark",
+              "property": "strokeWidth",
+              "keyframes": [
+                {
+                  "frame": 138,
+                  "value": 7,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 166,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "morph-fill",
+              "targetId": "mark",
+              "property": "fill",
+              "keyframes": [
+                {
+                  "frame": 138,
+                  "value": "none",
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 172,
+                  "value": "#8ee6c6",
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "word-in",
+              "targetId": "wordmark",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 180,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 214,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "word-rise",
+              "targetId": "wordmark",
+              "property": "y",
+              "keyframes": [
+                {
+                  "frame": 180,
+                  "value": 20,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 222,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "sub-in",
+              "targetId": "subtitle",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 196,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 232,
+                  "value": 0.8,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "sub-space",
+              "targetId": "subtitle",
+              "property": "letterSpacing",
+              "keyframes": [
+                {
+                  "frame": 196,
+                  "value": 18,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 240,
+                  "value": 8,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "bg-angle",
+              "targetId": "bg-grad",
+              "property": "gradientAngle",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 20,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 299,
+                  "value": 340,
+                  "easing": "easeInOut"
+                }
+              ]
+            }
+          ],
+          "defs": {
+            "gradients": [
+              {
+                "id": "bg-grad",
+                "type": "linear",
+                "x1": 0,
+                "y1": 0,
+                "x2": 0.8,
+                "y2": 1,
+                "cx": 0.5,
+                "cy": 0.5,
+                "r": 0.5,
+                "stops": [
+                  {
+                    "offset": 0,
+                    "color": "#0b1418"
+                  },
+                  {
+                    "offset": 1,
+                    "color": "#14343a"
+                  }
+                ]
+              },
+              {
+                "id": "glow-grad",
+                "type": "radial",
+                "x1": 0,
+                "y1": 0,
+                "x2": 1,
+                "y2": 0,
+                "cx": 0.5,
+                "cy": 0.4,
+                "r": 0.5,
+                "stops": [
+                  {
+                    "offset": 0,
+                    "color": "#8ee6c6"
+                  },
+                  {
+                    "offset": 1,
+                    "color": "#0b1418"
+                  }
+                ]
+              }
+            ],
+            "masks": []
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "stage-in",
+          "atFrame": 0,
+          "durationFrames": 22,
+          "easing": "easeOut",
+          "easingBezier": [
+            0.16,
+            1,
+            0.3,
+            1
+          ],
+          "targetId": "icon-stage",
+          "kind": "enter"
+        },
+        {
+          "id": "camera-close",
+          "atFrame": 80,
+          "durationFrames": 100,
+          "easing": "easeInOut",
+          "kind": "camera",
+          "payload": {
+            "targetId": "icon-stage",
+            "zoom": 2.2,
+            "nodeId": "mark"
+          }
+        },
+        {
+          "id": "camera-back",
+          "atFrame": 200,
+          "durationFrames": 60,
+          "easing": "easeInOut",
+          "kind": "camera",
+          "payload": {
+            "targetId": "icon-stage",
+            "zoom": 1.2,
+            "nodeId": "icon"
+          }
+        }
+      ],
+      "narrationIds": [],
+      "sourceIds": [],
+      "props": {
+        "legend": false
+      }
+    }
+  ]
+}

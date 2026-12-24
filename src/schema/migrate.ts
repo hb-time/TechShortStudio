@@ -14,8 +14,9 @@ export interface MigrationResult {
  * Pure, in-memory upgrade of older specs to the current schema version.
  * Unknown versions are returned untouched so the schema reports the error.
  *
- * 0.1 → 0.2 is metadata-only: every v0.2 field (annotation/image elements,
- * captions.maxLines/style, scenes[].layout) is optional with defaults.
+ * 0.1 → 0.2 and 0.2 → 0.3 are metadata-only: every newer field (annotation/
+ * image/svg elements, captions, layout, SVG tracks) is optional with defaults,
+ * so existing projects load without loss.
  */
 export function migrateSpec(raw: unknown): MigrationResult {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
@@ -26,14 +27,14 @@ export function migrateSpec(raw: unknown): MigrationResult {
   if (from === SCHEMA_VERSION) {
     return { raw, migrated: false, from, to: SCHEMA_VERSION, notes: [] };
   }
-  if (from === "0.1") {
+  if (from === "0.1" || from === "0.2") {
     return {
       raw: { ...record, schemaVersion: SCHEMA_VERSION },
       migrated: true,
       from,
       to: SCHEMA_VERSION,
       notes: [
-        "schemaVersion 0.1 → 0.2（仅版本号；captions.maxLines/style、scenes[].layout、annotation/image 元素均为可选）",
+        `${from} → ${SCHEMA_VERSION}（仅版本号；rotation、annotation/image/svg 元素、字幕样式、scenes[].layout 与 SVG 属性轨道均为可选字段）`,
       ],
     };
   }

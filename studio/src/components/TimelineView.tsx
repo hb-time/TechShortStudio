@@ -6,6 +6,13 @@ import { shallowEqual, useStudioSelector, useStudioStore } from "../useStudio";
 import type { TrackKey } from "../store";
 import { splitPathDuration } from "../../../src/compiler/camera";
 import { clampLeftTrimDelta } from "../timelineMath";
+import type { SvgElement } from "../../../src/schema/elements";
+
+interface SvgKeyDrag {
+  startX: number;
+  delta: number;
+  items: { trackId: string; frame: number }[];
+}
 
 const LABEL_WIDTH = 132;
 
@@ -109,6 +116,7 @@ export function TimelineView() {
     editorLocked: state.editorLocked,
     trackLocks: state.trackLocks,
     trackHidden: state.trackHidden,
+    selectedSvgKeys: state.selectedSvgKeys,
   }), shallowEqual);
   const lang = player.lang;
   const timeline = player.timeline;
@@ -119,6 +127,8 @@ export function TimelineView() {
   const [dragging, setDragging] = useState<DragState | null>(null);
   const [marquee, setMarquee] = useState<MarqueeState | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  const [svgKeyDrag, setSvgKeyDrag] = useState<SvgKeyDrag | null>(null);
+  const svgKeyDragRef = useRef<SvgKeyDrag | null>(null);
   const dragRef = useRef<DragState | null>(null);
   dragRef.current = dragging;
 
@@ -135,6 +145,30 @@ export function TimelineView() {
       scroller.scrollLeft = Math.max(0, x - visible * 0.25);
     }
   }, [player.playhead, player.playing, player.followPlayhead, ppf, timeline]);
+
+  useEffect(() => {
+    const onMove = (event: PointerEvent) => {
+      const drag = svgKeyDragRef.current;
+      if (!drag) return;
+      const delta = Math.round((event.clientX - drag.startX) / ppf);
+      const next = { ...drag, delta };
+      svgKeyDragRef.current = next;
+      setSvgKeyDrag(next);
+    };
+    const onUp = () => {
+      const drag = svgKeyDragRef.current;
+      if (!drag) return;
+      svgKeyDragRef.current = null;
+      setSvgKeyDrag(null);
+      if (drag.delta !== 0) store.moveSelectedSvgKeys(drag.delta);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+  }, [ppf, store]);
 
   // Load audio waveforms for audio events.
   const audioPaths = useMemo(() => {
@@ -199,10 +233,13 @@ export function TimelineView() {
 
   const activeScene = timeline.scenes.find((sc) => sc.id === player.selection.sceneId) ?? timeline.scenes[0];
   const sceneObjects = activeScene
-    ? activeScene.elements.filter((e) => !e.bleed && e.type !== "flow" && e.type !== "annotation")
+    ? activeScene.elements.filter((e) => (e.type === "svg" || !e.bleed) && e.type !== "flow" && e.type !== "annotation")
     : [];
   const sceneActions = activeScene?.actions ?? [];
   const specScene = spec.scenes.find((sc) => sc.id === activeScene?.id) ?? null;
+  const selectedSvgElement = specScene?.elements.find(
+    (element): element is SvgElement => element.type === "svg" && element.id === player.selection.elementId,
+  ) ?? null;
   const sceneStart = activeScene?.range.start ?? 0;
   const findActionWithScene = (actionId: string): { sceneId: string; sceneStart: number; scene: (typeof spec.scenes)[number]; action: import("../../../src/schema/actions").Action } | null => {
     for (const scene of spec.scenes) {
@@ -1109,6 +1146,62 @@ export function TimelineView() {
               </TimelineRow>
             );
           })}
+
+          {selectedSvgElement
+            ? selectedSvgElement.tracks.map((track) => {
+                const keySelected = (frame: number) => player.selectedSvgKeys.some((item) => item.trackId === track.id && item.frame === frame);
+                return (
+                  <TimelineRow
+                    key={`svg-track-${track.id}`}
+                    label={
+                      <button
+                        type="button"
+                        className={`tl-obj-label ${player.selection.svgTrackId === track.id ? "is-selected" : ""}`}
+                        onClick={() => store.selectSvgTrack(track.id)}
+                        title={`${track.id} · ${track.targetId}.${track.property}`}
+                      >
+                        {track.targetId}.{track.property}
+                      </button>
+                    }
+                    width={totalWidth}
+                    trackHidden={Boolean(player.trackHidden.objects)}
+                    trackLocked={Boolean(player.trackLocks.objects)}
+                  >
+                    {track.keyframes.map((keyframe) => {
+                      const dragging = svgKeyDrag?.items.some((item) => item.trackId === track.id && item.frame === keyframe.frame);
+                      const frame = sceneStart + keyframe.frame + (dragging ? svgKeyDrag!.delta : 0);
+                      return (
+                        <div
+                          key={`${track.id}-${keyframe.frame}`}
+                          className={`tl-svg-key ${keySelected(keyframe.frame) ? "is-selected" : ""}`}
+                          data-svg-track-id={track.id}
+                          data-key-frame={keyframe.frame}
+                          style={{ left: frame * ppf }}
+                          title={`${track.targetId}.${track.property} · f${keyframe.frame} · ${keyframe.easing}${keyframe.spring ? " · spring" : ""}`}
+                          onPointerDown={(e) => {
+                            if (e.button !== 0) return;
+                            e.stopPropagation();
+                            e.preventDefault();
+                            const wasSelected = keySelected(keyframe.frame);
+                            if (e.shiftKey) store.selectSvgKeys([{ trackId: track.id, frame: keyframe.frame }], true);
+                            else if (!wasSelected) store.selectSvgKeys([{ trackId: track.id, frame: keyframe.frame }]);
+                            const items = wasSelected && !e.shiftKey
+                              ? player.selectedSvgKeys
+                              : store.state.selectedSvgKeys;
+                            const targetItems = items.length > 0 ? items : [{ trackId: track.id, frame: keyframe.frame }];
+                            const drag = { startX: e.clientX, delta: 0, items: targetItems };
+                            svgKeyDragRef.current = drag;
+                            setSvgKeyDrag(drag);
+                          }}
+                        >
+                          ◆
+                        </div>
+                      );
+                    })}
+                  </TimelineRow>
+                );
+              })
+            : null}
 
           {/* Actions */}
           <TimelineRow label={pick(lang, "动作 / 关键帧", "Actions / keys")} width={totalWidth} trackHidden={Boolean(player.trackHidden.actions)} trackLocked={Boolean(player.trackLocks.actions)} onLanePointerDown={(e) => beginLaneMarquee("actions", e)}>

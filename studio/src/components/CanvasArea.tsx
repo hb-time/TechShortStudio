@@ -4,6 +4,9 @@ import { TechShortVideo } from "../../../src/engine/TechShortVideo";
 import { elementMotion } from "../../../src/engine/actionMath";
 import { focusStateAt } from "../../../src/compiler/focus";
 import type { SceneElement } from "../../../src/schema/elements";
+import type { SvgElement } from "../../../src/schema/elements";
+import { svgNodeBoxes } from "../../../src/svg/evaluate";
+import { pointAtProgress, samplePathData } from "../../../src/svg/path";
 import type { Rect } from "../../../src/schema/common";
 import { captionRect, coverSafeRect, safeAreaRect } from "../../../src/theme/layout";
 import { getTheme } from "../../../src/theme/themes";
@@ -40,8 +43,34 @@ interface InlineEdit {
   value: string;
 }
 
+interface SvgNodeDrag {
+  nodeId: string;
+  mode: "move" | "scale" | "rotate";
+  startX: number;
+  startY: number;
+  box: { x: number; y: number; w: number; h: number };
+  base: { x: number; y: number; scaleX: number; scaleY: number; rotation: number };
+  unit: number;
+  centerClientX: number;
+  centerClientY: number;
+  startAngle: number;
+  dx: number;
+  dy: number;
+  factor: number;
+  angle: number;
+}
+
 const SNAP_PX = 6;
 const EMPTY_HIDDEN: string[] = [];
+
+function findSvgNodeIn(nodes: SvgElement["nodes"], id: string): SvgElement["nodes"][number] | null {
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    const nested = findSvgNodeIn(node.children, id);
+    if (nested) return nested;
+  }
+  return null;
+}
 
 export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void }) {
   const store = useStudioStore();
@@ -53,6 +82,8 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
   const [marquee, setMarquee] = useState<CanvasMarquee | null>(null);
   const [inlineEdit, setInlineEdit] = useState<InlineEdit | null>(null);
   const [inlineComposing, setInlineComposing] = useState(false);
+  const [svgDrag, setSvgDrag] = useState<SvgNodeDrag | null>(null);
+  const svgDragRef = useRef<SvgNodeDrag | null>(null);
   const inlineCommitRef = useRef(false);
 
   const s = useStudioSelector(
@@ -144,6 +175,46 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
     : 1;
   const displayScale = Math.max(0.05, fit) * s.canvasZoom;
   const displayW = timeline ? timeline.width * displayScale : 0;
+
+  useEffect(() => {
+    const onMove = (event: PointerEvent) => {
+      const drag = svgDragRef.current;
+      if (!drag) return;
+      const dx = event.clientX - drag.startX;
+      const dy = event.clientY - drag.startY;
+      let factor = drag.factor;
+      let angle = drag.angle;
+      if (drag.mode === "scale") {
+        factor = Math.max(0.02, (drag.box.w + dx / displayScale) / Math.max(1, drag.box.w));
+      } else if (drag.mode === "rotate") {
+        const current = (Math.atan2(event.clientY - drag.centerClientY, event.clientX - drag.centerClientX) * 180) / Math.PI;
+        angle = current - drag.startAngle;
+      }
+      const next = { ...drag, dx, dy, factor, angle };
+      svgDragRef.current = next;
+      setSvgDrag(next);
+    };
+    const onUp = () => {
+      const drag = svgDragRef.current;
+      if (!drag) return;
+      svgDragRef.current = null;
+      setSvgDrag(null);
+      if (Math.abs(drag.dx) < 1 && Math.abs(drag.dy) < 1 && Math.abs(drag.angle) < 0.5 && drag.factor === 1) return;
+      if (drag.mode === "move") {
+        store.updateSvgNode(drag.nodeId, { transform: { x: drag.base.x + drag.dx / drag.unit, y: drag.base.y + drag.dy / drag.unit } });
+      } else if (drag.mode === "scale") {
+        store.updateSvgNode(drag.nodeId, { transform: { scaleX: Math.max(0.001, drag.base.scaleX * drag.factor), scaleY: Math.max(0.001, drag.base.scaleY * drag.factor) } });
+      } else {
+        store.updateSvgNode(drag.nodeId, { transform: { rotation: drag.base.rotation + drag.angle } });
+      }
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+  }, [store, displayScale]);
   const displayH = timeline ? timeline.height * displayScale : 0;
   const scaleRef = useRef(displayScale);
   scaleRef.current = displayScale;
@@ -182,6 +253,29 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
   const elementsOutputHidden = Boolean(currentScene?.hideElements);
   const objectsTrackHidden = Boolean(s.trackHidden.objects);
   const objectsTrackLocked = Boolean(s.trackLocks.objects);
+  const selectedSvgElement =
+    currentScene?.elements.find((element): element is SvgElement => element.id === selectedElementId && element.type === "svg") ?? null;
+  const selectedSvgBoxes = selectedSvgElement
+    ? svgNodeBoxes(selectedSvgElement, Math.max(0, s.playhead - currentScene!.range.start))
+    : [];
+  const selectedSvgNode = selectedSvgElement && s.selection.svgNodeId
+    ? findSvgNodeIn(selectedSvgElement.nodes, s.selection.svgNodeId)
+    : null;
+  const selectedMotionD = selectedSvgNode?.pathMotion
+    ? selectedSvgNode.pathMotion.path ?? (selectedSvgNode.pathMotion.nodeId ? findSvgNodeIn(selectedSvgElement!.nodes, selectedSvgNode.pathMotion.nodeId)?.geometry.d ?? null : null)
+    : null;
+  let motionStart: { x: number; y: number } | null = null;
+  let motionEnd: { x: number; y: number } | null = null;
+  if (selectedMotionD) {
+    try {
+      const sample = samplePathData(selectedMotionD);
+      motionStart = pointAtProgress(sample, 0);
+      motionEnd = pointAtProgress(sample, 1);
+    } catch {
+      motionStart = null;
+      motionEnd = null;
+    }
+  }
 
   const visibleElements = currentScene
     ? currentScene.elements.filter((element) => {
@@ -428,6 +522,43 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
     const x = (event.clientX - rect.left) / displayScale;
     const y = (event.clientY - rect.top) / displayScale;
     store.addImageAssetAt(path, { x, y });
+  };
+
+  const beginSvgNodeDrag = (
+    event: React.PointerEvent,
+    node: NonNullable<ReturnType<typeof svgNodeBoxes>[number]>,
+    mode: SvgNodeDrag["mode"],
+    element: SvgElement,
+  ) => {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    event.preventDefault();
+    const local = node.box;
+    const box = frameRef.current?.getBoundingClientRect();
+    if (!box) return;
+    const centerClientX = box.left + (local.x + local.w / 2) * displayScale;
+    const centerClientY = box.top + (local.y + local.h / 2) * displayScale;
+    const unit = Math.max(0.0001, displayScale * Math.min(element.rect.w / element.viewBox.w, element.rect.h / element.viewBox.h));
+    const transform = findSvgNodeIn(element.nodes, node.id)?.transform ?? { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0 };
+    const drag: SvgNodeDrag = {
+      nodeId: node.id,
+      mode,
+      startX: event.clientX,
+      startY: event.clientY,
+      box: local,
+      base: { x: transform.x, y: transform.y, scaleX: transform.scaleX, scaleY: transform.scaleY, rotation: transform.rotation },
+      unit,
+      centerClientX,
+      centerClientY,
+      startAngle: (Math.atan2(event.clientY - centerClientY, event.clientX - centerClientX) * 180) / Math.PI,
+      dx: 0,
+      dy: 0,
+      factor: 1,
+      angle: 0,
+    };
+    svgDragRef.current = drag;
+    setSvgDrag(drag);
+    store.selectSvgNode(node.id, event.shiftKey);
   };
 
   return (
@@ -726,6 +857,76 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                               title={pick(lang, "拖拽调整尺寸", "Drag to resize")}
                               onPointerDown={(e) => startDragWithPreviewFix(e, element, "resize")}
                             />
+                          ) : null}
+                        </div>
+                      );
+                    })
+                  : null}
+                {selectedSvgElement && selectedMotionD ? (
+                  <svg
+                    className="svg-motion-path"
+                    viewBox={`${selectedSvgElement.viewBox.x} ${selectedSvgElement.viewBox.y} ${selectedSvgElement.viewBox.w} ${selectedSvgElement.viewBox.h}`}
+                    preserveAspectRatio={selectedSvgElement.preserveAspectRatio}
+                    style={{
+                      left: selectedSvgElement.rect.x * displayScale,
+                      top: selectedSvgElement.rect.y * displayScale,
+                      width: selectedSvgElement.rect.w * displayScale,
+                      height: selectedSvgElement.rect.h * displayScale,
+                    }}
+                  >
+                    <path d={selectedMotionD} fill="none" stroke="#ffd166" strokeWidth={2} strokeDasharray="10 8" vectorEffect="non-scaling-stroke" />
+                    {motionStart ? <circle cx={motionStart.x} cy={motionStart.y} r={9} fill="#8ee6c6" stroke="#061417" strokeWidth={1.5} /> : null}
+                    {motionEnd ? <circle cx={motionEnd.x} cy={motionEnd.y} r={9} fill="#ef476f" stroke="#061417" strokeWidth={1.5} /> : null}
+                  </svg>
+                ) : null}
+                {selectedSvgElement
+                  ? selectedSvgBoxes.map((node) => {
+                      const preview = svgDrag && svgDrag.nodeId === node.id ? svgDrag : null;
+                      const selected = s.selection.svgNodeIds?.includes(node.id) ?? node.id === s.selection.svgNodeId;
+                      const primary = node.id === s.selection.svgNodeId;
+                      const box = preview
+                        ? {
+                            x: node.box.x + (preview.mode === "move" ? preview.dx / displayScale : 0),
+                            y: node.box.y + (preview.mode === "move" ? preview.dy / displayScale : 0),
+                            w: Math.max(2, node.box.w * (preview.mode === "scale" ? preview.factor : 1)),
+                            h: Math.max(2, node.box.h * (preview.mode === "scale" ? preview.factor : 1)),
+                          }
+                        : node.box;
+                      const rotation = preview?.mode === "rotate" ? preview.angle : 0;
+                      return (
+                        <div
+                          key={`svg-node-${node.id}`}
+                          className={`svg-node-box ${selected ? "is-selected" : ""} ${primary ? "is-primary" : ""} ${node.depth > 0 ? "is-child" : ""}`}
+                          data-svg-node-box={node.id}
+                          style={{
+                            left: box.x * displayScale,
+                            top: box.y * displayScale,
+                            width: Math.max(2, box.w * displayScale),
+                            height: Math.max(2, box.h * displayScale),
+                            ...(rotation ? { transform: `rotate(${rotation}deg)`, transformOrigin: "50% 50%" } : {}),
+                          }}
+                          onPointerDown={(e) => {
+                            if ((e.target as HTMLElement).dataset.handle) return;
+                            beginSvgNodeDrag(e, node, "move", selectedSvgElement);
+                          }}
+                          title={`${node.id} · ${node.type}${node.name ? ` · ${node.name}` : ""}`}
+                        >
+                          {primary ? <span className="svg-node-tag">{node.id}</span> : null}
+                          {primary ? (
+                            <>
+                              <span
+                                className="svg-node-handle is-scale"
+                                data-handle="svg-scale"
+                                title={pick(lang, "拖拽缩放节点", "Scale node")}
+                                onPointerDown={(e) => beginSvgNodeDrag(e, node, "scale", selectedSvgElement)}
+                              />
+                              <span
+                                className="svg-node-handle is-rotate"
+                                data-handle="svg-rotate"
+                                title={pick(lang, "拖拽旋转节点", "Rotate node")}
+                                onPointerDown={(e) => beginSvgNodeDrag(e, node, "rotate", selectedSvgElement)}
+                              />
+                            </>
                           ) : null}
                         </div>
                       );

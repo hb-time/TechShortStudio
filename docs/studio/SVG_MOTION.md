@@ -1,0 +1,130 @@
+# TechShort Studio｜节点级 SVG Motion 升级（schema 0.3）
+
+本文件记录通用 SVG 动画工作台的实际能力、数据契约、编辑闭环、演示与测试证据。
+结论只依据本仓库已经执行过的命令与输出；未验证项在“剩余限制”中明确列出。
+
+## 0. 功能矩阵
+
+| 能力 | 状态 | 证据 / 说明 |
+|---|---|---|
+| 原生 SVG 元素 + 递归节点树（g/path/rect/circle/ellipse/line/polyline/polygon/text） | **PASS** | `src/schema/svg.ts`、`src/primitives/SvgBlock.tsx`；demo A/B/C |
+| 稳定 ID、父子层级、局部 transform/anchor、style/visibility | **PASS** | 同左；保存/重开 E2E |
+| 本地 SVG 安全导入、脚本/事件/外链/CSS/SMIL 清洗 | **PASS** | `src/svg/import.ts`；恶意 SVG 单测；HTTP 上传解析回归 |
+| 子节点选择、展开树、Shift 多选、编组/解组 | **PASS** | Studio SVG tree、Canvas 节点框、`groupSvgNodes/ungroupSvgNode` |
+| 节点属性轨道（位置/缩放/旋转/anchor/opacity/fill/stroke/strokeWidth） | **PASS** | `SvgTrack` + 编译器校验 + Inspector/Timeline |
+| Trim Path、dashoffset、路径跟随 | **PASS** | `src/svg/path.ts`、`pathMotion`、demo A/B/C |
+| 任意属性组合、同帧多属性、easing/cubic-bezier/spring | **PASS** | 多轨道 demo/测试；`actionProgress` 修复 enter/exit 曲线 |
+| Path Morph（兼容直接、不同构重采样） | **PASS** | `morphPathData`；demo A |
+| 动态 mask/clipPath | **PASS** | defs + `maskX/Y/Scale/Opacity`；demo C |
+| 渐变动画 | **PASS（角度 + stop 平移）** | `gradientAngle/gradientStopOffset`；demo A/B/C |
+| 重复器 + 分批错峰 | **PASS** | `repeat.count/offset/delay`；demo C |
+| 曲线网络分支数据流 | **PASS** | `flow.edges[].d` + 多活动 flow；demo B |
+| 相机跟踪节点 | **PASS** | `camera.payload.nodeId`；demo A/C |
+| 运动路径可视化 | **PASS** | Canvas 虚线路径 + 起终点标记 |
+| Bezier 锚点/控制柄图形化编辑 | **PARTIAL / BLOCKED** | 当前通过 Inspector `path d` 文本编辑；图形拖柄未实现 |
+| Timeline SVG lane 矩形框选 | **PARTIAL / BLOCKED** | 支持 Shift 多选 + 批量拖动，无 marquee |
+| Mask 形状自身 morph | **PARTIAL** | 仅 mask 平移/缩放/透明度 |
+| 逐 stop 渐变颜色/位置独立轨道 | **PARTIAL** | 支持角度与 stop 整体平移，不支持逐 stop 独立颜色轨道 |
+| 旧项目 0.1/0.2 兼容 | **PASS** | migration + tests；`schemaVersion` 0.3 |
+
+## 1. 架构
+
+
+
+- **数据契约**：`src/schema/svg.ts` 新增 `SvgElement`、递归 `SvgNode`、`SvgTrack`、`SvgKeyframe`、渐变/裁剪/遮罩 defs。`schemaVersion` 升级为 `0.3`；`0.1`/`0.2` 项目通过 metadata-only migration 无损加载。
+- **编译器**：SVG 元素进入既有 `compileSpec` → `Timeline` 流程；新增编译校验覆盖节点 ID、几何、路径、轨道目标、关键帧帧号/类型、渐变/遮罩引用和轨道冲突。
+- **渲染**：`src/primitives/SvgBlock.tsx` 使用 React SVG + Remotion 整数帧，纯函数 `src/svg/evaluate.ts` 计算节点姿态；不依赖 DOM 动画、CSS/ SMIL、浏览器时间或随机数。
+- **路径**：`src/svg/path.ts` 自行实现 M/L/H/V/C/S/Q/T/A/Z 解析、弧长采样、trim、路径跟随与 morph；无额外运行时依赖。
+- **安全导入**：`src/svg/import.ts` 解析本地 SVG 为节点树，拒绝 script/style/事件属性/foreignObject/外链/data:/DOCTYPE/ENTITY/CDATA，清洗 paint 与 defs 引用。
+- **Studio**：复用既有 command/patch 事务、undo/redo、保存重开与 JSON 契约；没有第二套编辑状态。
+
+## 2. 原生 SVG 场景图
+
+支持节点：`g`、`path`、`rect`、`circle`、`ellipse`、`line`、`polyline`、`polygon`、`text`。
+
+每个节点包含：
+
+- 稳定 `id`、`name`、`hidden`、父子 `children`；
+- 局部变换 `x / y / scaleX / scaleY / rotation / anchorX / anchorY`；
+- 样式 `opacity / fill / stroke / strokeWidth / strokeDasharray / linecap / linejoin / fillRule / clipPathId / maskId`；
+- 几何（path d、rect、circle/ellipse、line、points、text 字体属性）；
+- 可选 `pathMotion`（跟随一条本地 path 或另一个 path 节点，支持切线朝向）；
+- 可选 `morph`（兼容结构直接插值，不兼容结构按弧长重采样）；
+- 可选 `repeat`（count / dx / dy / stagger delay）。
+
+保留 `viewBox`、本地渐变、clipPath、mask、text 与层级 transform。静态 `image` 与可编辑 `svg` 是两种独立元素；导入 SVG 后可在 Studio 树中选择子节点、展开层级、Shift 多选、组内选择、编组/解组。
+
+## 3. 属性关键帧
+
+轨道属性：`x`、`y`、`scaleX`、`scaleY`、`rotation`、`anchorX`、`anchorY`、`letterSpacing`、`opacity`、`fill`、`stroke`、`strokeWidth`、`trimStart`、`trimEnd`、`trimOffset`、`pathProgress`、`morphProgress`、`dashOffset`、`gradientAngle`、`gradientStopOffset`、`maskX`、`maskY`、`maskScale`、`maskOpacity`。
+
+规则：
+
+- 帧为场景内整数帧；同一 track 同一帧只允许一个 keyframe（编译报错）。
+- 第一个 keyframe 之前保持其值；最后 keyframe 之后保持其值。
+- 数字线性插值；颜色（hex/rgb/rgba/常用命名色）在 RGB(A) 空间插值；无法解析的颜色按离散步进。
+- 每个 keyframe 可指定 `easing`、自定义 cubic-bezier，或确定性 spring（stiffness/damping/mass）。
+- 同一 `targetId + property` 只能有一条轨道（`SVG_TRACK_CONFLICT`），避免双重写入。
+- `trimStart/trimEnd/pathProgress/morphProgress` 限定 0..1；opacity 限定 0..1；其余由渲染/编译检查有限数。
+- 轨道目标可以是节点，也可以是渐变/遮罩 id（defs 级动画）。
+- 组轨道影响父级 transform，子节点继承；重复器每个副本按其 `delayFrames` 独立评估同一条轨道（错峰）。
+
+`enter/exit` 已改为使用统一 `actionProgress`，自定义 cubic-bezier 现在同时作用于 presence，而不是固定 `easeOut`。
+
+## 4. 高级运动
+
+- **Path Morph**：同子路径/同命令结构的路径直接插值控制点；结构不同则按弧长重采样为同一采样数，输出仍是合法 path。`morph.mode = "reject"` 时编译拒绝不兼容目标。
+- **Path Follow**：弧长采样后取点/切线；`orient` 控制旋转；进度由 `pathProgress` 轨道驱动，因此速度曲线、停留、倒序都由关键帧决定。
+- **Trim / Dash**：`pathLength=1` + dash 窗口实现 Trim Path；`strokeDasharray` 与 `dashOffset` 独立。
+- **Mask / Clip**：支持 rect/circle/path 的本地 clipPath/mask；`maskX/maskY/maskScale/maskOpacity` 可动画。
+- **渐变**：支持 linear/radial stops；`gradientAngle` 平滑改变线性方向，`gradientStopOffset` 平移 stop 位置。
+- **Repeater / Stagger**：`repeat.count/offsetX/offsetY/delayFrames`，同一轨道在副本间延迟评估。
+- **相机跟踪节点**：`camera.payload.nodeId` 指定 SVG 子节点；编译 keyframe 记录 `trackElementId/trackNodeId`，渲染时按该 keyframe 自己的帧求节点世界包围盒，再交给原有相机插值。坐标只从 viewBox 映射到画布一次。
+- **曲线网络数据流**：`flow.edges[].d` 可指定真实曲线；同一 flow 元素允许同帧多分支启动，`FlowPath` 同时绘制所有活动分支，信号点沿每条 edge 的弧长移动；状态动作可在到达后切换节点状态。
+
+## 5. Studio 编辑闭环
+
+- **Canvas**：选中 SVG 元素后显示节点包围框；可拖拽移动节点、右下角缩放、顶部旋转；选中带 `pathMotion` 的节点时 Canvas 显示虚线运动路径与起终点标记。Inspector 可调整 anchor/path/geometry/style。路径控制点在 Inspector 的 `path d` 编辑器中编辑（贝塞尔控制柄的图形化拖拽尚未实现）。
+- **Timeline**：对象行可选择 SVG 元素；选中 SVG 后每个属性轨道出现独立 lane，关键帧菱形支持选择、Shift 多选、拖动吸附到整数帧、批量移动、删除、复制 +5 帧。曲线在 Inspector 中编辑。
+- **Inspector**：节点树（展开/收起、可见性、编组/解组）；节点 transform/style/geometry；属性轨道列表；当前帧值 + “添加关键帧”；每个关键帧的 frame/value/easing/bezier/spring 编辑。
+- **导入**：LeftPanel 拾取本地 `.svg` 文件 → 服务端安全解析 → 作为原生 `svg` 元素插入当前场景；素材路径保留为 provenance。
+- **事务**：所有节点/轨道/关键帧/编组操作走 `EditorCommand`，一次命令一次 undo；保存/重开使用同一 VideoSpec/JSON。
+
+## 6. 演示项目
+
+| 项目 | 内容 | 文件 |
+|---|---|---|
+| A. 图标描边 → 形变 → Logo 收束 | 导入 SVG path、trim 描边、morph 到闭合 logo、spring 缩放、文字字距、相机节点跟踪 | `examples/svg-demo-a-icon.json` |
+| B. 键盘信号沿曲线网络 | 芯片→路由器→三个设备，曲线 edge + 同时分支 flow、到达后状态、SVG 电缆/扫描/渐变与相机 | `examples/svg-demo-b-network.json` |
+| C. 编组 / 遮罩 / 错峰 / 相机跟随 | group 轨道、动态圆形 clip、repeater+stagger、独立节点轨道、路径跟随相机、渐变角度 | `examples/svg-demo-c-composite.json` |
+| 压力 | 60s / 101 节点 / 300 属性轨道 / 801 keyframes | `examples/svg-stress-100.json` |
+
+生成脚本：`npx tsx scripts/make-svg-demos.ts`。
+
+## 7. 实际证据
+
+- `npm run studio:svg-e2e`（Chromium）：**30 checks PASSED**。涵盖真实文件导入（9 节点、clipPath、渐变）、子节点选择、添加 x 属性关键帧、撤销/重做、保存/重开、重开继续编辑、Player 正反向 seek 同帧哈希一致、队列两次渲染像素一致、队列与 CLI 渲染像素一致、45 帧 H.264/AAC MP4。
+- `npm run studio:svg-perf`：**9 checks PASSED**。60s/101 节点/300 轨道/801 keyframes 项目：open ≈1173ms，最差 seek ≈19ms，3s 播放 ≈26.77fps，添加关键帧 ≈263ms，保存 ≈70ms；无 page/console error。
+- `npm run studio:svg-demos`：三个 demo 各真实 PNG + 45 帧 MP4，重复帧哈希一致；ffprobe 校验 PNG 1080×1920、H.264 1080×1920、45 帧、AAC。
+- 证据目录：`docs/studio/svg-motion/`（`demos.json`、`svg-motion-e2e.json`、`svg-perf.json`、PNG/MP4）。
+- 回归：`npm test` 254 passed；`studio:e2e` 208+129；`studio:acceptance` 76；`studio:perf` 12 passed；typecheck/lint/format/build 通过。
+
+## 8. 剩余限制
+
+- SVG 导入不接受 `skew`/filter/foreignObject/`use`/外部图片引用；遇到时明确拒绝或提示先在源文件展开，不会静默生成错误树。
+- 路径编辑目前是 Inspector 的 `path d` 文本提交；贝塞尔锚点/控制柄的图形化拖拽尚未实现（Canvas 已显示 pathMotion 路径与起终点，但不可直接拖控制点）。
+- 时间轴 SVG lane 支持 Shift 多选与批量移动，但没有矩形框选；现有 actions lane 的框选仍是原有能力。
+- 动态 mask/clip 只支持 rect/circle/path 的平移/缩放/透明度参数，不支持 mask 形状自身 morph。
+- 渐变动画支持方向与 stop 平移，不支持逐 stop 颜色/位置独立轨道。
+- Safari 真机/iOS 未在本轮验证；Chromium/Firefox/WebKit 的既有回归范围不变。
+- 这些项目为本地工作台演示，未发布正式版本、未加入账号/云协作/多租户。
+
+## 9. 复现
+
+```bash
+npx tsx scripts/make-svg-demos.ts
+npm run validate -- examples/svg-demo-a-icon.json examples/svg-demo-b-network.json examples/svg-demo-c-composite.json examples/svg-stress-100.json
+STUDIO_BROWSER_EXECUTABLE=<chromium> npm run studio:svg-demos
+STUDIO_E2E_BROWSER=chromium STUDIO_CHROMIUM_PATH=<chromium> npm run studio:svg-e2e
+STUDIO_E2E_BROWSER=chromium STUDIO_CHROMIUM_PATH=<chromium> npm run studio:svg-perf
+```

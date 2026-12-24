@@ -60,6 +60,14 @@ export interface AssetRecord {
   meta: Record<string, unknown>;
 }
 
+export interface SvgImportPayload {
+  viewBox: { x: number; y: number; w: number; h: number };
+  preserveAspectRatio: string;
+  nodes: import("../../src/schema/svg").SvgNode[];
+  tracks: import("../../src/schema/svg").SvgTrack[];
+  defs: import("../../src/schema/svg").SvgDefs;
+}
+
 export interface ValidateResult {
   schemaDiagnostics: import("../../src/schema/diagnostics").Diagnostic[];
   compileDiagnostics: import("../../src/schema/diagnostics").Diagnostic[];

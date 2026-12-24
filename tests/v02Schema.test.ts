@@ -19,27 +19,28 @@ describe("schema 0.2 and migration", () => {
     const result = compileSpec(EXAMPLES["rest-api"]);
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.timeline.schemaVersion).toBe("0.2");
+      expect(result.timeline.schemaVersion).toBe("0.3");
       expect(result.timeline.captionStyle).toBe("boxed");
       expect(result.timeline.captionMaxLines).toBe(2);
     }
   });
 
-  it("migrates 0.1 → 0.2 without changing anything else", () => {
+  it("migrates 0.1 → 0.3 without changing anything else", () => {
     const raw = clone(EXAMPLES["rest-api"]) as Record<string, unknown>;
     const result = migrateSpec(raw);
     expect(result.migrated).toBe(true);
     expect(result.from).toBe("0.1");
-    expect(result.to).toBe("0.2");
-    expect((result.raw as Record<string, unknown>).schemaVersion).toBe("0.2");
+    expect(result.to).toBe("0.3");
+    expect((result.raw as Record<string, unknown>).schemaVersion).toBe("0.3");
     expect({ ...(result.raw as Record<string, unknown>), schemaVersion: "0.1" }).toEqual(raw);
     expect(result.notes.length).toBeGreaterThan(0);
   });
 
-  it("leaves 0.2 and unknown versions untouched", () => {
+  it("upgrades 0.2 and leaves unknown versions untouched", () => {
     const already = migrateSpec(EXAMPLES["v02-features"]);
-    expect(already.migrated).toBe(false);
+    expect(already.migrated).toBe(true);
     expect(already.from).toBe("0.2");
+    expect(already.to).toBe("0.3");
     const unknown = migrateSpec({ schemaVersion: "9.9" });
     expect(unknown.migrated).toBe(false);
     expect((unknown.raw as Record<string, unknown>).schemaVersion).toBe("9.9");

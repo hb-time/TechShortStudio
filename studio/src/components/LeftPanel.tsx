@@ -355,6 +355,11 @@ function AssetsTab() {
             const file = e.target.files?.[0];
             e.target.value = "";
             if (!file) return;
+            if (file.name.toLowerCase().endsWith(".svg")) {
+              const ok = await store.importSvgAsset(file);
+              if (ok) setSelected("");
+              return;
+            }
             const record = await store.uploadAsset(file);
             if (record) setSelected(record.path);
           }}

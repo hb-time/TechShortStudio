@@ -138,6 +138,7 @@ export const CameraActionSchema = z.object({
       .array(
         z.object({
           targetId: IdSchema,
+          nodeId: IdSchema.optional(),
           preset: z.enum(["overview", "detail", "close"]).optional(),
           zoom: z.number().min(1).max(3).optional(),
         }),
@@ -145,6 +146,8 @@ export const CameraActionSchema = z.object({
       .min(1)
       .max(4)
       .optional(),
+    /** Optional SVG child node inside targetId for node tracking. */
+    nodeId: IdSchema.optional(),
     /** Optional per-step durations (must sum to durationFrames). */
     pathStepFrames: z.array(z.number().int().min(1)).max(4).optional(),
     /** Optional per-step easing/curve overrides (one entry per path step). */

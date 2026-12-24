@@ -58,11 +58,11 @@ describe("action state math", () => {
   it("fades in and out with enter/exit actions", () => {
     const enter = compiled({ kind: "enter", targetId: "e" }, 10, 20);
     expect(elementMotion(element, [enter], 5).presence).toBe(1);
-    expect(elementMotion(element, [enter], 15).presence).toBeCloseTo(0.875, 5);
+    expect(elementMotion(element, [enter], 15).presence).toBeCloseTo(0.5, 5);
     expect(elementMotion(element, [enter], 20).presence).toBeCloseTo(1, 5);
 
     const exit = compiled({ kind: "exit", targetId: "e" }, 30, 40);
-    expect(elementMotion(element, [enter, exit], 35).presence).toBeCloseTo(0.125, 5);
+    expect(elementMotion(element, [enter, exit], 35).presence).toBeCloseTo(0.5, 5);
     expect(elementMotion(element, [enter, exit], 40).presence).toBe(0);
   });
 

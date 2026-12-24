@@ -6,6 +6,7 @@ import { lintDesign } from "../../src/compiler/designLint";
 import { formatDiagnostics, type Diagnostic } from "../../src/schema/diagnostics";
 import { VideoSpecSchema } from "../../src/schema/spec";
 import { APP_NAME, APP_VERSION } from "../../src/version";
+import { importedSvgElementData } from "../../src/svg/import";
 import { RenderQueue, type RenderRequest } from "./renderQueue";
 import { runRenderPreflight } from "./renderPreflight";
 import { assertJsonSize, resolveInside, StudioError } from "./security";
@@ -315,7 +316,15 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
         const overwrite = url.searchParams.get("overwrite") === "1";
         const bytes = await readBody(req, 20 * 1024 * 1024 + 1);
         const asset = saveUploadedAsset(root, { name, bytes, overwrite });
-        return sendJson(res, 200, { asset, ...scanAssets(root) });
+        let svgImport = null;
+        if (asset.path.toLowerCase().endsWith(".svg")) {
+          try {
+            svgImport = importedSvgElementData(bytes.toString("utf8"));
+          } catch (error) {
+            throw new StudioError(422, "SVG_IMPORT", `SVG 可上传但无法解析为可编辑节点：${error instanceof Error ? error.message : String(error)}`);
+          }
+        }
+        return sendJson(res, 200, { asset, svgImport, ...scanAssets(root) });
       }
       if (path === "/api/audio/waveform" && method === "GET") {
         const assetPath = url.searchParams.get("path") ?? "";

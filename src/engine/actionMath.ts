@@ -79,8 +79,7 @@ export function elementMotion(
   let presence = 1;
   let status = initialStateOf(element);
   let statusChangedAt: number | null = null;
-  let lastPresenceAction: { kind: "enter" | "exit"; start: number; end: number } | null =
-    null;
+  let lastPresenceEntry: CompiledAction | null = null;
 
   for (const entry of own) {
     const action = entry.action;
@@ -99,11 +98,7 @@ export function elementMotion(
       }
       case "enter":
       case "exit":
-        lastPresenceAction = {
-          kind: action.kind,
-          start: entry.globalStart,
-          end: entry.globalEnd,
-        };
+        lastPresenceEntry = entry;
         break;
       case "state":
         status = action.payload.to;
@@ -114,11 +109,10 @@ export function elementMotion(
     }
   }
 
-  if (lastPresenceAction) {
-    const { kind, start, end } = lastPresenceAction;
-    const raw = end <= start ? 1 : Math.min(1, Math.max(0, (frame - start) / (end - start)));
-    const eased = ease("easeOut", raw);
-    presence = kind === "enter" ? eased : 1 - eased;
+  if (lastPresenceEntry) {
+    const kind = lastPresenceEntry.action.kind;
+    const t = actionProgress(lastPresenceEntry, frame);
+    presence = kind === "enter" ? t : 1 - t;
   }
 
   return { rect, presence, status, statusChangedAt };

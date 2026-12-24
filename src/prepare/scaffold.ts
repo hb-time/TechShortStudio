@@ -1,5 +1,5 @@
 import { VideoSpecSchema, type VideoSpec } from "../schema/spec";
-import type { Template, ThemeId } from "../schema/common";
+import { SCHEMA_VERSION, type Template, type ThemeId } from "../schema/common";
 
 export interface ScaffoldOptions {
   template: Template;
@@ -267,7 +267,7 @@ export function scaffoldSpec(options: ScaffoldOptions): VideoSpec {
   }
 
   return VideoSpecSchema.parse({
-    schemaVersion: "0.2",
+    schemaVersion: SCHEMA_VERSION,
     id,
     language: "zh-CN",
     topic,

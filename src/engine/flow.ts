@@ -6,6 +6,54 @@ export interface Point {
 export interface FlowEdge {
   fromId: string;
   toId: string;
+  d?: string;
+}
+
+import { samplePathData, type PathSample } from "../svg/path";
+
+/** Path data for a flow edge; falls back to a straight segment between centers. */
+export function edgePathData(edge: FlowEdge, from: Point, to: Point): string {
+  if (edge.d) return edge.d;
+  return `M ${from.x} ${from.y} L ${to.x} ${to.y}`;
+}
+
+/** Concatenated arc-length sample for a route, following each edge's d curve. */
+export function routePathSample(
+  route: string[],
+  edges: FlowEdge[],
+  center: (id: string) => Point | null,
+): PathSample | null {
+  if (route.length < 2) return null;
+  const allPoints: Point[] = [];
+  const lengths: number[] = [];
+  let total = 0;
+  for (let i = 1; i < route.length; i += 1) {
+    const fromId = route[i - 1] as string;
+    const toId = route[i] as string;
+    const from = center(fromId);
+    const to = center(toId);
+    if (!from || !to) return null;
+    const edge =
+      edges.find((item) => item.fromId === fromId && item.toId === toId) ??
+      edges.find((item) => item.fromId === toId && item.toId === fromId);
+    const d = edge ? edgePathData(edge, from, to) : `M ${from.x} ${from.y} L ${to.x} ${to.y}`;
+    let sample: PathSample;
+    try {
+      sample = samplePathData(d, 24);
+    } catch {
+      sample = samplePathData(`M ${from.x} ${from.y} L ${to.x} ${to.y}`, 4);
+    }
+    const startPoint = sample.points[0] ?? from;
+    if (allPoints.length > 0) {
+      total += Math.hypot(startPoint.x - (allPoints[allPoints.length - 1] as Point).x, startPoint.y - (allPoints[allPoints.length - 1] as Point).y);
+    }
+    sample.points.forEach((point, index) => {
+      allPoints.push(point);
+      lengths.push(total + sample.lengths[index]!);
+    });
+    total += sample.totalLength;
+  }
+  return { points: allPoints, lengths, totalLength: total };
 }
 
 /** Shortest directed path between two nodes, inclusive endpoints. */

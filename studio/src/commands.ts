@@ -1,5 +1,7 @@
 import type { Action } from "../../src/schema/actions";
 import type { SceneElement } from "../../src/schema/elements";
+import type { SvgElement } from "../../src/schema/elements";
+import type { SvgKeyframe, SvgNode, SvgTrack } from "../../src/schema/svg";
 import type { Asset, SceneSpec } from "../../src/schema/scene";
 import { VideoSpecSchema, type VideoSpec } from "../../src/schema/spec";
 import { compileSpec } from "../../src/compiler/compile";
@@ -44,7 +46,37 @@ export type EditorCommand =
   | { type: "duplicateActions"; actionIds: string[] }
   | { type: "updateNarration"; narrationId: string; patch: Record<string, unknown> }
   | { type: "updateMusic"; patch: Record<string, unknown> }
-  | { type: "updateScene"; sceneId: string; patch: Record<string, unknown> };
+  | { type: "updateScene"; sceneId: string; patch: Record<string, unknown> }
+  | {
+      type: "updateSvgNode";
+      sceneId: string;
+      elementId: string;
+      nodeId: string;
+      patch: {
+        name?: string;
+        hidden?: boolean;
+        transform?: Partial<SvgNode["transform"]>;
+        style?: Partial<SvgNode["style"]>;
+        geometry?: Partial<SvgNode["geometry"]>;
+        repeat?: Partial<SvgNode["repeat"]>;
+      };
+    }
+  | { type: "addSvgTrack"; sceneId: string; elementId: string; track: SvgTrack }
+  | { type: "updateSvgTrack"; sceneId: string; elementId: string; trackId: string; patch: Partial<SvgTrack> }
+  | { type: "addSvgKeyframe"; sceneId: string; elementId: string; trackId: string; keyframe: SvgKeyframe }
+  | {
+      type: "updateSvgKeyframe";
+      sceneId: string;
+      elementId: string;
+      trackId: string;
+      frame: number;
+      patch: Partial<SvgKeyframe>;
+    }
+  | { type: "deleteSvgKeyframes"; sceneId: string; elementId: string; items: { trackId: string; frame: number }[] }
+  | { type: "moveSvgKeyframes"; sceneId: string; elementId: string; items: { trackId: string; frame: number }[]; deltaFrames: number }
+  | { type: "duplicateSvgKeyframes"; sceneId: string; elementId: string; items: { trackId: string; frame: number }[]; offsetFrames?: number }
+  | { type: "groupSvgNodes"; sceneId: string; elementId: string; nodeIds: string[] }
+  | { type: "ungroupSvgNode"; sceneId: string; elementId: string; nodeId: string };
 
 export type CommandResult =
   | {
@@ -75,6 +107,52 @@ function findAction(spec: VideoSpec, actionId: string, sceneId?: string): { scen
     if (index >= 0) return { scene, action: scene.actions[index] as Action, index };
   }
   return null;
+}
+
+function findSvgElement(scene: SceneSpec, elementId: string): SvgElement | null {
+  const element = scene.elements.find((item) => item.id === elementId);
+  return element?.type === "svg" ? element : null;
+}
+
+function findSvgNode(nodes: SvgElement["nodes"], nodeId: string): SvgElement["nodes"][number] | null {
+  for (const node of nodes) {
+    if (node.id === nodeId) return node;
+    const nested = findSvgNode(node.children, nodeId);
+    if (nested) return nested;
+  }
+  return null;
+}
+
+function findSvgParent(nodes: SvgElement["nodes"], nodeId: string, parent: SvgElement["nodes"][number] | null = null): { list: SvgElement["nodes"]; index: number; parent: SvgElement["nodes"][number] | null } | null {
+  for (let index = 0; index < nodes.length; index += 1) {
+    const node = nodes[index] as SvgElement["nodes"][number];
+    if (node.id === nodeId) return { list: nodes, index, parent };
+    const nested = findSvgParent(node.children, nodeId, node);
+    if (nested) return nested;
+  }
+  return null;
+}
+
+function collectSvgIds(nodes: SvgElement["nodes"], target = new Set<string>()): Set<string> {
+  for (const node of nodes) {
+    target.add(node.id);
+    collectSvgIds(node.children, target);
+  }
+  return target;
+}
+
+function sortKeyframes(track: SvgTrack): void {
+  track.keyframes.sort((a, b) => a.frame - b.frame);
+}
+
+function svgKeyframeTarget(sceneId: string, elementId: string, spec: VideoSpec, trackId: string): { scene: SceneSpec; element: SvgElement; track: SvgTrack } | null {
+  const scene = findScene(spec, sceneId);
+  if (!scene) return null;
+  const element = findSvgElement(scene, elementId);
+  if (!element) return null;
+  const track = element.tracks.find((item) => item.id === trackId);
+  if (!track) return null;
+  return { scene, element, track };
 }
 
 function allActionIds(spec: VideoSpec): Set<string> {
@@ -114,6 +192,7 @@ function overlapsOtherAction(
   for (const other of scene.actions) {
     if (excludeIds?.has(other.id)) continue;
     if (other.kind !== action.kind) continue;
+    if (action.kind === "flow" && other.kind === "flow" && action.atFrame === other.atFrame) continue;
     if (action.kind !== "camera" && actionTargetIdOf(other) !== targetId) continue;
     const [aStart, aEnd] = [action.atFrame, action.atFrame + Math.max(1, action.durationFrames)];
     const [bStart, bEnd] = [other.atFrame, other.atFrame + Math.max(1, other.durationFrames)];
@@ -206,6 +285,151 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       if (typeof command.patch.type === "string" && command.patch.type !== element.type) return fail("TYPE_IMMUTABLE", "不能修改元素类型");
       Object.assign(element, command.patch);
       return validateResult(draft, beforeCompiled, "updateElement");
+    }
+    case "updateSvgNode": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const element = findSvgElement(scene, command.elementId);
+      if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      const node = findSvgNode(element.nodes, command.nodeId);
+      if (!node) return fail("NODE_NOT_FOUND", `SVG 节点 ${command.nodeId} 不存在`);
+      const locked = isLocked(context, [command.elementId]);
+      if (locked) return fail("LOCKED", locked);
+      if (command.patch.name !== undefined) node.name = command.patch.name;
+      if (command.patch.hidden !== undefined) node.hidden = command.patch.hidden;
+      if (command.patch.transform) node.transform = { ...node.transform, ...command.patch.transform };
+      if (command.patch.style) node.style = { ...node.style, ...command.patch.style };
+      if (command.patch.geometry) node.geometry = { ...node.geometry, ...command.patch.geometry };
+      if (command.patch.repeat) node.repeat = { ...node.repeat, ...command.patch.repeat };
+      return validateResult(draft, beforeCompiled, "updateSvgNode");
+    }
+    case "addSvgTrack": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const element = findSvgElement(scene, command.elementId);
+      if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      if (element.tracks.some((track) => track.id === command.track.id)) return fail("DUPLICATE_TRACK", `属性轨道 ${command.track.id} 已存在`);
+      if (element.tracks.some((track) => track.targetId === command.track.targetId && track.property === command.track.property)) {
+        return fail("TRACK_EXISTS", `${command.track.targetId} 的 ${command.track.property} 轨道已存在`);
+      }
+      element.tracks.push(command.track);
+      sortKeyframes(command.track);
+      return validateResult(draft, beforeCompiled, "addSvgTrack");
+    }
+    case "updateSvgTrack": {
+      const target = svgKeyframeTarget(command.sceneId, command.elementId, draft, command.trackId);
+      if (!target) return fail("TRACK_NOT_FOUND", `属性轨道 ${command.trackId} 不存在`);
+      if (command.patch.id !== undefined && command.patch.id !== target.track.id) return fail("ID_IMMUTABLE", "不能通过属性补丁修改轨道 id");
+      Object.assign(target.track, command.patch);
+      sortKeyframes(target.track);
+      return validateResult(draft, beforeCompiled, "updateSvgTrack");
+    }
+    case "addSvgKeyframe": {
+      const target = svgKeyframeTarget(command.sceneId, command.elementId, draft, command.trackId);
+      if (!target) return fail("TRACK_NOT_FOUND", `属性轨道 ${command.trackId} 不存在`);
+      if (target.track.keyframes.some((keyframe) => keyframe.frame === command.keyframe.frame)) {
+        return fail("KEYFRAME_EXISTS", `轨道 ${command.trackId} 在帧 ${command.keyframe.frame} 已有关键帧`);
+      }
+      target.track.keyframes.push(command.keyframe);
+      sortKeyframes(target.track);
+      return validateResult(draft, beforeCompiled, "addSvgKeyframe");
+    }
+    case "updateSvgKeyframe": {
+      const target = svgKeyframeTarget(command.sceneId, command.elementId, draft, command.trackId);
+      if (!target) return fail("TRACK_NOT_FOUND", `属性轨道 ${command.trackId} 不存在`);
+      const keyframe = target.track.keyframes.find((item) => item.frame === command.frame);
+      if (!keyframe) return fail("KEYFRAME_NOT_FOUND", `轨道 ${command.trackId} 在帧 ${command.frame} 没有关键帧`);
+      Object.assign(keyframe, command.patch);
+      sortKeyframes(target.track);
+      return validateResult(draft, beforeCompiled, "updateSvgKeyframe");
+    }
+    case "deleteSvgKeyframes": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const element = findSvgElement(scene, command.elementId);
+      if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      for (const item of command.items) {
+        const track = element.tracks.find((entry) => entry.id === item.trackId);
+        if (!track) continue;
+        track.keyframes = track.keyframes.filter((keyframe) => keyframe.frame !== item.frame);
+      }
+      element.tracks = element.tracks.filter((track) => track.keyframes.length > 0);
+      return validateResult(draft, beforeCompiled, "deleteSvgKeyframes");
+    }
+    case "moveSvgKeyframes": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const element = findSvgElement(scene, command.elementId);
+      if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      for (const item of command.items) {
+        const track = element.tracks.find((entry) => entry.id === item.trackId);
+        if (!track) continue;
+        const keyframe = track.keyframes.find((entry) => entry.frame === item.frame);
+        if (keyframe) keyframe.frame = Math.max(0, Math.min(scene.durationFrames - 1, keyframe.frame + command.deltaFrames));
+      }
+      for (const track of element.tracks) sortKeyframes(track);
+      return validateResult(draft, beforeCompiled, "moveSvgKeyframes");
+    }
+    case "duplicateSvgKeyframes": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const element = findSvgElement(scene, command.elementId);
+      if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      const offset = command.offsetFrames ?? 5;
+      for (const item of command.items) {
+        const track = element.tracks.find((entry) => entry.id === item.trackId);
+        if (!track) continue;
+        const source = track.keyframes.find((entry) => entry.frame === item.frame);
+        if (!source) continue;
+        const targetFrame = Math.max(0, Math.min(scene.durationFrames - 1, source.frame + offset));
+        if (track.keyframes.some((entry) => entry.frame === targetFrame)) continue;
+        track.keyframes.push({ ...source, frame: targetFrame });
+      }
+      for (const track of element.tracks) sortKeyframes(track);
+      return validateResult(draft, beforeCompiled, "duplicateSvgKeyframes");
+    }
+    case "groupSvgNodes": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const element = findSvgElement(scene, command.elementId);
+      if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      if (command.nodeIds.length < 2) return fail("GROUP_SIZE", "编组至少需要两个节点");
+      const parents = command.nodeIds.map((id) => findSvgParent(element.nodes, id));
+      if (parents.some((parent) => !parent)) return fail("NODE_NOT_FOUND", "编组节点不存在");
+      const first = parents[0]!;
+      if (parents.some((parent) => parent!.list !== first.list)) return fail("GROUP_SCOPE", "只能编组同一层级的节点");
+      const unique = [...new Set(command.nodeIds)];
+      if (unique.length !== command.nodeIds.length) return fail("GROUP_DUPLICATE", "编组节点重复");
+      const ids = collectSvgIds(element.nodes);
+      const groupId = uniqueId("group", ids);
+      const indexes = parents.map((parent) => parent!.index).sort((a, b) => a - b);
+      const at = indexes[0] as number;
+      const children = unique.map((id) => first.list.find((node) => node.id === id) as SvgElement["nodes"][number]);
+      const remaining = first.list.filter((node) => !unique.includes(node.id));
+      first.list.splice(0, first.list.length, ...remaining);
+      first.list.splice(Math.min(at, first.list.length), 0, {
+        id: groupId,
+        type: "g",
+        hidden: false,
+        transform: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, anchorX: 0, anchorY: 0 },
+        style: { opacity: 1, fill: "none", stroke: "none", strokeWidth: 1, visible: true },
+        geometry: {},
+        repeat: { count: 1, offsetX: 0, offsetY: 0, delayFrames: 0 },
+        children,
+      });
+      return validateResult(draft, beforeCompiled, "groupSvgNodes");
+    }
+    case "ungroupSvgNode": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const element = findSvgElement(scene, command.elementId);
+      if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      const parent = findSvgParent(element.nodes, command.nodeId);
+      if (!parent) return fail("NODE_NOT_FOUND", `SVG 节点 ${command.nodeId} 不存在`);
+      const node = parent.list[parent.index] as SvgElement["nodes"][number];
+      if (node.type !== "g" || node.children.length === 0) return fail("UNGROUP", "只有包含子节点的 group 可以解组");
+      parent.list.splice(parent.index, 1, ...node.children);
+      return validateResult(draft, beforeCompiled, "ungroupSvgNode");
     }
     case "addElement": {
       const scene = findScene(draft, command.sceneId);

@@ -1,0 +1,1192 @@
+{
+  "schemaVersion": "0.3",
+  "id": "svg-demo-b-network",
+  "language": "zh-CN",
+  "topic": "曲线网络上的信号",
+  "audience": "开发者与设计工程师",
+  "keyQuestion": "如何用节点级 SVG 动画把概念讲清楚？",
+  "takeaway": "信号沿真实曲线路径移动，节点在到达后改变状态。",
+  "template": "mechanism",
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "format": "mp4"
+  },
+  "themeId": "clean-dark",
+  "targetDurationSec": 10,
+  "bpm": 120,
+  "beatOffsetSec": 0,
+  "sources": [],
+  "assets": [],
+  "narration": [],
+  "captions": {
+    "enabled": false,
+    "position": "bottom",
+    "maxLines": 2,
+    "style": "boxed"
+  },
+  "scenes": [
+    {
+      "id": "network",
+      "kind": "mechanism",
+      "purpose": "曲线路径上的真实信号传递",
+      "durationFrames": 300,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "network-stage"
+      ],
+      "contextIds": [
+        "label-left",
+        "label-right",
+        "label-link",
+        "chip",
+        "router",
+        "device-a",
+        "device-b",
+        "device-c",
+        "cables"
+      ],
+      "elements": [
+        {
+          "id": "label-left",
+          "layer": 4,
+          "rect": {
+            "x": 132,
+            "y": 1460,
+            "w": 396,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "CURVE",
+          "subtitle": "nodes",
+          "tone": "neutral",
+          "variant": "pill"
+        },
+        {
+          "id": "label-right",
+          "layer": 4,
+          "rect": {
+            "x": 552,
+            "y": 1460,
+            "w": 396,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "FLOW",
+          "subtitle": "tracks",
+          "tone": "accent",
+          "variant": "pill"
+        },
+        {
+          "id": "label-link",
+          "layer": 0,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "flow",
+          "edges": [
+            {
+              "fromId": "label-left",
+              "toId": "label-right"
+            }
+          ],
+          "tone": "muted"
+        },
+        {
+          "id": "network-stage",
+          "layer": 2,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "svg",
+          "viewBox": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "preserveAspectRatio": "xMidYMid meet",
+          "nodes": [
+            {
+              "id": "net-bg",
+              "type": "rect",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "url(#net-grad)",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "x": 0,
+                "y": 0,
+                "width": 1080,
+                "height": 1920
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "cable-0",
+              "type": "path",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.75,
+                "fill": "none",
+                "stroke": "#2f5960",
+                "strokeWidth": 3,
+                "strokeDasharray": "8 12",
+                "visible": true
+              },
+              "geometry": {
+                "d": "M 540 480 C 540 560 540 640 540 720"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "cable-1",
+              "type": "path",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.75,
+                "fill": "none",
+                "stroke": "#2f5960",
+                "strokeWidth": 3,
+                "strokeDasharray": "8 12",
+                "visible": true
+              },
+              "geometry": {
+                "d": "M 540 840 C 540 990 252 1100 252 1260"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "cable-2",
+              "type": "path",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.75,
+                "fill": "none",
+                "stroke": "#2f5960",
+                "strokeWidth": 3,
+                "strokeDasharray": "8 12",
+                "visible": true
+              },
+              "geometry": {
+                "d": "M 540 840 C 540 990 540 1100 540 1260"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "cable-3",
+              "type": "path",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.75,
+                "fill": "none",
+                "stroke": "#2f5960",
+                "strokeWidth": 3,
+                "strokeDasharray": "8 12",
+                "visible": true
+              },
+              "geometry": {
+                "d": "M 540 840 C 540 990 828 1100 828 1260"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "hero-path",
+              "type": "path",
+              "hidden": true,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0,
+                "fill": "none",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "d": "M 540 480 C 540 990 182 1100 182 1260"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "chip-art",
+              "type": "g",
+              "hidden": false,
+              "transform": {
+                "x": 540,
+                "y": 420,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "none",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {},
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": [
+                {
+                  "id": "chip-body",
+                  "type": "rect",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 1,
+                    "fill": "url(#chip-grad)",
+                    "stroke": "#8ee6c6",
+                    "strokeWidth": 2,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "x": -95,
+                    "y": -55,
+                    "width": 190,
+                    "height": 110,
+                    "rx": 18
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "chip-core",
+                  "type": "rect",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 1,
+                    "fill": "#0b1418",
+                    "stroke": "#8ee6c6",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "x": -38,
+                    "y": -28,
+                    "width": 76,
+                    "height": 56,
+                    "rx": 6
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "chip-line",
+                  "type": "line",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.8,
+                    "fill": "none",
+                    "stroke": "#8ee6c6",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "x1": -38,
+                    "y1": 0,
+                    "x2": 38,
+                    "y2": 0
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "router-art",
+              "type": "g",
+              "hidden": false,
+              "transform": {
+                "x": 540,
+                "y": 780,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "none",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {},
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": [
+                {
+                  "id": "router-ring",
+                  "type": "circle",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.9,
+                    "fill": "none",
+                    "stroke": "#3aa7a0",
+                    "strokeWidth": 2,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "cx": 0,
+                    "cy": 0,
+                    "r": 70
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "router-ring-2",
+                  "type": "circle",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.7,
+                    "fill": "none",
+                    "stroke": "#8ee6c6",
+                    "strokeWidth": 2,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "cx": 0,
+                    "cy": 0,
+                    "r": 46
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "router-core",
+                  "type": "circle",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 1,
+                    "fill": "#8ee6c6",
+                    "stroke": "none",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "cx": 0,
+                    "cy": 0,
+                    "r": 14
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "hero",
+              "type": "g",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "none",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {},
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "pathMotion": {
+                "nodeId": "hero-path",
+                "orient": false,
+                "offset": 0
+              },
+              "children": [
+                {
+                  "id": "hero-dot",
+                  "type": "circle",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 1,
+                    "fill": "url(#hero-grad)",
+                    "stroke": "#ffffff",
+                    "strokeWidth": 2,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "cx": 0,
+                    "cy": 0,
+                    "r": 20
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "net-title",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "#f3f5f7",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "SIGNAL ROUTING",
+                "x": 540,
+                "y": 230,
+                "fontSize": 42,
+                "fontWeight": 700,
+                "textAnchor": "middle",
+                "letterSpacing": 6
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "net-sub",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.8,
+                "fill": "#8ee6c6",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "curve → chip → router → devices",
+                "x": 540,
+                "y": 280,
+                "fontSize": 22,
+                "textAnchor": "middle"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            }
+          ],
+          "tracks": [
+            {
+              "id": "hero-path-progress",
+              "targetId": "hero",
+              "property": "pathProgress",
+              "keyframes": [
+                {
+                  "frame": 30,
+                  "value": 0,
+                  "easing": "linear"
+                },
+                {
+                  "frame": 150,
+                  "value": 1,
+                  "easing": "linear"
+                }
+              ]
+            },
+            {
+              "id": "chip-scan",
+              "targetId": "chip-line",
+              "property": "y",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": -32,
+                  "easing": "linear"
+                },
+                {
+                  "frame": 40,
+                  "value": 32,
+                  "easing": "linear"
+                },
+                {
+                  "frame": 80,
+                  "value": -32,
+                  "easing": "linear"
+                }
+              ]
+            },
+            {
+              "id": "chip-core-op",
+              "targetId": "chip-core",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 0.5,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 30,
+                  "value": 1,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 60,
+                  "value": 0.5,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "ring-rot",
+              "targetId": "router-ring-2",
+              "property": "rotation",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 0,
+                  "easing": "linear"
+                },
+                {
+                  "frame": 299,
+                  "value": 360,
+                  "easing": "linear"
+                }
+              ]
+            },
+            {
+              "id": "ring-scale",
+              "targetId": "router-ring-2",
+              "property": "scaleX",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 1,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 120,
+                  "value": 1.35,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 240,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "ring-scale-y",
+              "targetId": "router-ring-2",
+              "property": "scaleY",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 1,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 120,
+                  "value": 1.35,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 240,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "title-space",
+              "targetId": "net-title",
+              "property": "letterSpacing",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 18,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 90,
+                  "value": 6,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "bg-angle",
+              "targetId": "net-grad",
+              "property": "gradientAngle",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 30,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 299,
+                  "value": 330,
+                  "easing": "easeInOut"
+                }
+              ]
+            }
+          ],
+          "defs": {
+            "gradients": [
+              {
+                "id": "net-grad",
+                "type": "linear",
+                "x1": 0,
+                "y1": 0,
+                "x2": 1,
+                "y2": 1,
+                "cx": 0.5,
+                "cy": 0.5,
+                "r": 0.5,
+                "stops": [
+                  {
+                    "offset": 0,
+                    "color": "#071215"
+                  },
+                  {
+                    "offset": 1,
+                    "color": "#123437"
+                  }
+                ]
+              },
+              {
+                "id": "chip-grad",
+                "type": "linear",
+                "x1": 0,
+                "y1": 0,
+                "x2": 1,
+                "y2": 1,
+                "cx": 0.5,
+                "cy": 0.5,
+                "r": 0.5,
+                "stops": [
+                  {
+                    "offset": 0,
+                    "color": "#143c40"
+                  },
+                  {
+                    "offset": 1,
+                    "color": "#0a2024"
+                  }
+                ]
+              },
+              {
+                "id": "hero-grad",
+                "type": "radial",
+                "x1": 0,
+                "y1": 0,
+                "x2": 1,
+                "y2": 0,
+                "cx": 0.5,
+                "cy": 0.5,
+                "r": 0.5,
+                "stops": [
+                  {
+                    "offset": 0,
+                    "color": "#ffffff"
+                  },
+                  {
+                    "offset": 1,
+                    "color": "#8ee6c6"
+                  }
+                ]
+              }
+            ],
+            "masks": []
+          }
+        },
+        {
+          "id": "cables",
+          "layer": 1,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "flow",
+          "edges": [
+            {
+              "fromId": "chip",
+              "toId": "router",
+              "d": "M 540 480 C 540 560 540 640 540 720"
+            },
+            {
+              "fromId": "router",
+              "toId": "device-a",
+              "d": "M 540 840 C 540 990 252 1100 252 1260"
+            },
+            {
+              "fromId": "router",
+              "toId": "device-b",
+              "d": "M 540 840 C 540 990 540 1100 540 1260"
+            },
+            {
+              "fromId": "router",
+              "toId": "device-c",
+              "d": "M 540 840 C 540 990 828 1100 828 1260"
+            }
+          ],
+          "tone": "accent"
+        },
+        {
+          "id": "chip",
+          "layer": 3,
+          "rect": {
+            "x": 420,
+            "y": 360,
+            "w": 240,
+            "h": 120
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "芯片",
+          "subtitle": "解析信号",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "router",
+          "layer": 3,
+          "rect": {
+            "x": 410,
+            "y": 720,
+            "w": 260,
+            "h": 120
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "路由器",
+          "subtitle": "分发路径",
+          "tone": "neutral",
+          "variant": "pill"
+        },
+        {
+          "id": "device-a",
+          "layer": 3,
+          "rect": {
+            "x": 132,
+            "y": 1260,
+            "w": 240,
+            "h": 120
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "Device A",
+          "subtitle": "接收",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "device-b",
+          "layer": 3,
+          "rect": {
+            "x": 420,
+            "y": 1260,
+            "w": 240,
+            "h": 120
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "Device B",
+          "subtitle": "接收",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "device-c",
+          "layer": 3,
+          "rect": {
+            "x": 708,
+            "y": 1260,
+            "w": 240,
+            "h": 120
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "Device C",
+          "subtitle": "接收",
+          "tone": "neutral",
+          "variant": "card"
+        }
+      ],
+      "actions": [
+        {
+          "id": "flow-router",
+          "atFrame": 40,
+          "durationFrames": 34,
+          "easing": "easeInOut",
+          "targetId": "cables",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "chip",
+            "toNodeId": "router"
+          }
+        },
+        {
+          "id": "flow-a",
+          "atFrame": 80,
+          "durationFrames": 36,
+          "easing": "easeOut",
+          "targetId": "cables",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "router",
+            "toNodeId": "device-a"
+          }
+        },
+        {
+          "id": "flow-b",
+          "atFrame": 80,
+          "durationFrames": 42,
+          "easing": "easeOut",
+          "targetId": "cables",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "router",
+            "toNodeId": "device-b"
+          }
+        },
+        {
+          "id": "flow-c",
+          "atFrame": 80,
+          "durationFrames": 50,
+          "easing": "easeOut",
+          "targetId": "cables",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "router",
+            "toNodeId": "device-c"
+          }
+        },
+        {
+          "id": "router-state",
+          "atFrame": 74,
+          "durationFrames": 0,
+          "easing": "linear",
+          "targetId": "router",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "转发中"
+          }
+        },
+        {
+          "id": "device-a-state",
+          "atFrame": 116,
+          "durationFrames": 0,
+          "easing": "linear",
+          "targetId": "device-a",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "已接收"
+          }
+        },
+        {
+          "id": "device-b-state",
+          "atFrame": 122,
+          "durationFrames": 0,
+          "easing": "linear",
+          "targetId": "device-b",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "已接收"
+          }
+        },
+        {
+          "id": "device-c-state",
+          "atFrame": 130,
+          "durationFrames": 0,
+          "easing": "linear",
+          "targetId": "device-c",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "已接收"
+          }
+        },
+        {
+          "id": "camera-router",
+          "atFrame": 60,
+          "durationFrames": 80,
+          "easing": "easeInOut",
+          "kind": "camera",
+          "payload": {
+            "targetId": "router",
+            "zoom": 1.8
+          }
+        },
+        {
+          "id": "camera-net",
+          "atFrame": 150,
+          "durationFrames": 60,
+          "easing": "easeInOut",
+          "kind": "camera",
+          "payload": {
+            "targetId": "network-stage",
+            "zoom": 1.7,
+            "nodeId": "hero"
+          }
+        }
+      ],
+      "narrationIds": [],
+      "sourceIds": [],
+      "props": {
+        "legend": false
+      }
+    }
+  ]
+}

@@ -8,6 +8,8 @@ import { beatFrames } from "./beats";
 import { compileFocus } from "./focus";
 import { estimateTextHeight, estimateTextWidth } from "./textMetrics";
 import { parseTemplateProps, validateTemplateScene } from "./templateRules";
+import { validateSvgElement } from "./validateSvg";
+import { parsePathData } from "../svg/path";
 import type { FrameRange } from "./timeline";
 import { effectiveRange, rangesOverlap } from "./timeline";
 
@@ -416,6 +418,21 @@ export function validateSpec(
           });
         }
       }
+      if (element.type === "svg") {
+        if (element.assetId) {
+          usedAssetIds.add(element.assetId);
+          const asset = assetById.get(element.assetId);
+          if (!asset) {
+            error("ASSET_REF", `svg ${element.id} 引用了不存在的 asset ${element.assetId}`, { sceneId: scene.id, elementId: element.id });
+          } else if (asset.type !== "image") {
+            error("ASSET_TYPE", `svg ${element.id} 引用的 asset 不是图片素材`, { sceneId: scene.id, elementId: element.id });
+          }
+        }
+        validateSvgElement(element, scene.durationFrames, {
+          error: (code, message) => error(code, message, { sceneId: scene.id, elementId: element.id }),
+          warn: (code, message) => warn(code, message, { sceneId: scene.id, elementId: element.id }),
+        });
+      }
     });
 
     // Annotation targets can only be checked once every element is known.
@@ -447,6 +464,13 @@ export function validateSpec(
     for (const element of scene.elements) {
       if (element.type !== "flow") continue;
       for (const edge of element.edges) {
+        if (edge.d) {
+          try {
+            parsePathData(edge.d);
+          } catch (pathError) {
+            error("FLOW_PATH_DATA", `flow ${element.id} 的边 ${edge.fromId}→${edge.toId} 路径无效: ${pathError instanceof Error ? pathError.message : String(pathError)}`, { sceneId: scene.id, elementId: element.id });
+          }
+        }
         for (const endpoint of [edge.fromId, edge.toId]) {
           const target = elementsById.get(endpoint);
           if (!target) {
@@ -565,7 +589,7 @@ export function validateSpec(
     // ---------- actions ----------
     const stateByTarget = new Map<string, string>();
     const initialStates = new Map<string, string>();
-    const overlapByKey = new Map<string, { range: FrameRange; actionId: string }[]>();
+    const overlapByKey = new Map<string, { range: FrameRange; actionId: string; kind: Action["kind"]; atFrame: number }[]>();
     const actionIdsInScene = new Set<string>();
 
     for (const element of scene.elements) {
@@ -790,8 +814,13 @@ export function validateSpec(
           break;
         }
         case "camera": {
-          const checkShot = (targetId: string | undefined, zoom: number) => {
-            if (!targetId) return;
+          const checkShot = (targetId: string | undefined, zoom: number, nodeId?: string) => {
+            if (!targetId) {
+              if (nodeId) {
+                error("CAMERA_NODE", `camera ${action.id} 指定了 nodeId 但没有 targetId`, { sceneId: scene.id, actionId: action.id });
+              }
+              return;
+            }
             const cameraTarget = elementsById.get(targetId);
             if (!cameraTarget) {
               error(
@@ -800,6 +829,22 @@ export function validateSpec(
                 { sceneId: scene.id, actionId: action.id },
               );
               return;
+            }
+            if (nodeId) {
+              if (cameraTarget.type !== "svg") {
+                error("CAMERA_NODE", `camera ${action.id} 的 nodeId 只能用于 svg 元素 ${targetId}`, { sceneId: scene.id, actionId: action.id });
+              } else {
+                const collect = (nodes: typeof cameraTarget.nodes): boolean => {
+                  for (const node of nodes) {
+                    if (node.id === nodeId) return true;
+                    if (collect(node.children)) return true;
+                  }
+                  return false;
+                };
+                if (!collect(cameraTarget.nodes)) {
+                  error("CAMERA_NODE", `camera ${action.id} 的 SVG 节点 ${nodeId} 不存在`, { sceneId: scene.id, actionId: action.id });
+                }
+              }
             }
             const result = viewportForTarget(width, height, cameraTarget.rect, zoom);
             if (result.clamped) {
@@ -849,10 +894,11 @@ export function validateSpec(
                   zoom: step.zoom ?? action.payload.zoom,
                   preset: step.preset ?? action.payload.preset,
                 }),
+                step.nodeId ?? action.payload.nodeId,
               );
             }
           } else {
-            checkShot(action.payload.targetId, cameraZoom(action.payload));
+            checkShot(action.payload.targetId, cameraZoom(action.payload), action.payload.nodeId);
           }
           break;
         }
@@ -955,6 +1001,7 @@ export function validateSpec(
           end: range.start + action.atFrame + action.durationFrames,
         });
         for (const other of list) {
+          if (action.kind === "flow" && other.kind === "flow" && action.atFrame === other.atFrame) continue;
           if (rangesOverlap(other.range, current)) {
             error(
               "ACTION_OVERLAP",
@@ -963,7 +1010,7 @@ export function validateSpec(
             );
           }
         }
-        list.push({ range: current, actionId: action.id });
+        list.push({ range: current, actionId: action.id, kind: action.kind, atFrame: action.atFrame });
         overlapByKey.set(key, list);
       }
     });

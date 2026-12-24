@@ -47,6 +47,9 @@ export interface CameraKeyframe {
   easing: "linear" | "easeInOut" | "easeOut";
   /** Optional custom cubic-bezier (shared with action tracks). */
   easingBezier?: import("../schema/common").BezierPoints;
+  /** When set, the viewport is recomputed from this SVG node at the keyframe. */
+  trackElementId?: string;
+  trackNodeId?: string;
 }
 
 export interface CompiledTransition {

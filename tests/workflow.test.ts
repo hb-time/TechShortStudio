@@ -52,7 +52,7 @@ describe("scaffold", () => {
   it("produces a clean, compiling spec for every template", () => {
     for (const template of TemplateSchema.options) {
       const spec = scaffoldSpec({ template, id: `scaffold-${template}`, topic: "脚手架测试" });
-      expect(spec.schemaVersion).toBe("0.2");
+      expect(spec.schemaVersion).toBe("0.3");
       const result = compileSpec(spec);
       expect(result.ok, template).toBe(true);
       if (result.ok) {
@@ -78,7 +78,7 @@ describe("schema version handling", () => {
   it("compiles a migrated 0.1 spec", () => {
     const result = compileSpec(EXAMPLES["rest-api"]);
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.timeline.schemaVersion).toBe("0.2");
+    if (result.ok) expect(result.timeline.schemaVersion).toBe("0.3");
   });
 });
 

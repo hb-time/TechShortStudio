@@ -194,7 +194,12 @@ async function main(): Promise<void> {
       await jsonTab();
       const spec = JSON.parse(await page.locator('[data-testid="json-editor"]').inputValue());
       mutator(spec);
-      await page.locator('[data-testid="json-editor"]').fill(JSON.stringify(spec, null, 2));
+      await page.locator('[data-testid="json-editor"]').evaluate((element, next) => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+        setter?.call(element, next);
+        element.dispatchEvent(new Event("input", { bubbles: true }));
+      }, JSON.stringify(spec, null, 2));
+      await page.waitForTimeout(120);
       await page.locator('[data-testid="json-apply"]').click();
       await page.waitForTimeout(300);
       return spec;

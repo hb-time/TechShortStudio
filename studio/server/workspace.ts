@@ -7,6 +7,7 @@ import type { Timeline } from "../../src/compiler/timeline";
 import { scaffoldSpec } from "../../src/prepare/scaffold";
 import { formatDiagnostics, type Diagnostic } from "../../src/schema/diagnostics";
 import { VideoSpecSchema, type VideoSpec } from "../../src/schema/spec";
+import { SUPPORTED_SCHEMA_VERSIONS } from "../../src/schema/common";
 import { resolveInside, safeAssetName, StudioError } from "./security";
 
 export type ProjectSource = "example" | "studio";
@@ -102,7 +103,7 @@ export function listProjects(root: string): ProjectSummary[] {
   for (const rel of files.filter(isProjectJson)) {
     try {
       const raw = JSON.parse(readFileSync(resolve(root, rel), "utf8")) as Record<string, unknown>;
-      if (raw.schemaVersion !== "0.1" && raw.schemaVersion !== "0.2") continue;
+      if (!SUPPORTED_SCHEMA_VERSIONS.includes(raw.schemaVersion as (typeof SUPPORTED_SCHEMA_VERSIONS)[number])) continue;
       const compiled = compileSpec(raw);
       const spec = VideoSpecSchema.safeParse(raw).data;
       const output = (raw.output ?? {}) as Record<string, unknown>;

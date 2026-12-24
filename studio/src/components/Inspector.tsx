@@ -11,6 +11,7 @@ import type { RightTab } from "../store";
 import { toSrt } from "../../../src/prepare/srt";
 import { easeBezier } from "../../../src/compiler/bezier";
 import { CheckboxField, Field, JsonField, NumberField, SelectField, TextField } from "./fields";
+import { SvgInspector } from "./SvgInspector";
 
 const TONES = ["neutral", "accent", "success", "error", "warning", "muted"] as const;
 const LANGUAGE_LABELS: Record<string, string> = { zh: "中文", en: "English" };
@@ -1218,6 +1219,8 @@ function ElementFields({
         </>
       );
     }
+    case "svg":
+      return scene ? <SvgInspector element={element} scene={scene} /> : null;
   }
 }
 

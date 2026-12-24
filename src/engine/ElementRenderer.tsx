@@ -14,6 +14,7 @@ import { ShapeBlock } from "../primitives/ShapeBlock";
 import { FlowPath } from "../primitives/FlowPath";
 import { AnnotationBlock } from "../primitives/AnnotationBlock";
 import { ImageBlock } from "../primitives/ImageBlock";
+import { SvgBlock } from "../primitives/SvgBlock";
 
 const RING_TYPES = new Set<SceneElement["type"]>([
   "node",
@@ -82,6 +83,8 @@ export function ElementRenderer({
         return <AnnotationBlock element={element} ctx={elementCtx} />;
       case "image":
         return <ImageBlock element={element} ctx={elementCtx} />;
+      case "svg":
+        return <SvgBlock element={element} ctx={elementCtx} />;
       default: {
         const exhaustive: never = element;
         throw new Error(`unknown element type ${String(exhaustive)}`);

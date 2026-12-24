@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { IdSchema, RectSchema, ToneSchema } from "./common";
+import { SvgElementDataSchema } from "./svg";
 
 const baseShape = {
   id: IdSchema,
@@ -135,6 +136,8 @@ const FlowEdgeSchema = z.object({
   fromId: IdSchema,
   toId: IdSchema,
   label: z.string().optional(),
+  /** Optional local SVG path data; when present the signal follows this curve. */
+  d: z.string().max(200_000).optional(),
 });
 
 export const FlowElementSchema = z.object({
@@ -166,6 +169,11 @@ export const ImageElementSchema = z.object({
   alt: z.string().optional(),
 });
 
+export const SvgElementSchema = z.object({
+  ...baseShape,
+  ...SvgElementDataSchema,
+});
+
 export const ElementSchema = z.discriminatedUnion("type", [
   TextElementSchema,
   NodeElementSchema,
@@ -178,6 +186,7 @@ export const ElementSchema = z.discriminatedUnion("type", [
   FlowElementSchema,
   AnnotationElementSchema,
   ImageElementSchema,
+  SvgElementSchema,
 ]);
 export type SceneElement = z.infer<typeof ElementSchema>;
 export type ElementType = SceneElement["type"];
@@ -192,3 +201,4 @@ export type ShapeElement = z.infer<typeof ShapeElementSchema>;
 export type FlowElement = z.infer<typeof FlowElementSchema>;
 export type AnnotationElement = z.infer<typeof AnnotationElementSchema>;
 export type ImageElement = z.infer<typeof ImageElementSchema>;
+export type SvgElement = z.infer<typeof SvgElementSchema>;

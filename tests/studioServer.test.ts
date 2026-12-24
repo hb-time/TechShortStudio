@@ -213,6 +213,30 @@ describe("studio HTTP API", () => {
     expect(body.version).not.toBe("0.3.0");
   });
 
+  it("sanitizes SVG uploads and returns an editable node tree", async () => {
+    const svg = `<svg viewBox="0 0 100 100"><defs><linearGradient id="g"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><g id="root"><path id="curve" d="M 0 0 C 20 80 80 80 100 0" fill="url(#g)" stroke="#fff"/><text x="50" y="80" font-size="12">ok</text></g></svg>`;
+    const res = await fetch(`${handle.url}/api/assets/upload?name=route-test.svg&overwrite=1`, {
+      method: "POST",
+      headers: { "x-techshort-studio": "techshort-studio", "content-type": "application/octet-stream" },
+      body: Buffer.from(svg) as unknown as BodyInit,
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.asset.path).toBe("assets/uploads/route-test.svg");
+    expect(body.svgImport.viewBox).toMatchObject({ w: 100, h: 100 });
+    expect(body.svgImport.nodes[0].children.length).toBe(2);
+    expect(body.svgImport.defs.gradients.length).toBe(1);
+    rmSync(resolve(tempRoot, "public/assets/uploads/route-test.svg"), { force: true });
+
+    const unsafe = await fetch(`${handle.url}/api/assets/upload?name=unsafe.svg&overwrite=1`, {
+      method: "POST",
+      headers: { "x-techshort-studio": "techshort-studio", "content-type": "application/octet-stream" },
+      body: Buffer.from(`<svg viewBox="0 0 10 10"><script>alert(1)</script><rect width="10" height="10"/></svg>`) as unknown as BodyInit,
+    });
+    expect(unsafe.status).toBeGreaterThanOrEqual(400);
+    rmSync(resolve(tempRoot, "public/assets/uploads/unsafe.svg"), { force: true });
+  });
+
   it("opens, validates and saves over HTTP", async () => {
     const open = await fetch(`${handle.url}/api/projects/open`, {
       method: "POST",

@@ -77,7 +77,7 @@ export const api = {
     request<import("./types").ValidateResult>("/api/validate", { method: "POST", body: JSON.stringify({ spec }) }),
   assets: () => request<{ assets: import("./types").AssetRecord[]; references: Record<string, string[]> }>("/api/assets"),
   uploadAsset: (name: string, file: File, overwrite = false) =>
-    request<{ asset: import("./types").AssetRecord; assets: import("./types").AssetRecord[]; references: Record<string, string[]> }>(
+    request<{ asset: import("./types").AssetRecord; svgImport?: import("./types").SvgImportPayload | null; assets: import("./types").AssetRecord[]; references: Record<string, string[]> }>(
       `/api/assets/upload?name=${encodeURIComponent(name)}&overwrite=${overwrite ? "1" : "0"}`,
       { method: "POST", body: file, headers: { "content-type": "application/octet-stream" } },
     ),

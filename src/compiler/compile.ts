@@ -108,6 +108,7 @@ function compileCameraKeyframes(params: {
       action.payload.path && action.payload.path.length > 0
         ? action.payload.path.map((step) => ({
             targetId: step.targetId,
+            nodeId: step.nodeId ?? action.payload.nodeId,
             zoom: cameraZoom({
               zoom: step.zoom ?? action.payload.zoom,
               preset: step.preset ?? action.payload.preset,
@@ -116,6 +117,7 @@ function compileCameraKeyframes(params: {
         : [
             {
               targetId: action.payload.targetId,
+              nodeId: action.payload.nodeId,
               zoom: cameraZoom(action.payload),
             },
           ];
@@ -139,6 +141,10 @@ function compileCameraKeyframes(params: {
             step.zoom,
           ).viewport;
       const last = keyframes[keyframes.length - 1] as CameraKeyframe;
+      const track =
+        target && target.type === "svg" && step.nodeId
+          ? { trackElementId: target.id, trackNodeId: step.nodeId }
+          : {};
       if (cursor > last.frame) {
         keyframes.push({
           id: `${action.id}-start`,
@@ -148,6 +154,7 @@ function compileCameraKeyframes(params: {
           frame: cursor,
           viewport: last.viewport,
           easing: "linear",
+          ...track,
         });
       }
       cursor += durations[index] ?? 0;
@@ -161,6 +168,7 @@ function compileCameraKeyframes(params: {
         viewport,
         easing: action.payload.pathEasing?.[index]?.easing ?? action.easing,
         easingBezier: action.payload.pathEasing?.[index]?.bezier ?? action.easingBezier,
+        ...track,
       });
     });
   }

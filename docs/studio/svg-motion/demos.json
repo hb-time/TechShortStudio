@@ -1,0 +1,68 @@
+{
+  "ranAt": "2026-12-24T07:17:39.503Z",
+  "demos": [
+    {
+      "id": "demo-a-icon",
+      "spec": "examples/svg-demo-a-icon.json",
+      "frame": 260,
+      "still": {
+        "file": "demo-a-icon-frame260.png",
+        "width": 1080,
+        "height": 1920,
+        "codec": "png",
+        "sha256": "c7d43f522a7e4b2e90383afd15531ad9ad78993f4bd8b72e8eabdd4c3c13fd14",
+        "deterministic": true
+      },
+      "video": {
+        "file": "demo-a-icon-short.mp4",
+        "codec": "h264",
+        "width": 1080,
+        "height": 1920,
+        "frames": 45,
+        "audioCodec": null
+      }
+    },
+    {
+      "id": "demo-b-network",
+      "spec": "examples/svg-demo-b-network.json",
+      "frame": 100,
+      "still": {
+        "file": "demo-b-network-frame100.png",
+        "width": 1080,
+        "height": 1920,
+        "codec": "png",
+        "sha256": "ee0cc82f9a6446f686437136c305f8b997316fa5f52f9b215f36af250bacb17d",
+        "deterministic": true
+      },
+      "video": {
+        "file": "demo-b-network-short.mp4",
+        "codec": "h264",
+        "width": 1080,
+        "height": 1920,
+        "frames": 45,
+        "audioCodec": null
+      }
+    },
+    {
+      "id": "demo-c-composite",
+      "spec": "examples/svg-demo-c-composite.json",
+      "frame": 160,
+      "still": {
+        "file": "demo-c-composite-frame160.png",
+        "width": 1080,
+        "height": 1920,
+        "codec": "png",
+        "sha256": "a4f0c6f1c29d15928167ecdcd2f3459aec64b4e289104168420a23c6a15c73f8",
+        "deterministic": true
+      },
+      "video": {
+        "file": "demo-c-composite-short.mp4",
+        "codec": "h264",
+        "width": 1080,
+        "height": 1920,
+        "frames": 45,
+        "audioCodec": null
+      }
+    }
+  ]
+}

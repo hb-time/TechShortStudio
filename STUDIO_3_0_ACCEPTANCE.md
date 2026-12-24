@@ -101,6 +101,33 @@ verification stays deferred by the maintainer decision.
   Remotion terms.
 - Agreement: no account/cloud/multi-tenant features were added.
 
+## SVG Motion upgrade (post-3.0, schema 0.3)
+
+The engine now contains a native, node-level SVG scene graph with property
+tracks, path morph/follow, trim, defs gradients, dynamic clip/mask, repeater
+stagger, node-tracking camera and curved branching flow. `schemaVersion` is
+`0.3`; `0.1`/`0.2` projects migrate without data loss. Full feature matrix,
+interpolation/conflict rules, demos and remaining limits are in
+`docs/studio/SVG_MOTION.md`.
+
+Executed gates for this upgrade (Chromium + ffmpeg/ffprobe):
+
+- `npm run studio:svg-e2e` — **30/30 PASSED** (real import → child edit →
+  keyframes → undo/redo → save/reopen → continue editing → Player reverse-seek
+  determinism → queue/CLI identical decoded pixels → 45-frame MP4).
+- `npm run studio:svg-perf` — **9/9 PASSED** (60 s / 101 nodes / 300 tracks:
+  worst seek 19 ms, ≈26.77 fps playback, add-keyframe 263 ms, save 70 ms).
+- `npm run studio:svg-demos` — 3 demos, each real PNG + 45-frame MP4,
+  repeated-frame hashes equal.
+- `npm test` — **254 tests passed**; existing `studio:e2e` 208+129,
+  `studio:acceptance` 76 and `studio:perf` 12 remain green.
+
+Evidence: `docs/studio/svg-motion/`. Known limitations (documented, not hidden):
+graphical bezier-handle editing, SVG timeline marquee selection, mask-shape
+morph, per-stop gradient color tracks, and Safari/iOS real-device checks remain
+future work. No account/cloud/multi-tenant features were added and no release
+was published.
+
 ## Reproduction
 
 ```bash

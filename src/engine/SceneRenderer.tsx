@@ -7,6 +7,7 @@ import { Camera } from "./Camera";
 import { SceneRegistry } from "./SceneRegistry";
 import { ease } from "./easing";
 import { transitionStyle } from "./transitions";
+import { resolveCameraKeyframes } from "../svg/cameraTracking";
 
 export function SceneRenderer({
   scene,
@@ -26,7 +27,7 @@ export function SceneRenderer({
   const theme = getTheme(timeline.themeId);
   const scale = contentScale(timeline.width, timeline.height);
   const viewport = cameraAt(
-    scene.camera,
+    resolveCameraKeyframes(scene, timeline.width, timeline.height),
     frame,
     timeline.width,
     timeline.height,

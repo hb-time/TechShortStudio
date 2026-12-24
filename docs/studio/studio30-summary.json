@@ -46,7 +46,7 @@
         "id": "network",
         "ok": true,
         "state": "ok",
-        "detail": "检测到 3 个网络接口",
+        "detail": "检测到 2 个网络接口",
         "source": "node:os.networkInterfaces"
       },
       {
@@ -85,7 +85,7 @@
         "source": "STUDIO_BROWSER_EXECUTABLE"
       }
     ],
-    "checkedAt": "2026-12-24T04:27:16.737Z"
+    "checkedAt": "2026-12-24T07:31:59.809Z"
   },
   "checksNames": [
     "project is 450 frames (15s @ 30fps) (450)",
@@ -143,7 +143,7 @@
     "preflight verifies ffmpeg",
     "preflight verifies ffprobe",
     "preflight actually launches the browser",
-    "render center shows preflight READY (环境预检\nREADY\n重新检测\nnetwork · ok · 检测到 3 个网络接口\nffmpeg · ok · ffmpeg version 7.0-essentials_build-www.gyan.dev Copyright (c) )",
+    "render center shows preflight READY (环境预检\nREADY\n重新检测\nnetwork · ok · 检测到 2 个网络接口\nffmpeg · ok · ffmpeg version 7.0-essentials_build-www.gyan.dev Copyright (c) )",
     "acceptance project saved",
     "reopen kept narration text",
     "reopen kept music volume",

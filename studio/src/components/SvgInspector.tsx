@@ -1,0 +1,304 @@
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { CheckboxField, NumberField, SelectField, TextField } from "./fields";
+import { useStudioSelector, useStudioStore } from "../useStudio";
+import { pick } from "../i18n";
+import type { SvgElement } from "../../../src/schema/elements";
+import type { SvgProperty, SvgNode } from "../../../src/schema/svg";
+import { SVG_PROPERTIES } from "../../../src/schema/svg";
+import { basePose, trackValue } from "../../../src/svg/evaluate";
+import type { SceneSpec } from "../../../src/schema/scene";
+
+function nodeById(nodes: SvgNode[], id: string | null): SvgNode | null {
+  if (!id) return null;
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    const nested = nodeById(node.children, id);
+    if (nested) return nested;
+  }
+  return null;
+}
+
+const NUMERIC = new Set<SvgProperty>([
+  "x", "y", "scaleX", "scaleY", "rotation", "anchorX", "anchorY", "letterSpacing", "opacity", "strokeWidth",
+  "trimStart", "trimEnd", "trimOffset", "pathProgress", "morphProgress", "dashOffset", "gradientAngle",
+  "gradientStopOffset", "maskX", "maskY", "maskScale", "maskOpacity",
+]);
+
+function basePropertyValue(element: SvgElement, node: SvgNode, property: SvgProperty): number | string {
+  const pose = basePose(node);
+  const p = property as string;
+  if (p in pose) {
+    const value = (pose as unknown as Record<string, unknown>)[p];
+    if (typeof value === "number" || typeof value === "string") return value;
+  }
+  if (property === "letterSpacing") return node.geometry.letterSpacing ?? 0;
+  return 0;
+}
+
+function propertyValue(element: SvgElement, node: SvgNode, property: SvgProperty, frame: number): number | string {
+  const animated = trackValue(element, node.id, property, frame);
+  return animated ?? basePropertyValue(element, node, property);
+}
+
+function parseValue(raw: string, numeric: boolean): number | string {
+  if (!numeric) return raw;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : 0;
+}
+
+export function SvgInspector({ element, scene }: { element: SvgElement; scene: SceneSpec }) {
+  const store = useStudioStore();
+  const s = useStudioSelector((state) => ({
+    lang: state.lang,
+    selection: state.selection,
+    playhead: state.playhead,
+    timeline: state.timeline,
+    expandedSvgNodes: state.expandedSvgNodes,
+    selectedSvgKeys: state.selectedSvgKeys,
+  }));
+  const lang = s.lang;
+  const sceneRange = s.timeline?.scenes.find((item) => item.id === scene.id)?.range;
+  const localFrame = Math.max(0, Math.min(scene.durationFrames - 1, s.playhead - (sceneRange?.start ?? 0)));
+  const selectedNodeId = s.selection.svgNodeId ?? null;
+  const selectedNode = useMemo(() => nodeById(element.nodes, selectedNodeId), [element.nodes, selectedNodeId]);
+  const selectedTrackId = s.selection.svgTrackId ?? null;
+  const selectedTrack = element.tracks.find((track) => track.id === selectedTrackId) ?? null;
+  const [newProperty, setNewProperty] = useState<SvgProperty>("x");
+  const [newValue, setNewValue] = useState("0");
+
+  useEffect(() => {
+    if (!selectedNode) return;
+    setNewValue(String(propertyValue(element, selectedNode, newProperty, localFrame)));
+  }, [element, selectedNode, newProperty, localFrame]);
+
+  const renderTree = (nodes: SvgNode[], depth = 0): ReactNode[] =>
+    nodes.flatMap((node) => {
+      const isExpanded = s.expandedSvgNodes[node.id] ?? depth < 1;
+      const selected = s.selection.svgNodeIds?.includes(node.id) ?? node.id === selectedNodeId;
+      const primary = node.id === selectedNodeId;
+      return [
+        <div
+          key={`node-${node.id}`}
+          className={`svg-node-row ${selected ? "is-selected" : ""} ${primary ? "is-primary" : ""}`}
+          style={{ paddingLeft: 8 + depth * 14 }}
+          data-svg-node-id={node.id}
+          onClick={(e) => store.selectSvgNode(node.id, e.shiftKey)}
+          title={`${node.id} · ${node.type}${node.name ? ` · ${node.name}` : ""}`}
+        >
+          {node.children.length > 0 ? (
+            <button
+              type="button"
+              className="svg-node-toggle"
+              onClick={(e) => {
+                e.stopPropagation();
+                store.toggleSvgNodeExpanded(node.id);
+              }}
+            >
+              {isExpanded ? "▾" : "▸"}
+            </button>
+          ) : (
+            <span className="svg-node-toggle muted">·</span>
+          )}
+          <span className={`svg-node-chip svg-node-${node.type}`}>{node.type}</span>
+          <span className="svg-node-name mono">{node.id}</span>
+          {node.hidden ? <span className="bad-chip compact">{pick(lang, "隐藏", "hidden")}</span> : null}
+        </div>,
+        ...(isExpanded ? renderTree(node.children, depth + 1) : []),
+      ];
+    });
+
+  const numeric = selectedNode ? NUMERIC.has(newProperty) : true;
+  const activeTracks = element.tracks;
+
+  return (
+    <div className="svg-inspector">
+      <div className="row gap wrap">
+        <strong>{pick(lang, "SVG 节点树", "SVG node tree")}</strong>
+        <span className="muted">{element.nodes.length} top · {element.tracks.length} tracks</span>
+        <button type="button" className="btn btn-tiny" onClick={() => store.groupSelectedSvgNodes()} data-testid="svg-group">
+          {pick(lang, "编组选中", "Group selected")}
+        </button>
+        <button
+          type="button"
+          className="btn btn-tiny"
+          disabled={!selectedNode || selectedNode.type !== "g"}
+          onClick={() => selectedNode && store.ungroupSvgNode(selectedNode.id)}
+          data-testid="svg-ungroup"
+        >
+          {pick(lang, "解组", "Ungroup")}
+        </button>
+      </div>
+      <div className="svg-tree" data-testid="svg-tree">{renderTree(element.nodes)}</div>
+
+      {selectedNode ? (
+        <>
+          <div className="row gap wrap">
+            <span className="type-chip">node {selectedNode.type}</span>
+            <strong className="mono">{selectedNode.id}</strong>
+            <span className="muted">f{localFrame}</span>
+          </div>
+          <TextField label={pick(lang, "名称", "Name")} value={selectedNode.name ?? ""} onCommit={(value) => store.updateSvgNode(selectedNode.id, { name: value || undefined })} />
+          <CheckboxField label={pick(lang, "隐藏节点", "Node hidden")} checked={selectedNode.hidden} onCommit={(value) => store.updateSvgNode(selectedNode.id, { hidden: value })} />
+          <div className="field-grid">
+            <NumberField label="x" value={selectedNode.transform.x} onCommit={(v) => store.updateSvgNode(selectedNode.id, { transform: { x: v } })} />
+            <NumberField label="y" value={selectedNode.transform.y} onCommit={(v) => store.updateSvgNode(selectedNode.id, { transform: { y: v } })} />
+            <NumberField label="scaleX" value={selectedNode.transform.scaleX} min={0.001} step={0.01} onCommit={(v) => store.updateSvgNode(selectedNode.id, { transform: { scaleX: v } })} />
+            <NumberField label="scaleY" value={selectedNode.transform.scaleY} min={0.001} step={0.01} onCommit={(v) => store.updateSvgNode(selectedNode.id, { transform: { scaleY: v } })} />
+            <NumberField label="rotation" value={selectedNode.transform.rotation} step={1} suffix="°" onCommit={(v) => store.updateSvgNode(selectedNode.id, { transform: { rotation: v } })} />
+            <NumberField label="anchorX" value={selectedNode.transform.anchorX} onCommit={(v) => store.updateSvgNode(selectedNode.id, { transform: { anchorX: v } })} />
+            <NumberField label="anchorY" value={selectedNode.transform.anchorY} onCommit={(v) => store.updateSvgNode(selectedNode.id, { transform: { anchorY: v } })} />
+          </div>
+          <div className="field-grid">
+            <NumberField label="opacity" value={selectedNode.style.opacity} min={0} max={1} step={0.01} onCommit={(v) => store.updateSvgNode(selectedNode.id, { style: { opacity: v } })} />
+            <NumberField label="strokeWidth" value={selectedNode.style.strokeWidth} min={0} step={0.5} onCommit={(v) => store.updateSvgNode(selectedNode.id, { style: { strokeWidth: v } })} />
+          </div>
+          <div className="field-grid">
+            <TextField label="fill" value={selectedNode.style.fill} onCommit={(v) => store.updateSvgNode(selectedNode.id, { style: { fill: v || "none" } })} />
+            <TextField label="stroke" value={selectedNode.style.stroke} onCommit={(v) => store.updateSvgNode(selectedNode.id, { style: { stroke: v || "none" } })} />
+          </div>
+          {selectedNode.type === "path" ? (
+            <TextField label="path d" value={selectedNode.geometry.d ?? ""} multiline onCommit={(v) => store.updateSvgNode(selectedNode.id, { geometry: { d: v } })} />
+          ) : null}
+          {selectedNode.type === "rect" ? (
+            <div className="field-grid">
+              <NumberField label="rect x" value={selectedNode.geometry.x ?? 0} onCommit={(v) => store.updateSvgNode(selectedNode.id, { geometry: { x: v } })} />
+              <NumberField label="rect y" value={selectedNode.geometry.y ?? 0} onCommit={(v) => store.updateSvgNode(selectedNode.id, { geometry: { y: v } })} />
+              <NumberField label="width" value={selectedNode.geometry.width ?? 0} onCommit={(v) => store.updateSvgNode(selectedNode.id, { geometry: { width: v } })} />
+              <NumberField label="height" value={selectedNode.geometry.height ?? 0} onCommit={(v) => store.updateSvgNode(selectedNode.id, { geometry: { height: v } })} />
+            </div>
+          ) : null}
+          {selectedNode.type === "circle" || selectedNode.type === "ellipse" ? (
+            <div className="field-grid">
+              <NumberField label="cx" value={selectedNode.geometry.cx ?? 0} onCommit={(v) => store.updateSvgNode(selectedNode.id, { geometry: { cx: v } })} />
+              <NumberField label="cy" value={selectedNode.geometry.cy ?? 0} onCommit={(v) => store.updateSvgNode(selectedNode.id, { geometry: { cy: v } })} />
+              <NumberField label="r" value={selectedNode.geometry.r ?? 0} onCommit={(v) => store.updateSvgNode(selectedNode.id, { geometry: { r: v } })} />
+              <NumberField label="rx" value={selectedNode.geometry.rx ?? 0} onCommit={(v) => store.updateSvgNode(selectedNode.id, { geometry: { rx: v } })} />
+              <NumberField label="ry" value={selectedNode.geometry.ry ?? 0} onCommit={(v) => store.updateSvgNode(selectedNode.id, { geometry: { ry: v } })} />
+            </div>
+          ) : null}
+          {selectedNode.type === "text" ? (
+            <>
+              <TextField label={pick(lang, "SVG 文本", "SVG text")} value={selectedNode.geometry.text ?? ""} multiline onCommit={(v) => store.updateSvgNode(selectedNode.id, { geometry: { text: v } })} />
+              <div className="field-grid">
+                <NumberField label="fontSize" value={selectedNode.geometry.fontSize ?? 32} onCommit={(v) => store.updateSvgNode(selectedNode.id, { geometry: { fontSize: v } })} />
+                <NumberField label="letterSpacing" value={selectedNode.geometry.letterSpacing ?? 0} onCommit={(v) => store.updateSvgNode(selectedNode.id, { geometry: { letterSpacing: v } })} />
+              </div>
+            </>
+          ) : null}
+          <div className="field-grid">
+            <NumberField label="repeat count" value={selectedNode.repeat.count} min={1} max={32} onCommit={(v) => store.updateSvgNode(selectedNode.id, { repeat: { count: Math.round(v) } })} />
+            <NumberField label="stagger delay" value={selectedNode.repeat.delayFrames} min={0} max={600} onCommit={(v) => store.updateSvgNode(selectedNode.id, { repeat: { delayFrames: Math.round(v) } })} />
+            <NumberField label="repeat dx" value={selectedNode.repeat.offsetX} step={1} onCommit={(v) => store.updateSvgNode(selectedNode.id, { repeat: { offsetX: v } })} />
+            <NumberField label="repeat dy" value={selectedNode.repeat.offsetY} step={1} onCommit={(v) => store.updateSvgNode(selectedNode.id, { repeat: { offsetY: v } })} />
+          </div>
+        </>
+      ) : (
+        <p className="muted">{pick(lang, "在节点树中点选一个 SVG 节点。", "Select an SVG node in the tree.")}</p>
+      )}
+
+      <div className="row gap wrap">
+        <strong>{pick(lang, "属性关键帧", "Property keyframes")}</strong>
+        <span className="muted">{activeTracks.length} tracks</span>
+        <button type="button" className="btn btn-tiny" onClick={() => store.deleteSelectedSvgKeys()} disabled={s.selectedSvgKeys.length === 0}>
+          {pick(lang, "删除选中关键帧", "Delete keys")}
+        </button>
+        <button type="button" className="btn btn-tiny" onClick={() => store.duplicateSelectedSvgKeys()} disabled={s.selectedSvgKeys.length === 0}>
+          {pick(lang, "复制 +5f", "Duplicate +5f")}
+        </button>
+      </div>
+      {selectedNode ? (
+        <div className="field-grid svg-add-key">
+          <SelectField
+            label={pick(lang, "属性", "Property")}
+            value={newProperty}
+            options={SVG_PROPERTIES.map((property) => ({ value: property, label: property }))}
+            onCommit={(value) => {
+              setNewProperty(value);
+              setNewValue(String(propertyValue(element, selectedNode, value, localFrame)));
+            }}
+          />
+          <TextField label={pick(lang, "值", "Value")} value={newValue} onCommit={(value) => setNewValue(value)} />
+          <button
+            type="button"
+            className="btn btn-tiny btn-primary"
+            data-testid="svg-add-keyframe"
+            onClick={() => store.setSvgNodeKeyframe(selectedNode.id, newProperty, parseValue(newValue, numeric))}
+          >
+            ◆ {pick(lang, `在 f${localFrame} 添加关键帧`, `Add key at f${localFrame}`)}
+          </button>
+        </div>
+      ) : null}
+      <div className="svg-track-list">
+        {activeTracks.map((track) => (
+          <button
+            key={track.id}
+            type="button"
+            className={`svg-track-row ${track.id === selectedTrackId ? "is-selected" : ""}`}
+            data-svg-track-id={track.id}
+            onClick={() => store.selectSvgTrack(track.id)}
+          >
+            <span className="mono">{track.targetId}</span>
+            <span>{track.property}</span>
+            <span className="muted">{track.keyframes.length} keys</span>
+            <span className="mono muted">
+              {track.keyframes.map((keyframe) => `f${keyframe.frame}`).join(" ")}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {selectedTrack ? (
+        <div className="svg-keyframe-editor">
+          <strong className="mono">{selectedTrack.id}</strong>
+          {selectedTrack.keyframes.map((keyframe) => {
+            const numericKey = NUMERIC.has(selectedTrack.property);
+            return (
+              <div key={keyframe.frame} className="svg-keyframe-row" data-svg-keyframe={keyframe.frame}>
+                <NumberField label="f" value={keyframe.frame} min={0} max={scene.durationFrames - 1} onCommit={(v) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { frame: v })} />
+                <TextField label="value" value={String(keyframe.value)} onCommit={(v) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { value: parseValue(v, numericKey) })} />
+                <SelectField
+                  label="easing"
+                  value={keyframe.easing}
+                  options={[
+                    { value: "linear", label: "linear" },
+                    { value: "easeInOut", label: "easeInOut" },
+                    { value: "easeOut", label: "easeOut" },
+                  ]}
+                  onCommit={(v) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { easing: v })}
+                />
+                <TextField
+                  label="bezier"
+                  value={keyframe.easingBezier?.join(", ") ?? ""}
+                  hint="x1, y1, x2, y2"
+                  onCommit={(v) => {
+                    const parts = v.split(",").map((part) => Number(part.trim()));
+                    if (parts.length === 4 && parts.every((part) => Number.isFinite(part))) {
+                      store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { easingBezier: parts as [number, number, number, number] });
+                    } else if (!v.trim()) {
+                      store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { easingBezier: undefined });
+                    }
+                  }}
+                />
+                <CheckboxField
+                  label="spring"
+                  checked={Boolean(keyframe.spring)}
+                  onCommit={(checked) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { spring: checked ? { stiffness: 170, damping: 26, mass: 1 } : undefined })}
+                />
+                {keyframe.spring ? (
+                  <div className="field-grid">
+                    <NumberField label="stiffness" value={keyframe.spring.stiffness} min={1} onCommit={(v) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { spring: { ...keyframe.spring!, stiffness: v } })} />
+                    <NumberField label="damping" value={keyframe.spring.damping} min={1} onCommit={(v) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { spring: { ...keyframe.spring!, damping: v } })} />
+                    <NumberField label="mass" value={keyframe.spring.mass} min={0.1} step={0.1} onCommit={(v) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { spring: { ...keyframe.spring!, mass: v } })} />
+                  </div>
+                ) : null}
+                <button type="button" className="btn btn-tiny" onClick={() => store.selectSvgKeys([{ trackId: selectedTrack.id, frame: keyframe.frame }])}>
+                  ◆
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}

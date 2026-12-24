@@ -1,0 +1,49 @@
+{
+  "ranAt": "2026-12-24T07:27:29.395Z",
+  "browser": "121.0.6167.57",
+  "checks": [
+    "Inspector exposes the imported path node mark",
+    "selected node exposes keyframe insertion",
+    "complex SVG was inserted as a native svg element",
+    "complex SVG kept 9 editable nodes",
+    "clipPath was preserved on an imported node",
+    "gradient paint was preserved",
+    "first keyframe added at f30",
+    "Ctrl+Z removed the SVG keyframe transaction",
+    "Ctrl+Shift+Z restored the SVG keyframe transaction",
+    "Inspector created an x property track",
+    "property track has 2 keyframes (30, 90)",
+    "keyframe uses the scene-local frame for the playhead",
+    "saved JSON on disk contains the imported SVG tree",
+    "reopen kept the editable SVG tree (node:label-left, node:label-right, flow:label-link, svg:icon-stage, svg:complex-icon-motion)",
+    "reopen kept property keyframes",
+    "node accepts new keyframes after save/reopen",
+    "Player frame 120 is identical after reverse scrubbing",
+    "job accepted: out/svg-motion-queue.png",
+    "queue still rendered ()",
+    "job accepted: out/svg-motion-queue-2.png",
+    "second queue still rendered",
+    "repeated queue renders are deterministic",
+    "CLI still rendered ()",
+    "queue and CLI decode to identical pixels",
+    "job accepted: out/svg-motion-short.mp4",
+    "short MP4 rendered ()",
+    "short MP4 is H.264 1080×1920",
+    "short MP4 has 45 frames (45)"
+  ],
+  "playerHashes": {
+    "a": "b2d86f160aa874d7f0d81fe52168c262724131ddd886cfa02c625e9fae1cc6d5",
+    "b": "b2d86f160aa874d7f0d81fe52168c262724131ddd886cfa02c625e9fae1cc6d5",
+    "equal": true
+  },
+  "queuePixelHash": "8285cdbbd746d28efa757b6ae17438a0eb553da86331940eeae237da3f4b8efa",
+  "cliPixelHash": "8285cdbbd746d28efa757b6ae17438a0eb553da86331940eeae237da3f4b8efa",
+  "importedTopLevelNodes": 1,
+  "tracksAfterReopen": 14,
+  "shortMp4": {
+    "codec": "h264",
+    "width": 1080,
+    "height": 1920,
+    "frames": 45
+  }
+}

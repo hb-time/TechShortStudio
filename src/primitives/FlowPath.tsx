@@ -1,11 +1,12 @@
 import type { FlowElement } from "../schema";
-import { actionProgress, elementMotion, lastActionBefore } from "../engine/actionMath";
+import { actionProgress, actionsOfKind, elementMotion } from "../engine/actionMath";
 import {
-  partialPathData,
-  pointAtProgress,
+  edgePathData,
+  routePathSample,
   shortestPath,
   type Point,
 } from "../engine/flow";
+import { partialPathFromPoints, pointAtProgress as pointOnPath } from "../svg/path";
 import type { PrimitiveProps } from "../engine/types";
 
 export function FlowPath({ element, ctx }: PrimitiveProps<FlowElement>) {
@@ -21,18 +22,18 @@ export function FlowPath({ element, ctx }: PrimitiveProps<FlowElement>) {
     return { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
   };
 
-  const flowAction = lastActionBefore(scene.actions, element.id, "flow", frame);
-  const progress = flowAction ? actionProgress(flowAction.entry, frame) : 0;
-  const route = flowAction
-    ? shortestPath(
+  const flows = actionsOfKind(scene.actions, element.id, "flow")
+    .map((entry) => {
+      const progress = actionProgress(entry.entry, frame);
+      const route = shortestPath(
         element.edges,
-        flowAction.action.payload.fromNodeId,
-        flowAction.action.payload.toNodeId,
-      )
-    : [];
-  const routePoints = route
-    .map((id) => center(id))
-    .filter((point): point is Point => point !== null);
+        entry.action.payload.fromNodeId,
+        entry.action.payload.toNodeId,
+      );
+      const sample = routePathSample(route, element.edges, center);
+      return { progress, route, sample };
+    })
+    .filter((flow) => flow.progress > 0 && flow.sample !== null);
 
   const tone = theme.tones[element.tone];
   const { rect } = element;
@@ -50,11 +51,9 @@ export function FlowPath({ element, ctx }: PrimitiveProps<FlowElement>) {
         if (!from || !to) return null;
         return (
           <g key={`${edge.fromId}-${edge.toId}-${index}`}>
-            <line
-              x1={from.x}
-              y1={from.y}
-              x2={to.x}
-              y2={to.y}
+            <path
+              d={edgePathData(edge, from, to)}
+              fill="none"
               stroke={theme.colors.grid}
               strokeWidth={theme.stroke.thin}
               strokeDasharray="10 12"
@@ -87,19 +86,19 @@ export function FlowPath({ element, ctx }: PrimitiveProps<FlowElement>) {
         );
       })}
 
-      {routePoints.length >= 2 && progress > 0 ? (
-        <>
-          <path
-            d={partialPathData(routePoints, progress)}
-            fill="none"
-            stroke={tone.border}
-            strokeWidth={theme.stroke.thick}
-            strokeLinecap="round"
-          />
-          {(() => {
-            const point = pointAtProgress(routePoints, progress);
-            return (
-              <g>
+      {flows.map((flow, index) =>
+        flow.sample ? (
+          <g key={`flow-${index}`}>
+            <path
+              d={partialPathFromPoints(flow.sample.points, flow.progress)}
+              fill="none"
+              stroke={tone.border}
+              strokeWidth={theme.stroke.thick}
+              strokeLinecap="round"
+            />
+            {(() => {
+              const point = pointOnPath(flow.sample!, flow.progress);
+              return (
                 <circle
                   cx={point.x}
                   cy={point.y}
@@ -108,11 +107,11 @@ export function FlowPath({ element, ctx }: PrimitiveProps<FlowElement>) {
                   stroke={theme.colors.surface}
                   strokeWidth={theme.stroke.normal}
                 />
-              </g>
-            );
-          })()}
-        </>
-      ) : null}
+              );
+            })()}
+          </g>
+        ) : null,
+      )}
     </svg>
   );
 }

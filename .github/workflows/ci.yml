@@ -23,8 +23,8 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
-      - run: npm run validate -- examples/rest-api.json examples/comparison.json examples/code-execution.json examples/product-demo.json examples/data-story.json examples/v02-features.json examples/studio-3-0-acceptance.json examples/perf-60s-120.json
-      - run: npm run lint:design:strict -- examples/rest-api.json examples/comparison.json examples/code-execution.json examples/product-demo.json examples/data-story.json examples/v02-features.json
+      - run: npm run validate -- examples/rest-api.json examples/comparison.json examples/code-execution.json examples/product-demo.json examples/data-story.json examples/v02-features.json examples/studio-3-0-acceptance.json examples/perf-60s-120.json examples/svg-demo-a-icon.json examples/svg-demo-b-network.json examples/svg-demo-c-composite.json examples/svg-stress-100.json
+      - run: npm run lint:design:strict -- examples/rest-api.json examples/comparison.json examples/code-execution.json examples/product-demo.json examples/data-story.json examples/v02-features.json examples/svg-demo-a-icon.json examples/svg-demo-b-network.json examples/svg-demo-c-composite.json
       - run: npm run studio:build
 
   studio-smoke:
@@ -62,6 +62,13 @@ jobs:
       - run: npm run studio:acceptance
         env:
           STUDIO_E2E_BROWSER: chromium
+      - run: npm run studio:svg-demos
+      - run: npm run studio:svg-e2e
+        env:
+          STUDIO_E2E_BROWSER: chromium
+      - run: npm run studio:svg-perf
+        env:
+          STUDIO_E2E_BROWSER: chromium
       - name: Upload real render evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -72,6 +79,7 @@ jobs:
             docs/studio/studio30-summary.json
             docs/studio/*.png
             docs/studio/*.mp4
+            docs/studio/svg-motion/
             out/ci-render-still.png
             out/ci-render-short.mp4
           if-no-files-found: warn
