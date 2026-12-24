@@ -34,6 +34,7 @@
     "studio:web": "tsx studio/server/main.ts",
     "studio:e2e": "npm run studio:build && tsx studio/e2e/studio.e2e.ts && tsx studio/e2e/editing.e2e.ts",
     "studio:acceptance": "npm run studio:build && tsx studio/e2e/studio30.e2e.ts",
+    "studio:perf": "npm run studio:build && tsx studio/e2e/perf30.e2e.ts",
     "studio:smoke": "npm run studio:build && tsx studio/e2e/browser-smoke.e2e.ts",
     "still": "tsx scripts/still.ts",
     "render": "tsx scripts/render.ts",

@@ -1,0 +1,2142 @@
+{
+  "schemaVersion": "0.2",
+  "id": "perf-60s-120",
+  "language": "zh-CN",
+  "topic": "性能基准：60 秒 120+ 元素（合成压力样例）",
+  "audience": "开发者",
+  "keyQuestion": "Studio 3.0 能否真实编辑并导出 450 帧带音轨成片？",
+  "takeaway": "编辑、保存、重开、PNG 与带音轨 MP4 都可复现。",
+  "template": "mechanism",
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "format": "mp4"
+  },
+  "themeId": "clean-light",
+  "targetDurationSec": 60,
+  "bpm": 130,
+  "beatOffsetSec": 0,
+  "sources": [],
+  "assets": [
+    {
+      "id": "bgm-calm",
+      "localPath": "assets/audio/bgm-calm-120.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "scripts/make-bgm.mjs 本地合成",
+      "synthetic": true
+    },
+    {
+      "id": "sfx-click",
+      "localPath": "assets/audio/click.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "scripts/make-assets.mjs 本地合成",
+      "synthetic": true
+    }
+  ],
+  "narration": [
+    {
+      "id": "perf-n1",
+      "text": "性能基准样例，60 秒，120 个附加元素。",
+      "startMs": 0,
+      "endMs": 4000
+    }
+  ],
+  "captions": {
+    "enabled": true,
+    "position": "bottom",
+    "maxLines": 2,
+    "style": "boxed"
+  },
+  "scenes": [
+    {
+      "id": "overview",
+      "kind": "mechanism",
+      "purpose": "先给出整体链路",
+      "durationFrames": 600,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "client"
+      ],
+      "contextIds": [
+        "title",
+        "flow-main",
+        "server",
+        "perf-overview-00",
+        "perf-overview-01",
+        "perf-overview-02",
+        "perf-overview-03",
+        "perf-overview-04",
+        "perf-overview-05",
+        "perf-overview-06",
+        "perf-overview-07",
+        "perf-overview-08",
+        "perf-overview-09",
+        "perf-overview-10",
+        "perf-overview-11",
+        "perf-overview-12",
+        "perf-overview-13",
+        "perf-overview-14",
+        "perf-overview-15",
+        "perf-overview-16",
+        "perf-overview-17",
+        "perf-overview-18",
+        "perf-overview-19",
+        "perf-overview-20",
+        "perf-overview-21",
+        "perf-overview-22",
+        "perf-overview-23",
+        "perf-overview-24",
+        "perf-overview-25",
+        "perf-overview-26",
+        "perf-overview-27",
+        "perf-overview-28",
+        "perf-overview-29",
+        "perf-overview-30",
+        "perf-overview-31",
+        "perf-overview-32",
+        "perf-overview-33",
+        "perf-overview-34",
+        "perf-overview-35",
+        "perf-overview-36",
+        "perf-overview-37",
+        "perf-overview-38",
+        "perf-overview-39",
+        "perf-overview-40",
+        "perf-overview-41",
+        "perf-overview-42",
+        "perf-overview-43",
+        "perf-overview-44",
+        "perf-overview-45",
+        "perf-overview-46",
+        "perf-overview-47",
+        "perf-overview-48",
+        "perf-overview-49",
+        "perf-overview-50",
+        "perf-overview-51",
+        "perf-overview-52",
+        "perf-overview-53",
+        "perf-overview-54",
+        "perf-overview-55",
+        "perf-overview-56",
+        "perf-overview-57",
+        "perf-overview-58",
+        "perf-overview-59"
+      ],
+      "elements": [
+        {
+          "id": "title",
+          "layer": 4,
+          "rect": {
+            "x": 132,
+            "y": 170,
+            "w": 816,
+            "h": 100
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "headline",
+          "content": "从请求到响应",
+          "align": "left",
+          "tone": "neutral",
+          "animation": "fade"
+        },
+        {
+          "id": "flow-main",
+          "layer": 1,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "flow",
+          "edges": [
+            {
+              "fromId": "client",
+              "toId": "server"
+            }
+          ],
+          "tone": "accent"
+        },
+        {
+          "id": "client",
+          "layer": 3,
+          "rect": {
+            "x": 132,
+            "y": 360,
+            "w": 816,
+            "h": 140
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "客户端",
+          "subtitle": "发起请求",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "server",
+          "layer": 3,
+          "rect": {
+            "x": 132,
+            "y": 600,
+            "w": 816,
+            "h": 140
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "服务器",
+          "subtitle": "处理请求",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "perf-overview-00",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 430,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-01",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 430,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-02",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 430,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-03",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 430,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-04",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 504,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-05",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 504,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-06",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 504,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-07",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 504,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-08",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 578,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-09",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 578,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-10",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 578,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-11",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 578,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-12",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 652,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-13",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 652,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-14",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 652,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-15",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 652,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-16",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 726,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-17",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 726,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-18",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 726,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-19",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 726,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-20",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 800,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-21",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 800,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-22",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 800,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-23",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 800,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-24",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 874,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-25",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 874,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-26",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 874,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-27",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 874,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-28",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 948,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-29",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 948,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-30",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 948,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-31",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 948,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-32",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 1022,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-33",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 1022,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-34",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 1022,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-35",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 1022,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-36",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 1096,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-37",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 1096,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-38",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 1096,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-39",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 1096,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-40",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 1170,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-41",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 1170,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-42",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 1170,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-43",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 1170,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-44",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 1244,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-45",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 1244,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-46",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 1244,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-47",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 1244,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-48",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 1318,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-49",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 1318,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-50",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 1318,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-51",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 1318,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-52",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 1392,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-53",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 1392,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-54",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 1392,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-55",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 1392,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-56",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 1466,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-57",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 1466,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-overview-58",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 1466,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-overview-59",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 1466,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        }
+      ],
+      "actions": [
+        {
+          "id": "flow-1",
+          "atFrame": 20,
+          "durationFrames": 30,
+          "easing": "easeInOut",
+          "targetId": "flow-main",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "client",
+            "toNodeId": "server"
+          }
+        },
+        {
+          "id": "server-state",
+          "atFrame": 50,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "targetId": "server",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "已响应"
+          }
+        },
+        {
+          "id": "accept-click",
+          "kind": "audio",
+          "atFrame": 60,
+          "durationFrames": 8,
+          "easing": "linear",
+          "payload": {
+            "assetId": "sfx-click",
+            "volume": 0.5
+          }
+        }
+      ],
+      "narrationIds": [
+        "perf-n1"
+      ],
+      "sourceIds": [],
+      "props": {
+        "legend": false
+      }
+    },
+    {
+      "id": "conclusion",
+      "kind": "mechanism",
+      "purpose": "回扣结论",
+      "durationFrames": 1200,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "takeaway"
+      ],
+      "contextIds": [
+        "title",
+        "flow-main",
+        "req",
+        "res",
+        "perf-conclusion-00",
+        "perf-conclusion-01",
+        "perf-conclusion-02",
+        "perf-conclusion-03",
+        "perf-conclusion-04",
+        "perf-conclusion-05",
+        "perf-conclusion-06",
+        "perf-conclusion-07",
+        "perf-conclusion-08",
+        "perf-conclusion-09",
+        "perf-conclusion-10",
+        "perf-conclusion-11",
+        "perf-conclusion-12",
+        "perf-conclusion-13",
+        "perf-conclusion-14",
+        "perf-conclusion-15",
+        "perf-conclusion-16",
+        "perf-conclusion-17",
+        "perf-conclusion-18",
+        "perf-conclusion-19",
+        "perf-conclusion-20",
+        "perf-conclusion-21",
+        "perf-conclusion-22",
+        "perf-conclusion-23",
+        "perf-conclusion-24",
+        "perf-conclusion-25",
+        "perf-conclusion-26",
+        "perf-conclusion-27",
+        "perf-conclusion-28",
+        "perf-conclusion-29",
+        "perf-conclusion-30",
+        "perf-conclusion-31",
+        "perf-conclusion-32",
+        "perf-conclusion-33",
+        "perf-conclusion-34",
+        "perf-conclusion-35",
+        "perf-conclusion-36",
+        "perf-conclusion-37",
+        "perf-conclusion-38",
+        "perf-conclusion-39",
+        "perf-conclusion-40",
+        "perf-conclusion-41",
+        "perf-conclusion-42",
+        "perf-conclusion-43",
+        "perf-conclusion-44",
+        "perf-conclusion-45",
+        "perf-conclusion-46",
+        "perf-conclusion-47",
+        "perf-conclusion-48",
+        "perf-conclusion-49",
+        "perf-conclusion-50",
+        "perf-conclusion-51",
+        "perf-conclusion-52",
+        "perf-conclusion-53",
+        "perf-conclusion-54",
+        "perf-conclusion-55",
+        "perf-conclusion-56",
+        "perf-conclusion-57",
+        "perf-conclusion-58",
+        "perf-conclusion-59"
+      ],
+      "elements": [
+        {
+          "id": "title",
+          "layer": 4,
+          "rect": {
+            "x": 132,
+            "y": 170,
+            "w": 816,
+            "h": 100
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "headline",
+          "content": "记住这条链路",
+          "align": "left",
+          "tone": "neutral",
+          "animation": "fade"
+        },
+        {
+          "id": "flow-main",
+          "layer": 1,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "flow",
+          "edges": [
+            {
+              "fromId": "req",
+              "toId": "res"
+            }
+          ],
+          "tone": "accent"
+        },
+        {
+          "id": "req",
+          "layer": 3,
+          "rect": {
+            "x": 132,
+            "y": 360,
+            "w": 816,
+            "h": 140
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "请求先到服务器",
+          "subtitle": "GET /items",
+          "tone": "accent",
+          "variant": "card"
+        },
+        {
+          "id": "res",
+          "layer": 3,
+          "rect": {
+            "x": 132,
+            "y": 600,
+            "w": 816,
+            "h": 140
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "响应再更新界面",
+          "subtitle": "200 OK",
+          "tone": "success",
+          "variant": "card"
+        },
+        {
+          "id": "takeaway",
+          "layer": 4,
+          "rect": {
+            "x": 132,
+            "y": 860,
+            "w": 816,
+            "h": 160
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "title",
+          "content": "在这里写一句结论",
+          "align": "left",
+          "tone": "neutral",
+          "animation": "fade"
+        },
+        {
+          "id": "perf-conclusion-00",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 430,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-01",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 430,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-02",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 430,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-03",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 430,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-04",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 504,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-05",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 504,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-06",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 504,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-07",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 504,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-08",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 578,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-09",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 578,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-10",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 578,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-11",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 578,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-12",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 652,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-13",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 652,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-14",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 652,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-15",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 652,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-16",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 726,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-17",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 726,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-18",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 726,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-19",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 726,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-20",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 800,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-21",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 800,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-22",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 800,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-23",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 800,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-24",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 874,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-25",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 874,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-26",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 874,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-27",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 874,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-28",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 948,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-29",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 948,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-30",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 948,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-31",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 948,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-32",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 1022,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-33",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 1022,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-34",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 1022,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-35",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 1022,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-36",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 1096,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-37",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 1096,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-38",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 1096,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-39",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 1096,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-40",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 1170,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-41",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 1170,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-42",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 1170,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-43",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 1170,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-44",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 1244,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-45",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 1244,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-46",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 1244,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-47",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 1244,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-48",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 1318,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-49",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 1318,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-50",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 1318,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-51",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 1318,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-52",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 1392,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-53",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 1392,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-54",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 1392,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-55",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 1392,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "accent",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-56",
+          "layer": 2,
+          "rect": {
+            "x": 150,
+            "y": 1466,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-57",
+          "layer": 2,
+          "rect": {
+            "x": 350,
+            "y": 1466,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": true
+        },
+        {
+          "id": "perf-conclusion-58",
+          "layer": 2,
+          "rect": {
+            "x": 550,
+            "y": 1466,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        },
+        {
+          "id": "perf-conclusion-59",
+          "layer": 2,
+          "rect": {
+            "x": 750,
+            "y": 1466,
+            "w": 160,
+            "h": 52
+          },
+          "type": "shape",
+          "shape": "rect",
+          "tone": "neutral",
+          "fill": false
+        }
+      ],
+      "actions": [
+        {
+          "id": "flow-2",
+          "atFrame": 10,
+          "durationFrames": 30,
+          "easing": "easeInOut",
+          "targetId": "flow-main",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "req",
+            "toNodeId": "res"
+          }
+        },
+        {
+          "id": "accept-camera-path",
+          "kind": "camera",
+          "atFrame": 0,
+          "durationFrames": 225,
+          "easing": "easeInOut",
+          "payload": {
+            "path": [
+              {
+                "targetId": "req",
+                "preset": "overview"
+              },
+              {
+                "targetId": "res",
+                "preset": "overview"
+              }
+            ],
+            "pathStepFrames": [
+              100,
+              125
+            ]
+          }
+        }
+      ],
+      "narrationIds": [],
+      "sourceIds": [],
+      "props": {
+        "legend": false
+      }
+    }
+  ],
+  "music": {
+    "assetId": "bgm-calm",
+    "volume": 0.2,
+    "duckTo": 0.06,
+    "startFrame": 0,
+    "durationFrames": 1800
+  }
+}

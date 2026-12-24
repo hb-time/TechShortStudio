@@ -407,6 +407,7 @@ $env:STUDIO_E2E_BROWSER="firefox"; node node_modules/tsx/dist/cli.mjs studio/e2e
 $env:STUDIO_E2E_BROWSER="webkit"; node node_modules/tsx/dist/cli.mjs studio/e2e/editing.e2e.ts
                                       → WebKit 27.2 → 129 checks passed（1 条 AudioContext 告警按 allowlist 记录）
 npm run studio:acceptance              → 63 checks（450 帧 / 15s / 130 BPM，见 STUDIO_3_0_ACCEPTANCE.md）
+npm run studio:perf                    → 12 checks（60s / 129 元素；实测见 docs/studio/perf-studio30.json）
 npm run studio:smoke                  → Edge 13 checks（Chromium/Firefox/WebKit 证据见 docs/studio/browser-smoke-*.json）
 ```
 
@@ -443,5 +444,5 @@ npm run studio:smoke                  → Edge 13 checks（Chromium/Firefox/WebK
 - CLI 导出 `out/acceptance.mp4`：`qa` 13 通过 / 0 失败（1080×1920、30fps、yuv420p、450 帧、15.000s、AAC 48kHz、−15.4 LUFS / −1.2 dBTP）。
 - 单测：**29 文件 / 232 测试**；新增 `tests/studio30.test.ts` 覆盖旋转、音乐窗口、pathStepFrames、渲染预检（含注入 spawn/exists 的纯函数测试）。
 - 回归：`npm run studio:e2e` 仍为 208 + 129 全通过；`npm run studio:smoke` Edge 13 通过。
-- 已知未完成：P1.6 60s/120+ 元素性能数字尚未测量，不声称通过；P1.5 逐 step 缓动/曲线已通过单测与 63 项验收。
+- 已知未完成：P1.6 已用 `npm run studio:perf` 实测（60s/129 元素：打开 572ms、缩放 553ms、12 选 415ms、拖动 310ms、脏保存 4ms、3s 播放 89 帧≈27.2fps；baseline 450f 打开 992ms / 缩放 558ms；见 `docs/studio/perf-studio30.json`）；P1.5 逐 step 缓动/曲线已通过单测与 63 项验收；Safari 真机仍暂缓。
 

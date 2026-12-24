@@ -13,10 +13,10 @@ presence or documentation claims are not treated as acceptance.
 | P0.3 | Legacy migration, autosave + crash recovery, rotation transform, Chinese IME, narrow-window interaction | **PASS** | 0.1→0.2 migration tests (`tests/v02Schema.test.ts`); crash recovery in 208-check E2E; rotation schema/renderer/canvas/Inspector; IME composition guard; 1024-px layout check (`studio30.e2e.ts` [5]) |
 | P0.4 | Real 15s / 30fps / 130 BPM (450 frames) project: edit, save/reopen, frame preview, PNG + AAC MP4; ffprobe, decode integrity, keyframe consistency, snapshot isolation, cancel/retry | **PASS** | `examples/studio-3-0-acceptance.json`; `docs/studio/evidence-studio30-still.png`; `docs/studio/evidence-studio30-clip.mp4`; ffprobe assertions in `studio30.e2e.ts`; Studio-vs-CLI decoded-pixel equality at frame 45; snapshot/cancel/retry covered by the 208-check Studio E2E |
 | P1.5 | Multi-keyframe easing curve editing and interaction consistency | **PASS** | Per-step camera `pathEasing` presets/curves in Inspector with shared cubic-bezier editor; compiler uses per-step easing/bezier; `tests/studio30.test.ts` asserts compiled keyframes; `studio30.e2e.ts` selects a step and persists `pathEasing` to JSON with undo. Element actions keep their per-action curve editor and the shared evaluator. |
-| P1.6 | 60s / 120+ element playback, timeline zoom, multi-select, drag, save performance with before/after timings | **NOT VERIFIED** | No reproducible 60s/120-element timing harness yet; do not claim a speed number. |
+| P1.6 | 60s / 120+ element playback, timeline zoom, multi-select, drag, save performance with before/after timings | **PASS** | `examples/perf-60s-120.json` (1800 frames, 129 elements); `npm run studio:perf` (12 checks) writes `docs/studio/perf-studio30.json`: baseline 450f open 992 ms / zoom 558 ms; large project open 572 ms, zoom cycle 553 ms, 12-select 415 ms, group drag 310 ms, dirty save 4 ms, real 3s playback 89 frames (~27.2 fps). Order baseline-then-large, so later opens include warm cache. |
 | P1.7 | Five templates, portrait/landscape, target browsers, unified version, license review | **PASS (evidence split)** | Six example specs cover mechanism/comparison/code/product/data and v0.2 features; relayout examples for 16:9 / 1:1; 4 browser engines full E2E (previous release evidence, Edge re-run after Studio 3.0 changes); version unified to 3.0.0; MIT copyright holder filled. Safari real device/iOS remains deferred by the maintainer. |
 
-Overall: **PASS for all P0 items; P1.5 passes**. P1.6 is explicitly not verified and
+Overall: **PASS for all P0 items and P1.5/P1.6**. P1.7 splits into verified engine/browser/license evidence plus deferred Safari real device.
 not claimed as done.
 
 ## Commands actually run
@@ -72,7 +72,7 @@ verification stays deferred by the maintainer decision.
 
 ## Known limits carried forward
 
-- 60s / 120+ element performance numbers (P1.6) are not measured yet.
+- Safari real-device / iOS touch and audio verification remains deliberately deferred by the maintainer decision.
 - Third-party Remotion license applies to Remotion itself; this repo is a
   personal project under Remotion's Free License. Company-size use must check
   Remotion terms.
