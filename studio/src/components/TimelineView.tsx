@@ -81,7 +81,7 @@ type DragState =
       reason: string | null;
     };
 
-type MarqueeLane = "camera" | "actions" | "captions" | "sfx";
+type MarqueeLane = "camera" | "actions" | "captions" | "sfx" | "svg";
 
 interface MarqueeState {
   sceneId: string;
@@ -636,6 +636,18 @@ export function TimelineView() {
       const low = Math.min(startFrame, endFrame);
       const high = Math.max(startFrame, endFrame);
       const ids = new Set<string>();
+      if (lane === "svg" && selectedSvgElement) {
+        const items: { trackId: string; frame: number }[] = [];
+        for (const track of selectedSvgElement.tracks) {
+          for (const keyframe of track.keyframes) {
+            const global = sceneStart + keyframe.frame;
+            if (global >= low && global <= high) items.push({ trackId: track.id, frame: keyframe.frame });
+          }
+        }
+        if (high - low >= 2) store.selectSvgKeys(items, additive);
+        setMarquee(null);
+        return;
+      }
       for (const action of specScene?.actions ?? []) {
         const matches =
           lane === "actions" ? true : lane === "captions" ? action.kind === "caption" : action.kind === "audio";
@@ -1160,13 +1172,17 @@ export function TimelineView() {
                         onClick={() => store.selectSvgTrack(track.id)}
                         title={`${track.id} · ${track.targetId}.${track.property}`}
                       >
-                        {track.targetId}.{track.property}
+                        {track.targetId}.{track.property}{track.stopIndex === undefined ? "" : `[${track.stopIndex}]`}
                       </button>
                     }
                     width={totalWidth}
                     trackHidden={Boolean(player.trackHidden.objects)}
                     trackLocked={Boolean(player.trackLocks.objects)}
+                    onLanePointerDown={(e) => beginLaneMarquee("svg", e)}
                   >
+                    {marquee && marquee.sceneId === activeScene?.id && marquee.lane === "svg" ? (
+                      <div className="tl-marquee" style={marqueeBox(marquee)} />
+                    ) : null}
                     {track.keyframes.map((keyframe) => {
                       const dragging = svgKeyDrag?.items.some((item) => item.trackId === track.id && item.frame === keyframe.frame);
                       const frame = sceneStart + keyframe.frame + (dragging ? svgKeyDrag!.delta : 0);

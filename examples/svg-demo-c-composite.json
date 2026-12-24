@@ -477,6 +477,42 @@
               ]
             },
             {
+              "id": "veil-layer",
+              "type": "rect",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.35,
+                "fill": "url(#band-grad)",
+                "stroke": "#8ee6c6",
+                "strokeWidth": 2,
+                "visible": true,
+                "maskId": "veil"
+              },
+              "geometry": {
+                "x": 40,
+                "y": 1030,
+                "width": 1000,
+                "height": 360,
+                "rx": 28
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
               "id": "layers",
               "type": "g",
               "hidden": false,
@@ -892,6 +928,23 @@
               ]
             },
             {
+              "id": "veil-morph",
+              "targetId": "veil",
+              "property": "maskMorphProgress",
+              "keyframes": [
+                {
+                  "frame": 30,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 200,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
               "id": "layers-rot",
               "targetId": "layers",
               "property": "rotation",
@@ -1147,6 +1200,24 @@
                 "cy": 760,
                 "r": 260,
                 "opacity": 1
+              },
+              {
+                "id": "veil",
+                "usage": "mask",
+                "shape": "path",
+                "x": 0,
+                "y": 0,
+                "w": 0,
+                "h": 0,
+                "cx": 0,
+                "cy": 0,
+                "r": 0,
+                "d": "M 80 1040 L 1000 1040 L 1000 1160 L 80 1160 Z",
+                "opacity": 0.9,
+                "morph": {
+                  "d": "M 260 1040 L 900 1040 L 1000 1250 L 700 1380 L 80 1200 Z",
+                  "mode": "resample"
+                }
               }
             ]
           }

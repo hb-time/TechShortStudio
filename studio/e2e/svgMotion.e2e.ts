@@ -47,6 +47,28 @@ function decodedPixels(file: string): string {
   return createHash("sha256").update(result.stdout as Buffer).digest("hex");
 }
 
+function pixelDiff(fileA: string, fileB: string): { mean: number; ratio: number; max: number; width: number; height: number } {
+  const decode = (file: string): Buffer => {
+    const result = spawnSync("ffmpeg", ["-v", "error", "-i", resolve(ROOT, file), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { encoding: "buffer", maxBuffer: 64 * 1024 * 1024 });
+    if (result.status !== 0) throw new Error(result.stderr.toString());
+    return result.stdout as Buffer;
+  };
+  const a = decode(fileA);
+  const b = decode(fileB);
+  if (a.length !== b.length) throw new Error(`pixel buffers differ: ${a.length} vs ${b.length}`);
+  let changed = 0;
+  let sum = 0;
+  let max = 0;
+  for (let i = 0; i < a.length; i += 3) {
+    const delta = Math.abs(a[i]! - b[i]!) + Math.abs(a[i + 1]! - b[i + 1]!) + Math.abs(a[i + 2]! - b[i + 2]!);
+    sum += delta;
+    if (delta > 6) changed += 1;
+    if (delta > max) max = delta;
+  }
+  const pixels = a.length / 3;
+  return { mean: sum / pixels, ratio: changed / pixels, max, width: 1080, height: 1920 };
+}
+
 function ffprobe(file: string): any {
   const result = spawnSync("ffprobe", ["-v", "error", "-print_format", "json", "-show_streams", "-show_format", resolve(ROOT, file)], { encoding: "utf8" });
   if (result.status !== 0) throw new Error(result.stderr);
@@ -160,6 +182,35 @@ async function main(): Promise<void> {
     await page.locator('[data-testid="svg-tree"]').waitFor({ state: "visible" });
     const rootNode = imported.nodes[0];
     await page.locator(`[data-svg-node-id="${rootNode.id}"]`).click();
+    const sourcePathD = importedNodes.find((node: any) => node.id === "e2eCurve")?.geometry?.d ?? "";
+    const pathNodeRow = page.locator('[data-svg-node-id="e2eCurve"]');
+    await pathNodeRow.click();
+    check((await page.locator("[data-path-ref]").count()) >= 4, "Canvas renders draggable anchors and Bezier control handles");
+    const pathHandle = page.locator("[data-path-ref]").nth(2);
+    const pathHandleBox = await pathHandle.boundingBox();
+    check(Boolean(pathHandleBox), "path control handle is visible");
+    await page.mouse.move(pathHandleBox!.x + 2, pathHandleBox!.y + 2);
+    await page.mouse.down();
+    await page.mouse.move(pathHandleBox!.x + 28, pathHandleBox!.y + 18, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+    spec = await readSpec();
+    const draggedD = flattenNodes(spec.scenes[0].elements.find((element: any) => element.id === imported.id).nodes).find((node: any) => node.id === "e2eCurve")?.geometry.d;
+    check(draggedD && draggedD !== sourcePathD, "dragging a path anchor/control rewrites path d");
+    await propsTab();
+    await importedRow.click();
+    await page.locator('[data-testid="svg-tree"]').waitFor({ state: "visible" });
+    await page.locator('[data-svg-node-id="e2eCurve"]').click();
+    await page.locator('[data-testid="svg-reverse-path"]').click();
+    await page.waitForTimeout(250);
+    spec = await readSpec();
+    const reversedD = flattenNodes(spec.scenes[0].elements.find((element: any) => element.id === imported.id).nodes).find((node: any) => node.id === "e2eCurve")?.geometry.d;
+    check(reversedD && reversedD !== draggedD, "reverse-direction control rewrites the path");
+    await propsTab();
+    await importedRow.scrollIntoViewIfNeeded();
+    await importedRow.click();
+    await page.locator('[data-testid="svg-tree"]').waitFor({ state: "visible" });
+    await page.locator(`[data-svg-node-id="${rootNode.id}"]`).click();
     await seekFrame(30);
     await page.locator(".svg-add-key select").selectOption("x");
     await page.waitForTimeout(300);
@@ -190,12 +241,31 @@ async function main(): Promise<void> {
     await page.waitForTimeout(200);
     await page.waitForFunction(() => Boolean(document.querySelector('[data-testid="svg-add-keyframe"]')));
     await page.evaluate(() => (document.querySelector('[data-testid="svg-add-keyframe"]') as HTMLElement | null)?.click());
+    await page.waitForTimeout(250);
+    await page.evaluate(() => {
+      const row = document.querySelector('[data-svg-gradient="e2eGrad"]');
+      const button = row ? [...row.querySelectorAll("button")].find((item) => item.textContent?.includes("◆ color")) : null;
+      (button as HTMLElement | null)?.click();
+    });
+    await page.waitForTimeout(250);
+    const svgTrackRow = page.locator(".tl-row").filter({ has: page.locator(".tl-obj-label").filter({ hasText: /e2eRoot\.x/ }) }).first();
+    await svgTrackRow.scrollIntoViewIfNeeded();
+    const laneBox = await svgTrackRow.locator(".tl-lane").boundingBox();
+    const ppf = Number(await page.locator(".timeline-toolbar input[type=range]").inputValue());
+    check(Boolean(laneBox), "SVG property lane is visible for marquee selection");
+    await page.mouse.move(laneBox!.x + 20 * ppf, laneBox!.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(laneBox!.x + 100 * ppf, laneBox!.y + 10, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+    check((await page.locator(".tl-svg-key.is-selected").count()) >= 2, "SVG timeline marquee selects keyframes");
     spec = await readSpec();
     const editedSvg = spec.scenes[0].elements.find((element: any) => element.id === imported.id);
     const track = editedSvg.tracks.find((item: any) => item.targetId === rootNode.id && item.property === "x");
     check(Boolean(track), "Inspector created an x property track");
     check(track.keyframes.length === 2, `property track has 2 keyframes (${track.keyframes.map((key: any) => key.frame).join(", ")})`);
     check(track.keyframes[1].frame === 90, "keyframe uses the scene-local frame for the playhead");
+    check(Boolean(editedSvg.tracks.find((item: any) => item.targetId === "e2eGrad" && item.property === "gradientStopColor" && item.stopIndex === 0)), "Inspector created a per-stop gradient color track");
 
     console.log("\n[4] save, close and reopen without losing the node tree/tracks");
     await propsTab();
@@ -241,6 +311,49 @@ async function main(): Promise<void> {
     const playerB = createHash("sha256").update(readFileSync(resolve(DOCS, "player-frame-120-b.png"))).digest("hex");
     check(playerA === playerB, "Player frame 120 is identical after reverse scrubbing");
 
+    // Export the live Player composition at full 1080×1920 and compare with the
+    // queue/CLI renders of the same frame pixel-for-pixel.
+    await page.setViewportSize({ width: 1080, height: 1920 });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => {
+      const svg = document.querySelector('svg[data-svg-element]');
+      if (!svg) throw new Error("no player SVG");
+      let root: HTMLElement | null = svg as HTMLElement;
+      while (root && root.parentElement) {
+        const parent = root.parentElement as HTMLElement;
+        if ((parent.getAttribute("style") ?? "").includes("overflow: hidden") && root.clientWidth >= 1000) {
+          root = parent;
+          break;
+        }
+        root = parent;
+      }
+      if (!root) throw new Error("no composition root");
+      const holder = document.createElement("div");
+      holder.id = "e2e-player-export";
+      holder.style.cssText = "position:fixed;left:0;top:0;width:1080px;height:1920px;overflow:hidden;z-index:2147483647;background:#000;";
+      const clone = root.cloneNode(true) as HTMLElement;
+      clone.style.position = "absolute";
+      clone.style.left = "0";
+      clone.style.top = "0";
+      clone.style.width = "1080px";
+      clone.style.height = "1920px";
+      clone.style.opacity = "1";
+      clone.style.clipPath = "none";
+      clone.querySelectorAll(".canvas-overlay").forEach((node) => node.remove());
+      holder.appendChild(clone);
+      document.body.appendChild(holder);
+      const app = document.querySelector("#root") as HTMLElement | null;
+      if (app) app.style.visibility = "hidden";
+    });
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: resolve(DOCS, "evidence-player-frame120.png"), clip: { x: 0, y: 0, width: 1080, height: 1920 } });
+    await page.evaluate(() => {
+      document.querySelector("#e2e-player-export")?.remove();
+      const app = document.querySelector("#root") as HTMLElement | null;
+      if (app) app.style.visibility = "";
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+
     console.log("\n[6] queue + CLI same-frame pixels, short MP4 and determinism");
     const submit = async (request: any) => {
       const response = await api("/api/render/jobs", { method: "POST", body: JSON.stringify({ spec, request }) });
@@ -266,6 +379,9 @@ async function main(): Promise<void> {
     const cli = spawnSync("npx", ["tsx", "scripts/still.ts", "--spec", PROJECT_PATH, "--frame", "120", "--out", "out/svg-motion-cli.png"], { encoding: "utf8", shell: true });
     check(cli.status === 0, `CLI still rendered (${cli.stderr?.slice(-120) ?? ""})`);
     check(decodedPixels("out/svg-motion-queue.png") === decodedPixels("out/svg-motion-cli.png"), "queue and CLI decode to identical pixels");
+    const playerPixels = decodedPixels("docs/studio/svg-motion/evidence-player-frame120.png");
+    const playerDiff = pixelDiff("docs/studio/svg-motion/evidence-player-frame120.png", "out/svg-motion-queue.png");
+    check(playerDiff.ratio < 0.01 && playerDiff.mean < 1, `Player vs queue pixel comparison at 1080×1920: ${(playerDiff.ratio * 100).toFixed(2)}% changed, mean ${playerDiff.mean.toFixed(2)}, max ${playerDiff.max}`);
     const short = await submit({ mode: "video", outputPath: "out/svg-motion-short.mp4", from: 0, to: 45, crf: 20, concurrency: 1, scale: 1, loudnorm: false });
     const doneShort = await waitJob(short.id);
     check(doneShort.status === "done", `short MP4 rendered (${doneShort.error ?? ""})`);
@@ -288,6 +404,8 @@ async function main(): Promise<void> {
         browser: browser.version(),
         checks,
         playerHashes: { a: playerA, b: playerB, equal: playerA === playerB },
+        playerExportHash: playerPixels,
+        playerVsQueue: playerDiff,
         queuePixelHash: decodedPixels("out/svg-motion-queue.png"),
         cliPixelHash: decodedPixels("out/svg-motion-cli.png"),
         importedTopLevelNodes: imported.nodes.length,

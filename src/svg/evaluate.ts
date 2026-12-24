@@ -120,6 +120,7 @@ const NUMERIC_PROPERTIES = new Set<SvgProperty>([
   "maskY",
   "maskScale",
   "maskOpacity",
+  "maskMorphProgress",
   "morphProgress",
 ]);
 
@@ -223,13 +224,17 @@ function trackIndex(element: SvgElement): Map<string, SvgTrack> {
   const cached = trackIndexCache.get(element);
   if (cached) return cached;
   const index = new Map<string, SvgTrack>();
-  for (const track of element.tracks) index.set(`${track.targetId}:${track.property}`, track);
+  for (const track of element.tracks) index.set(trackKey(track.targetId, track.property, track.stopIndex), track);
   trackIndexCache.set(element, index);
   return index;
 }
 
-export function trackValue(element: SvgElement, targetId: string, property: SvgProperty, frame: number): number | string | null {
-  const track = trackIndex(element).get(`${targetId}:${property}`);
+function trackKey(targetId: string, property: SvgProperty, stopIndex?: number): string {
+  return `${targetId}:${property}${stopIndex === undefined ? "" : `:stop-${stopIndex}`}`;
+}
+
+export function trackValue(element: SvgElement, targetId: string, property: SvgProperty, frame: number, stopIndex?: number): number | string | null {
+  const track = trackIndex(element).get(trackKey(targetId, property, stopIndex));
   if (!track) return null;
   const playhead = keyframePlayhead(track.keyframes, frame);
   if (!playhead) return null;
@@ -240,7 +245,7 @@ export function trackConflicts(element: SvgElement): string[] {
   const seen = new Map<string, string>();
   const conflicts: string[] = [];
   for (const track of element.tracks) {
-    const key = `${track.targetId}:${track.property}`;
+    const key = trackKey(track.targetId, track.property, track.stopIndex);
     const other = seen.get(key);
     if (other) conflicts.push(`${key} 同时由 ${other} 和 ${track.id} 动画`);
     else seen.set(key, track.id);
@@ -513,9 +518,23 @@ export function gradientAt(element: SvgElement, gradient: SvgGradient, frame: nu
   }
   if (typeof offset === "number") {
     const shift = ((offset % 1) + 1) % 1;
-    next.stops = gradient.stops
-      .map((stop) => ({ ...stop, offset: (stop.offset + shift) % 1 }))
-      .sort((a, b) => a.offset - b.offset);
+    next.stops = gradient.stops.map((stop, index) => {
+      const perStopOffset = trackValue(element, gradient.id, "gradientStopOffset", frame, index);
+      const perStopColor = trackValue(element, gradient.id, "gradientStopColor", frame, index);
+      return {
+        offset: typeof perStopOffset === "number" ? Math.min(1, Math.max(0, perStopOffset)) : (stop.offset + shift) % 1,
+        color: typeof perStopColor === "string" ? perStopColor : stop.color,
+      };
+    }).sort((a, b) => a.offset - b.offset);
+  } else {
+    next.stops = gradient.stops.map((stop, index) => {
+      const perStopOffset = trackValue(element, gradient.id, "gradientStopOffset", frame, index);
+      const perStopColor = trackValue(element, gradient.id, "gradientStopColor", frame, index);
+      return {
+        offset: typeof perStopOffset === "number" ? Math.min(1, Math.max(0, perStopOffset)) : stop.offset,
+        color: typeof perStopColor === "string" ? perStopColor : stop.color,
+      };
+    }).sort((a, b) => a.offset - b.offset);
   }
   return next;
 }
@@ -525,6 +544,12 @@ export function maskAt(element: SvgElement, mask: SvgMask, frame: number): SvgMa
   const y = trackValue(element, mask.id, "maskY", frame);
   const scale = trackValue(element, mask.id, "maskScale", frame);
   const opacity = trackValue(element, mask.id, "maskOpacity", frame);
+  const morph = trackValue(element, mask.id, "maskMorphProgress", frame);
+  let d = mask.d;
+  if (mask.shape === "path" && mask.morph && typeof morph === "number" && mask.d) {
+    const result = morphPathData(mask.d, mask.morph.d, morph);
+    if (result) d = result.d;
+  }
   return {
     ...mask,
     x: typeof x === "number" ? x : mask.x,
@@ -533,6 +558,7 @@ export function maskAt(element: SvgElement, mask: SvgMask, frame: number): SvgMa
     cy: typeof y === "number" ? mask.cy + y : mask.cy,
     r: typeof scale === "number" ? mask.r * scale : mask.r,
     opacity: typeof opacity === "number" ? opacity : mask.opacity,
+    d,
   };
 }
 

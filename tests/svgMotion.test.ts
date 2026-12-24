@@ -8,7 +8,8 @@ import type { SvgElement } from "../src/schema/elements";
 import type { SvgNode } from "../src/schema/svg";
 import { importSvg, SvgImportError } from "../src/svg/import";
 import { morphCompatibility, morphPathData, parsePathData, parsePoints, pointAtProgress, samplePathData, tangentDegreesAtProgress } from "../src/svg/path";
-import { evaluateNodePose, springProgress, trackConflicts, trackValue, walkNodes } from "../src/svg/evaluate";
+import { movePathPoint, pathEditPoints, pathEndpoints, reversePathData } from "../src/svg/pathEdit";
+import { evaluateNodePose, gradientAt, maskAt, springProgress, trackConflicts, trackValue, walkNodes } from "../src/svg/evaluate";
 import { clone, EXAMPLES } from "./helpers";
 
 function rectNode(overrides: Partial<SvgNode> = {}): SvgNode {
@@ -162,6 +163,80 @@ describe("safe SVG import", () => {
     expect(() => importSvg(`<svg viewBox="0 0 10 10"><rect onClick="x()" width="1" height="1"/></svg>`)).toThrow(SvgImportError);
     expect(() => importSvg(`<svg viewBox="0 0 10 10"><rect fill="url(https://evil/x)" width="1" height="1"/></svg>`)).toThrow(SvgImportError);
     expect(() => importSvg(`<svg viewBox="0 0 10 10"><path d="M 0" /></svg>`)).toThrow(SvgImportError);
+  });
+});
+
+describe("SVG path editing", () => {
+  it("moves anchors/controls and reverses direction with valid path data", () => {
+    const d = "M 0 0 C 10 0 20 10 30 10 L 40 0";
+    const points = pathEditPoints(d);
+    expect(points.length).toBeGreaterThan(4);
+    const anchor = points.find((point) => point.ref.segment === 1 && point.ref.field === "to")!;
+    const moved = movePathPoint(d, anchor.ref, { x: 42, y: 12 });
+    const parsed = parsePathData(moved);
+    expect(parsed[0]?.segments[1]?.to).toEqual({ x: 42, y: 12 });
+    const reversed = reversePathData(d);
+    const before = pathEndpoints(d);
+    const after = pathEndpoints(reversed);
+    expect(after.start).toEqual(before.end);
+    expect(after.end).toEqual(before.start);
+    expect(parsePathData(reversed)[0]?.segments.length).toBe(before.segments);
+  });
+});
+
+describe("SVG defs animation", () => {
+  const element = svgElement({
+    defs: {
+      gradients: [
+        { id: "grad", type: "linear", x1: 0, y1: 0, x2: 1, y2: 0, cx: 0.5, cy: 0.5, r: 0.5, stops: [{ offset: 0, color: "#000000" }, { offset: 1, color: "#ffffff" }] },
+      ],
+      masks: [
+        { id: "veil", usage: "mask", shape: "path", x: 0, y: 0, w: 0, h: 0, cx: 0, cy: 0, r: 0, d: "M 0 0 L 100 0 L 100 100 L 0 100 Z", morph: { d: "M 20 20 L 80 20 L 100 100 L 0 80 Z", mode: "resample" }, opacity: 1 },
+      ],
+    },
+    tracks: [
+      { id: "stop-color", targetId: "grad", property: "gradientStopColor", stopIndex: 0, keyframes: [{ frame: 0, value: "#000000" }, { frame: 10, value: "#ff0000" }] },
+      { id: "stop-offset", targetId: "grad", property: "gradientStopOffset", stopIndex: 1, keyframes: [{ frame: 0, value: 1 }, { frame: 10, value: 0.6 }] },
+      { id: "veil-progress", targetId: "veil", property: "maskMorphProgress", keyframes: [{ frame: 0, value: 0 }, { frame: 10, value: 1 }] },
+    ],
+  });
+
+  it("animates per-stop gradient colors and positions", () => {
+    const gradient = element.defs.gradients[0]!;
+    const at5 = gradientAt(element, gradient, 5);
+    expect(at5.stops.some((stop) => stop.color === "#800000")).toBe(true);
+    expect(at5.stops.some((stop) => Math.abs(stop.offset - 0.8) < 0.001)).toBe(true);
+    const at10 = gradientAt(element, gradient, 10);
+    expect(at10.stops.some((stop) => stop.color === "#ff0000")).toBe(true);
+    expect(at10.stops.some((stop) => Math.abs(stop.offset - 0.6) < 0.001)).toBe(true);
+  });
+
+  it("morphs a path mask and keeps valid clip geometry", () => {
+    const mask = element.defs.masks[0]!;
+    const at0 = maskAt(element, mask, 0);
+    const at10 = maskAt(element, mask, 10);
+    expect(() => parsePathData(at0.d ?? "")).not.toThrow();
+    expect(() => parsePathData(at10.d ?? "")).not.toThrow();
+    expect(at10.d).not.toBe(at0.d);
+  });
+});
+
+describe("camera node lock semantics", () => {
+  it("tracks a node when locked and stops tracking when unlocked", () => {
+    const spec = clone(EXAMPLES["rest-api"]) as any;
+    const scene = spec.scenes[0];
+    scene.elements.push(svgElement({ rect: { x: 0, y: 0, w: 1080, h: 1920 }, bleed: true }));
+    const locked = clone(spec);
+    locked.scenes[0].actions.push({ id: "lock", kind: "camera", atFrame: 10, durationFrames: 20, payload: { targetId: "motion", nodeId: "box", zoom: 2, lock: "center" } });
+    const unlocked = clone(spec);
+    unlocked.scenes[0].actions.push({ id: "unlock", kind: "camera", atFrame: 10, durationFrames: 20, payload: { targetId: "motion", nodeId: "box", zoom: 2, lock: "unlock" } });
+    const a = compileSpec(locked);
+    const b = compileSpec(unlocked);
+    expect(a.ok).toBe(true);
+    expect(b.ok).toBe(true);
+    if (!a.ok || !b.ok) return;
+    expect(a.timeline.scenes[0]?.camera.some((keyframe) => keyframe.trackNodeId === "box")).toBe(true);
+    expect(b.timeline.scenes[0]?.camera.some((keyframe) => keyframe.trackNodeId === "box")).toBe(false);
   });
 });
 

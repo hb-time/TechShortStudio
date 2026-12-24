@@ -5,8 +5,9 @@ import { elementMotion } from "../../../src/engine/actionMath";
 import { focusStateAt } from "../../../src/compiler/focus";
 import type { SceneElement } from "../../../src/schema/elements";
 import type { SvgElement } from "../../../src/schema/elements";
-import { svgNodeBoxes } from "../../../src/svg/evaluate";
+import { svgNodeBoxes, evaluateSingleNode, viewBoxToRect, applyMatrix } from "../../../src/svg/evaluate";
 import { pointAtProgress, samplePathData } from "../../../src/svg/path";
+import { movePathPoint, pathEditPoints, pathEndpoints, type PathPointRef } from "../../../src/svg/pathEdit";
 import type { Rect } from "../../../src/schema/common";
 import { captionRect, coverSafeRect, safeAreaRect } from "../../../src/theme/layout";
 import { getTheme } from "../../../src/theme/themes";
@@ -45,7 +46,7 @@ interface InlineEdit {
 
 interface SvgNodeDrag {
   nodeId: string;
-  mode: "move" | "scale" | "rotate";
+  mode: "move" | "scale" | "rotate" | "path";
   startX: number;
   startY: number;
   box: { x: number; y: number; w: number; h: number };
@@ -58,6 +59,11 @@ interface SvgNodeDrag {
   dy: number;
   factor: number;
   angle: number;
+  pathRef?: PathPointRef;
+  pathBaseD?: string;
+  pathPoint?: { x: number; y: number };
+  pathInverse?: [number, number, number, number];
+  previewD?: string;
 }
 
 const SNAP_PX = 6;
@@ -184,13 +190,23 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
       const dy = event.clientY - drag.startY;
       let factor = drag.factor;
       let angle = drag.angle;
-      if (drag.mode === "scale") {
+      let previewD = drag.previewD;
+      if (drag.mode === "path" && drag.pathRef && drag.pathBaseD && drag.pathPoint && drag.pathInverse) {
+        const vx = dx / drag.unit;
+        const vy = dy / drag.unit;
+        const [ia, ib, ic, id] = drag.pathInverse;
+        const point = {
+          x: drag.pathPoint.x + ia * vx + ic * vy,
+          y: drag.pathPoint.y + ib * vx + id * vy,
+        };
+        previewD = movePathPoint(drag.pathBaseD, drag.pathRef, point);
+      } else if (drag.mode === "scale") {
         factor = Math.max(0.02, (drag.box.w + dx / displayScale) / Math.max(1, drag.box.w));
       } else if (drag.mode === "rotate") {
         const current = (Math.atan2(event.clientY - drag.centerClientY, event.clientX - drag.centerClientX) * 180) / Math.PI;
         angle = current - drag.startAngle;
       }
-      const next = { ...drag, dx, dy, factor, angle };
+      const next = { ...drag, dx, dy, factor, angle, previewD };
       svgDragRef.current = next;
       setSvgDrag(next);
     };
@@ -199,6 +215,10 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
       if (!drag) return;
       svgDragRef.current = null;
       setSvgDrag(null);
+      if (drag.mode === "path") {
+        if (drag.previewD) store.updateSvgNode(drag.nodeId, { geometry: { d: drag.previewD } });
+        return;
+      }
       if (Math.abs(drag.dx) < 1 && Math.abs(drag.dy) < 1 && Math.abs(drag.angle) < 0.5 && drag.factor === 1) return;
       if (drag.mode === "move") {
         store.updateSvgNode(drag.nodeId, { transform: { x: drag.base.x + drag.dx / drag.unit, y: drag.base.y + drag.dy / drag.unit } });
@@ -276,6 +296,33 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
       motionEnd = null;
     }
   }
+  const selectedPathD = selectedSvgNode?.type === "path"
+    ? (svgDrag?.mode === "path" && svgDrag.previewD ? svgDrag.previewD : selectedSvgNode.geometry.d ?? null)
+    : null;
+  const pathEditContext = (() => {
+    if (!selectedSvgElement || !selectedSvgNode || !currentScene) return null;
+    const evaluated = evaluateSingleNode(selectedSvgElement, selectedSvgNode.id, Math.max(0, s.playhead - currentScene.range.start));
+    if (!evaluated) return null;
+    return { matrix: evaluated.matrix, node: selectedSvgNode, element: selectedSvgElement };
+  })();
+  const pathHandlePoints = selectedPathD && pathEditContext
+    ? pathEditPoints(selectedPathD).map((entry) => {
+        const mapped = applyMatrix(pathEditContext.matrix, entry.point);
+        const canvas = viewBoxToRect(pathEditContext.element, { x: mapped.x, y: mapped.y, w: 0, h: 0 });
+        return { ...entry, left: canvas.x, top: canvas.y };
+      })
+    : [];
+  const pathEndpointMarkers = (() => {
+    if (!selectedPathD || !pathEditContext) return null;
+    const endpoint = pathEndpoints(selectedPathD);
+    const start = applyMatrix(pathEditContext.matrix, endpoint.start);
+    const end = applyMatrix(pathEditContext.matrix, endpoint.end);
+    return {
+      start: viewBoxToRect(pathEditContext.element, { x: start.x, y: start.y, w: 0, h: 0 }),
+      end: viewBoxToRect(pathEditContext.element, { x: end.x, y: end.y, w: 0, h: 0 }),
+      closed: endpoint.closed,
+    };
+  })();
 
   const visibleElements = currentScene
     ? currentScene.elements.filter((element) => {
@@ -559,6 +606,42 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
     svgDragRef.current = drag;
     setSvgDrag(drag);
     store.selectSvgNode(node.id, event.shiftKey);
+  };
+
+  const beginSvgPathDrag = (event: React.PointerEvent, node: SvgElement["nodes"][number], ref: PathPointRef, point: { x: number; y: number }, element: SvgElement) => {
+    if (event.button !== 0 || !currentScene || node.type !== "path" || !node.geometry.d) return;
+    event.stopPropagation();
+    event.preventDefault();
+    const localFrame = Math.max(0, s.playhead - currentScene.range.start);
+    const evaluated = evaluateSingleNode(element, node.id, localFrame);
+    if (!evaluated) return;
+    const matrix = evaluated.matrix;
+    const det = matrix[0] * matrix[3] - matrix[1] * matrix[2];
+    if (Math.abs(det) < 1e-9) return;
+    const k = Math.min(element.rect.w / element.viewBox.w, element.rect.h / element.viewBox.h);
+    const drag: SvgNodeDrag = {
+      nodeId: node.id,
+      mode: "path",
+      startX: event.clientX,
+      startY: event.clientY,
+      box: { x: 0, y: 0, w: 0, h: 0 },
+      base: { x: node.transform.x, y: node.transform.y, scaleX: node.transform.scaleX, scaleY: node.transform.scaleY, rotation: node.transform.rotation },
+      unit: Math.max(0.0001, displayScale * k),
+      centerClientX: 0,
+      centerClientY: 0,
+      startAngle: 0,
+      dx: 0,
+      dy: 0,
+      factor: 1,
+      angle: 0,
+      pathRef: ref,
+      pathBaseD: node.geometry.d,
+      pathPoint: point,
+      pathInverse: [matrix[3] / det, -matrix[2] / det, -matrix[1] / det, matrix[0] / det],
+    };
+    svgDragRef.current = drag;
+    setSvgDrag(drag);
+    store.selectSvgNode(node.id);
   };
 
   return (
@@ -878,6 +961,24 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                     {motionStart ? <circle cx={motionStart.x} cy={motionStart.y} r={9} fill="#8ee6c6" stroke="#061417" strokeWidth={1.5} /> : null}
                     {motionEnd ? <circle cx={motionEnd.x} cy={motionEnd.y} r={9} fill="#ef476f" stroke="#061417" strokeWidth={1.5} /> : null}
                   </svg>
+                ) : null}
+                {selectedSvgElement && selectedSvgNode && pathEditContext
+                  ? pathHandlePoints.map((entry) => (
+                      <div
+                        key={`path-${entry.ref.subpath}-${entry.ref.segment}-${entry.ref.field}`}
+                        className={`svg-path-handle ${entry.kind === "anchor" ? "is-anchor" : "is-control"}`}
+                        data-path-ref={`${entry.ref.subpath}:${entry.ref.segment}:${entry.ref.field}`}
+                        style={{ left: entry.left * displayScale, top: entry.top * displayScale }}
+                        title={`${entry.kind === "anchor" ? "锚点" : "贝塞尔控制柄"} ${entry.ref.subpath}:${entry.ref.segment}:${entry.ref.field}`}
+                        onPointerDown={(e) => beginSvgPathDrag(e, pathEditContext.node, entry.ref, entry.point, pathEditContext.element)}
+                      />
+                    ))
+                  : null}
+                {selectedSvgElement && pathEndpointMarkers ? (
+                  <>
+                    <div className="svg-path-end is-start" style={{ left: pathEndpointMarkers.start.x * displayScale, top: pathEndpointMarkers.start.y * displayScale }} title={pick(lang, "路径起点", "Path start")} />
+                    <div className="svg-path-end is-end" style={{ left: pathEndpointMarkers.end.x * displayScale, top: pathEndpointMarkers.end.y * displayScale }} title={pick(lang, "路径终点", "Path end")} />
+                  </>
                 ) : null}
                 {selectedSvgElement
                   ? selectedSvgBoxes.map((node) => {

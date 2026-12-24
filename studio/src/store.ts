@@ -1109,6 +1109,8 @@ export class StudioStore {
     style?: Partial<SvgElement["nodes"][number]["style"]>;
     geometry?: Partial<SvgElement["nodes"][number]["geometry"]>;
     repeat?: Partial<SvgElement["nodes"][number]["repeat"]>;
+    pathMotion?: SvgElement["nodes"][number]["pathMotion"];
+    morph?: SvgElement["nodes"][number]["morph"];
   }): void {
     const current = this.currentSvg();
     if (!current) return;
@@ -1116,7 +1118,7 @@ export class StudioStore {
   }
 
   /** Adds or updates a node keyframe at the playhead. */
-  setSvgNodeKeyframe(nodeId: string, property: SvgProperty, value: number | string): void {
+  setSvgNodeKeyframe(nodeId: string, property: SvgProperty, value: number | string, stopIndex?: number): void {
     const spec = this.state.spec;
     const current = this.currentSvg();
     const timeline = this.state.timeline;
@@ -1125,7 +1127,7 @@ export class StudioStore {
     if (!scene) return;
     const range = timeline?.scenes.find((item) => item.id === scene.id)?.range;
     const localFrame = Math.max(0, Math.min(scene.durationFrames - 1, this.state.playhead - (range?.start ?? 0)));
-    const existing = current.element.tracks.find((track) => track.targetId === nodeId && track.property === property);
+    const existing = current.element.tracks.find((track) => track.targetId === nodeId && track.property === property && track.stopIndex === stopIndex);
     const keyframe = SvgKeyframeSchema.parse({ frame: localFrame, value });
     if (existing) {
       const same = existing.keyframes.find((item) => item.frame === localFrame);
@@ -1145,13 +1147,13 @@ export class StudioStore {
       return;
     }
     const used = new Set(current.element.tracks.map((track) => track.id));
-    let trackId = `${nodeId}-${property}`.replace(/[^A-Za-z0-9._-]/g, "-");
+    let trackId = `${nodeId}-${property}${stopIndex === undefined ? "" : `-s${stopIndex}`}`.replace(/[^A-Za-z0-9._-]/g, "-");
     let suffix = 1;
     while (used.has(trackId)) {
-      trackId = `${nodeId}-${property}-${suffix}`;
+      trackId = `${nodeId}-${property}${stopIndex === undefined ? "" : `-s${stopIndex}`}-${suffix}`;
       suffix += 1;
     }
-    const track: SvgTrack = { id: trackId, targetId: nodeId, property, keyframes: [keyframe] };
+    const track: SvgTrack = { id: trackId, targetId: nodeId, property, stopIndex, keyframes: [keyframe] };
     this.executeCommand({ type: "addSvgTrack", sceneId: current.sceneId, elementId: current.element.id, track }, { silent: true });
     this.selectSvgKeys([{ trackId, frame: localFrame }]);
   }
@@ -1160,6 +1162,12 @@ export class StudioStore {
     const current = this.currentSvg();
     if (!current) return;
     this.executeCommand({ type: "updateSvgKeyframe", sceneId: current.sceneId, elementId: current.element.id, trackId, frame, patch }, { silent: true });
+  }
+
+  updateSvgDefs(defs: import("../../src/schema/svg").SvgDefs): void {
+    const current = this.currentSvg();
+    if (!current) return;
+    this.executeCommand({ type: "updateElement", sceneId: current.sceneId, elementId: current.element.id, patch: { defs } }, { silent: true });
   }
 
   deleteSelectedSvgKeys(): void {

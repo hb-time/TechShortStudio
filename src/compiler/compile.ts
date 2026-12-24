@@ -109,6 +109,7 @@ function compileCameraKeyframes(params: {
         ? action.payload.path.map((step) => ({
             targetId: step.targetId,
             nodeId: step.nodeId ?? action.payload.nodeId,
+            lock: step.lock ?? action.payload.lock,
             zoom: cameraZoom({
               zoom: step.zoom ?? action.payload.zoom,
               preset: step.preset ?? action.payload.preset,
@@ -118,6 +119,7 @@ function compileCameraKeyframes(params: {
             {
               targetId: action.payload.targetId,
               nodeId: action.payload.nodeId,
+              lock: action.payload.lock,
               zoom: cameraZoom(action.payload),
             },
           ];
@@ -142,7 +144,7 @@ function compileCameraKeyframes(params: {
           ).viewport;
       const last = keyframes[keyframes.length - 1] as CameraKeyframe;
       const track =
-        target && target.type === "svg" && step.nodeId
+        target && target.type === "svg" && step.nodeId && step.lock !== "unlock"
           ? { trackElementId: target.id, trackNodeId: step.nodeId }
           : {};
       if (cursor > last.frame) {

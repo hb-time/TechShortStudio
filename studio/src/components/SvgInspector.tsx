@@ -6,6 +6,7 @@ import type { SvgElement } from "../../../src/schema/elements";
 import type { SvgProperty, SvgNode } from "../../../src/schema/svg";
 import { SVG_PROPERTIES } from "../../../src/schema/svg";
 import { basePose, trackValue } from "../../../src/svg/evaluate";
+import { pathEndpoints, reversePathData } from "../../../src/svg/pathEdit";
 import type { SceneSpec } from "../../../src/schema/scene";
 
 function nodeById(nodes: SvgNode[], id: string | null): SvgNode | null {
@@ -109,6 +110,7 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
 
   const numeric = selectedNode ? NUMERIC.has(newProperty) : true;
   const activeTracks = element.tracks;
+  const nodePropertyOptions = SVG_PROPERTIES.filter((property) => !property.startsWith("gradient") && !property.startsWith("mask"));
 
   return (
     <div className="svg-inspector">
@@ -157,7 +159,42 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
             <TextField label="stroke" value={selectedNode.style.stroke} onCommit={(v) => store.updateSvgNode(selectedNode.id, { style: { stroke: v || "none" } })} />
           </div>
           {selectedNode.type === "path" ? (
-            <TextField label="path d" value={selectedNode.geometry.d ?? ""} multiline onCommit={(v) => store.updateSvgNode(selectedNode.id, { geometry: { d: v } })} />
+            <>
+              <TextField label="path d" value={selectedNode.geometry.d ?? ""} multiline onCommit={(v) => store.updateSvgNode(selectedNode.id, { geometry: { d: v } })} />
+              {(() => {
+                if (!selectedNode.geometry.d) return null;
+                try {
+                  const endpoint = pathEndpoints(selectedNode.geometry.d);
+                  return (
+                    <div className="row gap wrap svg-path-meta">
+                      <span className="muted">start ({endpoint.start.x.toFixed(1)}, {endpoint.start.y.toFixed(1)})</span>
+                      <span className="muted">→ end ({endpoint.end.x.toFixed(1)}, {endpoint.end.y.toFixed(1)})</span>
+                      <span className="muted">{endpoint.segments} seg · {endpoint.closed ? "closed" : "open"}</span>
+                      <button
+                        type="button"
+                        className="btn btn-tiny"
+                        data-testid="svg-reverse-path"
+                        onClick={() => store.updateSvgNode(selectedNode.id, { geometry: { d: reversePathData(selectedNode.geometry.d as string) } })}
+                      >
+                        {pick(lang, "反向绘制方向", "Reverse direction")}
+                      </button>
+                    </div>
+                  );
+                } catch {
+                  return null;
+                }
+              })()}
+            </>
+          ) : null}
+          {selectedNode.pathMotion ? (
+            <div className="field-grid">
+              <CheckboxField
+                label={pick(lang, "路径切线朝向", "Orient to path tangent")}
+                checked={selectedNode.pathMotion.orient}
+                onCommit={(value) => store.updateSvgNode(selectedNode.id, { pathMotion: { ...selectedNode.pathMotion!, orient: value } })}
+              />
+              <NumberField label="path offset" value={selectedNode.pathMotion.offset} min={0} max={1} step={0.01} onCommit={(value) => store.updateSvgNode(selectedNode.id, { pathMotion: { ...selectedNode.pathMotion!, offset: value } })} />
+            </div>
           ) : null}
           {selectedNode.type === "rect" ? (
             <div className="field-grid">
@@ -196,6 +233,65 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
         <p className="muted">{pick(lang, "在节点树中点选一个 SVG 节点。", "Select an SVG node in the tree.")}</p>
       )}
 
+      {element.defs.gradients.length > 0 || element.defs.masks.length > 0 ? (
+        <div className="svg-defs" data-testid="svg-defs">
+          <strong>{pick(lang, "渐变 / 遮罩参数", "Gradient / mask parameters")}</strong>
+          {element.defs.gradients.map((gradient) => (
+            <div key={gradient.id} className="svg-def-row" data-svg-gradient={gradient.id}>
+              <span className="mono">{gradient.id}</span>
+              {gradient.stops.map((stop, index) => (
+                <div key={`${gradient.id}-${index}`} className="svg-stop-row">
+                  <NumberField
+                    label={`stop ${index}`}
+                    value={stop.offset}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    onCommit={(value) => {
+                      const gradients = element.defs.gradients.map((item) => item.id === gradient.id
+                        ? { ...item, stops: item.stops.map((entry, stopIndex) => (stopIndex === index ? { ...entry, offset: value } : entry)) }
+                        : item);
+                      store.updateSvgDefs({ ...element.defs, gradients });
+                    }}
+                  />
+                  <TextField
+                    label="color"
+                    value={stop.color}
+                    onCommit={(value) => {
+                      const gradients = element.defs.gradients.map((item) => item.id === gradient.id
+                        ? { ...item, stops: item.stops.map((entry, stopIndex) => (stopIndex === index ? { ...entry, color: value } : entry)) }
+                        : item);
+                      store.updateSvgDefs({ ...element.defs, gradients });
+                    }}
+                  />
+                  <button type="button" className="btn btn-tiny" onClick={() => store.setSvgNodeKeyframe(gradient.id, "gradientStopOffset", stop.offset, index)}>
+                    ◆ offset
+                  </button>
+                  <button type="button" className="btn btn-tiny" onClick={() => store.setSvgNodeKeyframe(gradient.id, "gradientStopColor", stop.color, index)}>
+                    ◆ color
+                  </button>
+                </div>
+              ))}
+              <button type="button" className="btn btn-tiny" onClick={() => store.setSvgNodeKeyframe(gradient.id, "gradientAngle", 0)}>
+                ◆ angle
+              </button>
+            </div>
+          ))}
+          {element.defs.masks.map((mask) => (
+            <div key={mask.id} className="svg-def-row" data-svg-mask={mask.id}>
+              <span className="mono">{mask.id}</span>
+              <span className="muted">{mask.usage} · {mask.shape}</span>
+              <button type="button" className="btn btn-tiny" onClick={() => store.setSvgNodeKeyframe(mask.id, "maskX", mask.cx)}>◆ x</button>
+              <button type="button" className="btn btn-tiny" onClick={() => store.setSvgNodeKeyframe(mask.id, "maskY", mask.cy)}>◆ y</button>
+              <button type="button" className="btn btn-tiny" onClick={() => store.setSvgNodeKeyframe(mask.id, "maskOpacity", mask.opacity)}>◆ opacity</button>
+              {mask.shape === "path" && mask.morph ? (
+                <button type="button" className="btn btn-tiny" onClick={() => store.setSvgNodeKeyframe(mask.id, "maskMorphProgress", 0)}>◆ morph</button>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
+
       <div className="row gap wrap">
         <strong>{pick(lang, "属性关键帧", "Property keyframes")}</strong>
         <span className="muted">{activeTracks.length} tracks</span>
@@ -211,7 +307,7 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
           <SelectField
             label={pick(lang, "属性", "Property")}
             value={newProperty}
-            options={SVG_PROPERTIES.map((property) => ({ value: property, label: property }))}
+            options={nodePropertyOptions.map((property) => ({ value: property, label: property }))}
             onCommit={(value) => {
               setNewProperty(value);
               setNewValue(String(propertyValue(element, selectedNode, value, localFrame)));
@@ -238,7 +334,7 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
             onClick={() => store.selectSvgTrack(track.id)}
           >
             <span className="mono">{track.targetId}</span>
-            <span>{track.property}</span>
+            <span>{track.property}{track.stopIndex === undefined ? "" : `[stop ${track.stopIndex}]`}</span>
             <span className="muted">{track.keyframes.length} keys</span>
             <span className="mono muted">
               {track.keyframes.map((keyframe) => `f${keyframe.frame}`).join(" ")}

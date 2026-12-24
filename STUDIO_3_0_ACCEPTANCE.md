@@ -112,21 +112,21 @@ interpolation/conflict rules, demos and remaining limits are in
 
 Executed gates for this upgrade (Chromium + ffmpeg/ffprobe):
 
-- `npm run studio:svg-e2e` — **30/30 PASSED** (real import → child edit →
+- `npm run studio:svg-e2e` — **38/38 PASSED** (real import → child edit →
   keyframes → undo/redo → save/reopen → continue editing → Player reverse-seek
   determinism → queue/CLI identical decoded pixels → 45-frame MP4).
 - `npm run studio:svg-perf` — **9/9 PASSED** (60 s / 101 nodes / 300 tracks:
-  worst seek 19 ms, ≈26.77 fps playback, add-keyframe 263 ms, save 70 ms).
+  worst seek 17 ms, ≈26.93 fps playback, add-keyframe 277 ms, save 55 ms).
 - `npm run studio:svg-demos` — 3 demos, each real PNG + 45-frame MP4,
   repeated-frame hashes equal.
-- `npm test` — **254 tests passed**; existing `studio:e2e` 208+129,
+- `npm test` — **258 tests passed**; existing `studio:e2e` 208+129,
   `studio:acceptance` 76 and `studio:perf` 12 remain green.
 
-Evidence: `docs/studio/svg-motion/`. Known limitations (documented, not hidden):
-graphical bezier-handle editing, SVG timeline marquee selection, mask-shape
-morph, per-stop gradient color tracks, and Safari/iOS real-device checks remain
-future work. No account/cloud/multi-tenant features were added and no release
-was published.
+Evidence: `docs/studio/svg-motion/`. Known limitations (documented, not hidden): non-path mask morph,
+bit-identical browser composite vs offline render (direct pixel comparison
+currently 0.27% anti-aliasing difference), control-handle tangent guide lines,
+and Safari/iOS real-device checks remain future work. No account/cloud/
+multi-tenant features were added and no release was published.
 
 ## Reproduction
 

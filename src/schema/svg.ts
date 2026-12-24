@@ -30,10 +30,12 @@ export const SVG_PROPERTIES = [
   "dashOffset",
   "gradientAngle",
   "gradientStopOffset",
+  "gradientStopColor",
   "maskX",
   "maskY",
   "maskScale",
   "maskOpacity",
+  "maskMorphProgress",
 ] as const;
 
 export const SvgPropertySchema = z.enum(SVG_PROPERTIES);
@@ -195,6 +197,8 @@ export const SvgTrackSchema = z.object({
   /** Node id, or gradient/mask id for def-level tracks. */
   targetId: IdSchema,
   property: SvgPropertySchema,
+  /** For gradientStopColor/gradientStopOffset: the stop index. Omit for a global stop shift. */
+  stopIndex: z.number().int().min(0).max(31).optional(),
   keyframes: z.array(SvgKeyframeSchema).min(1).max(600),
 });
 export type SvgTrack = z.infer<typeof SvgTrackSchema>;
@@ -230,6 +234,13 @@ export const SvgMaskSchema = z.object({
   r: z.number().finite().min(0).default(0),
   d: z.string().max(200_000).optional(),
   opacity: z.number().min(0).max(1).default(1),
+  /** Path-shape morph for masks/clips (shape must be "path"). */
+  morph: z
+    .object({
+      d: z.string().max(200_000),
+      mode: z.enum(["resample", "reject"]).default("resample"),
+    })
+    .optional(),
 });
 export type SvgMask = z.infer<typeof SvgMaskSchema>;
 

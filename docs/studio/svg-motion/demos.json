@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-24T07:17:39.503Z",
+  "ranAt": "2026-12-24T08:12:49.160Z",
   "demos": [
     {
       "id": "demo-a-icon",
@@ -52,7 +52,7 @@
         "width": 1080,
         "height": 1920,
         "codec": "png",
-        "sha256": "a4f0c6f1c29d15928167ecdcd2f3459aec64b4e289104168420a23c6a15c73f8",
+        "sha256": "fcdc9a2b0fa426481d796ff6cde7c06f1d328f1001ba807bbba1b24484668ae5",
         "deterministic": true
       },
       "video": {

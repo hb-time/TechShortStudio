@@ -446,6 +446,10 @@ function samplePolyline(points: Vec[]): { points: Vec[]; lengths: number[]; tota
   return { points, lengths, totalLength: total };
 }
 
+export function serializeSubPaths(subpaths: SubPath[]): string {
+  return pathToString(subpaths);
+}
+
 function pathToString(subpaths: SubPath[]): string {
   const parts: string[] = [];
   for (const subpath of subpaths) {

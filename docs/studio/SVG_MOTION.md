@@ -16,15 +16,16 @@
 | 任意属性组合、同帧多属性、easing/cubic-bezier/spring | **PASS** | 多轨道 demo/测试；`actionProgress` 修复 enter/exit 曲线 |
 | Path Morph（兼容直接、不同构重采样） | **PASS** | `morphPathData`；demo A |
 | 动态 mask/clipPath | **PASS** | defs + `maskX/Y/Scale/Opacity`；demo C |
-| 渐变动画 | **PASS（角度 + stop 平移）** | `gradientAngle/gradientStopOffset`；demo A/B/C |
+| Mask 路径 shape morph | **PASS** | `mask.morph` + `maskMorphProgress`；demo C `veil` |
+| 渐变动画 | **PASS（逐 stop）** | `gradientAngle`、`gradientStopOffset`、`gradientStopColor` + `stopIndex`；demo A/B/C |
 | 重复器 + 分批错峰 | **PASS** | `repeat.count/offset/delay`；demo C |
 | 曲线网络分支数据流 | **PASS** | `flow.edges[].d` + 多活动 flow；demo B |
-| 相机跟踪节点 | **PASS** | `camera.payload.nodeId`；demo A/C |
+| 相机跟踪节点 / 锁定与解锁 | **PASS** | `camera.payload.nodeId` + `lock: center/unlock`；demo A/C；单测覆盖 |
 | 运动路径可视化 | **PASS** | Canvas 虚线路径 + 起终点标记 |
-| Bezier 锚点/控制柄图形化编辑 | **PARTIAL / BLOCKED** | 当前通过 Inspector `path d` 文本编辑；图形拖柄未实现 |
-| Timeline SVG lane 矩形框选 | **PARTIAL / BLOCKED** | 支持 Shift 多选 + 批量拖动，无 marquee |
-| Mask 形状自身 morph | **PARTIAL** | 仅 mask 平移/缩放/透明度 |
-| 逐 stop 渐变颜色/位置独立轨道 | **PARTIAL** | 支持角度与 stop 整体平移，不支持逐 stop 独立颜色轨道 |
+| 贝塞尔锚点/控制柄图形化编辑 | **PASS** | Canvas `data-path-ref` 锚点/控制柄拖拽，`path d` 回写；E2E 拖拽验证 |
+| 路径起终点 / 方向控制 | **PASS** | Canvas 起终点标记 + Inspector 反向路径按钮 |
+| Timeline SVG lane 矩形框选 | **PASS** | SVG lane marquee + Shift 多选 + 批量拖动；E2E 验证 |
+| Player/queue/CLI 同帧对照 | **PASS（像素级容差）** | 1080×1920 Player 导出与 queue/CLI 同帧直接像素对照：0.27% 抗锯齿差异，mean 0.31；queue=CLI 哈希完全一致 |
 | 旧项目 0.1/0.2 兼容 | **PASS** | migration + tests；`schemaVersion` 0.3 |
 
 ## 1. 架构
@@ -103,19 +104,21 @@
 
 ## 7. 实际证据
 
-- `npm run studio:svg-e2e`（Chromium）：**30 checks PASSED**。涵盖真实文件导入（9 节点、clipPath、渐变）、子节点选择、添加 x 属性关键帧、撤销/重做、保存/重开、重开继续编辑、Player 正反向 seek 同帧哈希一致、队列两次渲染像素一致、队列与 CLI 渲染像素一致、45 帧 H.264/AAC MP4。
-- `npm run studio:svg-perf`：**9 checks PASSED**。60s/101 节点/300 轨道/801 keyframes 项目：open ≈1173ms，最差 seek ≈19ms，3s 播放 ≈26.77fps，添加关键帧 ≈263ms，保存 ≈70ms；无 page/console error。
+- `npm run studio:svg-e2e` (Chromium): **38/38 PASSED** - real import, node edit, Bezier anchor/control drag, reverse path, SVG lane marquee, per-stop gradient keyframe, undo/redo, save/reopen, continue editing, Player reverse-seek hash, Player vs queue/CLI 1080x1920 direct pixel comparison (0.27% anti-alias diff), 45-frame H.264/AAC MP4.
+- `npm run studio:svg-perf`：**9 checks PASSED**。60s/101 节点/300 轨道/801 keyframes 项目：open ≈1224ms，最差 seek ≈17ms，3s 播放 ≈26.93fps，添加关键帧 ≈277ms，保存 ≈55ms；无 page/console error。
 - `npm run studio:svg-demos`：三个 demo 各真实 PNG + 45 帧 MP4，重复帧哈希一致；ffprobe 校验 PNG 1080×1920、H.264 1080×1920、45 帧、AAC。
 - 证据目录：`docs/studio/svg-motion/`（`demos.json`、`svg-motion-e2e.json`、`svg-perf.json`、PNG/MP4）。
-- 回归：`npm test` 254 passed；`studio:e2e` 208+129；`studio:acceptance` 76；`studio:perf` 12 passed；typecheck/lint/format/build 通过。
+- 回归：`npm test` 258 passed；`studio:e2e` 208+129；`studio:acceptance` 76；`studio:perf` 12 passed；typecheck/lint/format/build 通过。
 
 ## 8. 剩余限制
 
 - SVG 导入不接受 `skew`/filter/foreignObject/`use`/外部图片引用；遇到时明确拒绝或提示先在源文件展开，不会静默生成错误树。
-- 路径编辑目前是 Inspector 的 `path d` 文本提交；贝塞尔锚点/控制柄的图形化拖拽尚未实现（Canvas 已显示 pathMotion 路径与起终点，但不可直接拖控制点）。
-- 时间轴 SVG lane 支持 Shift 多选与批量移动，但没有矩形框选；现有 actions lane 的框选仍是原有能力。
-- 动态 mask/clip 只支持 rect/circle/path 的平移/缩放/透明度参数，不支持 mask 形状自身 morph。
-- 渐变动画支持方向与 stop 平移，不支持逐 stop 颜色/位置独立轨道。
+- 路径编辑支持锚点/贝塞尔控制柄拖拽与反向，但控制柄连线仅以点标记呈现，尚未绘制参考切线连线。
+- Timeline SVG lane 支持矩形框选 + Shift 多选 + 批量拖动。
+- 动态 mask/clip 支持 rect/circle/path 的平移/缩放/透明度与 **path shape morph**；非 path 形状自身 morph 未实现。
+- 渐变动画支持逐 stop 颜色与位置轨道（`stopIndex`），但任意“颜色停靠点数量变化”的 morph 不支持。
+- 相机支持节点居中锁定与解锁；推拉通过 `zoom`，没有独立的“仅跟随但不居中”模式。
+- Player 与 queue/CLI 的同帧直接像素对照达到 0.27% 抗锯齿差异（mean 0.31）；不是浏览器合成与离线渲染的 bit-identical。
 - Safari 真机/iOS 未在本轮验证；Chromium/Firefox/WebKit 的既有回归范围不变。
 - 这些项目为本地工作台演示，未发布正式版本、未加入账号/云协作/多租户。
 

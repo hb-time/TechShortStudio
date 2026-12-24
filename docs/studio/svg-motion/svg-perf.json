@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-24T07:27:50.974Z",
+  "ranAt": "2026-12-24T08:13:21.296Z",
   "browser": "121.0.6167.57",
   "project": {
     "path": "studio/projects/svg-stress-100.json",
@@ -11,31 +11,31 @@
     "keyframes": 801
   },
   "timings": {
-    "openMs": 1173,
+    "openMs": 1224,
     "seekMs": [
-      3,
-      19,
+      6,
+      16,
       9,
-      13,
-      19,
-      8
+      17,
+      7,
+      17
     ],
-    "maxSeekMs": 19,
-    "editKeyframeMs": 263,
-    "saveMs": 70,
+    "maxSeekMs": 17,
+    "editKeyframeMs": 277,
+    "saveMs": 55,
     "playbackFrames": 90,
-    "playbackElapsedMs": 3362,
-    "effectiveFps": 26.77
+    "playbackElapsedMs": 3342,
+    "effectiveFps": 26.93
   },
   "checks": 9,
   "checkNames": [
-    "60s / 101-node SVG project opens (1173 ms)",
-    "worst seek latency measured (19 ms; samples 3/19/9/13/19/8)",
-    "3s playback advanced frames (900 → 990, ~26.8 fps)",
-    "stress playback fps measured (26.77)",
+    "60s / 101-node SVG project opens (1224 ms)",
+    "worst seek latency measured (17 ms; samples 6/16/9/17/7/17)",
+    "3s playback advanced frames (900 → 990, ~26.9 fps)",
+    "stress playback fps measured (26.93)",
     "stress project has 300 property tracks",
-    "add-keyframe edit latency measured (263 ms)",
-    "60s SVG project save measured (70 ms)",
+    "add-keyframe edit latency measured (277 ms)",
+    "60s SVG project save measured (55 ms)",
     "no browser console errors during stress run (0)",
     "no page errors during stress run"
   ],

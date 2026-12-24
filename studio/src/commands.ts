@@ -59,6 +59,8 @@ export type EditorCommand =
         style?: Partial<SvgNode["style"]>;
         geometry?: Partial<SvgNode["geometry"]>;
         repeat?: Partial<SvgNode["repeat"]>;
+        pathMotion?: SvgNode["pathMotion"];
+        morph?: SvgNode["morph"];
       };
     }
   | { type: "addSvgTrack"; sceneId: string; elementId: string; track: SvgTrack }
@@ -301,6 +303,8 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       if (command.patch.style) node.style = { ...node.style, ...command.patch.style };
       if (command.patch.geometry) node.geometry = { ...node.geometry, ...command.patch.geometry };
       if (command.patch.repeat) node.repeat = { ...node.repeat, ...command.patch.repeat };
+      if (command.patch.pathMotion !== undefined) node.pathMotion = command.patch.pathMotion;
+      if (command.patch.morph !== undefined) node.morph = command.patch.morph;
       return validateResult(draft, beforeCompiled, "updateSvgNode");
     }
     case "addSvgTrack": {
@@ -309,8 +313,8 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       const element = findSvgElement(scene, command.elementId);
       if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
       if (element.tracks.some((track) => track.id === command.track.id)) return fail("DUPLICATE_TRACK", `属性轨道 ${command.track.id} 已存在`);
-      if (element.tracks.some((track) => track.targetId === command.track.targetId && track.property === command.track.property)) {
-        return fail("TRACK_EXISTS", `${command.track.targetId} 的 ${command.track.property} 轨道已存在`);
+      if (element.tracks.some((track) => track.targetId === command.track.targetId && track.property === command.track.property && track.stopIndex === command.track.stopIndex)) {
+        return fail("TRACK_EXISTS", `${command.track.targetId} 的 ${command.track.property}${command.track.stopIndex === undefined ? "" : ` stop ${command.track.stopIndex}`} 轨道已存在`);
       }
       element.tracks.push(command.track);
       sortKeyframes(command.track);

@@ -139,6 +139,8 @@ export const CameraActionSchema = z.object({
         z.object({
           targetId: IdSchema,
           nodeId: IdSchema.optional(),
+          /** center = keep the node centered while it moves; unlock = stop tracking. */
+          lock: z.enum(["center", "unlock"]).optional(),
           preset: z.enum(["overview", "detail", "close"]).optional(),
           zoom: z.number().min(1).max(3).optional(),
         }),
@@ -148,6 +150,8 @@ export const CameraActionSchema = z.object({
       .optional(),
     /** Optional SVG child node inside targetId for node tracking. */
     nodeId: IdSchema.optional(),
+    /** center = locked to node; unlock = static camera while the node moves. */
+    lock: z.enum(["center", "unlock"]).optional(),
     /** Optional per-step durations (must sum to durationFrames). */
     pathStepFrames: z.array(z.number().int().min(1)).max(4).optional(),
     /** Optional per-step easing/curve overrides (one entry per path step). */

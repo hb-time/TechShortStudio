@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-24T07:33:31.604Z",
+  "ranAt": "2026-12-24T08:20:39.006Z",
   "browser": "chromium",
   "browserVersion": "121.0.6167.57",
   "project": {
@@ -10,37 +10,37 @@
   },
   "optimization": {
     "change": "openProject consumes server-returned timeline/diagnostics/lint/missingAssets instead of re-running schema parse + compileSpec + lintDesign + missing-asset scan",
-    "avoidedClientAnalysisMs": 2.3
+    "avoidedClientAnalysisMs": 2.4
   },
   "baseline": {
     "path": "examples/studio-3-0-acceptance.json",
     "frames": 450,
     "elements": 9,
-    "openMs": 1261,
-    "zoomMs": 556
+    "openMs": 1305,
+    "zoomMs": 563
   },
   "large": {
-    "openMs": 640,
-    "zoomMs": 565,
-    "selectMs": 684,
-    "dragMs": 374,
-    "saveMs": 4,
-    "playbackFrames": 90,
+    "openMs": 632,
+    "zoomMs": 596,
+    "selectMs": 629,
+    "dragMs": 380,
+    "saveMs": 5,
+    "playbackFrames": 89,
     "playbackElapsedMs": 3308,
-    "effectiveFps": 27.21
+    "effectiveFps": 26.9
   },
   "checks": 12,
   "checkNames": [
-    "baseline 450f open/zoom times measured (1261/556 ms)",
-    "60s / 129 element project opens (640 ms)",
-    "timeline zoom cycle stays responsive (565 ms)",
+    "baseline 450f open/zoom times measured (1305/563 ms)",
+    "60s / 129 element project opens (632 ms)",
+    "timeline zoom cycle stays responsive (596 ms)",
     "large project renders at least 20 canvas boxes (60)",
     "12-element multi-select works on the large project",
-    "12-element multi-select measured (684 ms)",
+    "12-element multi-select measured (629 ms)",
     "large-project element is visible",
-    "multi-element drag measured (374 ms)",
-    "dirty 60s project save measured (4 ms)",
-    "3s playback advanced frames (0 → 90 in 3308 ms, ~27.2 fps)",
-    "measured effective playback fps (27.2)"
+    "multi-element drag measured (380 ms)",
+    "dirty 60s project save measured (5 ms)",
+    "3s playback advanced frames (0 → 89 in 3308 ms, ~26.9 fps)",
+    "measured effective playback fps (26.9)"
   ]
 }

@@ -31,6 +31,7 @@ const NUMERIC: SvgProperty[] = [
   "maskY",
   "maskScale",
   "maskOpacity",
+  "maskMorphProgress",
 ];
 
 function paintOk(value: string): boolean {
@@ -165,6 +166,21 @@ export function validateSvgElement(element: SvgElement, sceneDuration: number, s
           sink.error("SVG_MASK", `clipPath/mask ${mask.id} 的 d 无效: ${error instanceof Error ? error.message : String(error)}`);
         }
       }
+      if (mask.morph) {
+        try {
+          parsePathData(mask.morph.d);
+          if (mask.d) {
+            const compat = morphCompatibility(mask.d, mask.morph.d);
+            if (!compat.compatible && mask.morph.mode === "reject") {
+              sink.error("SVG_MASK_MORPH", `clipPath/mask ${mask.id} 的 morph 不兼容且要求 reject: ${compat.reason}`);
+            }
+          }
+        } catch (error) {
+          sink.error("SVG_MASK_MORPH", `clipPath/mask ${mask.id} 的 morph 目标无效: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+    } else if (mask.morph) {
+      sink.error("SVG_MASK_MORPH", `clipPath/mask ${mask.id} 只有 path 形状支持 morph`);
     }
     if (mask.shape === "rect" && (mask.w <= 0 || mask.h <= 0)) sink.error("SVG_MASK", `clipPath/mask ${mask.id} 的 rect 尺寸必须大于 0`);
     if (mask.shape === "circle" && mask.r <= 0) sink.error("SVG_MASK", `clipPath/mask ${mask.id} 的 circle r 必须大于 0`);
@@ -176,14 +192,23 @@ export function validateSvgElement(element: SvgElement, sceneDuration: number, s
   for (const track of element.tracks) {
     if (trackIds.has(track.id)) sink.error("SVG_TRACK_ID", `属性轨道 id 重复: ${track.id}`);
     trackIds.add(track.id);
-    const isGradient = track.property === "gradientAngle" || track.property === "gradientStopOffset";
-    const isMask = track.property === "maskX" || track.property === "maskY" || track.property === "maskScale" || track.property === "maskOpacity";
+    const isGradient = track.property === "gradientAngle" || track.property === "gradientStopOffset" || track.property === "gradientStopColor";
+    const isMask = track.property === "maskX" || track.property === "maskY" || track.property === "maskScale" || track.property === "maskOpacity" || track.property === "maskMorphProgress";
     if (isGradient && !gradientIds.has(track.targetId)) {
       sink.error("SVG_TRACK_TARGET", `轨道 ${track.id} 的目标 ${track.targetId} 不是本元素中的渐变`);
     } else if (isMask && !maskIds.has(track.targetId)) {
       sink.error("SVG_TRACK_TARGET", `轨道 ${track.id} 的目标 ${track.targetId} 不是本元素中的裁剪/遮罩`);
     } else if (!isGradient && !isMask && !nodeIds.has(track.targetId)) {
       sink.error("SVG_TRACK_TARGET", `轨道 ${track.id} 的目标节点 ${track.targetId} 不存在`);
+    }
+    if (track.property === "gradientStopColor" || track.property === "gradientStopOffset") {
+      const gradient = element.defs.gradients.find((item) => item.id === track.targetId);
+      if (track.property === "gradientStopColor" && track.stopIndex === undefined) {
+        sink.error("SVG_TRACK_STOP", `轨道 ${track.id} 的 gradientStopColor 必须指定 stopIndex`);
+      }
+      if (track.stopIndex !== undefined && gradient && track.stopIndex >= gradient.stops.length) {
+        sink.error("SVG_TRACK_STOP", `轨道 ${track.id} 的 stopIndex ${track.stopIndex} 超出 ${gradient.stops.length} 个 stop`);
+      }
     }
     const seenFrames = new Set<number>();
     for (const keyframe of track.keyframes) {

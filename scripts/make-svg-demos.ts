@@ -321,6 +321,7 @@ function demoC(): Record<string, unknown> {
       node({ id: "hero-trail", type: "path", hidden: true, geometry: { d: "M 170 700 C 380 430 720 1040 930 620" }, style: { fill: "none", stroke: "none", strokeWidth: 1, opacity: 0 } }),
       group,
       band,
+      node({ id: "veil-layer", type: "rect", geometry: { x: 40, y: 1030, width: 1000, height: 360, rx: 28 }, style: { fill: "url(#band-grad)", stroke: "#8ee6c6", strokeWidth: 2, opacity: 0.35, maskId: "veil" } }),
       node({ id: "layers", type: "g", transform: { x: 540, y: 1150, rotation: 12, anchorX: 0, anchorY: 0 }, children: [
         node({ id: "layer-1", type: "rect", geometry: { x: -240, y: -40, width: 480, height: 80, rx: 12 }, style: { fill: "#ef476f", stroke: "none", strokeWidth: 1, opacity: 0.85 } }),
         node({ id: "layer-2", type: "rect", geometry: { x: -200, y: 20, width: 400, height: 64, rx: 12 }, style: { fill: "#ffd166", stroke: "none", strokeWidth: 1, opacity: 0.8 } }),
@@ -338,6 +339,21 @@ function demoC(): Record<string, unknown> {
       ],
       masks: [
         { id: "spot", usage: "clip", shape: "circle", x: 0, y: 0, w: 0, h: 0, cx: 220, cy: 760, r: 260, opacity: 1 },
+        {
+          id: "veil",
+          usage: "mask",
+          shape: "path",
+          x: 0,
+          y: 0,
+          w: 0,
+          h: 0,
+          cx: 0,
+          cy: 0,
+          r: 0,
+          d: "M 80 1040 L 1000 1040 L 1000 1160 L 80 1160 Z",
+          morph: { d: "M 260 1040 L 900 1040 L 1000 1250 L 700 1380 L 80 1200 Z", mode: "resample" },
+          opacity: 0.9,
+        },
       ],
     },
     tracks: [
@@ -349,6 +365,7 @@ function demoC(): Record<string, unknown> {
       track("spot-x", "spot", "maskX", [{ frame: 40, value: 0, easing: "easeInOut" }, { frame: 160, value: 620, easing: "easeInOut" }, { frame: 220, value: 0 }]),
       track("spot-y", "spot", "maskY", [{ frame: 40, value: 0, easing: "easeInOut" }, { frame: 160, value: 260, easing: "easeInOut" }, { frame: 220, value: 0 }]),
       track("spot-scale", "spot", "maskScale", [{ frame: 40, value: 1 }, { frame: 90, value: 1.4 }, { frame: 160, value: 0.8 }, { frame: 220, value: 1 }]),
+      track("veil-morph", "veil", "maskMorphProgress", [{ frame: 30, value: 0, easing: "easeInOut" }, { frame: 200, value: 1, easing: "easeInOut" }]),
       track("layers-rot", "layers", "rotation", [{ frame: 0, value: 12, easing: "easeInOut" }, { frame: 240, value: -8 }]),
       track("layer-1-y", "layer-1", "y", [{ frame: 30, value: 0 }, { frame: 120, value: -60 }, { frame: 220, value: 0 }]),
       track("layer-2-y", "layer-2", "y", [{ frame: 30, value: 0 }, { frame: 140, value: 40 }, { frame: 220, value: 0 }]),
