@@ -17,6 +17,7 @@ export function TextField({
   placeholder,
   disabled,
   hint,
+  testId,
 }: {
   label: string;
   value: string;
@@ -25,6 +26,7 @@ export function TextField({
   placeholder?: string;
   disabled?: boolean;
   hint?: string;
+  testId?: string;
 }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
@@ -36,6 +38,7 @@ export function TextField({
       {multiline ? (
         <textarea
           className="input"
+          data-testid={testId}
           value={draft}
           rows={Math.min(8, Math.max(2, draft.split("\n").length))}
           placeholder={placeholder}
@@ -49,6 +52,7 @@ export function TextField({
           value={draft}
           placeholder={placeholder}
           disabled={disabled}
+          data-testid={testId}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => {
@@ -74,6 +78,7 @@ export function NumberField({
   step = 1,
   suffix,
   hint,
+  testId,
 }: {
   label: string;
   value: number;
@@ -83,6 +88,7 @@ export function NumberField({
   step?: number;
   suffix?: string;
   hint?: string;
+  testId?: string;
 }) {
   const [draft, setDraft] = useState(String(value));
   useEffect(() => setDraft(String(value)), [value]);
@@ -106,6 +112,7 @@ export function NumberField({
           step={step}
           min={min}
           max={max}
+          data-testid={testId}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => {

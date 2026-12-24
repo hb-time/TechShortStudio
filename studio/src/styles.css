@@ -256,6 +256,8 @@ details[open] > summary { color: var(--text); }
 .player-frame-wrap { position: relative; flex-shrink: 0; margin: auto; box-shadow: 0 0 0 1px var(--border), 0 12px 36px rgba(0, 0, 0, 0.4); }
 .player-frame { position: relative; overflow: hidden; background: #000; }
 .canvas-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.canvas-svg-props { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 2px; max-width: 210px; padding: 6px 8px; border-radius: 6px; background: rgba(6, 20, 23, 0.82); border: 1px solid rgba(142, 230, 198, 0.28); color: #d8f3ee; font-size: 10px; line-height: 1.35; }
+.canvas-svg-props-head { color: #8ee6c6; font-weight: 600; }
 .canvas-marquee-surface { position: absolute; inset: 0; pointer-events: auto; z-index: 1; cursor: crosshair; }
 .canvas-marquee-box { position: absolute; border: 1px solid var(--accent); background: var(--accent-soft); pointer-events: none; z-index: 6; }
 .inline-text-editor { position: absolute; z-index: 20; box-sizing: border-box; resize: none; border: 2px solid var(--accent); border-radius: 3px; background: var(--panel); color: var(--text); padding: 3px 5px; outline: none; font-family: inherit; line-height: 1.25; box-shadow: var(--shadow); }
@@ -382,6 +384,12 @@ details[open] > summary { color: var(--text); }
 .timeline-body { flex: 1 1 auto; min-height: 0; overflow: auto; position: relative; background: var(--bg); }
 .tl-inner { position: relative; min-height: 100%; padding-bottom: 6px; }
 .tl-row { display: flex; height: 28px; border-bottom: 1px solid rgba(128, 140, 160, 0.14); }
+.tl-row.is-tall { height: 112px; }
+.tl-svg-curve-wrap { display: flex; gap: 8px; align-items: center; padding: 4px 0 4px 6px; height: 100%; }
+.tl-svg-curve { flex: 0 0 auto; border-radius: 6px; border: 1px solid rgba(142, 230, 198, 0.25); }
+.tl-svg-curve-side { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tl-svg-curve-label { font-size: 10px; color: var(--muted); }
+.tl-svg-curve-meta { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
 .tl-row.is-muted .tl-lane { opacity: 0.4; }
 .tl-row.is-track-hidden .tl-lane { opacity: 0.12; pointer-events: none; filter: grayscale(0.7); }
 .tl-row.is-track-hidden .clip-label, .tl-row.is-track-hidden .waveform { pointer-events: none; }

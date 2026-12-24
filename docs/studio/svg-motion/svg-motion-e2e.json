@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-24T08:36:18.739Z",
+  "ranAt": "2026-12-24T09:02:07.407Z",
   "browser": "121.0.6167.57",
   "checks": [
     "Inspector exposes the imported path node mark",
@@ -31,6 +31,15 @@
     "property track has 2 keyframes (30, 90)",
     "keyframe uses the scene-local frame for the playhead",
     "Inspector created a per-stop gradient color track",
+    "Canvas shows live SVG keyframe properties",
+    "Canvas property label reflects f30 (x 0)",
+    "Canvas property label updates in real time (x 120)",
+    "Timeline curve lane appears for one selected SVG keyframe",
+    "curve lane identifies the selected track/key (e2eRoot.x · f30 · easeInOut (default) · 0.42, 0.00, 0.58, 1.)",
+    "curve lane exposes a draggable bezier handle",
+    "dragging the curve handle writes easingBezier ([0.42,0,0.3626273826316551,0.04856430053710936])",
+    "curve preset writes through the keyframe command",
+    "curve edit undo restores the previous bezier",
     "saved JSON on disk contains the imported SVG tree",
     "reopen kept the editable SVG tree (node:label-left, node:label-right, flow:label-link, svg:icon-stage, svg:complex-icon-motion)",
     "reopen kept property keyframes",
@@ -50,8 +59,8 @@
     "short MP4 has 45 frames (45)"
   ],
   "playerHashes": {
-    "a": "33d8643d9f977c605f2b46b6a3ffe9029c6939731a1fad7791078484720728ee",
-    "b": "33d8643d9f977c605f2b46b6a3ffe9029c6939731a1fad7791078484720728ee",
+    "a": "771ffa886c65fc20059b5b24da46521a468133b14291f98836f267b29ca78b2d",
+    "b": "771ffa886c65fc20059b5b24da46521a468133b14291f98836f267b29ca78b2d",
     "equal": true
   },
   "playerExportHash": "a2d43c75005b0c1a3f5142e9ca96902403c9c54746795791acd707e45328e1dd",

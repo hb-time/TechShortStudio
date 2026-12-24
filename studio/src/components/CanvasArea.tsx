@@ -314,8 +314,11 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
     if (!selectedSvgElement || !selectedSvgNode || !currentScene) return null;
     const evaluated = evaluateSingleNode(selectedSvgElement, selectedSvgNode.id, Math.max(0, s.playhead - currentScene.range.start));
     if (!evaluated) return null;
-    return { matrix: evaluated.matrix, node: selectedSvgNode, element: selectedSvgElement };
+    return { matrix: evaluated.matrix, pose: evaluated.pose, node: selectedSvgNode, element: selectedSvgElement };
   })();
+  const selectedSvgAnimatedTracks = selectedSvgElement && selectedSvgNode
+    ? selectedSvgElement.tracks.filter((track) => track.targetId === selectedSvgNode.id)
+    : [];
   const pathHandlePoints = selectedPathD && pathEditContext
     ? pathEditPoints(selectedPathD).map((entry) => {
         const mapped = applyMatrix(pathEditContext.matrix, entry.point);
@@ -1095,6 +1098,28 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                       );
                     })
                   : null}
+                {selectedSvgElement && selectedSvgNode && pathEditContext ? (
+                  <div className="canvas-svg-props" data-testid="canvas-svg-props">
+                    <div className="canvas-svg-props-head mono">
+                      {selectedSvgNode.id} · f{Math.max(0, s.playhead - currentScene!.range.start)}
+                    </div>
+                    {selectedSvgAnimatedTracks.length === 0 ? (
+                      <span className="muted">{pick(lang, "无属性轨道", "no property tracks")}</span>
+                    ) : (
+                      selectedSvgAnimatedTracks.map((track) => {
+                        const raw = (pathEditContext.pose as unknown as Record<string, number | string>)[track.property];
+                        const shown = typeof raw === "number"
+                          ? Number.isInteger(raw) ? String(raw) : raw.toFixed(1)
+                          : typeof raw === "string" ? raw : "—";
+                        return (
+                          <span key={track.id} className="mono" data-svg-prop={track.property}>
+                            {track.property} {shown}
+                          </span>
+                        );
+                      })
+                    )}
+                  </div>
+                ) : null}
                 {marquee ? (
                   <div
                     className="canvas-marquee-box"

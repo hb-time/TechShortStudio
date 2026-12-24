@@ -112,9 +112,11 @@ interpolation/conflict rules, demos and remaining limits are in
 
 Executed gates for this upgrade (Chromium + ffmpeg/ffprobe):
 
-- `npm run studio:svg-e2e` — **48/48 PASSED** (real import → editable-SVG
+- `npm run studio:svg-e2e` — **57/57 PASSED** (real import → editable-SVG
   asset replacement → Canvas anchor drag → Bezier anchor/control drag →
-  reverse path → Timeline SVG node hierarchy + lane marquee → beat-snapped and
+  reverse path → Timeline SVG node hierarchy + lane marquee → Canvas live
+  evaluated-property panel → Timeline curve lane (cubic-bezier handles +
+  preset + undo) → beat-snapped and
   unsnapped keyframe drag → keyframes → undo/redo → save/reopen → continue
   editing → Player reverse-seek determinism → queue/CLI identical decoded
   pixels → 45-frame MP4).

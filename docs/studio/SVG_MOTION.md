@@ -14,6 +14,8 @@
 | Canvas 锚点拖柄 | **PASS** | Canvas 锚点 handle 拖拽写回 `anchorX/anchorY`；E2E 验证 |
 | Timeline SVG 节点树 | **PASS** | Timeline 可展开 SVG 节点层级，点击节点同步 Inspector |
 | SVG 关键帧拖动吸附 | **PASS** | 整数帧 + 拍点吸附（`snapSvgKeyDelta`），E2E 验证开/关两种结果 |
+| Timeline 关键帧曲线编辑 | **PASS** | 单选关键帧出现 Curve lane：cubic-bezier 控制柄拖拽 + linear/easeInOut/easeOut 预设，走 `updateSvgKeyframe` 事务；E2E 验证拖拽、预设与 undo |
+| Canvas 实时关键帧属性 | **PASS** | 选中节点时 Canvas 面板按当前帧显示该节点每条轨道已求值属性；E2E 验证 f30/f90 数值变化 |
 | 节点属性轨道（位置/缩放/旋转/anchor/opacity/fill/stroke/strokeWidth） | **PASS** | `SvgTrack` + 编译器校验 + Inspector/Timeline |
 | Trim Path、dashoffset、路径跟随 | **PASS** | `src/svg/path.ts`、`pathMotion`、demo A/B/C |
 | 任意属性组合、同帧多属性、easing/cubic-bezier/spring | **PASS** | 多轨道 demo/测试；`actionProgress` 修复 enter/exit 曲线 |
@@ -89,8 +91,8 @@
 
 ## 5. Studio 编辑闭环
 
-- **Canvas**：选中 SVG 元素后显示节点包围框；可拖拽移动节点、右下角缩放、顶部旋转；选中节点时显示锚点拖柄（`A`），拖拽直接写回 `anchorX/anchorY`；选中路径节点时显示可拖拽的贝塞尔锚点/控制柄；选中带 `pathMotion` 的节点时 Canvas 显示虚线运动路径与起终点标记。Inspector 另有 anchor/path/geometry/style 数值编辑与反向路径按钮。
-- **Timeline**：对象行可选择 SVG 元素；选中后出现可展开的 SVG 节点树（点击行同步选中 Inspector），每个属性轨道出现独立 lane，关键帧菱形支持选择、Shift 多选、矩形框选、拖动吸附（整数帧 + 拍点阈值，关闭吸附时仍取整帧）、批量移动、删除、复制 +5 帧。
+- **Canvas**：选中 SVG 元素后显示节点包围框；可拖拽移动节点、右下角缩放、顶部旋转；选中节点时显示锚点拖柄（`A`），拖拽直接写回 `anchorX/anchorY`；选中路径节点时显示可拖拽的贝塞尔锚点/控制柄；右上角实时属性面板按当前帧显示该节点每条轨道求值后的 position/scale/rotation/opacity/trim/fill 等，移动播放头即更新；选中带 `pathMotion` 的节点时 Canvas 显示虚线运动路径与起终点标记。Inspector 另有 anchor/path/geometry/style 数值编辑与反向路径按钮。
+- **Timeline**：对象行可选择 SVG 元素；选中后出现可展开的 SVG 节点树（点击行同步选中 Inspector），每个属性轨道出现独立 lane，关键帧菱形支持选择、Shift 多选、矩形框选、拖动吸附（整数帧 + 拍点阈值，关闭吸附时仍取整帧）、批量移动、删除、复制 +5 帧。单选一个关键帧时出现 **Curve lane**：显示当前 easing 曲线（spring 关键帧显示弹簧响应），可拖拽两个 cubic-bezier 控制柄或点击 linear/easeInOut/easeOut 预设，修改走同一个 `updateSvgKeyframe` 命令并进入 undo。
 - **Inspector**：节点树（展开/收起、可见性、编组/解组、替换素材）；节点 transform/style/geometry；属性轨道列表；当前帧值 + “添加关键帧”；每个关键帧的 frame/value/easing/bezier/spring 编辑。
 - **导入/替换**：LeftPanel 拾取本地 `.svg` 文件 → 服务端安全解析 → 作为原生 `svg` 元素插入当前场景；Inspector 的“替换素材”走 `replaceSvgSource` 事务，保留元素 id、prune 失效轨道并清理只在旧素材上生效的相机 `nodeId`，旧素材无引用时从 `assets` 移除。
 - **事务**：所有节点/轨道/关键帧/编组操作走 `EditorCommand`，一次命令一次 undo；保存/重开使用同一 VideoSpec/JSON。
@@ -108,7 +110,7 @@
 
 ## 7. 实际证据
 
-- `npm run studio:svg-e2e` (Chromium): **48/48 PASSED** - real import, editable SVG asset replacement, node edit, Canvas anchor drag, Bezier anchor/control drag, reverse path, SVG timeline node tree + lane marquee, beat-snapped and unsnapped keyframe drag, per-stop gradient keyframe, undo/redo, save/reopen, continue editing, Player reverse-seek hash, Player vs queue/CLI 1080x1920 direct pixel comparison (0.27% anti-alias diff), 45-frame H.264/AAC MP4.
+- `npm run studio:svg-e2e` (Chromium): **57/57 PASSED** - real import, editable SVG asset replacement, node edit, Canvas anchor drag, Bezier anchor/control drag, reverse path, SVG timeline node tree + lane marquee, beat-snapped and unsnapped keyframe drag, Canvas live evaluated property panel (f30 vs f90), Timeline curve lane (draggable cubic-bezier handle + preset + undo), per-stop gradient keyframe, undo/redo, save/reopen, continue editing, Player reverse-seek hash, Player vs queue/CLI 1080x1920 direct pixel comparison (0.27% anti-alias diff), 45-frame H.264/AAC MP4.
 - `npm run studio:svg-perf`：**9 checks PASSED**。60s/101 节点/300 轨道/801 keyframes 项目：open ≈1224ms，最差 seek ≈17ms，3s 播放 ≈26.93fps，添加关键帧 ≈277ms，保存 ≈55ms；无 page/console error。
 - `npm run studio:svg-demos`：三个 demo 各真实 PNG + 45 帧 MP4，重复帧哈希一致；ffprobe 校验 PNG 1080×1920、H.264 1080×1920、45 帧、AAC。
 - 证据目录：`docs/studio/svg-motion/`（`demos.json`、`svg-motion-e2e.json`、`svg-perf.json`、PNG/MP4）。

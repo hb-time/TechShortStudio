@@ -367,7 +367,7 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
             return (
               <div key={keyframe.frame} className="svg-keyframe-row" data-svg-keyframe={keyframe.frame}>
                 <NumberField label="f" value={keyframe.frame} min={0} max={scene.durationFrames - 1} onCommit={(v) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { frame: v })} />
-                <TextField label="value" value={String(keyframe.value)} onCommit={(v) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { value: parseValue(v, numericKey) })} />
+                <TextField label="value" value={String(keyframe.value)} testId={`svg-key-value-${keyframe.frame}`} onCommit={(v) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { value: parseValue(v, numericKey) })} />
                 <SelectField
                   label="easing"
                   value={keyframe.easing}
