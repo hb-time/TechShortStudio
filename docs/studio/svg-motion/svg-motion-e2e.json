@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-24T08:11:30.679Z",
+  "ranAt": "2026-12-24T08:36:18.739Z",
   "browser": "121.0.6167.57",
   "checks": [
     "Inspector exposes the imported path node mark",
@@ -8,13 +8,23 @@
     "complex SVG kept 9 editable nodes",
     "clipPath was preserved on an imported node",
     "gradient paint was preserved",
+    "SVG asset replacement binds a new source asset",
+    "SVG replacement re-imports the editable node tree",
+    "Timeline shows top-level SVG node rows",
+    "Timeline expands the SVG node hierarchy",
     "Canvas renders draggable anchors and Bezier control handles",
     "path control handle is visible",
     "dragging a path anchor/control rewrites path d",
     "reverse-direction control rewrites the path",
+    "Canvas exposes an anchor drag handle",
+    "anchor handle is visible",
+    "Canvas anchor drag writes anchorX/anchorY",
     "first keyframe added at f30",
     "Ctrl+Z removed the SVG keyframe transaction",
     "Ctrl+Shift+Z restored the SVG keyframe transaction",
+    "SVG keyframe diamond is visible for drag snapping",
+    "SVG keyframe drag snaps to the nearest beat",
+    "SVG keyframe drag with snapping off lands on the integer frame",
     "SVG property lane is visible for marquee selection",
     "SVG timeline marquee selects keyframes",
     "Inspector created an x property track",
@@ -40,20 +50,20 @@
     "short MP4 has 45 frames (45)"
   ],
   "playerHashes": {
-    "a": "6b1f6d0418c1c50c9d1be63aadfbb5dcc9636a377d4181f83a18433f334459c8",
-    "b": "6b1f6d0418c1c50c9d1be63aadfbb5dcc9636a377d4181f83a18433f334459c8",
+    "a": "33d8643d9f977c605f2b46b6a3ffe9029c6939731a1fad7791078484720728ee",
+    "b": "33d8643d9f977c605f2b46b6a3ffe9029c6939731a1fad7791078484720728ee",
     "equal": true
   },
-  "playerExportHash": "85e9ce2f47dd314ea3925e28d7fa77b6ef88faded70ae16636b00c5643c89f2e",
+  "playerExportHash": "a2d43c75005b0c1a3f5142e9ca96902403c9c54746795791acd707e45328e1dd",
   "playerVsQueue": {
-    "mean": 0.3124064429012346,
-    "ratio": 0.0026861496913580247,
+    "mean": 0.31268373842592595,
+    "ratio": 0.0026957947530864197,
     "max": 203,
     "width": 1080,
     "height": 1920
   },
-  "queuePixelHash": "8285cdbbd746d28efa757b6ae17438a0eb553da86331940eeae237da3f4b8efa",
-  "cliPixelHash": "8285cdbbd746d28efa757b6ae17438a0eb553da86331940eeae237da3f4b8efa",
+  "queuePixelHash": "383854f6381f8b6cbe48700c0f3376b562762502d202d147049513db31c9e013",
+  "cliPixelHash": "383854f6381f8b6cbe48700c0f3376b562762502d202d147049513db31c9e013",
   "importedTopLevelNodes": 1,
   "tracksAfterReopen": 15,
   "shortMp4": {

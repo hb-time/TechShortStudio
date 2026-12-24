@@ -46,7 +46,7 @@ interface InlineEdit {
 
 interface SvgNodeDrag {
   nodeId: string;
-  mode: "move" | "scale" | "rotate" | "path";
+  mode: "move" | "scale" | "rotate" | "path" | "anchor";
   startX: number;
   startY: number;
   box: { x: number; y: number; w: number; h: number };
@@ -64,6 +64,7 @@ interface SvgNodeDrag {
   pathPoint?: { x: number; y: number };
   pathInverse?: [number, number, number, number];
   previewD?: string;
+  anchorPreview?: { x: number; y: number };
 }
 
 const SNAP_PX = 6;
@@ -191,7 +192,13 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
       let factor = drag.factor;
       let angle = drag.angle;
       let previewD = drag.previewD;
-      if (drag.mode === "path" && drag.pathRef && drag.pathBaseD && drag.pathPoint && drag.pathInverse) {
+      let anchorPreview = drag.anchorPreview;
+      if (drag.mode === "anchor" && drag.pathPoint && drag.pathInverse) {
+        const vx = dx / drag.unit;
+        const vy = dy / drag.unit;
+        const [ia, ib, ic, id] = drag.pathInverse;
+        anchorPreview = { x: drag.pathPoint.x + ia * vx + ic * vy, y: drag.pathPoint.y + ib * vx + id * vy };
+      } else if (drag.mode === "path" && drag.pathRef && drag.pathBaseD && drag.pathPoint && drag.pathInverse) {
         const vx = dx / drag.unit;
         const vy = dy / drag.unit;
         const [ia, ib, ic, id] = drag.pathInverse;
@@ -206,7 +213,7 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
         const current = (Math.atan2(event.clientY - drag.centerClientY, event.clientX - drag.centerClientX) * 180) / Math.PI;
         angle = current - drag.startAngle;
       }
-      const next = { ...drag, dx, dy, factor, angle, previewD };
+      const next = { ...drag, dx, dy, factor, angle, previewD, anchorPreview };
       svgDragRef.current = next;
       setSvgDrag(next);
     };
@@ -215,6 +222,10 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
       if (!drag) return;
       svgDragRef.current = null;
       setSvgDrag(null);
+      if (drag.mode === "anchor") {
+        if (drag.anchorPreview) store.updateSvgNode(drag.nodeId, { transform: { anchorX: drag.anchorPreview.x, anchorY: drag.anchorPreview.y } });
+        return;
+      }
       if (drag.mode === "path") {
         if (drag.previewD) store.updateSvgNode(drag.nodeId, { geometry: { d: drag.previewD } });
         return;
@@ -322,6 +333,12 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
       end: viewBoxToRect(pathEditContext.element, { x: end.x, y: end.y, w: 0, h: 0 }),
       closed: endpoint.closed,
     };
+  })();
+  const selectedAnchorCanvas = (() => {
+    if (!selectedSvgElement || !selectedSvgNode || !pathEditContext) return null;
+    const anchor = svgDrag?.mode === "anchor" && svgDrag.anchorPreview ? svgDrag.anchorPreview : { x: selectedSvgNode.transform.anchorX, y: selectedSvgNode.transform.anchorY };
+    const mapped = applyMatrix(pathEditContext.matrix, anchor);
+    return { anchor, canvas: viewBoxToRect(selectedSvgElement, { x: mapped.x, y: mapped.y, w: 0, h: 0 }) };
   })();
 
   const visibleElements = currentScene
@@ -637,6 +654,40 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
       pathRef: ref,
       pathBaseD: node.geometry.d,
       pathPoint: point,
+      pathInverse: [matrix[3] / det, -matrix[2] / det, -matrix[1] / det, matrix[0] / det],
+    };
+    svgDragRef.current = drag;
+    setSvgDrag(drag);
+    store.selectSvgNode(node.id);
+  };
+
+  const beginSvgAnchorDrag = (event: React.PointerEvent, node: SvgElement["nodes"][number], element: SvgElement) => {
+    if (event.button !== 0 || !currentScene) return;
+    event.stopPropagation();
+    event.preventDefault();
+    const localFrame = Math.max(0, s.playhead - currentScene.range.start);
+    const evaluated = evaluateSingleNode(element, node.id, localFrame);
+    if (!evaluated) return;
+    const matrix = evaluated.matrix;
+    const det = matrix[0] * matrix[3] - matrix[1] * matrix[2];
+    if (Math.abs(det) < 1e-9) return;
+    const k = Math.min(element.rect.w / element.viewBox.w, element.rect.h / element.viewBox.h);
+    const drag: SvgNodeDrag = {
+      nodeId: node.id,
+      mode: "anchor",
+      startX: event.clientX,
+      startY: event.clientY,
+      box: { x: 0, y: 0, w: 0, h: 0 },
+      base: { x: node.transform.x, y: node.transform.y, scaleX: node.transform.scaleX, scaleY: node.transform.scaleY, rotation: node.transform.rotation },
+      unit: Math.max(0.0001, displayScale * k),
+      centerClientX: 0,
+      centerClientY: 0,
+      startAngle: 0,
+      dx: 0,
+      dy: 0,
+      factor: 1,
+      angle: 0,
+      pathPoint: { x: node.transform.anchorX, y: node.transform.anchorY },
       pathInverse: [matrix[3] / det, -matrix[2] / det, -matrix[1] / det, matrix[0] / det],
     };
     svgDragRef.current = drag;
@@ -979,6 +1030,17 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                     <div className="svg-path-end is-start" style={{ left: pathEndpointMarkers.start.x * displayScale, top: pathEndpointMarkers.start.y * displayScale }} title={pick(lang, "路径起点", "Path start")} />
                     <div className="svg-path-end is-end" style={{ left: pathEndpointMarkers.end.x * displayScale, top: pathEndpointMarkers.end.y * displayScale }} title={pick(lang, "路径终点", "Path end")} />
                   </>
+                ) : null}
+                {selectedSvgElement && selectedSvgNode && pathEditContext && selectedAnchorCanvas ? (
+                  <div
+                    className="svg-anchor-handle"
+                    data-testid="svg-anchor-handle"
+                    style={{ left: selectedAnchorCanvas.canvas.x * displayScale, top: selectedAnchorCanvas.canvas.y * displayScale }}
+                    title={pick(lang, "拖拽调整锚点", "Drag to adjust node anchor")}
+                    onPointerDown={(e) => beginSvgAnchorDrag(e, pathEditContext.node, pathEditContext.element)}
+                  >
+                    A
+                  </div>
                 ) : null}
                 {selectedSvgElement
                   ? selectedSvgBoxes.map((node) => {

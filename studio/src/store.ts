@@ -1102,6 +1102,38 @@ export class StudioStore {
     });
   }
 
+  /** Replace an existing editable SVG's source asset while preserving its element/track ids. */
+  async replaceSvgAsset(elementId: string, file: File): Promise<boolean> {
+    const current = this.currentSvg();
+    if (!current || current.element.id !== elementId) return false;
+    try {
+      const res = await api.uploadAsset(file.name, file, true);
+      this.set({ assets: res.assets, references: res.references });
+      if (!res.svgImport) {
+        this.toast("error", pick(this.state.lang, "该文件不是可解析的 SVG", "Not an editable SVG"));
+        return false;
+      }
+      const spec = this.state.spec;
+      if (!spec) return false;
+      const base = res.asset.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9._-]/g, "-") || "svg";
+      const assetId = uniqueId(base, new Set(spec.assets.map((asset) => asset.id)));
+      const ok = this.executeCommand({
+        type: "replaceSvgSource",
+        sceneId: current.sceneId,
+        elementId,
+        asset: { id: assetId, localPath: res.asset.path, type: "image", license: "CC0-1.0", attribution: `Studio SVG 替换 ${res.asset.name}`, synthetic: true },
+        viewBox: res.svgImport.viewBox,
+        nodes: res.svgImport.nodes,
+        defs: res.svgImport.defs,
+      });
+      if (ok) this.toast("ok", pick(this.state.lang, `已替换 SVG 素材并保留 ${res.svgImport.nodes.length} 个顶层节点`, `Replaced SVG asset (${res.svgImport.nodes.length} top-level nodes)`));
+      return ok;
+    } catch (error) {
+      this.fail(error);
+      return false;
+    }
+  }
+
   updateSvgNode(nodeId: string, patch: {
     name?: string;
     hidden?: boolean;

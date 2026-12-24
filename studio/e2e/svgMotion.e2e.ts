@@ -20,6 +20,7 @@ const EXAMPLE_ID = "svg-demo-a-icon";
 const PROJECT_PATH = "studio/projects/svg-motion-e2e.json";
 const PROJECT_ID = "svg-demo-a-icon";
 const FIXTURE = resolve(ROOT, "studio/e2e/fixtures/complex-icon.svg");
+const REPLACEMENT_FIXTURE = resolve(ROOT, "studio/e2e/fixtures/replacement-icon.svg");
 const checks: string[] = [];
 
 function check(value: unknown, message: string): asserts value {
@@ -78,7 +79,7 @@ function ffprobe(file: string): any {
 async function main(): Promise<void> {
   if (!existsSync(resolve(ROOT, "studio/dist/index.html"))) throw new Error("请先运行 npm run studio:build");
   mkdirSync(DOCS, { recursive: true });
-  for (const file of [PROJECT_PATH, "studio/recovery/svg-motion-e2e.json", "public/assets/uploads/complex-icon.svg"]) rmSync(resolve(ROOT, file), { force: true });
+  for (const file of [PROJECT_PATH, "studio/recovery/svg-motion-e2e.json", "public/assets/uploads/complex-icon.svg", "public/assets/uploads/replacement-icon.svg"]) rmSync(resolve(ROOT, file), { force: true });
   rmSync(resolve(ROOT, "studio/snapshots", PROJECT_ID), { recursive: true, force: true });
   for (const file of ["out/svg-motion-queue.png", "out/svg-motion-queue-2.png", "out/svg-motion-cli.png", "out/svg-motion-short.mp4"]) {
     rmSync(resolve(ROOT, file), { force: true });
@@ -176,9 +177,30 @@ async function main(): Promise<void> {
 
     console.log("\n[3] edit a node and add property keyframes through the Inspector");
     await propsTab();
+    await page.locator('[data-testid="svg-replace-input"]').setInputFiles(REPLACEMENT_FIXTURE);
+    await page.waitForFunction(() => {
+      const toast = document.querySelector(".toast")?.textContent ?? "";
+      return /已替换|Replaced/.test(toast);
+    }, undefined, { timeout: 25000 }).catch(() => undefined);
+    await page.waitForTimeout(400);
+    spec = await readSpec();
+    const replaced = spec.scenes[0].elements.find((element: any) => element.id === imported.id);
+    check(replaced?.assetId !== imported.assetId, "SVG asset replacement binds a new source asset");
+    check(flattenNodes(replaced.nodes).some((node: any) => node.id === "e2eWave"), "SVG replacement re-imports the editable node tree");
+    await propsTab();
     const importedRow = page.locator(".tl-obj-label").filter({ hasText: imported.id }).first();
     await importedRow.scrollIntoViewIfNeeded();
     await importedRow.click();
+    const tlTreeToggle = page.locator('[data-testid="tl-svg-tree-toggle"]');
+    await tlTreeToggle.scrollIntoViewIfNeeded();
+    await tlTreeToggle.click();
+    await page.waitForTimeout(200);
+    check((await page.locator('[data-testid="tl-svg-tree-node-e2eRoot"]').count()) === 1, "Timeline shows top-level SVG node rows");
+    await page.locator('[data-testid="tl-svg-tree-toggle-e2eRoot"]').click();
+    await page.waitForTimeout(200);
+    check((await page.locator('[data-testid="tl-svg-tree-node-e2eCurve"]').count()) === 1, "Timeline expands the SVG node hierarchy");
+    await page.locator('[data-testid="tl-svg-tree-node-e2eCurve"]').click();
+    await page.waitForTimeout(150);
     await page.locator('[data-testid="svg-tree"]').waitFor({ state: "visible" });
     const rootNode = imported.nodes[0];
     await page.locator(`[data-svg-node-id="${rootNode.id}"]`).click();
@@ -206,6 +228,23 @@ async function main(): Promise<void> {
     spec = await readSpec();
     const reversedD = flattenNodes(spec.scenes[0].elements.find((element: any) => element.id === imported.id).nodes).find((node: any) => node.id === "e2eCurve")?.geometry.d;
     check(reversedD && reversedD !== draggedD, "reverse-direction control rewrites the path");
+    await propsTab();
+    await importedRow.scrollIntoViewIfNeeded();
+    await importedRow.click();
+    await page.locator('[data-testid="svg-tree"]').waitFor({ state: "visible" });
+    await page.locator('[data-svg-node-id="e2eCurve"]').click();
+    const anchorHandle = page.locator('[data-testid="svg-anchor-handle"]');
+    check((await anchorHandle.count()) === 1, "Canvas exposes an anchor drag handle");
+    const anchorBox = await anchorHandle.boundingBox();
+    check(Boolean(anchorBox), "anchor handle is visible");
+    await page.mouse.move(anchorBox!.x + 8, anchorBox!.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(anchorBox!.x + 22, anchorBox!.y + 20, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+    spec = await readSpec();
+    const anchorNode = flattenNodes(spec.scenes[0].elements.find((element: any) => element.id === imported.id).nodes).find((node: any) => node.id === "e2eCurve");
+    check(anchorNode?.transform?.anchorX !== 0 || anchorNode?.transform?.anchorY !== 0, "Canvas anchor drag writes anchorX/anchorY");
     await propsTab();
     await importedRow.scrollIntoViewIfNeeded();
     await importedRow.click();
@@ -242,6 +281,35 @@ async function main(): Promise<void> {
     await page.waitForFunction(() => Boolean(document.querySelector('[data-testid="svg-add-keyframe"]')));
     await page.evaluate(() => (document.querySelector('[data-testid="svg-add-keyframe"]') as HTMLElement | null)?.click());
     await page.waitForTimeout(250);
+    const keyDiamond = page.locator('[data-svg-track-id="e2eRoot-x"][data-key-frame="30"]');
+    await keyDiamond.scrollIntoViewIfNeeded();
+    const keyBox = await keyDiamond.boundingBox();
+    const trackPpf = Number(await page.locator(".timeline-toolbar input[type=range]").inputValue());
+    check(Boolean(keyBox), "SVG keyframe diamond is visible for drag snapping");
+    const dragKeyBy = async (frames: number) => {
+      const box = await keyDiamond.boundingBox();
+      if (!box) throw new Error("missing keyframe diamond");
+      await page.mouse.move(box.x + 5, box.y + 5);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 5 + frames * trackPpf, box.y + 5, { steps: 5 });
+      await page.mouse.up();
+      await page.waitForTimeout(300);
+    };
+    await dragKeyBy(14);
+    spec = await readSpec();
+    const snappedTrack = spec.scenes[0].elements.find((element: any) => element.id === imported.id).tracks.find((item: any) => item.targetId === rootNode.id && item.property === "x");
+    check(snappedTrack?.keyframes.some((key: any) => key.frame === 45), "SVG keyframe drag snaps to the nearest beat");
+    await page.keyboard.press("Control+z");
+    await page.waitForTimeout(300);
+    await page.locator('[data-testid="timeline-snap-toggle"]').click();
+    await dragKeyBy(14);
+    spec = await readSpec();
+    const unsnappedTrack = spec.scenes[0].elements.find((element: any) => element.id === imported.id).tracks.find((item: any) => item.targetId === rootNode.id && item.property === "x");
+    check(unsnappedTrack?.keyframes.some((key: any) => key.frame === 44), "SVG keyframe drag with snapping off lands on the integer frame");
+    await page.keyboard.press("Control+z");
+    await page.waitForTimeout(300);
+    await page.locator('[data-testid="timeline-snap-toggle"]').click();
+    await propsTab();
     await page.evaluate(() => {
       const row = document.querySelector('[data-svg-gradient="e2eGrad"]');
       const button = row ? [...row.querySelectorAll("button")].find((item) => item.textContent?.includes("◆ color")) : null;
@@ -420,7 +488,7 @@ async function main(): Promise<void> {
   } finally {
     if (browser) await browser.close().catch(() => undefined);
     if (handle) await handle.close().catch(() => undefined);
-    for (const file of [PROJECT_PATH, "studio/recovery/svg-motion-e2e.json", "public/assets/uploads/complex-icon.svg"]) rmSync(resolve(ROOT, file), { force: true });
+    for (const file of [PROJECT_PATH, "studio/recovery/svg-motion-e2e.json", "public/assets/uploads/complex-icon.svg", "public/assets/uploads/replacement-icon.svg"]) rmSync(resolve(ROOT, file), { force: true });
     for (const file of ["out/svg-motion-queue.png", "out/svg-motion-queue-2.png", "out/svg-motion-cli.png", "out/svg-motion-short.mp4"]) {
       rmSync(resolve(ROOT, file), { force: true });
     }

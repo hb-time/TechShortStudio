@@ -1,7 +1,7 @@
 import type { Action } from "../../src/schema/actions";
 import type { SceneElement } from "../../src/schema/elements";
 import type { SvgElement } from "../../src/schema/elements";
-import type { SvgKeyframe, SvgNode, SvgTrack } from "../../src/schema/svg";
+import type { SvgDefs, SvgKeyframe, SvgNode, SvgTrack } from "../../src/schema/svg";
 import type { Asset, SceneSpec } from "../../src/schema/scene";
 import { VideoSpecSchema, type VideoSpec } from "../../src/schema/spec";
 import { compileSpec } from "../../src/compiler/compile";
@@ -78,7 +78,16 @@ export type EditorCommand =
   | { type: "moveSvgKeyframes"; sceneId: string; elementId: string; items: { trackId: string; frame: number }[]; deltaFrames: number }
   | { type: "duplicateSvgKeyframes"; sceneId: string; elementId: string; items: { trackId: string; frame: number }[]; offsetFrames?: number }
   | { type: "groupSvgNodes"; sceneId: string; elementId: string; nodeIds: string[] }
-  | { type: "ungroupSvgNode"; sceneId: string; elementId: string; nodeId: string };
+  | { type: "ungroupSvgNode"; sceneId: string; elementId: string; nodeId: string }
+  | {
+      type: "replaceSvgSource";
+      sceneId: string;
+      elementId: string;
+      asset: Asset;
+      viewBox: { x: number; y: number; w: number; h: number };
+      nodes: SvgNode[];
+      defs: SvgDefs;
+    };
 
 export type CommandResult =
   | {
@@ -434,6 +443,42 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       if (node.type !== "g" || node.children.length === 0) return fail("UNGROUP", "只有包含子节点的 group 可以解组");
       parent.list.splice(parent.index, 1, ...node.children);
       return validateResult(draft, beforeCompiled, "ungroupSvgNode");
+    }
+    case "replaceSvgSource": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const element = findSvgElement(scene, command.elementId);
+      if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      const existingAsset = draft.assets.find((asset) => asset.id === command.asset.id);
+      if (existingAsset && existingAsset.localPath !== command.asset.localPath) {
+        return fail("ASSET_ID_CONFLICT", `素材 id ${command.asset.id} 已指向 ${existingAsset.localPath}`);
+      }
+      if (!existingAsset) draft.assets.push(command.asset);
+      const oldAssetId = element.assetId;
+      element.assetId = command.asset.id;
+      element.viewBox = command.viewBox;
+      element.nodes = command.nodes;
+      element.defs = command.defs;
+      const validTargets = collectSvgIds(element.nodes);
+      for (const gradient of element.defs.gradients) validTargets.add(gradient.id);
+      for (const mask of element.defs.masks) validTargets.add(mask.id);
+      element.tracks = element.tracks.filter((track) => validTargets.has(track.targetId));
+      for (const action of scene.actions) {
+        if (action.kind !== "camera") continue;
+        if (action.payload.nodeId && !validTargets.has(action.payload.nodeId)) delete action.payload.nodeId;
+        for (const step of action.payload.path ?? []) {
+          if (step.nodeId && !validTargets.has(step.nodeId)) delete step.nodeId;
+        }
+      }
+      if (oldAssetId && oldAssetId !== command.asset.id) {
+        const stillUsed =
+          draft.scenes.some((item) => item.elements.some((el) => (el.type === "image" || el.type === "svg") && el.assetId === oldAssetId)) ||
+          draft.narration.some((narration) => narration.audioAssetId === oldAssetId) ||
+          draft.music?.assetId === oldAssetId ||
+          draft.scenes.some((item) => item.actions.some((action) => action.kind === "audio" && action.payload.assetId === oldAssetId));
+        if (!stillUsed) draft.assets = draft.assets.filter((asset) => asset.id !== oldAssetId);
+      }
+      return validateResult(draft, beforeCompiled, "replaceSvgSource");
     }
     case "addElement": {
       const scene = findScene(draft, command.sceneId);

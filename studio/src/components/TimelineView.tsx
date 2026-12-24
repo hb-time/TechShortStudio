@@ -5,12 +5,13 @@ import { pick } from "../i18n";
 import { shallowEqual, useStudioSelector, useStudioStore } from "../useStudio";
 import type { TrackKey } from "../store";
 import { splitPathDuration } from "../../../src/compiler/camera";
-import { clampLeftTrimDelta } from "../timelineMath";
+import { clampLeftTrimDelta, snapSvgKeyDelta } from "../timelineMath";
 import type { SvgElement } from "../../../src/schema/elements";
 
 interface SvgKeyDrag {
   startX: number;
   delta: number;
+  primaryGlobal: number;
   items: { trackId: string; frame: number }[];
 }
 
@@ -117,6 +118,7 @@ export function TimelineView() {
     trackLocks: state.trackLocks,
     trackHidden: state.trackHidden,
     selectedSvgKeys: state.selectedSvgKeys,
+    expandedSvgNodes: state.expandedSvgNodes,
   }), shallowEqual);
   const lang = player.lang;
   const timeline = player.timeline;
@@ -128,6 +130,7 @@ export function TimelineView() {
   const [marquee, setMarquee] = useState<MarqueeState | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [svgKeyDrag, setSvgKeyDrag] = useState<SvgKeyDrag | null>(null);
+  const [svgTreeOpen, setSvgTreeOpen] = useState(false);
   const svgKeyDragRef = useRef<SvgKeyDrag | null>(null);
   const dragRef = useRef<DragState | null>(null);
   dragRef.current = dragging;
@@ -150,7 +153,8 @@ export function TimelineView() {
     const onMove = (event: PointerEvent) => {
       const drag = svgKeyDragRef.current;
       if (!drag) return;
-      const delta = Math.round((event.clientX - drag.startX) / ppf);
+      const rawDelta = (event.clientX - drag.startX) / ppf;
+      const delta = snapSvgKeyDelta(rawDelta, drag.primaryGlobal, timeline?.beatFrames ?? [], player.snapEnabled);
       const next = { ...drag, delta };
       svgKeyDragRef.current = next;
       setSvgKeyDrag(next);
@@ -168,7 +172,7 @@ export function TimelineView() {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
     };
-  }, [ppf, store]);
+  }, [ppf, store, player.snapEnabled, timeline]);
 
   // Load audio waveforms for audio events.
   const audioPaths = useMemo(() => {
@@ -240,6 +244,48 @@ export function TimelineView() {
   const selectedSvgElement = specScene?.elements.find(
     (element): element is SvgElement => element.type === "svg" && element.id === player.selection.elementId,
   ) ?? null;
+  const renderSvgNodeRows = (nodes: SvgElement["nodes"], depth = 0): React.ReactNode[] =>
+    nodes.flatMap((node) => {
+      const expanded = player.expandedSvgNodes[node.id] ?? false;
+      const selected = player.selection.svgNodeIds?.includes(node.id) ?? node.id === player.selection.svgNodeId;
+      return [
+        <TimelineRow
+          key={`svg-tree-${node.id}`}
+          label={
+            <div className="tl-svg-tree-label" style={{ paddingLeft: depth * 10 }}>
+              {node.children.length > 0 ? (
+                <button
+                  type="button"
+                  className="tl-svg-tree-toggle"
+                  data-testid={`tl-svg-tree-toggle-${node.id}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    store.toggleSvgNodeExpanded(node.id);
+                  }}
+                >
+                  {expanded ? "▾" : "▸"}
+                </button>
+              ) : (
+                <span className="tl-svg-tree-toggle muted">·</span>
+              )}
+              <button
+                type="button"
+                className={`tl-obj-label tl-svg-tree-node ${selected ? "is-selected" : ""}`}
+                data-testid={`tl-svg-tree-node-${node.id}`}
+                onClick={() => store.selectSvgNode(node.id)}
+                title={`${node.id} · ${node.type}${node.name ? ` · ${node.name}` : ""}`}
+              >
+                {node.id}
+              </button>
+            </div>
+          }
+          width={totalWidth}
+        >
+          <span className="tl-svg-tree-meta mono">{node.type}{node.hidden ? " · hidden" : ""}</span>
+        </TimelineRow>,
+        ...(expanded ? renderSvgNodeRows(node.children, depth + 1) : []),
+      ];
+    });
   const sceneStart = activeScene?.range.start ?? 0;
   const findActionWithScene = (actionId: string): { sceneId: string; sceneStart: number; scene: (typeof spec.scenes)[number]; action: import("../../../src/schema/actions").Action } | null => {
     for (const scene of spec.scenes) {
@@ -908,7 +954,7 @@ export function TimelineView() {
           </button>
         </div>
         <div className="toolbar-group">
-          <button type="button" className={`tool-btn text ${player.snapEnabled ? "is-on" : ""}`} onClick={() => store.setFlag("snapEnabled", !player.snapEnabled)} title={pick(lang, "吸附到拍点/播放头/边界/对象（拖动时按住 Alt 临时关闭）", "Snap to beats/playhead/bounds; hold Alt to bypass")}>
+          <button type="button" className={`tool-btn text ${player.snapEnabled ? "is-on" : ""}`} data-testid="timeline-snap-toggle" onClick={() => store.setFlag("snapEnabled", !player.snapEnabled)} title={pick(lang, "吸附到拍点/播放头/边界/对象（拖动时按住 Alt 临时关闭）", "Snap to beats/playhead/bounds; hold Alt to bypass")}>
             {pick(lang, "吸附", "Snap")} {player.snapEnabled ? "ON" : "OFF"}
           </button>
           <button type="button" className={`tool-btn text ${player.followPlayhead ? "is-on" : ""}`} onClick={() => store.setFlag("followPlayhead", !player.followPlayhead)} title={pick(lang, "播放时自动滚动跟随", "Follow playhead")}>
@@ -1159,6 +1205,35 @@ export function TimelineView() {
             );
           })}
 
+          {selectedSvgElement ? (
+            <TimelineRow
+              label={
+                <button
+                  type="button"
+                  className={`tl-obj-label ${svgTreeOpen ? "is-selected" : ""}`}
+                  data-testid="tl-svg-tree-toggle"
+                  onClick={() => setSvgTreeOpen((open) => !open)}
+                  title={pick(lang, "展开/收起 SVG 节点树", "Expand/collapse SVG node tree")}
+                >
+                  {svgTreeOpen ? "▾" : "▸"} {pick(lang, "SVG 节点", "SVG nodes")}
+                </button>
+              }
+              width={totalWidth}
+              trackHidden={Boolean(player.trackHidden.objects)}
+              trackLocked={Boolean(player.trackLocks.objects)}
+            >
+              <span className="tl-svg-tree-meta mono">
+                {(() => {
+                  let count = 0;
+                  const walk = (nodes: SvgElement["nodes"]) => nodes.forEach((node) => { count += 1; walk(node.children); });
+                  walk(selectedSvgElement.nodes);
+                  return `${count} nodes`;
+                })()} · {selectedSvgElement.id}
+              </span>
+            </TimelineRow>
+          ) : null}
+          {selectedSvgElement && svgTreeOpen ? renderSvgNodeRows(selectedSvgElement.nodes) : null}
+
           {selectedSvgElement
             ? selectedSvgElement.tracks.map((track) => {
                 const keySelected = (frame: number) => player.selectedSvgKeys.some((item) => item.trackId === track.id && item.frame === frame);
@@ -1205,7 +1280,7 @@ export function TimelineView() {
                               ? player.selectedSvgKeys
                               : store.state.selectedSvgKeys;
                             const targetItems = items.length > 0 ? items : [{ trackId: track.id, frame: keyframe.frame }];
-                            const drag = { startX: e.clientX, delta: 0, items: targetItems };
+                            const drag = { startX: e.clientX, delta: 0, primaryGlobal: sceneStart + keyframe.frame, items: targetItems };
                             svgKeyDragRef.current = drag;
                             setSvgKeyDrag(drag);
                           }}

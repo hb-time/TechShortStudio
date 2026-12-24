@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CheckboxField, NumberField, SelectField, TextField } from "./fields";
 import { useStudioSelector, useStudioStore } from "../useStudio";
 import { pick } from "../i18n";
@@ -64,6 +64,7 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
   const selectedNode = useMemo(() => nodeById(element.nodes, selectedNodeId), [element.nodes, selectedNodeId]);
   const selectedTrackId = s.selection.svgTrackId ?? null;
   const selectedTrack = element.tracks.find((track) => track.id === selectedTrackId) ?? null;
+  const replaceRef = useRef<HTMLInputElement | null>(null);
   const [newProperty, setNewProperty] = useState<SvgProperty>("x");
   const [newValue, setNewValue] = useState("0");
 
@@ -129,6 +130,21 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
         >
           {pick(lang, "解组", "Ungroup")}
         </button>
+        <button type="button" className="btn btn-tiny" data-testid="svg-replace" onClick={() => replaceRef.current?.click()}>
+          {pick(lang, "替换素材", "Replace asset")}
+        </button>
+        <input
+          ref={replaceRef}
+          type="file"
+          hidden
+          accept=".svg,image/svg+xml"
+          data-testid="svg-replace-input"
+          onChange={async (event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) await store.replaceSvgAsset(element.id, file);
+          }}
+        />
       </div>
       <div className="svg-tree" data-testid="svg-tree">{renderTree(element.nodes)}</div>
 

@@ -112,14 +112,17 @@ interpolation/conflict rules, demos and remaining limits are in
 
 Executed gates for this upgrade (Chromium + ffmpeg/ffprobe):
 
-- `npm run studio:svg-e2e` — **38/38 PASSED** (real import → child edit →
-  keyframes → undo/redo → save/reopen → continue editing → Player reverse-seek
-  determinism → queue/CLI identical decoded pixels → 45-frame MP4).
+- `npm run studio:svg-e2e` — **48/48 PASSED** (real import → editable-SVG
+  asset replacement → Canvas anchor drag → Bezier anchor/control drag →
+  reverse path → Timeline SVG node hierarchy + lane marquee → beat-snapped and
+  unsnapped keyframe drag → keyframes → undo/redo → save/reopen → continue
+  editing → Player reverse-seek determinism → queue/CLI identical decoded
+  pixels → 45-frame MP4).
 - `npm run studio:svg-perf` — **9/9 PASSED** (60 s / 101 nodes / 300 tracks:
   worst seek 17 ms, ≈26.93 fps playback, add-keyframe 277 ms, save 55 ms).
 - `npm run studio:svg-demos` — 3 demos, each real PNG + 45-frame MP4,
   repeated-frame hashes equal.
-- `npm test` — **258 tests passed**; existing `studio:e2e` 208+129,
+- `npm test` — **260 tests passed**; existing `studio:e2e` 208+129,
   `studio:acceptance` 76 and `studio:perf` 12 remain green.
 
 Evidence: `docs/studio/svg-motion/`. Known limitations (documented, not hidden): non-path mask morph,

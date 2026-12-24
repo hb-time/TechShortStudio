@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="e2eGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd166"/>
+      <stop offset="1" stop-color="#8ee6c6"/>
+    </linearGradient>
+    <clipPath id="e2eClip"><rect x="8" y="8" width="224" height="224" rx="28"/></clipPath>
+  </defs>
+  <g id="e2eRoot" transform="translate(0 0)">
+    <rect id="e2eBg" x="8" y="8" width="224" height="224" rx="24" fill="url(#e2eGrad)" clip-path="url(#e2eClip)"/>
+    <path id="e2eCurve" d="M 30 180 C 80 70 160 70 210 180" fill="none" stroke="#061417" stroke-width="5"/>
+    <circle id="e2eDot" cx="120" cy="90" r="14" fill="#ef476f"/>
+    <path id="e2eWave" d="M 40 150 Q 90 120 120 150 T 200 150" fill="none" stroke="#ffffff" stroke-width="3"/>
+    <ellipse id="e2eEllipse2" cx="120" cy="176" rx="44" ry="10" fill="none" stroke="#8ee6c6" stroke-width="2"/>
+    <line id="e2eLine2" x1="70" y1="70" x2="170" y2="70" stroke="#8ee6c6" stroke-width="2"/>
+    <polygon id="e2ePolygon2" points="120,40 146,68 120,96 94,68" fill="#0b1418" stroke="#ffffff" stroke-width="2"/>
+    <text id="e2eText" x="120" y="222" font-size="13" text-anchor="middle" fill="#ffffff">REPLACED VECTOR</text>
+  </g>
+</svg>

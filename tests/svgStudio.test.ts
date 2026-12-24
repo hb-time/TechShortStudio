@@ -6,6 +6,7 @@ import { VideoSpecSchema } from "../src/schema/spec";
 import { SvgElementSchema } from "../src/schema/elements";
 import type { SvgTrack } from "../src/schema/svg";
 import { importSvg, SvgImportError } from "../src/svg/import";
+import { clampLeftTrimDelta, snapSvgKeyDelta } from "../studio/src/timelineMath";
 import demoA from "../examples/svg-demo-a-icon.json";
 
 function demoSpec() {
@@ -22,8 +23,18 @@ function run(spec: ReturnType<typeof demoSpec>, command: EditorCommand) {
   return result.spec;
 }
 
-describe("SVG Studio commands", () => {
-  it("updates nodes, adds tracks/keyframes and moves them", () => {
+describe("SVG timeline snapping", () => {
+  it("snaps keyframe drags to beats only when snapping is enabled", () => {
+    const beats = [0, 15, 30, 45, 60];
+    expect(snapSvgKeyDelta(14, 30, beats, true)).toBe(15);
+    expect(snapSvgKeyDelta(14, 30, beats, false)).toBe(14);
+    expect(snapSvgKeyDelta(6, 30, beats, true)).toBe(6);
+    expect(snapSvgKeyDelta(1.49, 45, beats, false)).toBe(1);
+    expect(clampLeftTrimDelta(-5, { start: 0, sourceIn: 30, duration: 100 })).toBe(0);
+  });
+});
+
+describe("SVG Studio commands", () => {  it("updates nodes, adds tracks/keyframes and moves them", () => {
     let spec = demoSpec();
     const element = svgElement(spec);
     spec = run(spec, {
@@ -137,8 +148,31 @@ describe("SVG Studio commands", () => {
     expect(duplicate.ok).toBe(false);
   });
 
-  it("roundtrips imported nodes through the schema without flattening", () => {
-    const source = readFileSync(resolve("studio/e2e/fixtures/complex-icon.svg"), "utf8");
+  it("replaces an editable SVG source and prunes tracks that no longer target nodes", () => {
+    let spec = demoSpec();
+    const element = svgElement(spec);
+    const imported = importSvg(readFileSync(resolve("studio/e2e/fixtures/replacement-icon.svg"), "utf8"));
+    const oldAssetId = element.assetId;
+    spec = run(spec, {
+      type: "replaceSvgSource",
+      sceneId: "logo-build",
+      elementId: element.id,
+      asset: { id: "replacement-icon", localPath: "assets/uploads/replacement-icon.svg", type: "image", license: "CC0-1.0", attribution: "replacement fixture", synthetic: true },
+      viewBox: imported.viewBox,
+      nodes: imported.nodes,
+      defs: imported.defs,
+    });
+    const replaced = svgElement(spec);
+    expect(replaced.id).toBe(element.id);
+    expect(replaced.assetId).toBe("replacement-icon");
+    expect(replaced.nodes[0]?.id).toBe("e2eRoot");
+    expect(replaced.nodes[0]?.children.some((node) => node.id === "e2eWave")).toBe(true);
+    expect(replaced.tracks.every((track) => replaced.nodes[0]?.children.some((node) => node.id === track.targetId))).toBe(true);
+    expect(spec.assets.some((asset) => asset.id === oldAssetId)).toBe(false);
+    expect(spec.assets.some((asset) => asset.id === "replacement-icon")).toBe(true);
+  });
+
+  it("roundtrips imported nodes through the schema without flattening", () => {    const source = readFileSync(resolve("studio/e2e/fixtures/complex-icon.svg"), "utf8");
     const imported = importSvg(source);
     const element = SvgElementSchema.parse({
       id: "imported",

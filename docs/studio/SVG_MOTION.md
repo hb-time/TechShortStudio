@@ -11,6 +11,9 @@
 | 稳定 ID、父子层级、局部 transform/anchor、style/visibility | **PASS** | 同左；保存/重开 E2E |
 | 本地 SVG 安全导入、脚本/事件/外链/CSS/SMIL 清洗 | **PASS** | `src/svg/import.ts`；恶意 SVG 单测；HTTP 上传解析回归 |
 | 子节点选择、展开树、Shift 多选、编组/解组 | **PASS** | Studio SVG tree、Canvas 节点框、`groupSvgNodes/ungroupSvgNode` |
+| Canvas 锚点拖柄 | **PASS** | Canvas 锚点 handle 拖拽写回 `anchorX/anchorY`；E2E 验证 |
+| Timeline SVG 节点树 | **PASS** | Timeline 可展开 SVG 节点层级，点击节点同步 Inspector |
+| SVG 关键帧拖动吸附 | **PASS** | 整数帧 + 拍点吸附（`snapSvgKeyDelta`），E2E 验证开/关两种结果 |
 | 节点属性轨道（位置/缩放/旋转/anchor/opacity/fill/stroke/strokeWidth） | **PASS** | `SvgTrack` + 编译器校验 + Inspector/Timeline |
 | Trim Path、dashoffset、路径跟随 | **PASS** | `src/svg/path.ts`、`pathMotion`、demo A/B/C |
 | 任意属性组合、同帧多属性、easing/cubic-bezier/spring | **PASS** | 多轨道 demo/测试；`actionProgress` 修复 enter/exit 曲线 |
@@ -27,6 +30,7 @@
 | Timeline SVG lane 矩形框选 | **PASS** | SVG lane marquee + Shift 多选 + 批量拖动；E2E 验证 |
 | Player/queue/CLI 同帧对照 | **PASS（像素级容差）** | 1080×1920 Player 导出与 queue/CLI 同帧直接像素对照：0.27% 抗锯齿差异，mean 0.31；queue=CLI 哈希完全一致 |
 | 旧项目 0.1/0.2 兼容 | **PASS** | migration + tests；`schemaVersion` 0.3 |
+| 可编辑 SVG 素材替换 | **PASS** | `replaceSvgSource` 事务 + Inspector 替换按钮；保留元素 id/有效轨道，清理失效相机 nodeId 与旧素材 |
 
 ## 1. 架构
 
@@ -85,10 +89,10 @@
 
 ## 5. Studio 编辑闭环
 
-- **Canvas**：选中 SVG 元素后显示节点包围框；可拖拽移动节点、右下角缩放、顶部旋转；选中带 `pathMotion` 的节点时 Canvas 显示虚线运动路径与起终点标记。Inspector 可调整 anchor/path/geometry/style。路径控制点在 Inspector 的 `path d` 编辑器中编辑（贝塞尔控制柄的图形化拖拽尚未实现）。
-- **Timeline**：对象行可选择 SVG 元素；选中 SVG 后每个属性轨道出现独立 lane，关键帧菱形支持选择、Shift 多选、拖动吸附到整数帧、批量移动、删除、复制 +5 帧。曲线在 Inspector 中编辑。
-- **Inspector**：节点树（展开/收起、可见性、编组/解组）；节点 transform/style/geometry；属性轨道列表；当前帧值 + “添加关键帧”；每个关键帧的 frame/value/easing/bezier/spring 编辑。
-- **导入**：LeftPanel 拾取本地 `.svg` 文件 → 服务端安全解析 → 作为原生 `svg` 元素插入当前场景；素材路径保留为 provenance。
+- **Canvas**：选中 SVG 元素后显示节点包围框；可拖拽移动节点、右下角缩放、顶部旋转；选中节点时显示锚点拖柄（`A`），拖拽直接写回 `anchorX/anchorY`；选中路径节点时显示可拖拽的贝塞尔锚点/控制柄；选中带 `pathMotion` 的节点时 Canvas 显示虚线运动路径与起终点标记。Inspector 另有 anchor/path/geometry/style 数值编辑与反向路径按钮。
+- **Timeline**：对象行可选择 SVG 元素；选中后出现可展开的 SVG 节点树（点击行同步选中 Inspector），每个属性轨道出现独立 lane，关键帧菱形支持选择、Shift 多选、矩形框选、拖动吸附（整数帧 + 拍点阈值，关闭吸附时仍取整帧）、批量移动、删除、复制 +5 帧。
+- **Inspector**：节点树（展开/收起、可见性、编组/解组、替换素材）；节点 transform/style/geometry；属性轨道列表；当前帧值 + “添加关键帧”；每个关键帧的 frame/value/easing/bezier/spring 编辑。
+- **导入/替换**：LeftPanel 拾取本地 `.svg` 文件 → 服务端安全解析 → 作为原生 `svg` 元素插入当前场景；Inspector 的“替换素材”走 `replaceSvgSource` 事务，保留元素 id、prune 失效轨道并清理只在旧素材上生效的相机 `nodeId`，旧素材无引用时从 `assets` 移除。
 - **事务**：所有节点/轨道/关键帧/编组操作走 `EditorCommand`，一次命令一次 undo；保存/重开使用同一 VideoSpec/JSON。
 
 ## 6. 演示项目
@@ -104,17 +108,17 @@
 
 ## 7. 实际证据
 
-- `npm run studio:svg-e2e` (Chromium): **38/38 PASSED** - real import, node edit, Bezier anchor/control drag, reverse path, SVG lane marquee, per-stop gradient keyframe, undo/redo, save/reopen, continue editing, Player reverse-seek hash, Player vs queue/CLI 1080x1920 direct pixel comparison (0.27% anti-alias diff), 45-frame H.264/AAC MP4.
+- `npm run studio:svg-e2e` (Chromium): **48/48 PASSED** - real import, editable SVG asset replacement, node edit, Canvas anchor drag, Bezier anchor/control drag, reverse path, SVG timeline node tree + lane marquee, beat-snapped and unsnapped keyframe drag, per-stop gradient keyframe, undo/redo, save/reopen, continue editing, Player reverse-seek hash, Player vs queue/CLI 1080x1920 direct pixel comparison (0.27% anti-alias diff), 45-frame H.264/AAC MP4.
 - `npm run studio:svg-perf`：**9 checks PASSED**。60s/101 节点/300 轨道/801 keyframes 项目：open ≈1224ms，最差 seek ≈17ms，3s 播放 ≈26.93fps，添加关键帧 ≈277ms，保存 ≈55ms；无 page/console error。
 - `npm run studio:svg-demos`：三个 demo 各真实 PNG + 45 帧 MP4，重复帧哈希一致；ffprobe 校验 PNG 1080×1920、H.264 1080×1920、45 帧、AAC。
 - 证据目录：`docs/studio/svg-motion/`（`demos.json`、`svg-motion-e2e.json`、`svg-perf.json`、PNG/MP4）。
-- 回归：`npm test` 258 passed；`studio:e2e` 208+129；`studio:acceptance` 76；`studio:perf` 12 passed；typecheck/lint/format/build 通过。
+- 回归：`npm test` 260 passed；`studio:e2e` 208+129；`studio:acceptance` 76；`studio:perf` 12 passed；typecheck/lint/format/build 通过。
 
 ## 8. 剩余限制
 
 - SVG 导入不接受 `skew`/filter/foreignObject/`use`/外部图片引用；遇到时明确拒绝或提示先在源文件展开，不会静默生成错误树。
 - 路径编辑支持锚点/贝塞尔控制柄拖拽与反向，但控制柄连线仅以点标记呈现，尚未绘制参考切线连线。
-- Timeline SVG lane 支持矩形框选 + Shift 多选 + 批量拖动。
+- 关键帧拖动只支持整数帧与 3 帧阈值的拍点吸附；没有子帧缓动曲线编辑器之外的自由时间轴缩放。
 - 动态 mask/clip 支持 rect/circle/path 的平移/缩放/透明度与 **path shape morph**；非 path 形状自身 morph 未实现。
 - 渐变动画支持逐 stop 颜色与位置轨道（`stopIndex`），但任意“颜色停靠点数量变化”的 morph 不支持。
 - 相机支持节点居中锁定与解锁；推拉通过 `zoom`，没有独立的“仅跟随但不居中”模式。
