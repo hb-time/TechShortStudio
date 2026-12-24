@@ -145,6 +145,7 @@ function productSpec(): Record<string, unknown> {
       track({ id: "signal-progress", targetId: "signal-dot", property: "pathProgress", keyframes: [{ frame: 66, value: 0, easingBezier: MOTION_EASE.glide }, { frame: 312, value: 1, easing: "easeInOut" }] }),
       track({ id: "signal-opacity", targetId: "signal-dot", property: "opacity", keyframes: [{ frame: 60, value: 0 }, { frame: 78, value: 1 }] }),
       track({ id: "rail-opacity", targetId: "signal-rail", property: "opacity", keyframes: [{ frame: 58, value: 0 }, { frame: 100, value: 0.24 }] }),
+      track({ id: "router-reveal", targetId: "router", property: "opacity", keyframes: [{ frame: 0, value: 0 }, { frame: 132, value: 0 }, { frame: 156, value: 1, easingBezier: MOTION_EASE.snap }] }),
       track({ id: "chip-glow", targetId: "chip-glow", property: "opacity", keyframes: [{ frame: 118, value: 0.12 }, { frame: 148, value: 0.72, easingBezier: MOTION_EASE.emphasis }, { frame: 186, value: 0.2 }] }),
       track({ id: "chip-core", targetId: "chip-body", property: "stroke", keyframes: [{ frame: 118, value: "#ffd166" }, { frame: 148, value: "#ffffff" }, { frame: 196, value: "#ffd166" }] }),
       track(overshootPreset({ id: "ring-a-x", targetId: "router-ring-a", property: "scaleX", start: 186, from: 0.72, to: 1.32, durationFrames: 34, overshoot: 0.08 })),
@@ -209,7 +210,7 @@ function productSpec(): Record<string, unknown> {
           ],
           pathStepFrames: [82, 84, 80, 84],
           pathEasing: [
-            { bezier: MOTION_EASE.glide },
+            { bezier: MOTION_EASE.snap },
             { bezier: MOTION_EASE.glide },
             { bezier: MOTION_EASE.glide },
             { bezier: MOTION_EASE.snap },
@@ -251,11 +252,36 @@ function technicalSpec(): Record<string, unknown> {
   spec.scenes[2].durationFrames = 326;
   for (const action of spec.scenes[1].actions) {
     if (action.kind !== "camera") continue;
-    if (action.id === "network-camera-router") action.payload = { targetId: "router", zoom: 1.3 };
+    // Zooming the network scene pushed the device row under the caption band, so
+    // the scene stays at 1:1 and the signal path carries the focus instead.
+    if (action.id === "network-camera-router") action.payload = { targetId: "router", zoom: 1.0 };
     if (action.id === "network-camera-net") action.payload = { targetId: "network-stage", zoom: 1.0 };
   }
   const technicalCamera = spec.scenes[2].actions.find((action: any) => action.kind === "camera");
   if (technicalCamera) technicalCamera.payload = { targetId: "composite-stage", zoom: 1.12 };
+  // Node cards need >=120px height for title + subtitle; 110px clipped the
+  // second line in the label cards, so give the subtitles room to render.
+  // The network cards also lose their titles under the status pill at 260px,
+  // so shorten the labels and widen the router card instead of ellipsizing.
+  for (const scene of spec.scenes) {
+    for (const element of scene.elements) {
+      if (element.type !== "node" || !element.subtitle) continue;
+      if (element.rect.h >= 120) continue;
+      element.rect.h = 124;
+    }
+    if (scene.id !== "network") continue;
+    for (const element of scene.elements) {
+      if (element.type !== "node") continue;
+      if (element.id === "router") {
+        element.title = "路由";
+        element.rect.w = 280;
+        element.rect.x = 400;
+      }
+      if (element.id === "device-a") element.title = "A";
+      if (element.id === "device-b") element.title = "B";
+      if (element.id === "device-c") element.title = "C";
+    }
+  }
   spec.scenes[2].actions.push(
     { id: "cap-technical-outro", kind: "caption", atFrame: 252, durationFrames: 64, payload: { text: "从路径到系统：同一份 VideoSpec 可重开继续编辑" } },
     { id: "focus-technical-outro", kind: "focus", atFrame: 276, durationFrames: 0, payload: { ids: ["composite-stage"], mode: "active" } },
@@ -354,7 +380,7 @@ function brandSpec(): Record<string, unknown> {
         id: "brand-node-a",
         type: "node",
         layer: 4,
-        rect: { x: 132, y: 1320, w: 396, h: 104 },
+        rect: { x: 132, y: 1320, w: 396, h: 124 },
         title: "VECTOR",
         subtitle: "paths · masks",
         tone: "neutral",
@@ -364,7 +390,7 @@ function brandSpec(): Record<string, unknown> {
         id: "brand-node-b",
         type: "node",
         layer: 4,
-        rect: { x: 552, y: 1320, w: 396, h: 104 },
+        rect: { x: 552, y: 1320, w: 396, h: 124 },
         title: "MOTION",
         subtitle: "frame-driven",
         tone: "accent",

@@ -135,7 +135,13 @@ function NodeGroup({ element, node, frame, prefix, parentMatrix }: { element: Sv
         <ShapeNode element={element} node={node} frame={playFrame} prefix={prefix} />
       );
     copies.push(
-      <g key={`${node.id}-${index}`} transform={matrixAttr(matrix)} clipPath={clip} mask={mask}>
+      <g
+        key={`${node.id}-${index}`}
+        transform={matrixAttr(matrix)}
+        clipPath={clip}
+        mask={mask}
+        opacity={node.children.length > 0 ? pose.opacity : undefined}
+      >
         {content}
         {node.children.length > 0
           ? node.children.map((child) => (

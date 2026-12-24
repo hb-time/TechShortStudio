@@ -1,0 +1,94 @@
+{
+  "work": "brand",
+  "id": "motion-brand-10",
+  "spec": "studio/projects/motion-brand-10-studio.json",
+  "film": "out/motion-brand-film.mp4",
+  "filmSha256": "3e6eadcd5c8fcbe2de6d52667c5ad354135429c7889f304d6c3ee20c9ad7ec71",
+  "reviewedAt": "2026-12-24T16:43:54.903Z",
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "frames": 300,
+    "seconds": 10
+  },
+  "mobile": {
+    "width": 375,
+    "height": 667,
+    "captionFontPx": 13.9,
+    "captionBox": {
+      "x": 46,
+      "y": 511,
+      "w": 283,
+      "h": 52
+    },
+    "safeArea": {
+      "x": 46,
+      "y": 49,
+      "w": 283,
+      "h": 514
+    }
+  },
+  "frames": [
+    {
+      "frame": 40,
+      "second": 1.33,
+      "still": "docs/studio/motion-design/brand/review-frames/frame-040-spec.png",
+      "mp4": "docs/studio/motion-design/brand/review-frames/frame-040-mp4.png",
+      "mobile": "docs/studio/motion-design/brand/review-frames/frame-040-375.png",
+      "diff": {
+        "mean": 9.737360628858024,
+        "ratio": 0.8899059606481482,
+        "max": 104
+      },
+      "ssim": 0.964523,
+      "caption": null,
+      "captionFontPx375": 13.9
+    },
+    {
+      "frame": 150,
+      "second": 5,
+      "still": "docs/studio/motion-design/brand/review-frames/frame-150-spec.png",
+      "mp4": "docs/studio/motion-design/brand/review-frames/frame-150-mp4.png",
+      "mobile": "docs/studio/motion-design/brand/review-frames/frame-150-375.png",
+      "diff": {
+        "mean": 9.738572530864198,
+        "ratio": 0.8903399884259259,
+        "max": 121
+      },
+      "ssim": 0.965077,
+      "caption": null,
+      "captionFontPx375": 13.9
+    },
+    {
+      "frame": 260,
+      "second": 8.67,
+      "still": "docs/studio/motion-design/brand/review-frames/frame-260-spec.png",
+      "mp4": "docs/studio/motion-design/brand/review-frames/frame-260-mp4.png",
+      "mobile": "docs/studio/motion-design/brand/review-frames/frame-260-375.png",
+      "diff": {
+        "mean": 10.141986400462963,
+        "ratio": 0.8908217592592592,
+        "max": 207
+      },
+      "ssim": 0.966043,
+      "caption": "TechShort · 把技术讲清楚",
+      "captionFontPx375": 13.9
+    },
+    {
+      "frame": 290,
+      "second": 9.67,
+      "still": "docs/studio/motion-design/brand/review-frames/frame-290-spec.png",
+      "mp4": "docs/studio/motion-design/brand/review-frames/frame-290-mp4.png",
+      "mobile": "docs/studio/motion-design/brand/review-frames/frame-290-375.png",
+      "diff": {
+        "mean": 9.944043692129629,
+        "ratio": 0.8917182677469135,
+        "max": 150
+      },
+      "ssim": 0.966112,
+      "caption": null,
+      "captionFontPx375": 13.9
+    }
+  ]
+}

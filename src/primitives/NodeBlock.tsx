@@ -49,6 +49,7 @@ export function NodeBlock({ element, ctx }: PrimitiveProps<NodeElement>) {
       >
         <div
           style={{
+            minWidth: 0,
             fontFamily: theme.typography.families.sans,
             fontSize: theme.typography.roles.nodeTitle.size * scale,
             fontWeight: theme.typography.roles.nodeTitle.weight,

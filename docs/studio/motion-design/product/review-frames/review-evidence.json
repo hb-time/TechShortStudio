@@ -1,0 +1,94 @@
+{
+  "work": "product",
+  "id": "motion-breeze-keys",
+  "spec": "studio/projects/motion-breeze-keys-studio.json",
+  "film": "out/motion-product-film.mp4",
+  "filmSha256": "acf332d0de4c9218b41779ea07685abf9f6976278d55ec0ef66c6f2833784b1c",
+  "reviewedAt": "2026-12-24T16:39:41.262Z",
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "frames": 450,
+    "seconds": 15
+  },
+  "mobile": {
+    "width": 375,
+    "height": 667,
+    "captionFontPx": 13.9,
+    "captionBox": {
+      "x": 46,
+      "y": 511,
+      "w": 283,
+      "h": 52
+    },
+    "safeArea": {
+      "x": 46,
+      "y": 49,
+      "w": 283,
+      "h": 514
+    }
+  },
+  "frames": [
+    {
+      "frame": 40,
+      "second": 1.33,
+      "still": "docs/studio/motion-design/product/review-frames/frame-040-spec.png",
+      "mp4": "docs/studio/motion-design/product/review-frames/frame-040-mp4.png",
+      "mobile": "docs/studio/motion-design/product/review-frames/frame-040-375.png",
+      "diff": {
+        "mean": 10.410507330246913,
+        "ratio": 0.9120973186728395,
+        "max": 211
+      },
+      "ssim": 0.969515,
+      "caption": "一次按键，先进入键盘主控",
+      "captionFontPx375": 13.9
+    },
+    {
+      "frame": 180,
+      "second": 6,
+      "still": "docs/studio/motion-design/product/review-frames/frame-180-spec.png",
+      "mp4": "docs/studio/motion-design/product/review-frames/frame-180-mp4.png",
+      "mobile": "docs/studio/motion-design/product/review-frames/frame-180-375.png",
+      "diff": {
+        "mean": 10.168738425925927,
+        "ratio": 0.8864795524691358,
+        "max": 156
+      },
+      "ssim": 0.974846,
+      "caption": null,
+      "captionFontPx375": 13.9
+    },
+    {
+      "frame": 330,
+      "second": 11,
+      "still": "docs/studio/motion-design/product/review-frames/frame-330-spec.png",
+      "mp4": "docs/studio/motion-design/product/review-frames/frame-330-mp4.png",
+      "mobile": "docs/studio/motion-design/product/review-frames/frame-330-375.png",
+      "diff": {
+        "mean": 10.419125675154321,
+        "ratio": 0.9250255594135802,
+        "max": 228
+      },
+      "ssim": 0.973471,
+      "caption": "目标设备收到输入并确认",
+      "captionFontPx375": 13.9
+    },
+    {
+      "frame": 420,
+      "second": 14,
+      "still": "docs/studio/motion-design/product/review-frames/frame-420-spec.png",
+      "mp4": "docs/studio/motion-design/product/review-frames/frame-420-mp4.png",
+      "mobile": "docs/studio/motion-design/product/review-frames/frame-420-375.png",
+      "diff": {
+        "mean": 10.568698881172839,
+        "ratio": 0.9312895447530865,
+        "max": 215
+      },
+      "ssim": 0.973302,
+      "caption": "BREEZE KEYS · 让输入路径可见",
+      "captionFontPx375": 13.9
+    }
+  ]
+}

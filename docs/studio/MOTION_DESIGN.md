@@ -10,7 +10,8 @@
   - 产品宣传 15.00s / 450 帧
   - 纯 SVG 技术讲解 30.00s / 900 帧
   - 品牌 Motion 10.00s / 300 帧
-- 每支都有：可编辑 VideoSpec、真实 H.264/AAC MP4、3 张开关键帧截图、Player/queue/CLI 同帧对照、过程记录与 5 项评分。
+- 每支都有：可编辑 VideoSpec、真实 H.264/AAC MP4、3 张开关键帧截图、Player/queue/CLI 同帧对照、
+  从交付 MP4 抽取的评审帧（`review-frames/` + SSIM + 375px 检查图）、`review.json` 逐帧评分理由、`process.md` 制作记录。
 - 设计 lint：三支作品均为 **0 错误 / 0 警告**。
 - Studio 内已暴露 Motion Preset 卡片（Presets 面板：入场跃起 / 强调回弹 / 退场收束），应用即生成可编辑关键帧，一次撤销整组回退。
 - 剩余边界：Safari/iOS 真机不在本专项范围（继承前一轮 BLOCKED）。
@@ -26,7 +27,9 @@
 
 ## 2. P1 视觉与表达
 
-- **SVG 求值与渲染一致性**：修复 group 相机包围盒（此前 `g` 节点 `nodeWorldBounds` 返回 0，导致相机错误居中）；单测覆盖递归子节点/局部变换。
+- **SVG 求值与渲染一致性**：修复 group 相机包围盒（此前 `g` 节点 `nodeWorldBounds` 返回 0，导致相机错误居中）；
+  组节点的求值 opacity 现已真正写到 `<g>` 上（此前组透明度轨道被渲染静默忽略，环形脉冲与卡片显现无效）；
+  节点卡标题行加 `minWidth: 0`，标题过长时省略而不是压到状态药丸下面。单测覆盖递归子节点/局部变换与 text anchor 边界。
 - **空间层次/连续运动**：作品使用分组、遮罩、路径信号、gradient、spring、相机推拉与 follow；信号点沿真实 path 弧长进入 ESP32/路由器/目标界面，而不是浮在外部。
 - **Design Token**：沿用 theme tokens（颜色/字体/线宽/间距/圆角/动效时长）；作品统一使用 clean-dark 语义色板，品牌作使用同源强调色。
 - **构图辅助**：`designLint`（安全区、文字溢出、字幕区、重叠、对比度）+ 三支作品 0 error/0 warning；交付截图人工检查无意外裁切。
@@ -46,13 +49,14 @@
 
 | 作品 | 时长/帧 | 场景 | 轨道 | 字幕 | 音频 | 成片 |
 |---|---|---|---|---|---|---|
-| BreezeKeys 产品宣传 | 15.00s / 450 | 1 | 19 | 5 | 6 | `docs/studio/motion-design/product/product.mp4` |
+| BreezeKeys 产品宣传 | 15.00s / 450 | 1 | 20 | 5 | 6 | `docs/studio/motion-design/product/product.mp4` |
 | 纯 SVG 技术讲解 | 30.00s / 900 | 3 | 39 | 10 | 5 | `docs/studio/motion-design/technical/technical.mp4` |
 | TechShort 品牌 Motion | 10.00s / 300 | 1 | 36 | 1 | 4 | `docs/studio/motion-design/brand/brand.mp4` |
 
 每支目录包含：`keyframe-*.png`、`player-native.png`、`player-frame-queue.png`、`cli-frame.png`、
 `final-video-spec.json`（Studio 保存后的可编辑 spec）、`source-video-spec.json`、`report.json`、
-`process.md`（本次 Studio 工序与逐项检查记录）。
+`process.md`（本次 Studio 工序与逐项检查记录）、`review.json`（人工评审分数与理由）、
+`review-frames/`（MP4 抽帧、同帧 spec still、375px 检查图、`review-evidence.json` 的 SSIM 数据）。
 
 ### 制作过程（三支一致）
 
@@ -66,33 +70,53 @@
 8. queue 渲染全片 H.264/AAC；ffprobe 校验帧数/时长/音频/响度；
 9. 写入 `report.json`（过程检查、像素差异、成片元数据、评分）。
 
-## 5. 评审（五项各 10 分，目标 ≥8）
+## 5. 评审（五项各 10 分，目标 ≥8；人工逐帧，不来自 E2E 常量）
 
-| 作品 | 构图 | 视觉统一 | 叙事清晰 | 节奏 | 运动流畅 |
-|---|---|---|---|---|---|
-| 产品宣传 | 8 | 8 | 9 | 8 | 8 |
-| 技术讲解 | 8 | 8 | 9 | 8 | 8 |
-| 品牌 Motion | 9 | 9 | 8 | 9 | 8 |
+评审流程（每支作品一致）：
 
-依据：关键帧截图与成片人工评审；构图/安全区由 design lint 0 错误，主焦点每段唯一；
-技术讲解的 B 段节点卡文字较密集，构图只给 8；品牌作的中心标记/字标层次最完整，给 9。
+1. `review-frames/` 直接从交付 MP4 抽取 4–5 个代表帧（钩子/机制/高潮/收口），
+   同帧再从可编辑 spec 用引擎渲染 still，二者做 SSIM 对照（实测 0.9645–0.9833，阈值 ≥0.95）；
+2. 每帧另存 375px 宽的 lanczos 缩放图，逐张看字幕、标题、卡片与安全区；
+3. 人工把逐帧观察、问题与扣分理由写入 `review.json`（含每项 score + rationale）；
+4. `studio:motion:*` E2E 读取 `review.json`，校验五项分数 ≥8、每项有 ≥40 字的取证理由，
+   且评审帧与实际抽取帧一致，再写入 `report.json`。报告中的分数不再是测试源码常量。
+
+| 作品 | 构图 | 视觉统一 | 叙事清晰 | 节奏 | 运动流畅 | 评审帧 |
+|---|---|---|---|---|---|---|
+| 产品宣传 | 8 | 9 | 9 | 8 | 8 | f40 / f180 / f330 / f420 |
+| 技术讲解 | 8 | 8 | 9 | 8 | 8 | f60 / f180 / f420 / f620 / f860 |
+| 品牌 Motion | 9 | 9 | 8 | 9 | 8 | f40 / f150 / f260 / f290 |
+
+依据（详见各作品 `review.json`、`process.md`）：产品片主焦点唯一、链路因果与字幕同步，
+扣分在 CTA 帧残留 ESP32 卡、信号点短暂压过 Wi-Fi 副标题、站点时长接近；技术片信息层级稳定，
+扣分在结尾组带半透明压过 `#1 GROUP` 卡片、设备名缩写为 A/B/C、网络场景副标题在 375px 仅 10.4px；
+品牌片字标/层次最完整，扣分在 10 秒内角色卡只有标签没有演示、收口停顿可再加一个强调。
+
+移动端实测：三支作品字幕在 375px 宽均为 **13.9px**，节点标题同为 13.9px，节点副标题 10.4px；
+13 张 375px 帧逐张检查，未发现字幕/标题裁切或越界（技术片组带覆盖属叠层遮挡，已记录）。
+
+Player 反序 seek 的确定性判据：重复截图允许 ≤0.05 均值、最大 3 级色差的栅格化抖动（产品/品牌实测 0，技术片 mean 0.014 / max 3），
+可见位移会远超该阈值；queue 两次 still 仍要求解码像素完全一致。
 
 ## 6. 同帧一致性
 
-| 作品 | Player vs queue | queue vs CLI |
-|---|---|---|
-| 产品 | 1.11% changed, mean 2.70, max 645 | 像素完全一致 |
-| 技术 | 2.15% changed, mean 5.75, max 680 | 像素完全一致 |
-| 品牌 | 0.46% changed, mean 0.63, max 203 | 像素完全一致 |
+| 作品 | Player vs queue | queue vs CLI | MP4 vs spec（SSIM） |
+|---|---|---|---|
+| 产品 | 0.89% changed, mean 2.24 | 像素完全一致 | 0.9695–0.9748 |
+| 技术 | 1.47% changed, mean 3.64 | 像素完全一致 | 0.9697–0.9833 |
+| 品牌 | 0.61% changed, mean 0.80 | 像素完全一致 | 0.9645–0.9661 |
 
-阈值：Player `<2.5%` changed + mean `<8`；差异集中在文字/渐变边缘抗锯齿，未发现位置/元素缺失/时序错误。
-queue 两次 still 哈希一致；Player 反序 seek 哈希一致。
+阈值：Player `<2.5%` changed + mean `<8`；MP4 与 spec 同帧 SSIM ≥0.95。
+MP4 的原始 RGB 与 PNG 仍有约 10 的均值差，原因是 H.264 以 BT.709 limited-range yuv420 存储
+（平面区域实测约 3 级、渐变区更大），因此用 SSIM 作为“同一画面”的判据，而不是直接比 RGB。
+queue 两次 still 哈希一致；Player 反序 seek 的确定性见下条判据；评审帧逐帧看无元素缺失或时序错位。
 
 ## 7. 未完成 / 边界
 
 | 项 | 状态 | 说明 |
 |---|---|---|
-| 纯 SVG 技术 B 段构图 | 8/10 | 节点标签信息密度偏高；已通过降 camera zoom/caption bottom 改善，仍可继续压缩 |
+| 纯 SVG 技术 B 段构图 | 8/10 | 节点标签信息密度偏高；结尾组带仍会压过 `#1 GROUP` 副标题 |
+| 产品 CTA 残留元素 | 8/10 | f420 目标面板下方仍露出 ESP32 卡片一角 |
 | Safari/iOS 真机 | BLOCKED | 无设备；WebKit 无头不冒充 |
 | 账号/云/多租户 | N/A | 不在本地工作台目标 |
 
@@ -103,7 +127,7 @@ queue 两次 still 哈希一致；Player 反序 seek 哈希一致。
 | 套件 | 结果 |
 |---|---|
 | `npm test`（vitest） | 275 passed（含 motion presets 与 group bounds） |
-| `tsc --noEmit` / `eslint .` / `format:check` | 通过（285 个文本文件） |
+| `tsc --noEmit` / `eslint .` / `format:check` | 通过（287 个文本文件） |
 | `studio:build` | 通过 |
 | `studio:svg-e2e` | 80 checks PASSED |
 | `studio:svg-feature` | 40 checks PASSED |
@@ -112,12 +136,18 @@ queue 两次 still 哈希一致；Player 反序 seek 哈希一致。
 | `studio:release` | 30 checks PASSED |
 | `studio:e2e` | 208 checks PASSED |
 | `studio:acceptance` | 76 checks PASSED |
-| `studio:motion:product` / `technical` / `brand` | 各 36 checks PASSED |
+| `studio:motion:product` | 55 checks PASSED |
+| `studio:motion:technical` | 56 checks PASSED |
+| `studio:motion:brand` | 55 checks PASSED |
+
+本轮同时修复：SVG 组节点 opacity 未被渲染（求值与渲染不一致）→ 组 `<g>` 现带上求值 opacity，
+Wi-Fi 卡片在钩子段真正隐藏、环形脉冲透明度生效；品牌节点卡高度 104→124，副标题不再被裁；
+产品首个镜头段改为 snap 缓动，钩子段不再让 Wi-Fi 卡撞上字幕。
 
 Player 截图与离线 still 的比对判据：Player 由 Chromium 以 DPR 1 栅格化，still 来自 Remotion 渲染器，
 字形边缘存在亚像素抗锯齿差异。`svg-e2e` 改为同时校验整帧（改变像素 < 1%、均值 < 1.5）和
 540×960 lanczos 降采样（均值 < 1，边缘噪声被平均而真实位移仍会放大）。实测 svg-e2e 为
-0.44% / mean 1.35 / 降采样 mean 0.69，三支 Motion 作品 0.46%–2.15% / mean 0.63–5.75（阈值 2.5% / 8）。
+0.44% / mean 1.35 / 降采样 mean 0.69；三支 Motion 作品 0.61%–1.47% / mean 0.80–3.64（阈值 2.5% / 8）。
 差异集中在文字与渐变边缘，未出现元素位移、缺失或时序错位；queue 两次渲染与 CLI 渲染像素完全一致。
 
 ## 9. 复现
@@ -126,8 +156,13 @@ Player 截图与离线 still 的比对判据：Player 由 Chromium 以 DPR 1 栅
 npx tsx scripts/make-motion-works.ts
 npm run validate -- examples/motion-breeze-keys.json examples/svg-technical-30.json examples/motion-brand-10.json
 npx tsx scripts/design-lint.ts --max-warnings 0 examples/motion-breeze-keys.json examples/svg-technical-30.json examples/motion-brand-10.json
-npm run studio:motion:product
-npm run studio:motion:technical
-npm run studio:motion:brand
+npm run studio:motion:product      # 55 checks，含 MP4 抽帧 SSIM + review.json 校验
+npm run studio:motion:technical    # 56 checks
+npm run studio:motion:brand        # 55 checks
+npx tsx scripts/motion-review.ts   # 单独重跑评审帧抽取（使用 out/ 下的成片）
 npm test
 ```
+
+评审可复现性：`scripts/motion-review.ts` 的抽帧与 SSIM 由三支 motion E2E 在渲染后自动执行，
+每帧同时输出 `review-frames/<frame>-mp4.png`、`<frame>-spec.png`、`<frame>-375.png`；
+`review.json` 的分数若与证据不符（<8、理由过短、帧号不匹配），E2E 直接失败。

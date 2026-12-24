@@ -1,6 +1,6 @@
 {
   "work": "product",
-  "ranAt": "2026-12-24T14:56:11.744Z",
+  "ranAt": "2026-12-24T16:39:41.284Z",
   "browser": "121.0.6167.57",
   "checks": [
     "product compiles",
@@ -17,7 +17,7 @@
     "preset keyframes keep explicit overshoot curves",
     "one undo removes the whole preset in a single step",
     "playhead is exactly frame 120",
-    "Player is deterministic after reverse scrubbing",
+    "Player is deterministic after reverse scrubbing (284×503, mean 0.000, max 0)",
     "Player exports at native 1080×1920",
     "keyframe still 60 rendered ()",
     "keyframe still 180 rendered ()",
@@ -29,7 +29,7 @@
     "queue stills are deterministic",
     "CLI still rendered ()",
     "queue and CLI decode identically",
-    "Player vs queue: 1.11% changed, mean 2.70",
+    "Player vs queue: 0.89% changed, mean 2.24",
     "job accepted: out/motion-product-film.mp4",
     "full MP4 rendered ()",
     "full MP4 is H.264 1080×1920",
@@ -37,6 +37,25 @@
     "full MP4 duration matches the timeline",
     "full MP4 has AAC 48kHz audio",
     "full MP4 loudness was measured",
+    "reviewed 4 delivered frames",
+    "frame 40 matches the spec (SSIM 0.9695)",
+    "frame 180 matches the spec (SSIM 0.9748)",
+    "frame 330 matches the spec (SSIM 0.9735)",
+    "frame 420 matches the spec (SSIM 0.9733)",
+    "caption renders 13.9px at 375px width",
+    "human review record exists (review.json)",
+    "composition scored 8 (>=8)",
+    "composition score cites frame evidence",
+    "visualUnity scored 9 (>=8)",
+    "visualUnity score cites frame evidence",
+    "narrativeClarity scored 9 (>=8)",
+    "narrativeClarity score cites frame evidence",
+    "rhythm scored 8 (>=8)",
+    "rhythm score cites frame evidence",
+    "motionSmoothness scored 8 (>=8)",
+    "motionSmoothness score cites frame evidence",
+    "review.json scores the same frames that were extracted from the MP4",
+    "mobile readability observation recorded",
     "no unexpected console warnings/errors (0)",
     "no uncaught page errors"
   ],
@@ -45,7 +64,7 @@
   "scenes": 1,
   "captions": 5,
   "audioEvents": 6,
-  "tracks": 19,
+  "tracks": 20,
   "lint": {
     "ok": true,
     "diagnostics": 0,
@@ -56,12 +75,21 @@
     }
   },
   "playerVsQueue": {
-    "mean": 2.7038049768518517,
-    "ratio": 0.011071084104938272,
-    "max": 645
+    "mean": 2.2446474729938273,
+    "ratio": 0.008894675925925926,
+    "max": 644
   },
-  "queuePixelHash": "454384b2a55f41956fec8656d2455ae089faae44780ce807c97fa269f5445ab0",
-  "cliPixelHash": "454384b2a55f41956fec8656d2455ae089faae44780ce807c97fa269f5445ab0",
+  "playerVsPlayer": {
+    "size": {
+      "width": 284,
+      "height": 503
+    },
+    "mean": 0,
+    "ratio": 0,
+    "max": 0
+  },
+  "queuePixelHash": "ab6a14d7aea1095e082edfc047f822de9d98fda0f996ad3e27489ec533c1408a",
+  "cliPixelHash": "ab6a14d7aea1095e082edfc047f822de9d98fda0f996ad3e27489ec533c1408a",
   "mp4": {
     "codec": "h264",
     "width": 1080,
@@ -81,17 +109,72 @@
     330
   ],
   "review": {
-    "note": "Maintainer visual review from the delivered keyframe stills/video; no automated aesthetic score.",
+    "source": "docs/studio/motion-design/product/review.json",
     "scores": {
       "composition": 8,
-      "visualUnity": 8,
+      "visualUnity": 9,
       "narrativeClarity": 9,
       "rhythm": 8,
       "motionSmoothness": 8
     },
-    "mobileReadability": "design lint 0 errors; 1080×1920 safe-area checks passed",
-    "noAccidentalCrop": "design lint + keyframe stills checked",
-    "noMeaninglessMotion": "each action has a narrative purpose; no particle/loop drift"
+    "rationales": {
+      "composition": "Frames 40/180/330 hold one anchor each (keyboard → chip → target UI) with the camera centred on it; the Wi-Fi card is hidden until frame 132 so the hook has a single focus. Deduction: at frame 420 the ESP32 card peeks out below the target-device panel, adding a residual shape under the CTA.",
+      "visualUnity": "All four sampled frames share the same clean-dark teal surface, one amber accent (active key, ESP32 stroke, signal dot) and identical pill chrome; captions use the same boxed token style, so the 15s film reads as one system.",
+      "narrativeClarity": "Captions advance the chain key press → ESP32 encodes → Wi-Fi routes → target confirms, and the signal dot travels the same path in that order; the target panel shows '输入事件 / BREEZE 01 / 状态 已确认' so the result is observable rather than narrated.",
+      "rhythm": "Camera steps last 82/84/80/84 frames with distinct payoffs (key click 36, send 128, route 196, arrive 306, success 350); the target UI holds for 90 frames before the CTA, giving a pause instead of continuous motion. Deduction: the second and third stations are similar in duration, so the middle feels evenly paced.",
+      "motionSmoothness": "The first camera step now uses the snap bezier so the keyboard focus settles before the caption's midpoint; signal progress is one continuous path motion with easing rather than per-frame hops. Deduction: around frame 200 the signal dot crosses the Wi-Fi subtitle for a few frames."
+    },
+    "mobileReadability": "Reviewed every sampled frame at 375px width (scale 0.347). Boxed captions render 13.9px and stay inside the cover-safe caption box; node titles render 13.9px and node sub-labels 10.4px (e.g. '本地路由 · 低延迟 10.4px' is secondary and legible only at close distance). At frame 420 the target panel reaches x≈20..355 of 375, so 'incoming' stays readable but has little side margin.",
+    "noAccidentalCrop": "Compared each MP4 frame against the same spec frame (SSIM ≥0.95) and inspected full-size and 375px copies. After the fix, the brand-style clipped sub-labels no longer occur in this work, the Wi-Fi card no longer collides with the hook caption, and no title or caption is cut at either size. Remaining: the partly visible ESP32 card at frame 420 is intentional context, not a cropped subject.",
+    "noMeaninglessMotion": "Motion inventory: key fill flashes at 28–88 on two keys only, signal dot 66→312 along one path, two ring overshoot pulses at 186/198, target glow 286→364, brand strip 360→400. No particles, no looping drift, no decorative pop-ups; every track maps to a caption or audio event.",
+    "issues": [
+      "Frame 420: ESP32 card remains partly visible below the target-device panel.",
+      "Frame ~200: the travelling signal dot briefly crosses the Wi-Fi subtitle text.",
+      "Middle stations (chip/router) use near-equal durations, so the 6–11s stretch feels evenly paced."
+    ],
+    "frames": [
+      {
+        "frame": 40,
+        "second": 1.33,
+        "ssim": 0.9695,
+        "caption": "一次按键，先进入键盘主控"
+      },
+      {
+        "frame": 180,
+        "second": 6,
+        "ssim": 0.9748,
+        "caption": null
+      },
+      {
+        "frame": 330,
+        "second": 11,
+        "ssim": 0.9735,
+        "caption": "目标设备收到输入并确认"
+      },
+      {
+        "frame": 420,
+        "second": 14,
+        "ssim": 0.9733,
+        "caption": "BREEZE KEYS · 让输入路径可见"
+      }
+    ],
+    "mobile": {
+      "width": 375,
+      "height": 667,
+      "captionFontPx": 13.9,
+      "captionBox": {
+        "x": 46,
+        "y": 511,
+        "w": 283,
+        "h": 52
+      },
+      "safeArea": {
+        "x": 46,
+        "y": 49,
+        "w": 283,
+        "h": 514
+      }
+    }
   },
   "evidence": [
     "keyframe-*.png",
@@ -100,6 +183,9 @@
     "player-native.png",
     "product.mp4",
     "final-video-spec.json",
-    "source-video-spec.json"
+    "source-video-spec.json",
+    "review.json",
+    "review-frames/",
+    "review-frames/review-evidence.json"
   ]
 }

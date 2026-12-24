@@ -2582,6 +2582,34 @@
               ]
             },
             {
+              "id": "router-reveal",
+              "targetId": "router",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 132,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 156,
+                  "value": 1,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                }
+              ]
+            },
+            {
               "id": "chip-glow",
               "targetId": "chip-glow",
               "property": "opacity",
@@ -3123,9 +3151,9 @@
             "pathEasing": [
               {
                 "bezier": [
-                  0.22,
-                  0.61,
-                  0.36,
+                  0.16,
+                  1,
+                  0.3,
                   1
                 ]
               },

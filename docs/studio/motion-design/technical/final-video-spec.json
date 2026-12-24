@@ -98,7 +98,7 @@
             "x": 132,
             "y": 950,
             "w": 396,
-            "h": 110
+            "h": 124
           },
           "bleed": false,
           "type": "node",
@@ -114,7 +114,7 @@
             "x": 552,
             "y": 950,
             "w": 396,
-            "h": 110
+            "h": 124
           },
           "bleed": false,
           "type": "node",
@@ -1747,14 +1747,14 @@
           "id": "router",
           "layer": 3,
           "rect": {
-            "x": 410,
+            "x": 400,
             "y": 720,
-            "w": 260,
+            "w": 280,
             "h": 120
           },
           "bleed": false,
           "type": "node",
-          "title": "路由器",
+          "title": "路由",
           "subtitle": "分发路径",
           "tone": "neutral",
           "variant": "pill"
@@ -1770,7 +1770,7 @@
           },
           "bleed": false,
           "type": "node",
-          "title": "Device A",
+          "title": "A",
           "subtitle": "接收",
           "tone": "neutral",
           "variant": "card"
@@ -1786,7 +1786,7 @@
           },
           "bleed": false,
           "type": "node",
-          "title": "Device B",
+          "title": "B",
           "subtitle": "接收",
           "tone": "neutral",
           "variant": "card"
@@ -1802,7 +1802,7 @@
           },
           "bleed": false,
           "type": "node",
-          "title": "Device C",
+          "title": "C",
           "subtitle": "接收",
           "tone": "neutral",
           "variant": "card"
@@ -1913,7 +1913,7 @@
           "kind": "camera",
           "payload": {
             "targetId": "router",
-            "zoom": 1.3
+            "zoom": 1
           }
         },
         {
@@ -2039,7 +2039,7 @@
             "x": 132,
             "y": 860,
             "w": 396,
-            "h": 110
+            "h": 124
           },
           "bleed": false,
           "type": "node",
@@ -2055,7 +2055,7 @@
             "x": 552,
             "y": 860,
             "w": 396,
-            "h": 110
+            "h": 124
           },
           "bleed": false,
           "type": "node",

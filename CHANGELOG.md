@@ -17,6 +17,24 @@ These changes are verified locally but deliberately not published as a release.
   SVG world bounds fix (`nodeLocalBounds` unions transformed children) that repairs
   camera tracking of grouped nodes. Covered by `tests/motionPresets.test.ts`,
   group-bounds unit tests and the three motion E2Es.
+- Group opacity now renders: `SvgBlock` puts the evaluated opacity on the group
+  `<g>` wrapper, matching SVG semantics and the spec. Previously group opacity
+  tracks (ring pulses, orb-group fades, node reveal) were silently ignored, which
+  was a real evaluation/render mismatch; the product hook now hides the Wi-Fi card
+  until the signal reaches it.
+- Motion review is evidence-based: `scripts/motion-review.ts` pulls frames straight
+  out of the delivered MP4, renders the same frames from the editable spec, compares
+  them with SSIM (≥0.95 enforced), writes 375px-wide copies, and the E2E loads the
+  human `review.json` (five scores ≥8, each with a ≥40-character frame-backed
+  rationale) instead of hard-coded values; `report.json` and `process.md` carry the
+  review frames, SSIM, mobile font metrics and known issues.
+- Motion deltas from the first visual review: brand role cards raised to 124px so
+  their subtitles are no longer clipped, technical label cards raised to 124px, the
+  product hook camera uses the snap bezier and hides the router card until frames
+  132–156, and the technical network scene drops to a 1:1 camera with a wider router
+  card and A/B/C device titles so titles, status pills and the caption band no longer
+  collide; `NodeBlock` title rows also gained `minWidth: 0` so long titles ellipsize
+  instead of spilling under the status pill.
 - Three Studio-authored motion works under `docs/studio/motion-design/` with editable
   specs, real H.264/AAC MP4s, keyframe stills and review records: 15s product film
   (`motion-breeze-keys`), 30s pure-SVG technical explainer (`svg-technical-30`) and

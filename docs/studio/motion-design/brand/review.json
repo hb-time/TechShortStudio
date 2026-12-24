@@ -1,0 +1,44 @@
+{
+  "work": "brand",
+  "id": "motion-brand-10",
+  "reviewedAt": "2026-12-24",
+  "reviewer": "Maintainer visual review of the delivered MP4 frames (agent-assisted), cross-checked against the editable VideoSpec",
+  "frames": [40, 150, 260, 290],
+  "scores": {
+    "composition": {
+      "value": 9,
+      "rationale": "The mark sits on the optical centre of the halo at every sampled frame, the wordmark and tagline share one baseline system at frames 260/290, and the two role cards sit in a single row with equal gaps. After raising the cards to 124px their subtitles ('paths · masks', 'frame-driven') render fully instead of being clipped at the card edge."
+    },
+    "visualUnity": {
+      "value": 9,
+      "rationale": "One accent pair (mint mark, amber inner diamond), one halo gradient, one card radius and one type scale carry the whole 10s piece; the orbit rings, wordmark and rule all use the same stroke weights, so nothing looks borrowed from a different system."
+    },
+    "narrativeClarity": {
+      "value": 8,
+      "rationale": "Draw → morph → stagger → wordmark reads as one build with a single closing caption, and the VECTOR/MOTION cards state the two halves of the tool. Deduction: the 10s limit leaves the role cards labelled but unexplained, so a cold viewer learns the name before the meaning."
+    },
+    "rhythm": {
+      "value": 9,
+      "rationale": "Audio and motion align at 8 (click), 110 (send), 190 (success); letter stagger runs 150→206 in 6-frame steps, the tagline opens at 210–238 and the rule draws 222–252, then the last 40 frames hold the finished lockup instead of moving again."
+    },
+    "motionSmoothness": {
+      "value": 8,
+      "rationale": "The mark morphs along a resampled path, the orbit group rotates on one continuous track, and every entrance uses explicit bezier curves; the camera follows the mark at 1.08 so the halo drifts with the subject instead of jumping. Deduction: the morph resample can soften the diamond corners for a few frames."
+    }
+  },
+  "mobileReadability": "At 375px the wordmark renders about 64px tall, the tagline about 16px, and the closing caption 13.9px; card titles render 13.9px and their sub-labels 10.4px, both fully visible after the height fix. The two role cards keep a 12px gap at 375px and never touch the frame edge.",
+  "noAccidentalCrop": "SSIM ≥0.96 on all four sampled frames; inspected full-size and 375px copies. The earlier clipped card subtitles are gone, the wordmark stays inside the safe area at frames 260/290, and no caption is cut. The mark's orbit rings intentionally extend past the named mark but remain inside the frame.",
+  "noMeaninglessMotion": "Motion inventory: one trim draw (0–120), one morph to the diamond, stagger on nine letters, tagline tracking 14→6, rule scale 0.2→1, orbit follow. No particles, no glow pulses beyond the halo, no idle drift after frame 260.",
+  "issues": [
+    "Card sub-labels are 10.4px at 375px, readable but visually secondary.",
+    "The morph resample warning means the diamond corners can soften for a few frames.",
+    "Role cards are labelled but not demonstrated within 10 seconds."
+  ],
+  "deductions": {
+    "composition": "-1 for the small sub-label scale on the role cards.",
+    "visualUnity": "-1 kept for future brand variants; no inconsistency observed.",
+    "narrativeClarity": "-1 because the cards are not demonstrated, -1 because the single caption arrives late (frame 220).",
+    "rhythm": "-1 for the near-constant orbit follow; the final 40-frame hold could carry one more accent.",
+    "motionSmoothness": "-1 for the morph resample softening, -1 because the letter stagger and tagline overlap by four frames."
+  }
+}

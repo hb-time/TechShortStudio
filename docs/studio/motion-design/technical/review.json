@@ -1,0 +1,45 @@
+{
+  "work": "technical",
+  "id": "svg-technical-30",
+  "reviewedAt": "2026-12-24",
+  "reviewer": "Maintainer visual review of the delivered MP4 frames (agent-assisted), cross-checked against the editable VideoSpec",
+  "frames": [60, 180, 420, 620, 860],
+  "scores": {
+    "composition": {
+      "value": 8,
+      "rationale": "Frames 60/180 show the mark being drawn and morphed at a stable centre; frames 420/620/860 keep the network and composite groups on the same axes. After widening the router card and shortening the device titles to A/B/C, the router title and '转发中' pill no longer overlap, and the network caption sits clear below the device row. Deduction: at frame 860 a translucent group band crosses the lower half of the '#1 GROUP' label card."
+    },
+    "visualUnity": {
+      "value": 8,
+      "rationale": "Three scenes share one palette, one card radius and one caption box style, and the 30s cut never changes type scale. Deduction: the network scene uses 240–280px cards with 10.4px sub-labels that sit below the 13.9px caption scale, so the same information hierarchy looks slightly denser than the other two scenes."
+    },
+    "narrativeClarity": {
+      "value": 9,
+      "rationale": "Captions name the mechanism in order: stroke draws the outline, colours and curves close into the logo, chip and router respond one by one, groups animate independently, and the outro ties it back to one editable VideoSpec; the signal path is on the same rails the captions describe."
+    },
+    "rhythm": {
+      "value": 8,
+      "rationale": "The 30s cut uses three scenes of 300/300/326 frames with 12–14 frame transitions and captions on distinct beats rather than every 15 frames; the 100→180 morph, 420 network response and 860 outro each get a hold. Deduction: the logo scene's draw and morph are back-to-back, shortening its pause."
+    },
+    "motionSmoothness": {
+      "value": 8,
+      "rationale": "Morph runs on a resampled path so the outline never jumps, group and mask tracks now inherit group opacity correctly, and the network scene stays at a 1:1 camera (1.0/1.0) so the device row never slides under the caption band, while the logo and composite scenes keep gentle 1.12 zoom steps. Deduction: the morph emits a resample warning because the two path command sets differ, which can soften corners mid-transition."
+    }
+  },
+  "mobileReadability": "At 375px width, captions render 13.9px and wrap to at most two lines inside the boxed caption area; scene titles render about 21px. Node titles are 13.9px while node sub-labels fall to 10.4px, which is the reason the network scene is scored 8 for unity rather than 9. All sampled frames keep the main subject clear of the caption band.",
+  "noAccidentalCrop": "SSIM ≥0.96 for all five sampled frames against their spec stills; no caption or title glyph is clipped at 1080×1920 or 375px. Label cards were raised to 124px so their subtitle lines no longer leave the card; the remaining band-over-label crossing is overlap by a translucent shape, not a crop.",
+  "noMeaninglessMotion": "Motion inventory: trim draw on the mark, one morph into the diamond, gradient stop morph, mask morph on the band, staggered node responses on the signal path, and one camera pull-back for the outro. No particle fields, no idle loops, no decorative pops.",
+  "issues": [
+    "Frame 860: the group band crosses the '#1 GROUP' label card, partially covering the 'nodes' subtitle.",
+    "Device titles are shortened to A/B/C so the status pill fits; the full names live in the caption.",
+    "Network scene node sub-labels are 10.4px at 375px, below the 13.9px caption scale.",
+    "The network scene runs at 1:1 camera zoom; the dashed path and signal dot carry the focus instead."
+  ],
+  "deductions": {
+    "composition": "-1 for the band crossing the label card, -1 for the short A/B/C device titles replacing full names.",
+    "visualUnity": "-1 because network cards and sub-labels are smaller than the other scenes, -1 held for future variants.",
+    "narrativeClarity": "-1 because the router's routing behaviour is labelled rather than demonstrated with a queue.",
+    "rhythm": "-1 for the short pause between draw and morph, -1 because the three scenes are near-equal in length.",
+    "motionSmoothness": "-1 for the morph resample warning, -1 because the outro camera pull-back and caption start within four frames of each other."
+  }
+}

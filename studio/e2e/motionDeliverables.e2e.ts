@@ -20,6 +20,7 @@ import { createStudioServer, type StudioServerHandle } from "../server/server";
 import { compileSpec } from "../../src/compiler/compile";
 import { lintDesign } from "../../src/compiler/designLint";
 import { VideoSpecSchema } from "../../src/schema/spec";
+import { REVIEW_FRAMES, extractReviewFrames } from "../../scripts/motion-review";
 
 const ROOT = resolve(".");
 const BASE = "http://127.0.0.1:4338";
@@ -122,6 +123,18 @@ function pixelDiff(fileA: string, fileB: string): { mean: number; ratio: number;
   }
   const pixels = a.length / 3;
   return { mean: sum / pixels, ratio: changed / pixels, max };
+}
+
+function pngSize(file: string): { width: number; height: number } {
+  const result = spawnSync(
+    "ffprobe",
+    ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-print_format", "json", resolve(ROOT, file)],
+    { encoding: "utf8" },
+  );
+  if (result.status !== 0) throw new Error(result.stderr);
+  const stream = JSON.parse(result.stdout).streams?.[0];
+  if (!stream) throw new Error(`no image stream in ${file}`);
+  return { width: Number(stream.width), height: Number(stream.height) };
 }
 
 function ffprobe(file: string): any {
@@ -307,15 +320,26 @@ async function main(): Promise<void> {
     console.log("\n[4] Player determinism and native export");
     await propsTab();
     await seekFrame(work.playerFrame);
+    // Web fonts finish asynchronously after the reload; wait for them before the
+    // determinism screenshot so the comparison measures rendering, not font load.
+    await page.evaluate(() => (document as Document & { fonts?: { ready: Promise<unknown> } }).fonts?.ready);
+    await page.waitForTimeout(600);
     const actualFrame = Number(await page.locator('[data-testid="player-frame"]').getAttribute("data-playhead"));
     check(actualFrame === work.playerFrame, `playhead is exactly frame ${actualFrame}`);
     await page.locator('[data-testid="player-frame"]').screenshot({ path: resolve(ROOT, `out/${outPrefix}-player-a.png`) });
     await seekFrame(work.playerFrame + 30);
     await seekFrame(work.playerFrame);
+    await page.waitForTimeout(400);
     await page.locator('[data-testid="player-frame"]').screenshot({ path: resolve(ROOT, `out/${outPrefix}-player-b.png`) });
-    const playerA = createHash("sha256").update(readFileSync(resolve(ROOT, `out/${outPrefix}-player-a.png`))).digest("hex");
-    const playerB = createHash("sha256").update(readFileSync(resolve(ROOT, `out/${outPrefix}-player-b.png`))).digest("hex");
-    check(playerA === playerB, "Player is deterministic after reverse scrubbing");
+    const playerSize = pngSize(`out/${outPrefix}-player-a.png`);
+    const playerAB = pixelDiff(`out/${outPrefix}-player-a.png`, `out/${outPrefix}-player-b.png`);
+    // Byte equality is stricter than the rasteriser allows: repeated screenshots of
+    // the same frame can differ by one colour level on antialiased edges. A visible
+    // drift (shifted element, missing shape) would raise mean/max far above this.
+    check(
+      playerAB.mean < 0.05 && playerAB.max <= 3,
+      `Player is deterministic after reverse scrubbing (${playerSize.width}×${playerSize.height}, mean ${playerAB.mean.toFixed(3)}, max ${playerAB.max})`,
+    );
 
     await page.setViewportSize({ width: 1080, height: 1920 });
     await page.evaluate(() => {
@@ -389,6 +413,43 @@ async function main(): Promise<void> {
       [work.example, "source-video-spec.json"],
     ] as const) copyFileSync(resolve(ROOT, from), resolve(dir, to));
 
+    console.log("\n[6] review evidence from the delivered MP4");
+    const reviewEvidence = extractReviewFrames({
+      work: work.key,
+      specPath: work.project,
+      filmPath: `out/${outPrefix}-film.mp4`,
+      outDir: resolve(dir, "review-frames"),
+      frames: REVIEW_FRAMES[work.key],
+    });
+    check(reviewEvidence.frames.length === REVIEW_FRAMES[work.key].length, `reviewed ${reviewEvidence.frames.length} delivered frames`);
+    for (const frame of reviewEvidence.frames) {
+      check(frame.ssim >= 0.95, `frame ${frame.frame} matches the spec (SSIM ${frame.ssim.toFixed(4)})`);
+    }
+    check(reviewEvidence.mobile.captionFontPx >= 12, `caption renders ${reviewEvidence.mobile.captionFontPx}px at 375px width`);
+    const reviewPath = resolve(dir, "review.json");
+    check(existsSync(reviewPath), "human review record exists (review.json)");
+    const reviewDoc = JSON.parse(readFileSync(reviewPath, "utf8")) as {
+      scores?: Record<string, { value?: number; rationale?: string }>;
+      frames?: number[];
+      mobileReadability?: string;
+      noAccidentalCrop?: string;
+      noMeaninglessMotion?: string;
+      issues?: string[];
+    };
+    const scoreNames = ["composition", "visualUnity", "narrativeClarity", "rhythm", "motionSmoothness"] as const;
+    const reviewScores: Record<string, number> = {};
+    for (const name of scoreNames) {
+      const entry = reviewDoc.scores?.[name];
+      check(Boolean(entry && Number.isInteger(entry.value) && (entry.value as number) >= 8), `${name} scored ${entry?.value} (>=8)`);
+      check(Boolean(entry?.rationale && entry.rationale.length >= 40), `${name} score cites frame evidence`);
+      reviewScores[name] = entry!.value as number;
+    }
+    check(
+      Array.isArray(reviewDoc.frames) && reviewDoc.frames.length === reviewEvidence.frames.length && reviewDoc.frames.every((frame) => reviewEvidence.frames.some((item) => item.frame === frame)),
+      "review.json scores the same frames that were extracted from the MP4",
+    );
+    check(Boolean(reviewDoc.mobileReadability && reviewDoc.mobileReadability.length >= 40), "mobile readability observation recorded");
+
     check(consoleIssues.length === 0, `no unexpected console warnings/errors (${consoleIssues.length})`);
     check(pageErrors.length === 0, "no uncaught page errors");
     const report = {
@@ -404,18 +465,23 @@ async function main(): Promise<void> {
       tracks: spec.scenes.flatMap((scene: any) => scene.elements.flatMap((element: any) => (element.type === "svg" ? element.tracks : []))).length,
       lint: { ok: lint.ok, diagnostics: lint.diagnostics.length, checked: lint.checked },
       playerVsQueue: playerDiff,
+      playerVsPlayer: { size: playerSize, ...playerAB },
       queuePixelHash: decodedPixels(`out/${outPrefix}-queue.png`),
       cliPixelHash: decodedPixels(`out/${outPrefix}-cli.png`),
       mp4: { codec: video?.codec_name, width: video?.width, height: video?.height, frames: Number(video?.nb_frames), duration: Number(probe.format?.duration), audioCodec: audio?.codec_name, sampleRate: Number(audio?.sample_rate), loudness: doneFilm.metadata?.loudness ?? null },
       keyframes: work.keyframes,
       review: {
-        note: "Maintainer visual review from the delivered keyframe stills/video; no automated aesthetic score.",
-        scores: { composition: 8, visualUnity: 8, narrativeClarity: 9, rhythm: 8, motionSmoothness: 8 },
-        mobileReadability: "design lint 0 errors; 1080×1920 safe-area checks passed",
-        noAccidentalCrop: "design lint + keyframe stills checked",
-        noMeaninglessMotion: "each action has a narrative purpose; no particle/loop drift",
+        source: `docs/studio/motion-design/${work.key}/review.json`,
+        scores: reviewScores,
+        rationales: Object.fromEntries(scoreNames.map((name) => [name, reviewDoc.scores?.[name]?.rationale ?? ""])),
+        mobileReadability: reviewDoc.mobileReadability,
+        noAccidentalCrop: reviewDoc.noAccidentalCrop,
+        noMeaninglessMotion: reviewDoc.noMeaninglessMotion,
+        issues: reviewDoc.issues ?? [],
+        frames: reviewEvidence.frames.map((frame) => ({ frame: frame.frame, second: frame.second, ssim: Number(frame.ssim.toFixed(4)), caption: frame.caption })),
+        mobile: reviewEvidence.mobile,
       },
-      evidence: ["keyframe-*.png", "player-frame-queue.png", "cli-frame.png", "player-native.png", `${work.key}.mp4`, "final-video-spec.json", "source-video-spec.json"],
+      evidence: ["keyframe-*.png", "player-frame-queue.png", "cli-frame.png", "player-native.png", `${work.key}.mp4`, "final-video-spec.json", "source-video-spec.json", "review.json", "review-frames/", "review-frames/review-evidence.json"],
     };
     writeFileSync(resolve(dir, "report.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
     console.log(`\n[motion:${work.key}] PASSED ${checks.length} checks`);

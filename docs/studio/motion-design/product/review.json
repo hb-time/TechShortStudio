@@ -1,0 +1,44 @@
+{
+  "work": "product",
+  "id": "motion-breeze-keys",
+  "reviewedAt": "2026-12-24",
+  "reviewer": "Maintainer visual review of the delivered MP4 frames (agent-assisted), cross-checked against the editable VideoSpec",
+  "frames": [40, 180, 330, 420],
+  "scores": {
+    "composition": {
+      "value": 8,
+      "rationale": "Frames 40/180/330 hold one anchor each (keyboard → chip → target UI) with the camera centred on it; the Wi-Fi card is hidden until frame 132 so the hook has a single focus. Deduction: at frame 420 the ESP32 card peeks out below the target-device panel, adding a residual shape under the CTA."
+    },
+    "visualUnity": {
+      "value": 9,
+      "rationale": "All four sampled frames share the same clean-dark teal surface, one amber accent (active key, ESP32 stroke, signal dot) and identical pill chrome; captions use the same boxed token style, so the 15s film reads as one system."
+    },
+    "narrativeClarity": {
+      "value": 9,
+      "rationale": "Captions advance the chain key press → ESP32 encodes → Wi-Fi routes → target confirms, and the signal dot travels the same path in that order; the target panel shows '输入事件 / BREEZE 01 / 状态 已确认' so the result is observable rather than narrated."
+    },
+    "rhythm": {
+      "value": 8,
+      "rationale": "Camera steps last 82/84/80/84 frames with distinct payoffs (key click 36, send 128, route 196, arrive 306, success 350); the target UI holds for 90 frames before the CTA, giving a pause instead of continuous motion. Deduction: the second and third stations are similar in duration, so the middle feels evenly paced."
+    },
+    "motionSmoothness": {
+      "value": 8,
+      "rationale": "The first camera step now uses the snap bezier so the keyboard focus settles before the caption's midpoint; signal progress is one continuous path motion with easing rather than per-frame hops. Deduction: around frame 200 the signal dot crosses the Wi-Fi subtitle for a few frames."
+    }
+  },
+  "mobileReadability": "Reviewed every sampled frame at 375px width (scale 0.347). Boxed captions render 13.9px and stay inside the cover-safe caption box; node titles render 13.9px and node sub-labels 10.4px (e.g. '本地路由 · 低延迟 10.4px' is secondary and legible only at close distance). At frame 420 the target panel reaches x≈20..355 of 375, so 'incoming' stays readable but has little side margin.",
+  "noAccidentalCrop": "Compared each MP4 frame against the same spec frame (SSIM ≥0.95) and inspected full-size and 375px copies. After the fix, the brand-style clipped sub-labels no longer occur in this work, the Wi-Fi card no longer collides with the hook caption, and no title or caption is cut at either size. Remaining: the partly visible ESP32 card at frame 420 is intentional context, not a cropped subject.",
+  "noMeaninglessMotion": "Motion inventory: key fill flashes at 28–88 on two keys only, signal dot 66→312 along one path, two ring overshoot pulses at 186/198, target glow 286→364, brand strip 360→400. No particles, no looping drift, no decorative pop-ups; every track maps to a caption or audio event.",
+  "issues": [
+    "Frame 420: ESP32 card remains partly visible below the target-device panel.",
+    "Frame ~200: the travelling signal dot briefly crosses the Wi-Fi subtitle text.",
+    "Middle stations (chip/router) use near-equal durations, so the 6–11s stretch feels evenly paced."
+  ],
+  "deductions": {
+    "composition": "-1 for the residual ESP32 card under the CTA, -1 for the tight side margin on the target panel at 375px.",
+    "visualUnity": "-1 keeps room for future brand variants; no inconsistency observed.",
+    "narrativeClarity": "-1 because the Wi-Fi routing step is only labelled, not shown as a queue or latency gauge.",
+    "rhythm": "-1 for near-equal 82–84 frame stations, -1 for the same easing on both send steps.",
+    "motionSmoothness": "-1 for the dot crossing the Wi-Fi subtitle, -1 because the target UI entrance is a single ease without a lead-in accent."
+  }
+}
