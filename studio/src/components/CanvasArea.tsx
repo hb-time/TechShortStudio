@@ -6,6 +6,9 @@ import { focusStateAt } from "../../../src/compiler/focus";
 import type { SceneElement } from "../../../src/schema/elements";
 import type { SvgElement } from "../../../src/schema/elements";
 import { svgNodeBoxes, evaluateSingleNode, viewBoxToRect, applyMatrix, gradientAt, maskAt, trackValue } from "../../../src/svg/evaluate";
+import { resolveCameraKeyframes } from "../../../src/svg/cameraTracking";
+import { cameraAt } from "../../../src/compiler/camera";
+import { ease } from "../../../src/engine/easing";
 import { pointAtProgress, samplePathData } from "../../../src/svg/path";
 import { movePathPoint, pathEditPoints, pathEndpoints, insertPathAnchor, deletePathAnchor, type PathPointRef } from "../../../src/svg/pathEdit";
 import type { Rect } from "../../../src/schema/common";
@@ -183,6 +186,19 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
     : 1;
   const displayScale = Math.max(0.05, fit) * s.canvasZoom;
   const displayW = timeline ? timeline.width * displayScale : 0;
+  const cameraKeyframes = useMemo(
+    () => (timeline && currentScene ? resolveCameraKeyframes(currentScene, timeline.width, timeline.height) : []),
+    [timeline, currentScene],
+  );
+  const cameraViewfinder = (() => {
+    if (!timeline || cameraKeyframes.length === 0) return null;
+    const localFrame = Math.max(0, s.playhead - currentScene!.range.start);
+    const viewportRect = cameraAt(cameraKeyframes, localFrame, timeline.width, timeline.height, ease);
+    return {
+      rect: viewportRect,
+      zoom: timeline.width / Math.max(1, viewportRect.w),
+    };
+  })();
 
   useEffect(() => {
     setActivePathPoint(null);
@@ -1252,6 +1268,22 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                         ))}
                       </>
                     )}
+                  </div>
+                ) : null}
+                {cameraViewfinder && timeline ? (
+                  <div className="canvas-camera-viewfinder" data-testid="canvas-camera-viewfinder">
+                    <div className="canvas-camera-box">
+                      <div
+                        className="canvas-camera-frustum"
+                        style={{
+                          left: `${(cameraViewfinder.rect.x / timeline.width) * 100}%`,
+                          top: `${(cameraViewfinder.rect.y / timeline.height) * 100}%`,
+                          width: `${(cameraViewfinder.rect.w / timeline.width) * 100}%`,
+                          height: `${(cameraViewfinder.rect.h / timeline.height) * 100}%`,
+                        }}
+                      />
+                    </div>
+                    <span className="mono">CAM {cameraViewfinder.zoom.toFixed(2)}×</span>
                   </div>
                 ) : null}
                 {marquee ? (

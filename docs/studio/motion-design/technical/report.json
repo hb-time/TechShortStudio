@@ -1,0 +1,102 @@
+{
+  "work": "technical",
+  "ranAt": "2026-12-24T14:17:36.142Z",
+  "browser": "121.0.6167.57",
+  "checks": [
+    "technical compiles",
+    "technical passes design lint (3 scenes / 15 elements)",
+    "technical has 10 caption events",
+    "technical has 5 audio events",
+    "Studio shows every scene",
+    "Canvas exposes the camera viewfinder",
+    "Studio added an anchorX property track through the Inspector",
+    "the new keyframe opens the Curve lane",
+    "reopened work kept the Studio property track",
+    "reopened work kept the Studio curve",
+    "playhead is exactly frame 420",
+    "Player is deterministic after reverse scrubbing",
+    "Player exports at native 1080×1920",
+    "keyframe still 100 rendered ()",
+    "keyframe still 420 rendered ()",
+    "keyframe still 760 rendered ()",
+    "job accepted: out/motion-technical-queue.png",
+    "queue still rendered ()",
+    "job accepted: out/motion-technical-queue-2.png",
+    "second queue still rendered",
+    "queue stills are deterministic",
+    "CLI still rendered ()",
+    "queue and CLI decode identically",
+    "Player vs queue: 2.15% changed, mean 5.75",
+    "job accepted: out/motion-technical-film.mp4",
+    "full MP4 rendered ()",
+    "full MP4 is H.264 1080×1920",
+    "full MP4 has 900 frames",
+    "full MP4 duration matches the timeline",
+    "full MP4 has AAC 48kHz audio",
+    "full MP4 loudness was measured",
+    "no unexpected console warnings/errors (0)",
+    "no uncaught page errors"
+  ],
+  "durationFrames": 900,
+  "durationSec": 30,
+  "scenes": 3,
+  "captions": 10,
+  "audioEvents": 5,
+  "tracks": 39,
+  "lint": {
+    "ok": true,
+    "diagnostics": 0,
+    "checked": {
+      "scenes": 3,
+      "elements": 15,
+      "captions": 10
+    }
+  },
+  "playerVsQueue": {
+    "mean": 5.746086516203704,
+    "ratio": 0.021496913580246912,
+    "max": 680
+  },
+  "queuePixelHash": "bec302f8142e98bdcf26fe4fa7e0d3947bf68a4465d0a6cb3b5c174d5edf104c",
+  "cliPixelHash": "bec302f8142e98bdcf26fe4fa7e0d3947bf68a4465d0a6cb3b5c174d5edf104c",
+  "mp4": {
+    "codec": "h264",
+    "width": 1080,
+    "height": 1920,
+    "frames": 900,
+    "duration": 30,
+    "audioCodec": "aac",
+    "sampleRate": 48000,
+    "loudness": {
+      "integrated": -15.2,
+      "truePeak": -1.1
+    }
+  },
+  "keyframes": [
+    100,
+    420,
+    760
+  ],
+  "review": {
+    "note": "Maintainer visual review from the delivered keyframe stills/video; no automated aesthetic score.",
+    "scores": {
+      "composition": 8,
+      "visualUnity": 8,
+      "narrativeClarity": 9,
+      "rhythm": 8,
+      "motionSmoothness": 8
+    },
+    "mobileReadability": "design lint 0 errors; 1080×1920 safe-area checks passed",
+    "noAccidentalCrop": "design lint + keyframe stills checked",
+    "noMeaninglessMotion": "each action has a narrative purpose; no particle/loop drift"
+  },
+  "evidence": [
+    "keyframe-*.png",
+    "player-frame-queue.png",
+    "cli-frame.png",
+    "player-native.png",
+    "technical.mp4",
+    "final-video-spec.json",
+    "source-video-spec.json"
+  ]
+}

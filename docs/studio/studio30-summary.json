@@ -1,7 +1,7 @@
 {
-  "checks": 75,
-  "browser": "firefox",
-  "version": "162.0.1",
+  "checks": 76,
+  "browser": "edge",
+  "version": "159.0.4402.72",
   "frames": 450,
   "still": {
     "file": "D:\\Project\\CodingMe\\techshort-engine\\out\\studio30-frame45.png",
@@ -74,14 +74,14 @@
         "id": "resources",
         "ok": true,
         "state": "ok",
-        "detail": "资源目录存在: D:\\Project\\CodingMe\\techshort-engine\\public\\assets；内存 2.3 / 15.2 GB 可用",
+        "detail": "资源目录存在: D:\\Project\\CodingMe\\techshort-engine\\public\\assets；内存 1.8 / 15.2 GB 可用",
         "source": "public/assets + node:os"
       },
       {
         "id": "disk",
         "ok": true,
         "state": "ok",
-        "detail": "输出磁盘可用 328436 MB",
+        "detail": "输出磁盘可用 328320 MB",
         "source": "D:\\Project\\CodingMe\\techshort-engine\\studio\\exports"
       },
       {
@@ -99,7 +99,7 @@
         "source": "local browser candidate"
       }
     ],
-    "checkedAt": "2026-12-24T12:38:38.459Z"
+    "checkedAt": "2026-12-24T14:47:12.381Z"
   },
   "checksNames": [
     "project is 450 frames (15s @ 30fps) (450)",
@@ -148,7 +148,8 @@
     "Inspector exposes rotation",
     "rotation persisted to JSON",
     "canvas element applies the rotation transform",
-    "Firefox commits Chinese inline text without a synthetic IME session",
+    "Enter during IME composition does not close the editor",
+    "Enter after composition commits the Chinese text",
     "Player remains usable in a 1024px window",
     "timeline ruler remains visible in a narrow window",
     "narrow window does not overflow horizontally",

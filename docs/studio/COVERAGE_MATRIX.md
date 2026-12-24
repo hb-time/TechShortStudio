@@ -153,3 +153,29 @@ npx tsc --noEmit && npm run lint && npm run studio:build
 STUDIO_E2E_BROWSER=firefox npx tsx studio/e2e/editing.e2e.ts
 STUDIO_E2E_BROWSER=webkit  npx tsx studio/e2e/studio30.e2e.ts
 ```
+
+## 10. Motion Design 专项
+
+三支实际 Studio 编辑流程产出的成片（详细实现与评分见
+[docs/studio/MOTION_DESIGN.md](./MOTION_DESIGN.md)）：
+
+| 作品 | 时长 | MP4 帧数 | Studio E2E | 设计 lint |
+|---|---|---|---|---|
+| BreezeKeys 产品宣传 | 15.00s | 450 | 33 checks PASS | 0 错误 / 0 警告 |
+| 纯 SVG 技术讲解 | 30.00s | 900 | 33 checks PASS | 0 错误 / 0 警告 |
+| TechShort 品牌 Motion | 10.00s | 300 | 33 checks PASS | 0 错误 / 0 警告 |
+
+复现：
+
+```bash
+npx tsx scripts/make-motion-works.ts
+npm run studio:motion:product
+npm run studio:motion:technical
+npm run studio:motion:brand
+```
+
+Player 与离线渲染同帧对照的判据说明：Player 截图由 Chromium 以 DPR 1 栅格化，离线 still 来自
+Remotion 渲染器，字形边缘存在亚像素抗锯齿差异。`svg-e2e` 因此同时校验整帧（占比 < 1%、均值 < 1.5）
+与 540×960 lanczos 降采样（均值 < 1）；实测三支 Motion 作品与 svg-e2e 均在阈值内，差异仅出现在
+文字/渐变边缘，未出现元素位移、缺失或时序差异。
+

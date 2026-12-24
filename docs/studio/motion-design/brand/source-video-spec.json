@@ -1,0 +1,1784 @@
+{
+  "schemaVersion": "0.3",
+  "id": "motion-brand-10",
+  "language": "zh-CN",
+  "topic": "TechShort 品牌 Motion",
+  "audience": "开发者与设计工程师",
+  "keyQuestion": "如何用节点级 SVG Motion 完成可发布的动效作品？",
+  "takeaway": "一个可编辑的品牌标记，通过绘制、形变、字标错峰和连续收束完成。",
+  "template": "mechanism",
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "format": "mp4"
+  },
+  "themeId": "clean-dark",
+  "targetDurationSec": 10,
+  "bpm": 120,
+  "beatOffsetSec": 0,
+  "sources": [],
+  "assets": [
+    {
+      "id": "bgm-calm",
+      "localPath": "assets/audio/bgm-calm-120.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "TechShort Engine 自研合成音乐（无第三方采样）",
+      "synthetic": true
+    },
+    {
+      "id": "sfx-click",
+      "localPath": "assets/audio/click.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "TechShort Engine 合成音效",
+      "synthetic": true
+    },
+    {
+      "id": "sfx-send",
+      "localPath": "assets/audio/send.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "TechShort Engine 合成音效",
+      "synthetic": true
+    },
+    {
+      "id": "sfx-success",
+      "localPath": "assets/audio/success.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "TechShort Engine 合成音效",
+      "synthetic": true
+    }
+  ],
+  "narration": [],
+  "music": {
+    "assetId": "bgm-calm",
+    "volume": 0.35,
+    "duckTo": 0.1
+  },
+  "captions": {
+    "enabled": true,
+    "position": "top",
+    "maxLines": 2,
+    "style": "boxed"
+  },
+  "scenes": [
+    {
+      "id": "brand-motion",
+      "kind": "mechanism",
+      "purpose": "标记绘制 → 形变 → 字标错峰 → 品牌收束",
+      "durationFrames": 300,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "brand-stage"
+      ],
+      "contextIds": [
+        "brand-node-a",
+        "brand-node-b",
+        "brand-link"
+      ],
+      "elements": [
+        {
+          "id": "brand-stage",
+          "layer": 2,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "svg",
+          "viewBox": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "preserveAspectRatio": "xMidYMid meet",
+          "nodes": [
+            {
+              "id": "brand-bg",
+              "type": "rect",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "url(#brand-bg)",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "x": 0,
+                "y": 0,
+                "width": 1080,
+                "height": 1920
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "brand-halo",
+              "type": "circle",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.35,
+                "fill": "url(#brand-halo)",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "cx": 540,
+                "cy": 760,
+                "r": 420
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "orbit",
+              "type": "g",
+              "hidden": false,
+              "transform": {
+                "x": 540,
+                "y": 760,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": -18,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "none",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {},
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": [
+                {
+                  "id": "orbit-a",
+                  "type": "ellipse",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.35,
+                    "fill": "none",
+                    "stroke": "#8ee6c6",
+                    "strokeWidth": 2,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "rx": 310,
+                    "ry": 170,
+                    "cx": 0,
+                    "cy": 0
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "orbit-b",
+                  "type": "ellipse",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.28,
+                    "fill": "none",
+                    "stroke": "#ffd166",
+                    "strokeWidth": 1.5,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "rx": 250,
+                    "ry": 250,
+                    "cx": 0,
+                    "cy": 0
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "mark",
+              "type": "g",
+              "hidden": false,
+              "transform": {
+                "x": 400,
+                "y": 620,
+                "scaleX": 1.2,
+                "scaleY": 1.2,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "none",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {},
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": [
+                {
+                  "id": "mark-path",
+                  "type": "path",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 1,
+                    "fill": "none",
+                    "stroke": "#8ee6c6",
+                    "strokeWidth": 8,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "d": "M 120 14 L 226 68 L 226 184 L 120 238 L 14 184 L 14 68 Z"
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "morph": {
+                    "d": "M 120 22 L 218 120 L 120 218 L 22 120 Z",
+                    "mode": "resample"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "mark-core",
+                  "type": "path",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0,
+                    "fill": "url(#brand-core)",
+                    "stroke": "none",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "d": "M 120 76 L 162 120 L 120 164 L 78 120 Z"
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "brand-title",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "#f3f5f7",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "TECHSHORT",
+                "x": 540,
+                "y": 1120,
+                "fontSize": 76,
+                "fontWeight": 700,
+                "textAnchor": "middle",
+                "letterSpacing": 8
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "brand-letter-0",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0,
+                "fill": "#f3f5f7",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "T",
+                "x": 326,
+                "y": 1120,
+                "fontSize": 74,
+                "fontWeight": 700,
+                "textAnchor": "middle"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "brand-letter-1",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0,
+                "fill": "#f3f5f7",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "E",
+                "x": 380,
+                "y": 1120,
+                "fontSize": 74,
+                "fontWeight": 700,
+                "textAnchor": "middle"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "brand-letter-2",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0,
+                "fill": "#f3f5f7",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "C",
+                "x": 434,
+                "y": 1120,
+                "fontSize": 74,
+                "fontWeight": 700,
+                "textAnchor": "middle"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "brand-letter-3",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0,
+                "fill": "#f3f5f7",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "H",
+                "x": 488,
+                "y": 1120,
+                "fontSize": 74,
+                "fontWeight": 700,
+                "textAnchor": "middle"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "brand-letter-4",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0,
+                "fill": "#f3f5f7",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "S",
+                "x": 542,
+                "y": 1120,
+                "fontSize": 74,
+                "fontWeight": 700,
+                "textAnchor": "middle"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "brand-letter-5",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0,
+                "fill": "#f3f5f7",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "H",
+                "x": 596,
+                "y": 1120,
+                "fontSize": 74,
+                "fontWeight": 700,
+                "textAnchor": "middle"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "brand-letter-6",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0,
+                "fill": "#f3f5f7",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "O",
+                "x": 650,
+                "y": 1120,
+                "fontSize": 74,
+                "fontWeight": 700,
+                "textAnchor": "middle"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "brand-letter-7",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0,
+                "fill": "#f3f5f7",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "R",
+                "x": 704,
+                "y": 1120,
+                "fontSize": 74,
+                "fontWeight": 700,
+                "textAnchor": "middle"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "brand-letter-8",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0,
+                "fill": "#f3f5f7",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "T",
+                "x": 758,
+                "y": 1120,
+                "fontSize": 74,
+                "fontWeight": 700,
+                "textAnchor": "middle"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "brand-tagline",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0,
+                "fill": "#8ee6c6",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "BUILD · EXPLAIN · SHIP",
+                "x": 540,
+                "y": 1190,
+                "fontSize": 24,
+                "fontWeight": 500,
+                "textAnchor": "middle",
+                "letterSpacing": 6
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "brand-rule",
+              "type": "rect",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0,
+                "fill": "#ffd166",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "x": 300,
+                "y": 1240,
+                "width": 480,
+                "height": 3,
+                "rx": 1.5
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            }
+          ],
+          "tracks": [
+            {
+              "id": "brand-bg-angle",
+              "targetId": "brand-bg",
+              "property": "gradientAngle",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 10,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.22,
+                    0.61,
+                    0.36,
+                    1
+                  ]
+                },
+                {
+                  "frame": 299,
+                  "value": 54,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "brand-halo",
+              "targetId": "brand-halo",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 40,
+                  "value": 0.45,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "mark-rot",
+              "targetId": "mark",
+              "property": "rotation",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": -12,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 60,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "mark-scale-x",
+              "targetId": "mark",
+              "property": "scaleX",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 0.86,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.34,
+                    1.56,
+                    0.64,
+                    1
+                  ]
+                },
+                {
+                  "frame": 34,
+                  "value": 1.2,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "mark-scale-y",
+              "targetId": "mark",
+              "property": "scaleY",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 0.86,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.34,
+                    1.56,
+                    0.64,
+                    1
+                  ]
+                },
+                {
+                  "frame": 34,
+                  "value": 1.2,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "mark-draw",
+              "targetId": "mark-path",
+              "property": "trimEnd",
+              "keyframes": [
+                {
+                  "frame": 12,
+                  "value": 0,
+                  "easing": "linear"
+                },
+                {
+                  "frame": 80,
+                  "value": 1,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.22,
+                    0.61,
+                    0.36,
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "mark-morph",
+              "targetId": "mark-path",
+              "property": "morphProgress",
+              "keyframes": [
+                {
+                  "frame": 110,
+                  "value": 0,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.22,
+                    0.61,
+                    0.36,
+                    1
+                  ]
+                },
+                {
+                  "frame": 188,
+                  "value": 1,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.34,
+                    1.56,
+                    0.64,
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "mark-fill",
+              "targetId": "mark-path",
+              "property": "fill",
+              "keyframes": [
+                {
+                  "frame": 174,
+                  "value": "none",
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 212,
+                  "value": "#8ee6c6",
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "mark-core",
+              "targetId": "mark-core",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 184,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 218,
+                  "value": 1,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.34,
+                    1.56,
+                    0.64,
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "orbit-rot",
+              "targetId": "orbit",
+              "property": "rotation",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": -22,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 299,
+                  "value": 10,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.22,
+                    0.61,
+                    0.36,
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "orbit-a-scale",
+              "targetId": "orbit-a",
+              "property": "scaleX",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 0.7,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 60,
+                  "value": 1,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "orbit-b-scale",
+              "targetId": "orbit-b",
+              "property": "scaleY",
+              "keyframes": [
+                {
+                  "frame": 20,
+                  "value": 0.7,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 80,
+                  "value": 1,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "letter-in-0",
+              "targetId": "brand-letter-0",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 150,
+                  "value": 0,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 172,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "letter-in-1",
+              "targetId": "brand-letter-1",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 156,
+                  "value": 0,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 178,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "letter-in-2",
+              "targetId": "brand-letter-2",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 162,
+                  "value": 0,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 184,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "letter-in-3",
+              "targetId": "brand-letter-3",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 168,
+                  "value": 0,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 190,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "letter-in-4",
+              "targetId": "brand-letter-4",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 174,
+                  "value": 0,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 196,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "letter-in-5",
+              "targetId": "brand-letter-5",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 180,
+                  "value": 0,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 202,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "letter-in-6",
+              "targetId": "brand-letter-6",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 186,
+                  "value": 0,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 208,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "letter-in-7",
+              "targetId": "brand-letter-7",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 192,
+                  "value": 0,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 214,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "letter-in-8",
+              "targetId": "brand-letter-8",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 198,
+                  "value": 0,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 220,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "letter-rise-0",
+              "targetId": "brand-letter-0",
+              "property": "y",
+              "keyframes": [
+                {
+                  "frame": 150,
+                  "value": 28,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 176,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "letter-rise-1",
+              "targetId": "brand-letter-1",
+              "property": "y",
+              "keyframes": [
+                {
+                  "frame": 156,
+                  "value": 28,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 182,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "letter-rise-2",
+              "targetId": "brand-letter-2",
+              "property": "y",
+              "keyframes": [
+                {
+                  "frame": 162,
+                  "value": 28,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 188,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "letter-rise-3",
+              "targetId": "brand-letter-3",
+              "property": "y",
+              "keyframes": [
+                {
+                  "frame": 168,
+                  "value": 28,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 194,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "letter-rise-4",
+              "targetId": "brand-letter-4",
+              "property": "y",
+              "keyframes": [
+                {
+                  "frame": 174,
+                  "value": 28,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 200,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "letter-rise-5",
+              "targetId": "brand-letter-5",
+              "property": "y",
+              "keyframes": [
+                {
+                  "frame": 180,
+                  "value": 28,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 206,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "letter-rise-6",
+              "targetId": "brand-letter-6",
+              "property": "y",
+              "keyframes": [
+                {
+                  "frame": 186,
+                  "value": 28,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 212,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "letter-rise-7",
+              "targetId": "brand-letter-7",
+              "property": "y",
+              "keyframes": [
+                {
+                  "frame": 192,
+                  "value": 28,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 218,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "letter-rise-8",
+              "targetId": "brand-letter-8",
+              "property": "y",
+              "keyframes": [
+                {
+                  "frame": 198,
+                  "value": 28,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 224,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "brand-title-out",
+              "targetId": "brand-title",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 145,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "tagline",
+              "targetId": "brand-tagline",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 210,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 238,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "tagline-space",
+              "targetId": "brand-tagline",
+              "property": "letterSpacing",
+              "keyframes": [
+                {
+                  "frame": 210,
+                  "value": 14,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 248,
+                  "value": 6,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "rule",
+              "targetId": "brand-rule",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 222,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 244,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "rule-scale",
+              "targetId": "brand-rule",
+              "property": "scaleX",
+              "keyframes": [
+                {
+                  "frame": 222,
+                  "value": 0.2,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 252,
+                  "value": 1,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                }
+              ]
+            }
+          ],
+          "defs": {
+            "gradients": [
+              {
+                "id": "brand-bg",
+                "type": "linear",
+                "x1": 0,
+                "y1": 0,
+                "x2": 0.7,
+                "y2": 1,
+                "cx": 0.5,
+                "cy": 0.5,
+                "r": 0.5,
+                "stops": [
+                  {
+                    "offset": 0,
+                    "color": "#071216"
+                  },
+                  {
+                    "offset": 0.55,
+                    "color": "#0a2028"
+                  },
+                  {
+                    "offset": 1,
+                    "color": "#163e44"
+                  }
+                ],
+                "morphMode": "resample"
+              },
+              {
+                "id": "brand-halo",
+                "type": "radial",
+                "x1": 0,
+                "y1": 0,
+                "x2": 1,
+                "y2": 0,
+                "cx": 0.5,
+                "cy": 0.45,
+                "r": 0.5,
+                "stops": [
+                  {
+                    "offset": 0,
+                    "color": "#8ee6c6"
+                  },
+                  {
+                    "offset": 1,
+                    "color": "#071216"
+                  }
+                ],
+                "morphMode": "resample"
+              },
+              {
+                "id": "brand-core",
+                "type": "linear",
+                "x1": 0,
+                "y1": 0,
+                "x2": 1,
+                "y2": 1,
+                "cx": 0.5,
+                "cy": 0.5,
+                "r": 0.5,
+                "stops": [
+                  {
+                    "offset": 0,
+                    "color": "#8ee6c6"
+                  },
+                  {
+                    "offset": 1,
+                    "color": "#ffd166"
+                  }
+                ],
+                "morphMode": "resample"
+              }
+            ],
+            "masks": []
+          }
+        },
+        {
+          "id": "brand-node-a",
+          "layer": 4,
+          "rect": {
+            "x": 132,
+            "y": 1320,
+            "w": 396,
+            "h": 104
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "VECTOR",
+          "subtitle": "paths · masks",
+          "tone": "neutral",
+          "variant": "pill"
+        },
+        {
+          "id": "brand-node-b",
+          "layer": 4,
+          "rect": {
+            "x": 552,
+            "y": 1320,
+            "w": 396,
+            "h": 104
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "MOTION",
+          "subtitle": "frame-driven",
+          "tone": "accent",
+          "variant": "pill"
+        },
+        {
+          "id": "brand-link",
+          "layer": 1,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "flow",
+          "edges": [
+            {
+              "fromId": "brand-node-a",
+              "toId": "brand-node-b"
+            }
+          ],
+          "tone": "accent"
+        }
+      ],
+      "actions": [
+        {
+          "id": "brand-in",
+          "atFrame": 0,
+          "durationFrames": 18,
+          "easing": "easeOut",
+          "easingBezier": [
+            0.16,
+            1,
+            0.3,
+            1
+          ],
+          "targetId": "brand-stage",
+          "kind": "enter"
+        },
+        {
+          "id": "brand-camera",
+          "atFrame": 0,
+          "durationFrames": 299,
+          "easing": "easeInOut",
+          "kind": "camera",
+          "payload": {
+            "targetId": "brand-stage",
+            "zoom": 1.08,
+            "nodeId": "mark",
+            "lock": "follow"
+          }
+        },
+        {
+          "id": "brand-audio-1",
+          "atFrame": 8,
+          "durationFrames": 12,
+          "easing": "easeInOut",
+          "kind": "audio",
+          "payload": {
+            "assetId": "sfx-click",
+            "volume": 0.5
+          }
+        },
+        {
+          "id": "brand-audio-2",
+          "atFrame": 110,
+          "durationFrames": 14,
+          "easing": "easeInOut",
+          "kind": "audio",
+          "payload": {
+            "assetId": "sfx-send",
+            "volume": 0.55
+          }
+        },
+        {
+          "id": "brand-audio-3",
+          "atFrame": 190,
+          "durationFrames": 16,
+          "easing": "easeInOut",
+          "kind": "audio",
+          "payload": {
+            "assetId": "sfx-success",
+            "volume": 0.6
+          }
+        },
+        {
+          "id": "cap-brand-out",
+          "atFrame": 220,
+          "durationFrames": 60,
+          "easing": "easeInOut",
+          "kind": "caption",
+          "payload": {
+            "text": "TechShort · 把技术讲清楚"
+          }
+        }
+      ],
+      "narrationIds": [],
+      "sourceIds": [],
+      "props": {
+        "legend": false
+      }
+    }
+  ]
+}

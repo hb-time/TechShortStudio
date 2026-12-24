@@ -396,6 +396,31 @@ export function evaluateSingleNode(element: SvgElement, nodeId: string, frame: n
 
 export function nodeLocalBounds(node: SvgNode): { x: number; y: number; w: number; h: number } {
   const g = node.geometry;
+  if (node.type === "g" && node.children.length > 0) {
+    let minX = Number.POSITIVE_INFINITY;
+    let minY = Number.POSITIVE_INFINITY;
+    let maxX = Number.NEGATIVE_INFINITY;
+    let maxY = Number.NEGATIVE_INFINITY;
+    for (const child of node.children) {
+      const local = nodeLocalBounds(child);
+      if (local.w <= 0 && local.h <= 0) continue;
+      const matrix = localMatrix(basePose(child));
+      for (const corner of [
+        { x: local.x, y: local.y },
+        { x: local.x + local.w, y: local.y },
+        { x: local.x, y: local.y + local.h },
+        { x: local.x + local.w, y: local.y + local.h },
+      ]) {
+        const point = applyMatrix(matrix, corner);
+        minX = Math.min(minX, point.x);
+        minY = Math.min(minY, point.y);
+        maxX = Math.max(maxX, point.x);
+        maxY = Math.max(maxY, point.y);
+      }
+    }
+    if (Number.isFinite(minX)) return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+    return { x: 0, y: 0, w: 0, h: 0 };
+  }
   if (node.type === "path" && g.d) {
     try {
       return pathBounds(g.d);
@@ -430,7 +455,9 @@ export function nodeLocalBounds(node: SvgNode): { x: number; y: number; w: numbe
   }
   if (node.type === "text") {
     const size = g.fontSize ?? 32;
-    return { x: g.x ?? 0, y: (g.y ?? 0) - size, w: (g.text?.length ?? 0) * size * 0.6, h: size * 1.3 };
+    const estimate = (g.text?.length ?? 0) * size * 0.6;
+    const x = g.textAnchor === "middle" ? (g.x ?? 0) - estimate / 2 : g.textAnchor === "end" ? (g.x ?? 0) - estimate : (g.x ?? 0);
+    return { x, y: (g.y ?? 0) - size, w: estimate, h: size * 1.3 };
   }
   return { x: 0, y: 0, w: 0, h: 0 };
 }

@@ -10,6 +10,20 @@ These changes are verified locally but deliberately not published as a release.
 
 ### Added
 
+- Motion Design system: editable `src/motion/presets.ts` (rise / overshoot / exit /
+  stagger with custom cubic-bezier curves that emit plain `SvgTrack` keyframes), a
+  Canvas camera viewfinder for the current frame, and a group-aware SVG world bounds
+  fix (`nodeLocalBounds` unions transformed children) that repairs camera tracking of
+  grouped nodes. Covered by `tests/motionPresets.test.ts` and group-bounds unit tests.
+- Three Studio-authored motion works under `docs/studio/motion-design/` with editable
+  specs, real H.264/AAC MP4s, keyframe stills and review records: 15s product film
+  (`motion-breeze-keys`), 30s pure-SVG technical explainer (`svg-technical-30`) and
+  the 10s brand motion (`motion-brand-10`). Each has `studio:motion:<work>` E2E (33
+  checks: Inspector keyframe + curve edit, Save As/reopen, deterministic Player,
+  queue/CLI parity, full MP4 probe). See `docs/studio/MOTION_DESIGN.md`.
+- `svg-e2e` Player/offline comparison now reports the changed bounding box and also
+  compares a lanczos-downscaled frame, so subpixel glyph antialiasing differences
+  from the two rasterisers do not mask real layout drift.
 - Immutable asset snapshots frozen at submit time (`studio/server/assetSnapshots.ts`):
   content-addressed version, atomic temp-dir rename, per-version lock, refcounts,
   GC of unreferenced snapshots; retry reuses the original snapshot even after the

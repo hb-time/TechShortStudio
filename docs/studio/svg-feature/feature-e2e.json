@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-24T12:34:34.364Z",
+  "ranAt": "2026-12-24T14:32:34.610Z",
   "browser": "chromium 121.0.6167.57",
   "checks": [
     "Studio shows the three feature scenes",
@@ -31,7 +31,7 @@
     "repeated feature queue renders are deterministic",
     "CLI still rendered ()",
     "feature queue and CLI decode to identical pixels",
-    "Player vs queue at native 1080×1920 frame 600: 1.23% changed, mean 4.11, max 675",
+    "Player vs queue at native 1080×1920 frame 600: 1.24% changed, mean 4.18, max 675",
     "job accepted: out/svg-feature-film.mp4",
     "full feature MP4 rendered ()",
     "feature MP4 is H.264 1080×1920",
@@ -55,18 +55,18 @@
       "durationFrames": 14
     }
   ],
-  "playerHash": "c91fb8d213c7861a4391e18055277b7beb4d9ed5535507e2ecfda6fad209eca2",
+  "playerHash": "8f8dec98fa1e69483022f184f85af023b4fac061f0b1832285d5b32cf26e9e91",
   "playerSize": {
     "width": 1080,
     "height": 1920
   },
   "playerVsQueue": {
-    "mean": 4.111435667438272,
-    "ratio": 0.012337480709876543,
+    "mean": 4.184654224537037,
+    "ratio": 0.012379436728395062,
     "max": 675
   },
-  "queuePixelHash": "77ab9bc9c1ae9a5503f8397203c96fc2912fa86f80fc7401682b8f511738b775",
-  "cliPixelHash": "77ab9bc9c1ae9a5503f8397203c96fc2912fa86f80fc7401682b8f511738b775",
+  "queuePixelHash": "1bc26fc697302e6f0919e2b546641634c6af558f075eb7de03635d109aaa6b4a",
+  "cliPixelHash": "1bc26fc697302e6f0919e2b546641634c6af558f075eb7de03635d109aaa6b4a",
   "mp4": {
     "codec": "h264",
     "width": 1080,

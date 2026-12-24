@@ -9,7 +9,7 @@ import type { SvgNode } from "../src/schema/svg";
 import { importSvg, SvgImportError } from "../src/svg/import";
 import { morphCompatibility, morphPathData, parsePathData, parsePoints, pointAtProgress, samplePathData, tangentDegreesAtProgress } from "../src/svg/path";
 import { movePathPoint, pathEditPoints, pathEndpoints, reversePathData, insertPathAnchor, deletePathAnchor } from "../src/svg/pathEdit";
-import { evaluateNodePose, gradientAt, gradientStopsAt, maskAt, springProgress, trackConflicts, trackValue, walkNodes } from "../src/svg/evaluate";
+import { evaluateNodePose, nodeLocalBounds, gradientAt, gradientStopsAt, maskAt, springProgress, trackConflicts, trackValue, walkNodes } from "../src/svg/evaluate";
 import { resolveCameraKeyframes } from "../src/svg/cameraTracking";
 import { clone, EXAMPLES } from "./helpers";
 
@@ -54,6 +54,22 @@ describe("SVG path engine", () => {
     expect(parsePoints("1,2 3 4")).toEqual([{ x: 1, y: 2 }, { x: 3, y: 4 }]);
     expect(() => parsePathData("M 0")).toThrow();
     expect(() => parsePathData("X 1 2")).toThrow();
+  });
+
+  it("computes group bounds from transformed children for camera tracking", () => {
+    const element = svgElement({
+      nodes: [
+        {
+          ...rectNode({ id: "group", type: "g", transform: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, anchorX: 0, anchorY: 0 }, geometry: {} }),
+          children: [rectNode({ id: "child", geometry: { x: 40, y: 60, width: 100, height: 50 } })],
+        },
+      ],
+    });
+    const bounds = nodeLocalBounds(element.nodes[0]!);
+    expect(bounds.x).toBeCloseTo(40, 5);
+    expect(bounds.y).toBeCloseTo(60, 5);
+    expect(bounds.w).toBeCloseTo(100, 5);
+    expect(bounds.h).toBeCloseTo(50, 5);
   });
 
   it("morphs compatible paths directly and incompatible topology by resampling", () => {

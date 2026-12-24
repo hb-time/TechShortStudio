@@ -46,7 +46,10 @@
     "render": "tsx scripts/render.ts",
     "qa": "tsx scripts/qa.ts",
     "studio:svg-feature": "npm run studio:build && tsx studio/e2e/svgFeature.e2e.ts",
-    "studio:scroll-action": "tsx studio/e2e/scrollAction.e2e.ts"
+    "studio:scroll-action": "tsx studio/e2e/scrollAction.e2e.ts",
+    "studio:motion:product": "npm run studio:build && tsx studio/e2e/motionDeliverables.e2e.ts product",
+    "studio:motion:technical": "npm run studio:build && tsx studio/e2e/motionDeliverables.e2e.ts technical",
+    "studio:motion:brand": "npm run studio:build && tsx studio/e2e/motionDeliverables.e2e.ts brand"
   },
   "dependencies": {
     "@remotion/player": "^4.0.551",

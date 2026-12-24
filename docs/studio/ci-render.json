@@ -1,9 +1,9 @@
 {
-  "ranAt": "2026-12-24T12:40:27.527Z",
+  "ranAt": "2026-12-24T14:33:20.849Z",
   "checks": [
     "still PNG was written",
     "still has a real PNG signature",
-    "still is non-trivial (104075 bytes)",
+    "still is non-trivial (103456 bytes)",
     "still codec is png",
     "still resolution is 1080×1920",
     "short MP4 was written",
@@ -18,7 +18,7 @@
   ],
   "still": {
     "file": "out/ci-render-still.png",
-    "bytes": 104075,
+    "bytes": 103456,
     "width": 1080,
     "height": 1920,
     "codec": "png"
