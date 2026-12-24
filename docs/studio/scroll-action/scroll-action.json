@@ -1,0 +1,31 @@
+{
+  "ranAt": "2026-12-24T12:50:28.066Z",
+  "spec": "examples/scroll-action-demo.json",
+  "frames": [
+    0,
+    10,
+    30,
+    40
+  ],
+  "offset": 240,
+  "hashes": {
+    "f0": "e767d425128e9e4984c3c58ffe26f3914e0ed8e6c50d7937c0724e7933176cd0",
+    "f10": "e767d425128e9e4984c3c58ffe26f3914e0ed8e6c50d7937c0724e7933176cd0",
+    "f30": "507917ec06b27e1d30a2edf10c314d456e2ca3738aa760128521cae7dfe0b238",
+    "f40": "1302c181f745c1654f964fac60bf7fa72ab49799c1a7df7a5783da889ece483e"
+  },
+  "checks": [
+    "frame 0 still written",
+    "frame 10 still written",
+    "frame 30 still written",
+    "frame 40 still written",
+    "scroll has not started before its first frame (f0 == f10)",
+    "scroll mid-progress moves the UI content (f30 != f0)",
+    "scroll completes at a distinct final position (f40)",
+    "post-scroll still is a real PNG"
+  ],
+  "evidence": [
+    "scroll-frame-0.png",
+    "scroll-frame-40.png"
+  ]
+}

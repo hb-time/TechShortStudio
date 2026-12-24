@@ -1,0 +1,198 @@
+{
+  "schemaVersion": "0.3",
+  "id": "scroll-action-demo",
+  "language": "zh-CN",
+  "topic": "UI scroll Action 回归",
+  "audience": "Studio 回归测试",
+  "keyQuestion": "scroll Action 是否真实驱动 UI 内容位移？",
+  "takeaway": "scroll offset 按帧进度插值并可见。",
+  "template": "product",
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "format": "mp4"
+  },
+  "themeId": "clean-light",
+  "targetDurationSec": 3,
+  "bpm": 120,
+  "beatOffsetSec": 0,
+  "sources": [],
+  "assets": [],
+  "narration": [],
+  "captions": {
+    "enabled": false,
+    "position": "bottom",
+    "maxLines": 2,
+    "style": "boxed"
+  },
+  "scenes": [
+    {
+      "id": "scroll-scene",
+      "kind": "product",
+      "purpose": "展示痛点：任务太多，无法快速定位",
+      "durationFrames": 90,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "app"
+      ],
+      "contextIds": [
+        "title",
+        "note"
+      ],
+      "elements": [
+        {
+          "id": "title",
+          "layer": 5,
+          "rect": {
+            "x": 132,
+            "y": 170,
+            "w": 816,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "headline",
+          "content": "找到那个任务",
+          "align": "left",
+          "tone": "neutral",
+          "animation": "fade"
+        },
+        {
+          "id": "app",
+          "layer": 3,
+          "rect": {
+            "x": 132,
+            "y": 380,
+            "w": 780,
+            "h": 800
+          },
+          "bleed": false,
+          "type": "ui",
+          "variant": "app",
+          "title": "任务面板",
+          "rows": [
+            {
+              "kind": "nav",
+              "label": "任务面板",
+              "value": "4 项",
+              "tone": "neutral"
+            },
+            {
+              "kind": "input",
+              "label": "搜索任务",
+              "value": "输入任务名…",
+              "tone": "neutral"
+            },
+            {
+              "kind": "button",
+              "label": "只看进行中",
+              "tone": "neutral"
+            },
+            {
+              "kind": "item",
+              "label": "写周报",
+              "value": "进行中",
+              "tone": "neutral",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "修 Bug",
+              "value": "进行中",
+              "tone": "neutral",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "登录页",
+              "value": "待办",
+              "tone": "neutral",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "评审",
+              "value": "待办",
+              "tone": "neutral",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "result",
+              "label": "4 个结果",
+              "value": "全部",
+              "tone": "neutral",
+              "disappearAtState": "filtered"
+            },
+            {
+              "kind": "result",
+              "label": "2 个结果",
+              "value": "已筛选",
+              "tone": "neutral",
+              "appearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "登录页",
+              "value": "进行中",
+              "tone": "neutral",
+              "appearAtState": "filtered"
+            },
+            {
+              "kind": "item",
+              "label": "登录修复",
+              "value": "进行中",
+              "tone": "neutral",
+              "appearAtState": "filtered"
+            }
+          ],
+          "initialState": "idle",
+          "states": [
+            "idle",
+            "filtered"
+          ],
+          "synthetic": true,
+          "cursorLabel": "演示操作"
+        },
+        {
+          "id": "note",
+          "layer": 4,
+          "rect": {
+            "x": 132,
+            "y": 1240,
+            "w": 780,
+            "h": 90
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "body",
+          "content": "四个任务，只能一行行翻。",
+          "align": "left",
+          "tone": "muted",
+          "animation": "fade"
+        }
+      ],
+      "actions": [
+        {
+          "id": "scroll-list",
+          "atFrame": 20,
+          "durationFrames": 20,
+          "easing": "easeInOut",
+          "targetId": "app",
+          "kind": "scroll",
+          "payload": {
+            "offset": 240
+          }
+        }
+      ],
+      "narrationIds": [],
+      "sourceIds": [],
+      "props": {
+        "showCursor": true
+      }
+    }
+  ]
+}

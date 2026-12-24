@@ -120,7 +120,7 @@ retry 使用旧快照而不是覆盖后的源文件。
 | `npx tsc --noEmit` | 0 |
 | `npm run lint` | 0 |
 | `npm run format:check` | passed |
-| `npm test` (`npx vitest run`) | **272 passed / 34 files** |
+| `npm test` (`npx vitest run`) | **273 passed / 34 files** |
 | `npm run studio:build` | 成功 |
 | `npm run studio:svg-e2e` | **PASSED 80 checks** |
 | `npm run studio:release` | **PASSED 30 checks** |
@@ -129,6 +129,7 @@ retry 使用旧快照而不是覆盖后的源文件。
 | `npm run studio:e2e` | **PASSED 208 + 129 checks** |
 | `npm run studio:perf` | **PASSED 12 checks** |
 | `npm run studio:svg-perf` | **PASSED 10 checks**：open 968 ms、worst seek 24 ms、≈26.75 fps、add-keyframe 288 ms、save 116 ms；300 轨道仅渲染 80 行，heap ≈24.5MB |
+| `npm run studio:scroll-action` | **PASSED 8 checks**：真实 still f0=f10、f30/f40 位移不同，证据 `docs/studio/scroll-action/` |
 | `npm run studio:svg-demos` | **PASSED 3 real demo renders** |
 | `npm run verify:visuals` | **PASSED 8 real renders** |
 
@@ -189,5 +190,10 @@ npm run studio:svg-perf
 - **版本/发布说明**：`CHANGELOG.md` 增加 “Unreleased — post-3.0.0 maintenance” 段；
   未提升 package 版本、未打 tag、未推送、未发布。
 
-发布建议：**本地桌面发布 GO（Chromium/Edge/Firefox/WebKit、P0/P1 清单已闭环）**；
-**Safari/iOS 真机仍 BLOCKED**，未获维护者许可前不发布、不推送、不打 tag。
+发布建议（最终）：**本地桌面发布 GO（Chromium/Edge/Firefox/WebKit）**；**Safari/iOS 真机发布 NO-GO（BLOCKED，无设备）**。这是最终决定的平台边界，不再用“条件 GO”含糊表述。未获维护者许可前不发布、不推送、不打 tag。
+
+## 8. 最终 GO/NO-GO 决定
+
+- **GO**：本地桌面稳定版（Chromium/Edge/Firefox/WebKit）——P0、P1、24.8s 成片、全部回归与浏览器矩阵均有实际证据。
+- **NO-GO**：Safari/iOS 真机支持声明——无设备，WebKit 无头不构成真机验证；作为明确的发布边界接受，而不是隐藏缺口。
+- 未推送、未打 tag、未发布；`873d084` / 后续本地提交需维护者授权后才能公开。

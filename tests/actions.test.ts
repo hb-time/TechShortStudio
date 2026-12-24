@@ -5,6 +5,7 @@ import {
   actionProgress,
   cursorAt,
   elementMotion,
+  scrollOffsetAt,
   typedTextAt,
 } from "../src/engine/actionMath";
 import { compileSpec } from "../src/compiler/compile";
@@ -76,8 +77,16 @@ describe("action state math", () => {
     expect(elementMotion(element, [state], 10).status).toBe("done");
   });
 
-  it("reveals typed text progressively", () => {
-    const type = compiled({
+  it("scrolls UI content by offset only after the scroll action starts", () => {
+    const scroll = compiled({ kind: "scroll", targetId: "ui", payload: { offset: 300 } }, 10, 30);
+    expect(scrollOffsetAt([scroll], "ui", 0)).toBe(0);
+    expect(scrollOffsetAt([scroll], "ui", 10)).toBe(0);
+    expect(scrollOffsetAt([scroll], "ui", 20)).toBeCloseTo(150, 5);
+    expect(scrollOffsetAt([scroll], "ui", 30)).toBe(300);
+    expect(scrollOffsetAt([scroll], "other", 30)).toBe(0);
+  });
+
+  it("reveals typed text progressively", () => {    const type = compiled({
       kind: "type",
       targetId: "ui",
       payload: { rowIndex: 0, text: "hello" },

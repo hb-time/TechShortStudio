@@ -27,6 +27,9 @@ These changes are verified locally but deliberately not published as a release.
   camera mode (translate with node movement without re-centering), gradient
   stop-count morph (`morphStops` + `gradientMorphProgress`) and SVG track DOM
   virtualization (300 tracks render 80 rows) plus filtering.
+- Scroll Action regression: deterministic `scrollOffsetAt` helper + real CLI still
+  fixture (`examples/scroll-action-demo.json`, `studio:scroll-action`) proving UI
+  content moves only after the action starts (f0=f10, f30/f40 distinct).
 - Non-path mask morph contract for rect/circle (`shapeToPathData`), explicit import
   compatibility matrix (skew/use/filter rejected), deterministic default SVG font
   (`FONT_SANS`) so Player and offline text rendering agree.
@@ -34,9 +37,9 @@ These changes are verified locally but deliberately not published as a release.
 
 ### Verified
 
-- 272 unit tests; `studio:svg-e2e` 80; `studio:svg-feature` 40; release 30;
+- 273 unit tests; `studio:svg-e2e` 80; `studio:svg-feature` 40; release 30;
   ci-render 14; acceptance 76 (Chromium/WebKit) / 75 (Firefox contract); e2e 208+129;
-  perf 12; svg-perf 10; demos 3; visuals 8; typecheck/lint/build green.
+  perf 12; svg-perf 10; scroll-action 8; demos 3; visuals 8; typecheck/lint/build green.
 - Browser matrix: editing 129 PASS on Chromium/Edge/Firefox/WebKit; acceptance 76
   PASS on Chromium/WebKit and 75 PASS on Firefox via the documented
   browser-native-insertText contract (synthetic IME is not a real Firefox session).

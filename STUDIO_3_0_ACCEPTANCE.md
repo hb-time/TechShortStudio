@@ -141,7 +141,7 @@ Executed gates for this upgrade (Chromium + ffmpeg/ffprobe):
   worst seek 24 ms, ≈26.75 fps playback, add-keyframe 288 ms, save 116 ms).
 - `npm run studio:svg-demos` — 3 demos, each real PNG + 45-frame MP4,
   repeated-frame hashes equal.
-- `npm test` — **272 tests passed**; existing `studio:e2e` 208+129,
+- `npm test` — **273 tests passed**; existing `studio:e2e` 208+129,
   `studio:acceptance` 76 and `studio:perf` 12 remain green.
 
 Evidence: `docs/studio/svg-motion/`. Known limitations (documented, not hidden):

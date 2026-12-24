@@ -4,6 +4,7 @@ import {
   actionsOfKind,
   cursorAt,
   lastActionBefore,
+  scrollOffsetAt,
   typedTextAt,
 } from "../engine/actionMath";
 import type { PrimitiveProps } from "../engine/types";
@@ -45,10 +46,7 @@ export function UIAction({ element, ctx }: PrimitiveProps<UiElement>) {
   const lastClick = lastActionBefore(scene.actions, element.id, "click", frame);
   const clickProgress = lastClick ? actionProgress(lastClick.entry, frame) : 1;
 
-  const scrollEntry = lastActionBefore(scene.actions, element.id, "scroll", frame);
-  const scrollOffset = scrollEntry
-    ? scrollEntry.action.payload.offset * actionProgress(scrollEntry.entry, frame)
-    : 0;
+  const scrollOffset = scrollOffsetAt(scene.actions, element.id, frame);
 
   const activeTyping = actionsOfKind(scene.actions, element.id, "type").find(
     (item) =>

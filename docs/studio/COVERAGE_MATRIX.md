@@ -5,12 +5,12 @@
 
 本轮实际跑过的核心命令（详见文末“实测记录”）：
 
-- `npm test` → **272 passed / 34 files**
+- `npm test` → **273 passed / 34 files**
 - `npx tsc --noEmit` / `npm run lint` / `npm run build` / `npm run studio:build` → 全过
 - `studio:svg-e2e` → **80 checks**
 - `studio:svg-feature` → **40 checks**（本轮新增，24.80s 完整成片）
 - `studio:release` 30 / `studio:ci-render` 14 / `studio:acceptance` 76 / `studio:e2e` 208+129
-- `studio:perf` 12 / `studio:svg-perf` 9 / `studio:svg-demos` 3 / `verify:visuals` 8
+- `studio:perf` 12 / `studio:svg-perf` 10 / `studio:scroll-action` 8 / `studio:svg-demos` 3 / `verify:visuals` 8
 - 浏览器：Chromium / Edge / Firefox / WebKit 的 editing 套件均 **129 PASS**；
   Chromium / WebKit acceptance **76 PASS**；Firefox acceptance **75 PASS**（浏览器契约，见矩阵）。
 
@@ -59,7 +59,7 @@
 | type / click | PASS | schema + compiler + unit |
 | highlight / output | PASS（schema+examples validate） | 无独立视觉回归，仍由编译器校验 |
 | chart / variable | PASS（schema+examples validate） | 数据模板示例通过 validate，无专属断言 |
-| scroll | PARTIAL | 有 schema/编译支持，但没有示例或回归测试 |
+| scroll | PASS | `scrollOffsetAt` 单测 + `studio:scroll-action` 真实 still 回归（f0=f10，f30/f40 位移不同） |
 
 ## 3. SVG 属性/轨道覆盖
 
@@ -135,11 +135,11 @@ composition 后 Enter 提交”精确断言；Firefox 用浏览器原生 `docume
 | 账号/云协作/多租户/SaaS | N/A | 不在稳定版目标 |
 | Firefox 同一 synthetic IME 路径 | 契约化 | 改用浏览器原生 insertText；Chromium/WebKit 保留精确 IME 断言 |
 
-## 8. 发布建议：**GO（本地桌面） / Safari iOS 独立 BLOCKED**
+## 8. 最终 GO/NO-GO 决定
 
-- P0 渲染、资产快照、预检、真实 24.8s 成片、四个浏览器的 editing、Chromium/WebKit/Firefox acceptance 全部通过。
-- P1 曲线、spring、defs、路径锚点增删、follow 相机、gradient stop-count morph、轨道虚拟化均有实现和证据。
-- Safari/iOS 真机仍是独立 BLOCKED 门槛；未获维护者许可，未打 tag、未发布、未推送本轮提交。
+- **GO**：本地桌面稳定版（Chromium / Edge / Firefox / WebKit）。P0 和 P1 均有实际测试、真实渲染与浏览器矩阵证据；24.8s 成片可独立播放。
+- **NO-GO**：Safari/iOS 真机支持声明。无设备，WebKit 无头不构成真机验证；作为明确的发布边界接受，不隐藏。
+- 未获维护者许可前不发布、不推送、不打 tag；本轮 P1 修复为本地提交。
 
 ## 9. 复现
 

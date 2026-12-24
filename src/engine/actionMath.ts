@@ -155,6 +155,13 @@ export function typedTextAt(
   return text;
 }
 
+/** Scroll offset at a frame, using the latest scroll action and its progress. */
+export function scrollOffsetAt(actions: CompiledAction[], targetId: string, frame: number): number {
+  const entry = lastActionBefore(actions, targetId, "scroll", frame);
+  if (!entry) return 0;
+  return entry.action.payload.offset * actionProgress(entry.entry, frame);
+}
+
 export function lastClickAt(
   actions: CompiledAction[],
   targetId: string,

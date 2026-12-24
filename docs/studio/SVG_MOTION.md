@@ -136,7 +136,7 @@
 - `npm run studio:svg-perf`：**10 checks PASSED**。60s/101 节点/300 轨道/801 keyframes 项目：open ≈968ms，最差 seek ≈24ms，3s 播放 ≈26.75fps，添加关键帧 ≈288ms，保存 ≈116ms；300 轨道仅渲染 80 行，JS heap ≈24.5MB；无 page/console error。
 - `npm run studio:svg-demos`：三个 demo 各真实 PNG + 45 帧 MP4，重复帧哈希一致；ffprobe 校验 PNG 1080×1920、H.264 1080×1920、45 帧、AAC。
 - 证据目录：`docs/studio/svg-motion/`（`demos.json`、`svg-motion-e2e.json`、`svg-perf.json`、PNG/MP4）。
-- 回归：`npm test` 272 passed；`studio:e2e` 208+129；`studio:acceptance` 76；`studio:perf` 12 passed；typecheck/lint/format/build 通过。
+- 回归：`npm test` 273 passed；`studio:e2e` 208+129；`studio:acceptance` 76；`studio:perf` 12 passed；typecheck/lint/format/build 通过。
 
 ## 8. 剩余限制
 
