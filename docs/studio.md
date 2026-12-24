@@ -1,9 +1,8 @@
-﻿# TechShort Studio 工作台（v0.3）
+﻿# TechShort Studio 工作台（v3.0）
 
 本地可视化 Studio，直接复用引擎的 `VideoSpec`、编译器、`Timeline` 与 Remotion `TechShort` composition；**不引入第二套视频数据模型**，不改已有 CLI/渲染/测试行为。Studio 只是新增的作者层 + 本地 Node 服务 + 渲染队列。
 
-- 默认地址：`http://127.0.0.1:4310`（仅绑定 localhost）
-- 启动：`npm run studio:web`（缺少 `studio/dist` 时自动构建）
+- 默认地址：`http://127.0.0.1:4310`（仅绑定 localhost）- 启动：`npm run studio:web`（缺少 `studio/dist` 时自动构建）
 - 构建：`npm run studio:build`
 - 真实浏览器/渲染 E2E：`npm run studio:e2e`
 - 证据与截图：`docs/studio/`、`out/studio-e2e-*.{png,mp4}`
@@ -61,7 +60,7 @@ Studio React UI (Vite)
 | 素材库 | 扫描 `public/assets`、引用关系、上传（白名单扩展名、≤20MB）、替换（确认覆盖）、图片/音频/视频预览、波形峰值 | SVG 含 `<script>` / `on*=` / `javascript:` / `<foreignObject>` / `<iframe>` 拒绝；不上传任意可执行文件 |
 | 画布与 Player | Remotion Player 实时预览；安全区、cover-safe、标题字幕区、网格、选框；Shift 多选与空白处框选；批量移动/复制/删除、对齐（左/中/右/上/下）、水平/垂直分布；元素拖拽移动/缩放与吸附；双击文本内联编辑（Enter/失焦提交，Esc 取消）；图片素材拖入画布、音频拖入时间轴；元素/轨道锁定阻止编辑 | 编译错误时切换为「无法预览」+ 诊断入口，不把非法 spec 交给 Player；内联编辑提交失败会保留原 spec 并提示；批量复制保持源元素的 focus/context 层并把副本夹在安全区内，避免副本编译为 hidden |
 | 轨道控制 | 元素/动作/镜头/字幕/音频轨道的锁定、预览隐藏、输出隐藏 | 预览隐藏不写 spec（最终仍渲染）；输出隐藏在对象轨写 `hideElements`、字幕轨写 `captions.enabled=false`（最终不渲染）；动作/镜头/音频轨不提供伪输出隐藏 |
-| 多轨时间轴 | 标尺（秒+帧刻度）、节拍线、播放头拖动；场景行（双击定位/拖动右缘改时长/右键菜单）；Focus 状态行；当前场景元素可见性行；动作行（拖动 `atFrame`、右缘改 `durationFrames`、零时长菱形、重叠/越界拒绝并提示、Shift 多选整组移动、**空白处框选**）；**镜头关键帧（播放头添加、起点/终点拖动、复制/删除、Shift 多选移动、空白处框选）**；**字幕（左右裁剪、切分、复制、文本编辑、空白处框选）**；**音效片段（移动、左右裁剪、音量、帧驱动淡入淡出、空白处框选）**；**选中动作整组时长缩放 ×0.5 / ×0.75 / ×1.5 / ×2（锚定组内最早起点）**；音乐/旁白/音效三轨波形、节拍行 | 缩放 0.2–16 px/frame、适配全片；吸附到拍点/播放头/场景边界/对象边界（Alt 临时关闭）；音效裁剪只改 `sourceInFrame/sourceOutFrame`，不修改素材；镜头路径中间 step、narration 字幕、音乐/旁白为只读定位 |
+| 多轨时间轴 | 标尺（秒+帧刻度）、节拍线、播放头拖动；场景行（双击定位/拖动右缘改时长/右键菜单）；Focus 状态行；当前场景元素可见性行；动作行（拖动 `atFrame`、右缘改 `durationFrames`、零时长菱形、重叠/越界拒绝并提示、Shift 多选整组移动、**空白处框选**）；**镜头关键帧（播放头添加、起点/终点拖动、复制/删除、Shift 多选移动、空白处框选）**；**字幕（左右裁剪、切分、复制、文本编辑、空白处框选）**；**音效片段（移动、左右裁剪、音量、帧驱动淡入淡出、空白处框选）**；**选中动作整组时长缩放 ×0.5 / ×0.75 / ×1.5 / ×2（锚定组内最早起点）**；音乐/旁白/音效三轨波形、节拍行 | 缩放 0.2–16 px/frame、适配全片；吸附到拍点/播放头/场景边界/对象边界（Alt 临时关闭）；音效裁剪只改 `sourceInFrame/sourceOutFrame`，不修改素材；镜头路径中间 step 可拖动调整步长；narration 字幕/旁白轨可移动、裁剪、改文本；音乐可移动、裁剪、音量与 ducking |
 | Inspector | 属性/JSON/诊断三个标签；元素类型专属字段（text/node/panel/ui/chart/code/compare/flow/shape/annotation/image）；场景目的/时长/转场/布局列数/密度/focusIds/contextIds/props；动作编辑（atFrame、duration、easing、payload JSON、按 kind 专属字段；音频 sourceIn/sourceOut/fadeIn/fadeOut；镜头 target/preset/zoom）；**cubic-bezier 四数值 + SVG 实时曲线 + 可拖动控制柄**；项目设置（模板/主题/语言/fps/目标时长/画布尺寸/一键重排）；JSON 格式化/应用校验/复制 CLI 命令/inputProps/Timeline 只读/SRT 导出；诊断过滤、点击定位、服务端复核、WCAG 对比度表、缺失素材定位 | 缓动自定义曲线与元素动作/镜头关键帧共用确定性帧实现；模板/主题/尺寸等变更会立即重编译并显示诊断；重排可撤销 |
 | 播放控制 | 播放/暂停、上一帧/下一帧、首帧/末帧、倍速 0.5–2×、静音、循环、In/Out 区间（标尺绘制与清除）、全屏、适配/缩放；动作/关键帧选中时方向键逐帧移动选中对象 | 播放头跟随滚动可开关；所有快捷键在输入框中自动让位；拖动前暂停；**编辑命令提交时自动暂停并停在提交帧**（撤销/重做撤销的是 spec，不恢复播放状态） |
 | 渲染中心 | 单帧 PNG / 视频 MP4（H.264 + AAC）；全片或 `[from, to)` 区间、6s/10s 快捷片段、当前帧静帧；CRF、并发 1–4、分辨率倍率、响度归一化开关；输出路径限定 `out/` 或 `studio/exports/` 且校验扩展名；任务阶段/进度/日志/元数据；取消运行中/排队任务并清理输出；失败/取消任务重试（保留提交快照）；历史持久化 `studio/renders/jobs.json`，重启后未完成任务标为失败可重试；单帧与视频预览、打开输出 | 存在 schema/编译/诊断错误或缺失素材时 UI 阻止提交；仅警告时需勾选确认。队列默认并发 1，提交请求并发参数作用于 Remotion 内部渲染并发。同名输出覆盖，历史保留 |
@@ -71,8 +70,8 @@ Studio React UI (Vite)
 ### 明确未实现 / 故意只读（不伪造入口）
 
 - **时间轴多选与整组缩放**：`Shift` 选择多个动作/关键帧后可整组按帧移动；选中后在工具栏可用 ×0.5 / ×0.75 / ×1.5 / ×2 整组缩放（锚定组内最早起点，动作起点与时长按整数帧四舍五入，音频 `sourceOutFrame` 同步）；镜头、动作、字幕、音效轨均可在空白处拖出框选（Shift 追加）。跨场景选择、缩放后越界或与未选中动作重叠会被整条拒绝。
-- **镜头路径中间 step 关键帧只读**：镜头 action 的起点/终点关键帧可添加、拖动、复制、删除；多步 `payload.path` 的中间 step 只显示与定位（在 JSON/Inspector 中编辑 path）。
-- **narration 派生字幕、音乐/旁白轨只读**：由 `spec.narration` / `spec.music` 生成；时间轴可定位与预览，编辑需改 narration/music/JSON。显式 `caption` action 与音频 `audio` action 可完整移动/裁剪/切分/复制。
+- **镜头路径中间 step 可拖动**：起始/终点关键帧仍可添加、拖动、复制、删除；多步 `payload.path` 的中间 step 可拖动改步长，写入 `payload.pathStepFrames`（合计必须等于 `durationFrames`，越界/不合法会被整条拒绝）；step 的 target/zoom 仍可在 JSON/Inspector 编辑 path 数组。
+- **narration 字幕、旁白轨与音乐可编辑**：字幕/旁白拖动或裁剪会更新 `spec.narration.startMs/endMs`，文本编辑同步旁白；音乐轨移动/裁剪写 `music.startFrame/durationFrames`，音量/ducking 在 Inspector。显式 `caption`/`audio` action 仍走各自 action 事务。
 - **缓动曲线按单个 action 配置**：没有多关键帧曲线图或独立 keyframe 曲线手柄；元素 `easeBezier` 与 camera action 共用同一数学实现。
 - **画布内联编辑只支持 text 元素**：node/code/ui/chart 等结构化内容在 Inspector/JSON 编辑；内联编辑器 Enter/失焦提交，Esc 取消。
 - **音频不录制、不修改文件**：仅本地素材裁剪窗口（sourceIn/sourceOut）、timelineStart、音量、帧驱动淡入淡出；素材原文件不变。

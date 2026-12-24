@@ -9,6 +9,7 @@ import { prepareCodeTokens } from "../../src/prepare/codeTokens";
 import { formatDiagnostics, type Diagnostic } from "../../src/schema/diagnostics";
 import { VideoSpecSchema, type VideoSpec } from "../../src/schema/spec";
 import { normalizeLoudness, type LoudnessMeasurement } from "./loudness";
+import { resolveBrowserExecutable } from "./renderPreflight";
 import { StudioError } from "./security";
 import { missingAssetsFor, resolveOutputAbsolute, resolveOutputPath, studioPaths } from "./workspace";
 
@@ -67,6 +68,7 @@ export interface RenderJob {
   error?: string;
   diagnostics?: Diagnostic[];
   metadata?: RenderMetadata;
+  outputExists?: boolean;
   logs: string[];
 }
 
@@ -212,7 +214,12 @@ export class RenderQueue {
   }
 
   list(): RenderJob[] {
-    return [...this.jobs].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return [...this.jobs]
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((job) => ({
+        ...job,
+        outputExists: job.status === "done" && existsSync(resolve(this.root, job.request.outputPath)),
+      }));
   }
 
   get(id: string): RenderJob | undefined {
@@ -339,8 +346,22 @@ export class RenderQueue {
     if (existsSync(file) && statSync(file).size > 0) return file;
     const serveUrl = await this.ensureBundle();
     const inputProps = await this.buildInputProps(rawSpec);
-    const composition = await selectComposition({ serveUrl, id: "TechShort", inputProps });
-    await renderStill({ composition, serveUrl, output: file, frame, inputProps, imageFormat: "png" });
+    const browserExecutable = resolveBrowserExecutable();
+    const composition = await selectComposition({
+      serveUrl,
+      id: "TechShort",
+      inputProps,
+      ...(browserExecutable ? { browserExecutable } : {}),
+    });
+    await renderStill({
+      composition,
+      serveUrl,
+      output: file,
+      frame,
+      inputProps,
+      imageFormat: "png",
+      ...(browserExecutable ? { browserExecutable } : {}),
+    });
     return file;
   }
 
@@ -430,9 +451,20 @@ export class RenderQueue {
       this.setStage(job, "bundling", 0.08, "打包 Remotion bundle（首次较慢，随后复用）");
       const serveUrl = await this.ensureBundle();
       const inputProps = await this.buildInputProps(spec);
-      const composition = await selectComposition({ serveUrl, id: "TechShort", inputProps });
+      const browserExecutable = resolveBrowserExecutable();
+      const composition = await selectComposition({
+        serveUrl,
+        id: "TechShort",
+        inputProps,
+        ...(browserExecutable ? { browserExecutable } : {}),
+      });
       job.logs.push(
         `Remotion composition ${composition.id}: ${composition.width}x${composition.height}@${composition.fps} · ${composition.durationInFrames} 帧`,
+      );
+      job.logs.push(
+        browserExecutable
+          ? `本地浏览器: ${browserExecutable}`
+          : "本地浏览器: 未指定 STUDIO_BROWSER_EXECUTABLE，使用 Remotion 自动下载/缓存",
       );
       mkdirSync(dirname(outputAbs), { recursive: true });
 
@@ -448,6 +480,7 @@ export class RenderQueue {
           cancelSignal,
           scale: request.scale ?? 1,
           overwrite: true,
+          ...(resolveBrowserExecutable() ? { browserExecutable: resolveBrowserExecutable() as string } : {}),
         });
         this.setStage(job, "probing", 0.92, "读取输出文件元数据");
         const metadata = probeFile(outputAbs, "still");
@@ -481,6 +514,7 @@ export class RenderQueue {
         scale: request.scale ?? 1,
         overwrite: true,
         cancelSignal,
+        ...(resolveBrowserExecutable() ? { browserExecutable: resolveBrowserExecutable() as string } : {}),
         ffmpegOverride: ({ type, args }) => {
           if (type !== "pre-stitcher") return args;
           const output = args[args.length - 1];

@@ -93,6 +93,7 @@ export interface RenderJob {
   finishedAt?: string;
   error?: string;
   logs: string[];
+  outputExists?: boolean;
   metadata?: {
     file: string;
     bytes: number;

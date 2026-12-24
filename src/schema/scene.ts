@@ -70,5 +70,9 @@ export const MusicSchema = z.object({
   volume: z.number().min(0).max(1).default(0.2),
   /** Music volume while narration is speaking. */
   duckTo: z.number().min(0).max(1).default(0.06),
+  /** Optional global start (frames); defaults to the whole timeline. */
+  startFrame: z.number().int().min(0).optional(),
+  /** Optional length in frames; defaults to end of timeline. */
+  durationFrames: z.number().int().min(1).optional(),
 });
 export type Music = z.infer<typeof MusicSchema>;

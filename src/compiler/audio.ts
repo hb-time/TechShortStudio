@@ -64,10 +64,18 @@ export function compileAudioEvents(params: {
   }
 
   if (params.music) {
-    const boundaries = new Set<number>([0, params.durationInFrames]);
+    const musicStart = Math.max(0, Math.min(params.durationInFrames, Math.round(params.music.startFrame ?? 0)));
+    const musicEnd = Math.max(
+      musicStart,
+      Math.min(
+        params.durationInFrames,
+        musicStart + Math.round(params.music.durationFrames ?? params.durationInFrames - musicStart),
+      ),
+    );
+    const boundaries = new Set<number>([musicStart, musicEnd]);
     for (const voice of voiceRanges) {
-      if (voice.start > 0 && voice.start < params.durationInFrames) boundaries.add(voice.start);
-      if (voice.end > 0 && voice.end < params.durationInFrames) boundaries.add(voice.end);
+      if (voice.start > musicStart && voice.start < musicEnd) boundaries.add(voice.start);
+      if (voice.end > musicStart && voice.end < musicEnd) boundaries.add(voice.end);
     }
     const sorted = [...boundaries].sort((a, b) => a - b);
     const segments: { range: FrameRange; volume: number; ducked: boolean }[] = [];
@@ -94,8 +102,8 @@ export function compileAudioEvents(params: {
         range: segment.range,
         volume: segment.volume,
         kind: "music",
-        sourceInFrame: segment.range.start,
-        sourceOutFrame: segment.range.end,
+        sourceInFrame: segment.range.start - musicStart,
+        sourceOutFrame: segment.range.end - musicStart,
         fadeInFrames: 0,
         fadeOutFrames: 0,
         ducked: segment.ducked,

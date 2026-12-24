@@ -181,8 +181,36 @@ describe("studio editor command transactions", () => {
     expect(JSON.stringify(spec)).toBe(before);
   });
 
-  it("scales a selected action group around its start and syncs audio source windows", () => {
+  it("edits narration timing/text and the music window as transactions", () => {
     const spec = cloneRest();
+    const before = JSON.stringify(spec);
+    const narration = apply(spec, { type: "updateNarration", narrationId: "n1", patch: { endMs: 1800, text: "更新后的旁白" } });
+    expect(narration.ok).toBe(true);
+    if (!narration.ok) return;
+    expect(narration.spec.narration.find((item) => item.id === "n1")).toMatchObject({
+      endMs: 1800,
+      text: "更新后的旁白",
+    });
+    expect(JSON.stringify(spec)).toBe(before);
+
+    const zeroLength = apply(spec, { type: "updateNarration", narrationId: "n1", patch: { endMs: 0 } });
+    expect(zeroLength.ok).toBe(false);
+    if (!zeroLength.ok) expect(zeroLength.code).toBe("NARRATION_FRAME");
+    const beyond = apply(spec, { type: "updateNarration", narrationId: "n1", patch: { endMs: 60000 } });
+    expect(beyond.ok).toBe(false);
+    if (!beyond.ok) expect(beyond.code).toBe("NARRATION_FRAME");
+
+    const music = apply(spec, { type: "updateMusic", patch: { startFrame: 30, durationFrames: 300, volume: 0.3 } });
+    expect(music.ok).toBe(true);
+    if (!music.ok) return;
+    expect(music.spec.music).toMatchObject({ startFrame: 30, durationFrames: 300, volume: 0.3 });
+    const musicOverrun = apply(spec, { type: "updateMusic", patch: { startFrame: 1080, durationFrames: 100 } });
+    expect(musicOverrun.ok).toBe(false);
+    if (!musicOverrun.ok) expect(musicOverrun.code).toBe("MUSIC_FRAME");
+    expect(JSON.stringify(spec)).toBe(before);
+  });
+
+  it("scales a selected action group around its start and syncs audio source windows", () => {    const spec = cloneRest();
     const scene = sceneOf(spec, "problem");
     scene.actions = [
       { id: "cap-a", kind: "caption", atFrame: 4, durationFrames: 20, easing: "easeInOut", payload: { text: "A" } },

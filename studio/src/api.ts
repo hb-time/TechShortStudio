@@ -85,6 +85,15 @@ export const api = {
     request<{ peaks: number[] }>(`/api/audio/waveform?path=${encodeURIComponent(path)}&bins=${bins}`),
   submitJob: (spec: unknown, renderRequest: import("./types").RenderRequest) =>
     request<{ job: import("./types").RenderJob }>("/api/render/jobs", { method: "POST", body: JSON.stringify({ spec, request: renderRequest }) }),
+  renderPreflight: () =>
+    request<{
+      preflight: {
+        ok: boolean;
+        node: string;
+        browserExecutable: string | null;
+        checks: { id: string; ok: boolean; state: string; detail: string; source: string }[];
+      };
+    }>("/api/render/preflight"),
   jobs: () => request<{ jobs: import("./types").RenderJob[] }>("/api/render/jobs"),
   cancelJob: (id: string) => request<{ job: import("./types").RenderJob }>(`/api/render/jobs/${id}/cancel`, { method: "POST", body: "{}" }),
   retryJob: (id: string) => request<{ job: import("./types").RenderJob }>(`/api/render/jobs/${id}/retry`, { method: "POST", body: "{}" }),

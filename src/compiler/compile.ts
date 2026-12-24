@@ -119,10 +119,12 @@ function compileCameraKeyframes(params: {
               zoom: cameraZoom(action.payload),
             },
           ];
-    const durations = splitPathDuration(
-      Math.max(0, entry.globalEnd - entry.globalStart),
-      steps.length,
-    );
+    const durations =
+      action.payload.pathStepFrames &&
+      action.payload.pathStepFrames.length === steps.length &&
+      action.payload.pathStepFrames.reduce((sum, value) => sum + value, 0) === Math.max(0, entry.globalEnd - entry.globalStart)
+        ? action.payload.pathStepFrames
+        : splitPathDuration(Math.max(0, entry.globalEnd - entry.globalStart), steps.length);
     let cursor = entry.globalStart;
     steps.forEach((step, index) => {
       const target = step.targetId

@@ -35,6 +35,10 @@ export interface Selection {
   actionId: string | null;
   /** Multi-selection of actions/keyframes. */
   actionIds?: string[];
+  /** Selected narration entry (caption/voice lane). */
+  narrationId?: string | null;
+  /** Selected background music track. */
+  musicSelected?: boolean;
 }
 
 export interface StudioState {
@@ -662,6 +666,8 @@ export class StudioStore {
     const elementIds = (selection.elementIds ?? []).filter((id) => scene?.elements.some((e) => e.id === id));
     const actionId = scene?.actions.some((a) => a.id === selection.actionId) ? selection.actionId : null;
     const actionIds = (selection.actionIds ?? []).filter((id) => scene?.actions.some((a) => a.id === id));
+    const narrationId = spec.narration.some((item) => item.id === selection.narrationId) ? selection.narrationId : null;
+    const musicSelected = Boolean(spec.music) && Boolean(selection.musicSelected);
     this.set({
       spec,
       dirty: savedJson === null ? true : JSON.stringify(spec) !== savedJson,
@@ -674,7 +680,7 @@ export class StudioStore {
       missingAssets: missing,
       undoCount: this.undoStack.length,
       redoCount: this.redoStack.length,
-      selection: { sceneId: activeSceneId, elementId, elementIds, actionId, actionIds },
+      selection: { sceneId: activeSceneId, elementId, elementIds, actionId, actionIds, narrationId, musicSelected },
     });
     void label;
     this.clearRecoveryWhenClean(spec);
@@ -716,6 +722,10 @@ export class StudioStore {
         if (!opts.silent) this.toast("warn", pick(this.state.lang, `轨道 ${track} 已锁定，无法添加动作。`, `Track ${track} is locked; cannot add actions.`));
         return false;
       }
+    }
+    if ((command.type === "updateNarration" || command.type === "updateMusic") && trackLocks.audio) {
+      if (!opts.silent) this.toast("warn", pick(this.state.lang, "音频轨道已锁定，无法编辑旁白/音乐。", "Audio track is locked; narration/music edits are blocked."));
+      return false;
     }
     const allElementIds = trackLocks.objects ? current.scenes.flatMap((scene) => scene.elements.map((element) => element.id)) : this.state.editorLocked;
     const actionIds: string[] = [];
@@ -920,7 +930,7 @@ export class StudioStore {
       return;
     }
     if (!additive) {
-      this.set({ selection: { ...selection, elementId, elementIds: [elementId], actionId: null, actionIds: [] } });
+      this.set({ selection: { ...selection, elementId, elementIds: [elementId], actionId: null, actionIds: [], narrationId: null, musicSelected: false } });
       return;
     }
     const current = selection.elementIds ?? (selection.elementId ? [selection.elementId] : []);
@@ -932,6 +942,8 @@ export class StudioStore {
         elementIds: next,
         actionId: null,
         actionIds: [],
+        narrationId: null,
+        musicSelected: false,
       },
     });
   }
@@ -960,6 +972,8 @@ export class StudioStore {
             elementIds: exists && targetId ? [targetId] : this.state.selection.elementIds ?? [],
             actionId: actionIds.includes(actionId) ? actionId : (actionIds[actionIds.length - 1] ?? null),
             actionIds,
+            narrationId: null,
+            musicSelected: false,
           },
         });
         return;
@@ -968,7 +982,7 @@ export class StudioStore {
   }
 
   clearSelection(): void {
-    this.set({ selection: { ...this.state.selection, elementId: null, elementIds: [], actionId: null, actionIds: [] } });
+    this.set({ selection: { ...this.state.selection, elementId: null, elementIds: [], actionId: null, actionIds: [], narrationId: null, musicSelected: false } });
   }
 
   selectActions(actionIds: string[], sceneId: string | null = null, additive = false): void {
@@ -983,6 +997,8 @@ export class StudioStore {
         actionIds: next,
         elementId: null,
         elementIds: [],
+        narrationId: null,
+        musicSelected: false,
       },
     });
   }
@@ -998,6 +1014,38 @@ export class StudioStore {
         sceneId: sceneId ?? selection.sceneId,
         elementId: next[next.length - 1] ?? null,
         elementIds: next,
+        actionId: null,
+        actionIds: [],
+        narrationId: null,
+        musicSelected: false,
+      },
+    });
+  }
+
+  selectNarration(narrationId: string | null): void {
+    const selection = this.state.selection;
+    this.set({
+      selection: {
+        ...selection,
+        narrationId,
+        musicSelected: false,
+        elementId: null,
+        elementIds: [],
+        actionId: null,
+        actionIds: [],
+      },
+    });
+  }
+
+  selectMusic(): void {
+    const selection = this.state.selection;
+    this.set({
+      selection: {
+        ...selection,
+        narrationId: null,
+        musicSelected: true,
+        elementId: null,
+        elementIds: [],
         actionId: null,
         actionIds: [],
       },
@@ -1432,6 +1480,14 @@ export class StudioStore {
     const actionIds = this.selectedActionIds();
     if (actionIds.length === 0) return;
     this.executeCommand({ type: "scaleActions", actionIds, factor });
+  }
+
+  updateNarration(narrationId: string, patch: Record<string, unknown>): boolean {
+    return this.executeCommand({ type: "updateNarration", narrationId, patch });
+  }
+
+  updateMusic(patch: Record<string, unknown>): boolean {
+    return this.executeCommand({ type: "updateMusic", patch });
   }
 
   splitSelectedCaptionAtPlayhead(): void {

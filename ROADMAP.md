@@ -2,7 +2,7 @@
 
 原则：已交付的能力都经过本地验证；未完成项不写成已完成。
 
-## v0.3（当前版本）：Remotion Studio 工作台（已交付）
+## v3.0（当前版本）：TechShort Studio 3.0（已交付）
 
 **主题：同一引擎之上的本地可视化作者层**。完整文档、完成矩阵与限制见 [docs/studio.md](./docs/studio.md)。
 
@@ -14,7 +14,7 @@
 - **项目管理与分镜**：示例/Studio 项目列表、新建/复制、另存为（示例覆盖确认）、快照与回滚、崩溃恢复草稿；真实 `renderStill` 场景缩略图、Markdown/SRT 导出；素材上传/替换/波形（白名单 + 危险 SVG 拒绝）。
 - **渲染中心**：本地队列（`@remotion/bundler` 缓存 + `renderStill` / `renderMedia`）、阶段/进度/日志/ffprobe 元数据、响度归一化、取消清理、重试、历史持久化、提交时 spec 快照冻结；默认并发 1。
 - **安全**：API 请求头 + Origin 校验；媒体只读查询令牌仅限 `/api/media/file`；`resolveInside` + realpath 约束路径；JSON/上传大小限制；覆盖示例需显式确认并先建快照。
-- **验证**：`npm run studio:e2e` **337 项**（Edge 208 + 129）真实浏览器 + 真实渲染检查通过；同一套 129 项编辑闭环在 **Chromium 121 / Firefox 162 / WebKit 27.2** 全量通过，四引擎各 13 项冒烟；含 `tests/studioCommands`/`easing` 单元。证据见 `docs/studio/`（截图、summary、各浏览器 summary 与冒烟 JSON、Player/still 同帧对照、1080×1920 静帧与 6 秒/2 秒 H.264/AAC 样片）。
+- **验证**：`npm run studio:e2e` **337 项**（Edge 208 + 129）真实浏览器 + 真实渲染检查通过；同一套 129 项编辑闭环在 **Chromium 121 / Firefox 162 / WebKit 27.2** 全量通过，四引擎各 13 项冒烟；**Studio 3.0 另加 `npm run studio:acceptance` 61 项 + 450 帧真实 PNG/MP4 导出**（[STUDIO_3_0_ACCEPTANCE.md](./STUDIO_3_0_ACCEPTANCE.md)）；含 `tests/studioCommands`/`easing`/`studio30` 单元。证据见 `docs/studio/`（截图、summary、各浏览器 summary 与冒烟 JSON、Player/still 同帧对照、1080×1920 静帧与 6 秒/2 秒 H.264/AAC 样片）。
 
 ## v0.2 生产特性（已交付）
 

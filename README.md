@@ -1,4 +1,4 @@
-﻿# TechShort Engine（v0.3）：Remotion 技术短视频引擎 + 本地 Studio
+﻿# TechShort Engine（v3.0）：Remotion 技术短视频引擎 + 本地 Studio
 
 [![CI](https://github.com/hb-time/TechShortStudio/actions/workflows/ci.yml/badge.svg)](https://github.com/hb-time/TechShortStudio/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
@@ -79,7 +79,7 @@ npm run device:cover -- --file out/rest-api.mp4 --spec examples/rest-api.json --
 含音频的输出默认经过确定性的响度归一化：ebur128 实测 → 增益 + 真峰值限制器 → 复测（最多 3 轮），视频流直接复制。
 `qa` 可加 `--no-loudness` 跳过响度检查，或用 `--from/--to` 检查片段。
 
-## Remotion Studio 工作台（v0.3，新增）
+## Remotion Studio 工作台（v3.0）
 
 `npm run studio` 仍是官方 Remotion Studio；新增的 **TechShort Studio 本地工作台**是完全自研的作者层（Vite + React 19 + `@remotion/player` + 本地 Node 服务），复用同一 `VideoSpec` / 编译器 / `Timeline` / `TechShort` composition，不改已有 CLI 与成片渲染行为。
 
@@ -89,6 +89,7 @@ npm run studio:web       # 启动本地服务 http://127.0.0.1:4310（仅 localh
 npm run studio:web -- --port 4311   # 自定义端口
 npm run studio:e2e       # 构建 + 真实 Edge/Chromium + 真实 Remotion 渲染：Edge 208 + 129 = 337 项 E2E（约 3 分钟）
                          # Chromium/Firefox/WebKit 各跑同一套 129 项：$env:STUDIO_E2E_BROWSER="firefox"; node node_modules/tsx/dist/cli.mjs studio/e2e/editing.e2e.ts
+npm run studio:acceptance  # 450 帧 / 15s / 130 BPM 真实验收（61 项，见 STUDIO_3_0_ACCEPTANCE.md）
 npm run studio:smoke     # 四浏览器冒烟（默认本机 Edge；STUDIO_E2E_BROWSER=edge|chromium|firefox|webkit）
 ```
 
@@ -107,10 +108,10 @@ npm run studio:smoke     # 四浏览器冒烟（默认本机 Edge；STUDIO_E2E_B
 
 **安全与数据**：服务只监听 `127.0.0.1`；API 需要 `x-techshort-studio: techshort-studio` 请求头并校验 Origin；`/api/media/file` 额外允许 `?token=` 仅用于 `<img>/<video>/<audio>` 只读播放；文件读写用 `resolveInside` 限制在项目/媒体前缀并校验符号链接逃逸；覆盖 `examples/` 必须显式确认且先写快照。`Project = VideoSpec + UI 状态`，UI 状态不写入文件；所有渲染仍由确定性引擎完成（JSON 不执行代码）。v0.3 增量字段（`actions[].easingBezier`、音频 `sourceInFrame/sourceOutFrame/fadeInFrames/fadeOutFrames`、`scenes[].hideElements`）均为可选，旧 0.1/0.2 项目无需迁移即可加载。
 
-**完整文档**：[docs/studio.md](./docs/studio.md)（架构、API、完成矩阵、安全边界、未实现/只读清单、E2E 记录）。
+**完整文档**：[docs/studio.md](./docs/studio.md)（架构、API、完成矩阵、安全边界、未实现/只读清单、E2E 记录）。**Studio 3.0 验收**：[STUDIO_3_0_ACCEPTANCE.md](./STUDIO_3_0_ACCEPTANCE.md)（61 项真实验收 + 450 帧导出）。
 **证据**：`docs/studio/e2e-summary.json`（208 检查）、`editing-summary.json`（129 检查，含对齐/分布/批量复制删除/播放时编辑暂停/字幕与音效轨框选/整组时长缩放）、`editing-summary-chromium.json` / `-firefox.json` / `-webkit.json`（同套 129 项）、`01-workspace-1366.png`、`02-workspace-1920.png`、`03-storyboard-1366.png`、`04-render-center-1366.png`、`05-command-palette-1366.png`、`06-editing-1366.png`、`06-editing-chromium-1366.png` / `-firefox` / `-webkit`、`06-editing-player-frame45.png`、`07-browser-edge-1366.png`、`07-browser-chromium-1366.png`、`07-browser-firefox-1366.png`、`07-browser-webkit-1366.png`、`browser-smoke-edge.json`、`browser-smoke-chromium.json`、`browser-smoke-firefox.json`、`browser-smoke-webkit.json`、`evidence-still.png`、`evidence-clip.mp4`（1080×1920 / 30fps / 180 帧 / 6.00s / H.264+AAC / −15.1 LUFS / −1.5 dBTP）、`evidence-edit-still.png`（与 Player 同帧 45 的 1080×1920 真实渲染）、`evidence-edit-clip.mp4`（2 秒 / 60 帧 / H.264+AAC）。
 
-**如实说明的边界**：画布支持 Shift 多选/框选与批量移动、复制、删除、对齐、分布；时间轴镜头/动作/字幕/音效轨支持空白处框选（Shift 追加），选中动作可整组按 ×0.5/×0.75/×1.5/×2 缩放（跨场景、越界或与未选中动作重叠会被整条拒绝，不产生半更新）；镜头路径的中间 step 关键帧与 narration 派生字幕、音乐/旁白轨为只读定位（镜头起止关键帧可编辑，字幕/音效 action 可编辑）；缓动曲线按 action 配置，无多关键帧曲线图；无音频录制/波形编辑，只有本地素材裁剪窗口；Safari 真机/iOS 触摸与音频按维护者决定暂缓验证（WebKit 引擎无头全量通过）；无账号/云/协作。所有不可用入口均禁用或隐藏，不显示假进度/假数据。运行时目录（`studio/projects/` 内容、`studio/cache/`、`studio/renders/`、`studio/snapshots/`、`studio/recovery/`、`studio/exports/`、`studio/dist/`）已加入 `.gitignore`，首次启动自动创建。
+**如实说明的边界**：画布支持 Shift 多选/框选与批量移动、复制、删除、对齐、分布；时间轴镜头/动作/字幕/音效轨支持空白处框选（Shift 追加），选中动作可整组按 ×0.5/×0.75/×1.5/×2 缩放（跨场景、越界或与未选中动作重叠会被整条拒绝，不产生半更新）；镜头路径中间 step 可拖动改步长；narration 字幕/旁白轨可移动、裁剪、改文本，音乐轨可移动/裁剪/音量/ducking；缓动曲线按 action 配置，无逐 step 独立曲线；无音频录制/波形编辑，只有本地素材裁剪窗口；Safari 真机/iOS 触摸与音频按维护者决定暂缓验证（WebKit 引擎无头全量通过）；无账号/云/协作。所有不可用入口均禁用或隐藏，不显示假进度/假数据。运行时目录（`studio/projects/` 内容、`studio/cache/`、`studio/renders/`、`studio/snapshots/`、`studio/recovery/`、`studio/exports/`、`studio/dist/`）已加入 `.gitignore`，首次启动自动创建。
 
 ## v0.2 新特性
 

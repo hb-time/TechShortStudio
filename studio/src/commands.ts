@@ -42,6 +42,8 @@ export type EditorCommand =
   | { type: "splitCaption"; sceneId: string; actionId: string; splitAtFrame: number }
   | { type: "deleteActions"; actionIds: string[] }
   | { type: "duplicateActions"; actionIds: string[] }
+  | { type: "updateNarration"; narrationId: string; patch: Record<string, unknown> }
+  | { type: "updateMusic"; patch: Record<string, unknown> }
   | { type: "updateScene"; sceneId: string; patch: Record<string, unknown> };
 
 export type CommandResult =
@@ -631,6 +633,39 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       }
       const result = validateResult(draft, beforeCompiled, "duplicateActions");
       return result.ok ? { ...result, createdActionIds: created, message: `复制 ${created.length} 个动作` } : result;
+    }
+    case "updateNarration": {
+      const item = draft.narration.find((entry) => entry.id === command.narrationId);
+      if (!item) return fail("NARRATION_NOT_FOUND", `旁白 ${command.narrationId} 不存在`);
+      if (typeof command.patch.id === "string" && command.patch.id !== item.id) return fail("ID_IMMUTABLE", "不能修改旁白 id");
+      Object.assign(item, command.patch);
+      if (typeof item.text !== "string" || item.text.trim().length === 0) return fail("NARRATION_TEXT", "旁白文本不能为空");
+      if (!Number.isFinite(item.startMs) || !Number.isFinite(item.endMs)) return fail("NARRATION_FRAME", "旁白时间必须是有限毫秒");
+      if (item.startMs < 0) return fail("NARRATION_FRAME", "旁白起点不能为负");
+      const fps = draft.output.fps;
+      const minMs = (1000 / fps) * 0.5;
+      if (item.endMs - item.startMs < minMs) return fail("NARRATION_FRAME", "旁白至少 1 帧");
+      const totalFrames = draft.scenes.reduce((sum, scene) => sum + scene.durationFrames, 0);
+      if ((item.endMs / 1000) * fps > totalFrames + 0.5) return fail("NARRATION_FRAME", "旁白超出时间轴末尾");
+      const result = validateResult(draft, beforeCompiled, "updateNarration");
+      return result.ok ? { ...result, message: `更新旁白 ${item.id}` } : result;
+    }
+    case "updateMusic": {
+      if (!draft.music) return fail("MUSIC_MISSING", "当前项目没有背景音乐");
+      const music = draft.music;
+      if (typeof command.patch.assetId === "string" && command.patch.assetId !== music.assetId) {
+        const asset = draft.assets.find((item) => item.id === command.patch.assetId);
+        if (!asset || asset.type !== "audio") return fail("MUSIC_ASSET", `音乐素材 ${command.patch.assetId} 不存在或不是音频`);
+      }
+      Object.assign(music, command.patch);
+      const totalFrames = draft.scenes.reduce((sum, scene) => sum + scene.durationFrames, 0);
+      const start = music.startFrame ?? 0;
+      const duration = music.durationFrames ?? totalFrames - start;
+      if (!Number.isInteger(start) || start < 0 || start >= totalFrames) return fail("MUSIC_FRAME", "音乐起点必须是时间轴内的整数帧");
+      if (!Number.isInteger(duration) || duration < 1) return fail("MUSIC_FRAME", "音乐时长至少 1 帧");
+      if (start + duration > totalFrames) return fail("MUSIC_FRAME", "音乐超出时间轴末尾");
+      const result = validateResult(draft, beforeCompiled, "updateMusic");
+      return result.ok ? { ...result, message: "更新背景音乐" } : result;
     }
     case "updateScene": {
       const scene = findScene(draft, command.sceneId);

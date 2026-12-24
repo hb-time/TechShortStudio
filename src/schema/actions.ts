@@ -145,6 +145,8 @@ export const CameraActionSchema = z.object({
       .min(1)
       .max(4)
       .optional(),
+    /** Optional per-step durations (must sum to durationFrames). */
+    pathStepFrames: z.array(z.number().int().min(1)).max(4).optional(),
   }),
 });
 

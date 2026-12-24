@@ -1,0 +1,366 @@
+{
+  "schemaVersion": "0.2",
+  "id": "studio-3-0-acceptance",
+  "language": "zh-CN",
+  "topic": "15 秒 / 30fps / 130 BPM 验收工程",
+  "audience": "开发者",
+  "keyQuestion": "Studio 3.0 能否真实编辑并导出 450 帧带音轨成片？",
+  "takeaway": "编辑、保存、重开、PNG 与带音轨 MP4 都可复现。",
+  "template": "mechanism",
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "format": "mp4"
+  },
+  "themeId": "clean-light",
+  "targetDurationSec": 15,
+  "bpm": 130,
+  "beatOffsetSec": 0,
+  "sources": [],
+  "assets": [
+    {
+      "id": "bgm-calm",
+      "localPath": "assets/audio/bgm-calm-120.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "scripts/make-bgm.mjs 本地合成",
+      "synthetic": true
+    },
+    {
+      "id": "sfx-click",
+      "localPath": "assets/audio/click.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "scripts/make-assets.mjs 本地合成",
+      "synthetic": true
+    }
+  ],
+  "narration": [
+    {
+      "id": "n1",
+      "text": "15 秒验收工程，450 帧，30fps。",
+      "startMs": 0,
+      "endMs": 3000
+    },
+    {
+      "id": "n2",
+      "text": "先看整体链路，再放大关键节点。",
+      "startMs": 3500,
+      "endMs": 7000,
+      "audioAssetId": "sfx-click"
+    },
+    {
+      "id": "n3",
+      "text": "镜头路径的中间步长可以拖动调整。",
+      "startMs": 7500,
+      "endMs": 11000
+    },
+    {
+      "id": "n4",
+      "text": "最后导出 PNG 与带 AAC 音轨的 MP4。",
+      "startMs": 11500,
+      "endMs": 14500
+    }
+  ],
+  "captions": {
+    "enabled": true,
+    "position": "bottom",
+    "maxLines": 2,
+    "style": "boxed"
+  },
+  "scenes": [
+    {
+      "id": "overview",
+      "kind": "mechanism",
+      "purpose": "先给出整体链路",
+      "durationFrames": 225,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "client"
+      ],
+      "contextIds": [
+        "title",
+        "flow-main",
+        "server"
+      ],
+      "elements": [
+        {
+          "id": "title",
+          "layer": 4,
+          "rect": {
+            "x": 132,
+            "y": 170,
+            "w": 816,
+            "h": 100
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "headline",
+          "content": "从请求到响应",
+          "align": "left",
+          "tone": "neutral",
+          "animation": "fade"
+        },
+        {
+          "id": "flow-main",
+          "layer": 1,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "flow",
+          "edges": [
+            {
+              "fromId": "client",
+              "toId": "server"
+            }
+          ],
+          "tone": "accent"
+        },
+        {
+          "id": "client",
+          "layer": 3,
+          "rect": {
+            "x": 132,
+            "y": 360,
+            "w": 816,
+            "h": 140
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "客户端",
+          "subtitle": "发起请求",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "server",
+          "layer": 3,
+          "rect": {
+            "x": 132,
+            "y": 600,
+            "w": 816,
+            "h": 140
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "服务器",
+          "subtitle": "处理请求",
+          "tone": "neutral",
+          "variant": "card"
+        }
+      ],
+      "actions": [
+        {
+          "id": "flow-1",
+          "atFrame": 20,
+          "durationFrames": 30,
+          "easing": "easeInOut",
+          "targetId": "flow-main",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "client",
+            "toNodeId": "server"
+          }
+        },
+        {
+          "id": "server-state",
+          "atFrame": 50,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "targetId": "server",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "已响应"
+          }
+        },
+        {
+          "id": "accept-click",
+          "kind": "audio",
+          "atFrame": 60,
+          "durationFrames": 8,
+          "easing": "linear",
+          "payload": {
+            "assetId": "sfx-click",
+            "volume": 0.5
+          }
+        }
+      ],
+      "narrationIds": [
+        "n1",
+        "n2",
+        "n3"
+      ],
+      "sourceIds": [],
+      "props": {
+        "legend": false
+      }
+    },
+    {
+      "id": "conclusion",
+      "kind": "mechanism",
+      "purpose": "回扣结论",
+      "durationFrames": 225,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "takeaway"
+      ],
+      "contextIds": [
+        "title",
+        "flow-main",
+        "req",
+        "res"
+      ],
+      "elements": [
+        {
+          "id": "title",
+          "layer": 4,
+          "rect": {
+            "x": 132,
+            "y": 170,
+            "w": 816,
+            "h": 100
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "headline",
+          "content": "记住这条链路",
+          "align": "left",
+          "tone": "neutral",
+          "animation": "fade"
+        },
+        {
+          "id": "flow-main",
+          "layer": 1,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "flow",
+          "edges": [
+            {
+              "fromId": "req",
+              "toId": "res"
+            }
+          ],
+          "tone": "accent"
+        },
+        {
+          "id": "req",
+          "layer": 3,
+          "rect": {
+            "x": 132,
+            "y": 360,
+            "w": 816,
+            "h": 140
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "请求先到服务器",
+          "subtitle": "GET /items",
+          "tone": "accent",
+          "variant": "card"
+        },
+        {
+          "id": "res",
+          "layer": 3,
+          "rect": {
+            "x": 132,
+            "y": 600,
+            "w": 816,
+            "h": 140
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "响应再更新界面",
+          "subtitle": "200 OK",
+          "tone": "success",
+          "variant": "card"
+        },
+        {
+          "id": "takeaway",
+          "layer": 4,
+          "rect": {
+            "x": 132,
+            "y": 860,
+            "w": 816,
+            "h": 160
+          },
+          "bleed": false,
+          "type": "text",
+          "role": "title",
+          "content": "在这里写一句结论",
+          "align": "left",
+          "tone": "neutral",
+          "animation": "fade"
+        }
+      ],
+      "actions": [
+        {
+          "id": "flow-2",
+          "atFrame": 10,
+          "durationFrames": 30,
+          "easing": "easeInOut",
+          "targetId": "flow-main",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "req",
+            "toNodeId": "res"
+          }
+        },
+        {
+          "id": "accept-camera-path",
+          "kind": "camera",
+          "atFrame": 0,
+          "durationFrames": 225,
+          "easing": "easeInOut",
+          "payload": {
+            "path": [
+              {
+                "targetId": "req",
+                "preset": "overview"
+              },
+              {
+                "targetId": "res",
+                "preset": "overview"
+              }
+            ],
+            "pathStepFrames": [
+              100,
+              125
+            ]
+          }
+        }
+      ],
+      "narrationIds": [
+        "n3",
+        "n4"
+      ],
+      "sourceIds": [],
+      "props": {
+        "legend": false
+      }
+    }
+  ],
+  "music": {
+    "assetId": "bgm-calm",
+    "volume": 0.28,
+    "duckTo": 0.08,
+    "startFrame": 0,
+    "durationFrames": 450
+  }
+}

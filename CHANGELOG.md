@@ -4,6 +4,41 @@ All notable changes are listed here. Dates use the local development date.
 This file records verified behavior, not planned work; see
 [ROADMAP.md](./ROADMAP.md) for future candidates.
 
+## 3.0.0 — 2026-12-24
+
+### Added
+
+- Render environment preflight (`GET /api/render/preflight`, render-center UI)
+  covering Node, ffmpeg, ffprobe, and an optional pinned Chromium via
+  `STUDIO_BROWSER_EXECUTABLE` / `REMOTION_BROWSER_EXECUTABLE`.
+- Real 450-frame acceptance project `examples/studio-3-0-acceptance.json`
+  (15s / 30fps / 130 BPM) with music, narration captions, a voice clip, SFX and
+  a two-step camera path; Studio still + 450-frame H.264/AAC export verified.
+- Timeline editing for narration captions and voice clips (`updateNarration`),
+  timed music windows (`updateMusic` with `startFrame`/`durationFrames`),
+  and draggable camera path step durations (`pathStepFrames`).
+- Element rotation (schema, renderer, canvas overlay, Inspector), Chinese IME
+  composition guard in inline text and inspector fields, narrow-window layout
+  rules at 1280/1024/820px.
+- `studio/e2e/studio30.e2e.ts` (61 checks) and `STUDIO_3_0_ACCEPTANCE.md`;
+  Studio 3.0 version label is sourced from `studio/src/version.ts`.
+- Render job list exposes `outputExists` so deleted outputs no longer render
+  broken preview requests.
+
+### Changed
+
+- Version unified to 3.0.0 (package, lockfile, status bar, docs).
+- Preflight treats an unpinned browser as a Remotion auto-download (network /
+  write permission) and pins a local browser when the environment variable is
+  set; missing environment is reported separately from spec errors.
+
+### Known limits
+
+- P1.5 per-step/multi-keyframe easing editor is still partial (per-action
+  cubic-bezier only).
+- P1.6 60s / 120+ element performance timings are not measured yet.
+- Safari real-device / iOS verification remains deliberately deferred.
+
 ## 0.3.3 — 2026-12-24
 
 ### Added

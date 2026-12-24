@@ -811,6 +811,20 @@ export function validateSpec(
             }
           };
           if (action.payload.path) {
+            if (action.payload.pathStepFrames) {
+              if (action.payload.pathStepFrames.length !== action.payload.path.length) {
+                error("CAMERA_STEPS", `camera ${action.id} 的 pathStepFrames 长度必须等于路径步数`, { sceneId: scene.id, actionId: action.id });
+              } else {
+                const stepTotal = action.payload.pathStepFrames.reduce((sum, value) => sum + value, 0);
+                if (stepTotal !== action.durationFrames) {
+                  error(
+                    "CAMERA_STEPS",
+                    `camera ${action.id} 的 pathStepFrames 合计 ${stepTotal} 必须等于 durationFrames ${action.durationFrames}`,
+                    { sceneId: scene.id, actionId: action.id },
+                  );
+                }
+              }
+            }
             if (action.payload.targetId) {
               error(
                 "CAMERA_PAYLOAD",
@@ -1038,6 +1052,13 @@ export function validateSpec(
     }
     if (spec.music.duckTo > spec.music.volume) {
       warn("MUSIC_DUCK", "music.duckTo 高于 music.volume，旁白出现时反而更响");
+    }
+    const musicStart = spec.music.startFrame ?? 0;
+    const musicDuration = spec.music.durationFrames ?? totalFrames - musicStart;
+    if (!Number.isInteger(musicStart) || musicStart < 0 || musicStart >= totalFrames) {
+      error("MUSIC_FRAME", `music.startFrame ${musicStart} 必须位于 [0, ${totalFrames})`);
+    } else if (!Number.isInteger(musicDuration) || musicDuration < 1 || musicStart + musicDuration > totalFrames) {
+      error("MUSIC_FRAME", `music 窗口 [${musicStart}, ${musicStart + musicDuration}) 必须位于 [0, ${totalFrames}]`);
     }
   }
 

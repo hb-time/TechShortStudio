@@ -6,6 +6,7 @@ import { lintDesign } from "../../src/compiler/designLint";
 import { formatDiagnostics, type Diagnostic } from "../../src/schema/diagnostics";
 import { VideoSpecSchema } from "../../src/schema/spec";
 import { RenderQueue, type RenderRequest } from "./renderQueue";
+import { runRenderPreflight } from "./renderPreflight";
 import { assertJsonSize, resolveInside, StudioError } from "./security";
 import {
   audioWaveform,
@@ -324,6 +325,9 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
         const file = url.searchParams.get("path") ?? "";
         const abs = resolveInside({ root, input: file, allowedPrefixes: MEDIA_PREFIXES, mustExist: true });
         return serveFileWithRange(req, res, abs, contentType(abs));
+      }
+      if (path === "/api/render/preflight" && method === "GET") {
+        return sendJson(res, 200, { preflight: runRenderPreflight() });
       }
       if (path === "/api/render/jobs" && method === "GET") {
         return sendJson(res, 200, { jobs: queue.list() });

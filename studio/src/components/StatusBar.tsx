@@ -1,5 +1,6 @@
 import { formatFrameTime } from "../model";
 import { pick } from "../i18n";
+import { APP_VERSION } from "../version";
 import { useStudioSelector, useStudioStore } from "../useStudio";
 
 export function StatusBar() {
@@ -52,7 +53,7 @@ export function StatusBar() {
       <button type="button" className="status-item status-link" onClick={() => store.setView("render")} title={pick(lang, "打开渲染中心", "Open render center")}>
         {s.jobs > 0 ? pick(lang, `⟳ 渲染中 ${s.jobs}`, `⟳ Rendering ${s.jobs}`) : pick(lang, "渲染队列空闲", "Render queue idle")}
       </button>
-      <span className="status-item">v0.3.0</span>
+      <span className="status-item">v{APP_VERSION}</span>
     </footer>
   );
 }

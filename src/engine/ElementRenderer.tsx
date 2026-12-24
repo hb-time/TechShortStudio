@@ -98,6 +98,7 @@ export function ElementRenderer({
         width: motion.rect.w,
         height: motion.rect.h,
         opacity: motion.presence,
+        ...(element.rotation ? { transform: `rotate(${element.rotation}deg)`, transformOrigin: "50% 50%" } : {}),
       }}
     >
       <FocusMask

@@ -77,10 +77,13 @@ function PropsTab() {
   const store = useStudioStore();
   const lang = useStudioSelector((state) => state.lang);
   const spec = useStudioSelector((state) => state.spec);
+  const timeline = useStudioSelector((state) => state.timeline);
   const selection = useStudioSelector((state) => state.selection);
   const specScene = spec?.scenes.find((sc) => sc.id === selection.sceneId) ?? null;
   const element = specScene?.elements.find((e) => e.id === selection.elementId) ?? null;
   const action = selection.actionId ? specScene?.actions.find((a) => a.id === selection.actionId) ?? null : null;
+  const narration = spec && selection.narrationId ? spec.narration.find((item) => item.id === selection.narrationId) ?? null : null;
+  const music = spec?.music && selection.musicSelected ? spec.music : null;
   if (!spec) return null;
 
   const updateSpec = (recipe: (draft: import("../../../src/schema/spec").VideoSpec) => void) => store.updateSpec(recipe);
@@ -140,6 +143,89 @@ function PropsTab() {
 
   return (
     <div className="stack inspector">
+      {narration ? (
+        <div className="inspector-head">
+          <div>
+            <div className="eyebrow">{pick(lang, "旁白 / 字幕条目", "Narration entry")}</div>
+            <strong>{narration.id}</strong>
+            <span className="type-chip">{pick(lang, "narration", "narration")}</span>
+          </div>
+          <button type="button" className="btn btn-tiny" onClick={() => store.clearSelection()}>
+            {pick(lang, "取消", "Clear")}
+          </button>
+        </div>
+      ) : null}
+      {narration ? (
+        <div className="field-grid">
+          <NumberField
+            label={pick(lang, "起点 (ms)", "Start (ms)")}
+            value={Math.round(narration.startMs)}
+            min={0}
+            step={1}
+            onCommit={(v) => store.updateNarration(narration.id, { startMs: v })}
+          />
+          <NumberField
+            label={pick(lang, "终点 (ms)", "End (ms)")}
+            value={Math.round(narration.endMs)}
+            min={1}
+            step={1}
+            onCommit={(v) => store.updateNarration(narration.id, { endMs: v })}
+          />
+          <TextField
+            label={pick(lang, "旁白文本（字幕同步）", "Narration text (caption syncs)")}
+            value={narration.text}
+            multiline
+            hint={pick(lang, "提交后字幕、旁白音频与 JSON 同步", "Caption, voice timing and JSON stay in sync")}
+            onCommit={(v) => store.updateNarration(narration.id, { text: v })}
+          />
+        </div>
+      ) : null}
+      {music ? (
+        <div className="inspector-head">
+          <div>
+            <div className="eyebrow">{pick(lang, "背景音乐", "Background music")}</div>
+            <strong>{music.assetId}</strong>
+            <span className="type-chip">{pick(lang, "music", "music")}</span>
+          </div>
+          <button type="button" className="btn btn-tiny" onClick={() => store.clearSelection()}>
+            {pick(lang, "取消", "Clear")}
+          </button>
+        </div>
+      ) : null}
+      {music ? (
+        <div className="field-grid">
+          <NumberField
+            label={pick(lang, "音乐起点 (帧)", "Music start (frames)")}
+            value={music.startFrame ?? 0}
+            min={0}
+            max={Math.max(0, (timeline?.durationInFrames ?? 1) - 1)}
+            onCommit={(v) => store.updateMusic({ startFrame: Math.round(v) })}
+          />
+          <NumberField
+            label={pick(lang, "音乐时长 (帧)", "Music duration (frames)")}
+            value={music.durationFrames ?? (timeline?.durationInFrames ?? 1) - (music.startFrame ?? 0)}
+            min={1}
+            max={timeline?.durationInFrames ?? 1}
+            onCommit={(v) => store.updateMusic({ durationFrames: Math.round(v) })}
+          />
+          <NumberField
+            label="Volume"
+            value={music.volume}
+            min={0}
+            max={1}
+            step={0.05}
+            onCommit={(v) => store.updateMusic({ volume: v })}
+          />
+          <NumberField
+            label="Duck to"
+            value={music.duckTo}
+            min={0}
+            max={1}
+            step={0.05}
+            onCommit={(v) => store.updateMusic({ duckTo: v })}
+          />
+        </div>
+      ) : null}
       {action ? (
         <ActionEditor
           key={action.id}
@@ -223,6 +309,15 @@ function PropsTab() {
           </div>
           <div className="field-grid">
             <NumberField label="Layer" value={element.layer} min={0} max={99} onCommit={(v) => updateElement((el) => { el.layer = Math.round(v); })} />
+            <NumberField
+              label={pick(lang, "旋转 (°)", "Rotation (°)")}
+              value={element.rotation ?? 0}
+              min={-180}
+              max={180}
+              step={1}
+              hint={pick(lang, "围绕矩形中心旋转，画布与最终渲染一致", "Rotates around the rect center in editor and render")}
+              onCommit={(v) => updateElement((el) => { el.rotation = v === 0 ? undefined : Math.round(v * 10) / 10; })}
+            />
             <TextField label="Label" value={element.label ?? ""} onCommit={(v) => updateElement((el) => { el.label = v || undefined; })} hint="可选：仅用于说明/诊断" />
           </div>
           <ElementFields element={element} update={updateElement} lang={lang} specAssets={spec.assets.map((a) => ({ id: a.id, type: a.type }))} scene={specScene} />

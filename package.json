@@ -1,9 +1,9 @@
 {
   "name": "techshort-engine",
-  "version": "0.3.3",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
-  "description": "Data-driven, locally verifiable Remotion engine and local Studio workbench for Chinese technical short videos (v0.3).",
+  "description": "Data-driven, locally verifiable Remotion engine and local TechShort Studio 3.0 workbench for Chinese technical short videos.",
   "engines": {
     "node": ">=20"
   },
@@ -33,6 +33,7 @@
     "studio:build": "vite build --config studio/vite.config.ts",
     "studio:web": "tsx studio/server/main.ts",
     "studio:e2e": "npm run studio:build && tsx studio/e2e/studio.e2e.ts && tsx studio/e2e/editing.e2e.ts",
+    "studio:acceptance": "npm run studio:build && tsx studio/e2e/studio30.e2e.ts",
     "studio:smoke": "npm run studio:build && tsx studio/e2e/browser-smoke.e2e.ts",
     "still": "tsx scripts/still.ts",
     "render": "tsx scripts/render.ts",

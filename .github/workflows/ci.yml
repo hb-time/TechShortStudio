@@ -23,7 +23,7 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
-      - run: npm run validate -- examples/rest-api.json examples/comparison.json examples/code-execution.json examples/product-demo.json examples/data-story.json examples/v02-features.json
+      - run: npm run validate -- examples/rest-api.json examples/comparison.json examples/code-execution.json examples/product-demo.json examples/data-story.json examples/v02-features.json examples/studio-3-0-acceptance.json
       - run: npm run lint:design:strict -- examples/rest-api.json examples/comparison.json examples/code-execution.json examples/product-demo.json examples/data-story.json examples/v02-features.json
       - run: npm run studio:build
 

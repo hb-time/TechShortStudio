@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { mediaUrl } from "../api";
+import { api, mediaUrl } from "../api";
 import { pick } from "../i18n";
 import { formatBytes } from "../model";
 import { shallowEqual, useStudioSelector, useStudioStore } from "../useStudio";
@@ -44,6 +44,20 @@ export function RenderCenter() {
   const [scale, setScale] = useState(1);
   const [loudnorm, setLoudnorm] = useState(true);
   const [confirmWarnings, setConfirmWarnings] = useState(false);
+  type Preflight = { ok: boolean; node: string; browserExecutable: string | null; checks: { id: string; ok: boolean; state: string; detail: string; source: string }[] };
+  const [preflight, setPreflight] = useState<Preflight | null>(null);
+  const [preflightError, setPreflightError] = useState<string | null>(null);
+  const refreshPreflight = () => {
+    setPreflightError(null);
+    api
+      .renderPreflight()
+      .then((response) => setPreflight(response.preflight))
+      .catch((error) => setPreflightError(error instanceof Error ? error.message : String(error)));
+  };
+  useEffect(() => {
+    refreshPreflight();
+    // Preflight is environment-level; no need to re-run on every project edit.
+  }, []);
 
   // Reset output name when the project changes.
   useEffect(() => {
@@ -67,7 +81,7 @@ export function RenderCenter() {
     setTo(end);
   };
 
-  const blocking = s.errorCount > 0 || !spec || !timeline || s.missingAssets.length > 0;
+  const blocking = s.errorCount > 0 || !spec || !timeline || s.missingAssets.length > 0 || preflight?.ok === false;
   const needsWarningConfirm = s.warningCount > 0 && !confirmWarnings;
   const canSubmit = !blocking && !needsWarningConfirm && outputPath.trim().length > 0 && (mode === "still" ? frame >= 0 && frame < duration : rangeMode === "full" || (from >= 0 && to <= duration && from < to));
 
@@ -122,6 +136,37 @@ export function RenderCenter() {
             </span>
           </label>
         ) : null}
+        <div className={`preflight-box ${preflight?.ok === false ? "is-bad" : ""}`} data-testid="render-preflight">
+          <div className="row gap wrap">
+            <strong>{pick(lang, "环境预检", "Environment preflight")}</strong>
+            {preflight ? (
+              <span className={preflight.ok ? "ok-chip" : "bad-chip"}>{preflight.ok ? "OK" : "BLOCKED"}</span>
+            ) : preflightError ? (
+              <span className="bad-chip">{pick(lang, "预检失败", "preflight failed")}</span>
+            ) : (
+              <span className="muted">{pick(lang, "检测中…", "checking…")}</span>
+            )}
+            <button type="button" className="btn btn-tiny" onClick={refreshPreflight}>
+              {pick(lang, "重新检测", "Re-check")}
+            </button>
+          </div>
+          {preflight ? (
+            <ul>
+              {preflight.checks.map((check) => (
+                <li key={check.id} className={check.ok ? "" : "is-bad"}>
+                  <span className="mono">{check.id}</span> · {check.state} · {check.detail}
+                </li>
+              ))}
+            </ul>
+          ) : preflightError ? (
+            <p className="muted">{preflightError}</p>
+          ) : null}
+          {preflight?.ok === false ? (
+            <p className="muted">
+              {pick(lang, "环境缺失会阻止真实渲染；这是运行环境问题，不是项目数据错误。设置 STUDIO_BROWSER_EXECUTABLE/安装 ffmpeg 后重试。", "Missing environment blocks real rendering. This is a runtime issue, not project data; set STUDIO_BROWSER_EXECUTABLE or install ffmpeg, then re-check.")}
+            </p>
+          ) : null}
+        </div>
 
         <div className="segmented" role="group" aria-label={pick(lang, "渲染模式", "Render mode")}>
           <button type="button" className={mode === "video" ? "is-active" : ""} onClick={() => setMode("video")} disabled={!spec}>
@@ -304,12 +349,12 @@ function JobCard({ job, lang }: { job: RenderJob; lang: "zh" | "en" }) {
           </span>
         ) : null}
       </div>
-      {job.status === "done" && job.request.mode === "still" ? (
+      {job.status === "done" && job.request.mode === "still" && job.outputExists !== false ? (
         <div className="job-preview">
           <img src={mediaUrl(job.request.outputPath)} alt={job.request.outputPath} />
         </div>
       ) : null}
-      {job.status === "done" && job.request.mode === "video" ? (
+      {job.status === "done" && job.request.mode === "video" && job.outputExists !== false ? (
         <div className="job-preview">
           <video controls preload="metadata" src={mediaUrl(job.request.outputPath)} />
         </div>

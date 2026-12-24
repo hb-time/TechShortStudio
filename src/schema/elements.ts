@@ -6,6 +6,8 @@ const baseShape = {
   /** Higher layers render on top. Background/flow = 0-1, content = 2, overlays = 9. */
   layer: z.number().int().min(0).max(99).default(0),
   rect: RectSchema,
+  /** Optional clockwise rotation in degrees around the rect center (editor + renderer). */
+  rotation: z.number().min(-180).max(180).optional(),
   /** Human readable name used by diagnostics and the debug overlay. */
   label: z.string().optional(),
   /** Allow the element to leave the safe area (backgrounds only). */

@@ -52,6 +52,7 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
   const [dragPreview, setDragPreview] = useState<{ ids: string[]; rects: Record<string, Rect>; guides: Guide[] } | null>(null);
   const [marquee, setMarquee] = useState<CanvasMarquee | null>(null);
   const [inlineEdit, setInlineEdit] = useState<InlineEdit | null>(null);
+  const [inlineComposing, setInlineComposing] = useState(false);
   const inlineCommitRef = useRef(false);
 
   const s = useStudioSelector(
@@ -691,7 +692,13 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                           key={element.id}
                           data-element-id={element.id}
                           className={`el-box ${selected ? "is-selected" : ""} ${locked ? "is-locked" : ""} focus-${focus}`}
-                          style={{ left: rect.x * displayScale, top: rect.y * displayScale, width: rect.w * displayScale, height: rect.h * displayScale }}
+                          style={{
+                            left: rect.x * displayScale,
+                            top: rect.y * displayScale,
+                            width: rect.w * displayScale,
+                            height: rect.h * displayScale,
+                            ...(element.rotation ? { transform: `rotate(${element.rotation}deg)`, transformOrigin: "50% 50%" } : {}),
+                          }}
                           onPointerDown={(e) => startDragWithPreviewFix(e, element, "move")}
                           onClick={(e) => {
                             e.stopPropagation();
@@ -751,11 +758,17 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                       height: Math.max(24, motion.rect.h * displayScale),
                       fontSize: Math.max(10, Math.min(20, motion.rect.h * displayScale * 0.55)),
                       textAlign: inlineElement.align,
+                      ...(inlineElement.rotation ? { transform: `rotate(${inlineElement.rotation}deg)`, transformOrigin: "50% 50%" } : {}),
                     }}
                     onChange={(e) => setInlineEdit({ ...inlineEdit, value: e.target.value })}
+                    data-composing={inlineComposing ? "true" : "false"}
+                    onCompositionStart={() => setInlineComposing(true)}
+                    onCompositionEnd={() => setInlineComposing(false)}
                     onBlur={commitInlineEdit}
                     onKeyDown={(e) => {
                       e.stopPropagation();
+                      // Never commit a partially composed CJK string on Enter/Escape.
+                      if (inlineComposing || e.nativeEvent.isComposing) return;
                       if (e.key === "Escape") {
                         e.preventDefault();
                         setInlineEdit(null);
