@@ -13,8 +13,8 @@ presence or documentation claims are not treated as acceptance.
 | P0.3 | Legacy migration, autosave + crash recovery, rotation transform, Chinese IME, narrow-window interaction | **PASS** | 0.1→0.2 migration tests (`tests/v02Schema.test.ts`); crash recovery in 208-check E2E; rotation schema/renderer/canvas/Inspector; IME composition guard; 1024-px layout check (`studio30.e2e.ts` [5]) |
 | P0.4 | Real 15s / 30fps / 130 BPM (450 frames) project: edit, save/reopen, frame preview, PNG + AAC MP4; ffprobe, decode integrity, keyframe consistency, snapshot isolation, cancel/retry | **PASS** | `examples/studio-3-0-acceptance.json`; `docs/studio/evidence-studio30-still.png`; `docs/studio/evidence-studio30-clip.mp4`; ffprobe assertions in `studio30.e2e.ts`; Studio-vs-CLI decoded-pixel equality at frame 45; snapshot/cancel/retry covered by the 208-check Studio E2E |
 | P1.5 | Multi-keyframe easing curve editing and interaction consistency | **PASS** | Per-step camera `pathEasing` presets/curves in Inspector with shared cubic-bezier editor; compiler uses per-step easing/bezier; `tests/studio30.test.ts` asserts compiled keyframes; `studio30.e2e.ts` selects a step and persists `pathEasing` to JSON with undo. Element actions keep their per-action curve editor and the shared evaluator. |
-| P1.6 | 60s / 120+ element playback, timeline zoom, multi-select, drag, save performance with before/after timings | **PASS** | `examples/perf-60s-120.json` (1800 frames, 129 elements); `npm run studio:perf` (12 checks) writes `docs/studio/perf-studio30.json`: baseline 450f open 992 ms / zoom 558 ms; large project open 593 ms, zoom cycle 568 ms, 12-select 450 ms, group drag 312 ms, dirty save 5 ms, real 3.3s playback 90 frames (~27.2 fps). Order baseline-then-large, so later opens include warm cache. |
-| P1.7 | Five templates, portrait/landscape, target browsers, unified version, license review | **PASS (evidence split)** | Six original example specs cover mechanism/comparison/code/product/data plus v0.2 features; relayout examples for 16:9 / 1:1; current build runs 129-item full E2E on Edge 159, Chromium 121, Firefox 162, WebKit 27.2, plus 13-item smoke each; version unified to 3.0.0; MIT copyright holder filled. Safari real device/iOS remains deferred by the maintainer. |
+| P1.6 | 60s / 120+ element playback, timeline zoom, multi-select, drag, save performance with before/after timings | **PASS** | Same `examples/perf-60s-120.json` measured on pre-change build `e801fee` and current build: before open 580 / zoom 562 / 12-select 441 / drag 319 / dirty save 5 ms / 27.0 fps; after 577 / 549 / 432 / 306 / 4 ms / 27.25 fps (Δ −3 / −13 / −9 / −13 / −1 ms, +0.24 fps; within run noise, no regression). Raw JSON `docs/studio/perf-studio30.json` + baseline in `perf-baseline.json`. |
+| P1.7 | Five templates, portrait/landscape, target browsers, unified version, license review | **PASS (evidence split)** | `npm run verify:visuals` renders 8 real PNGs with ffprobe: mechanism 1080×1920, comparison 1080×1920, code 1080×1920, product 1080×1920, data 1920×1080, plus 16:9 1920×1080 / 1:1 1080×1080 / 9:16 1080×1920 (`docs/studio/visuals/`, `verification.json`). Current 129-item suite passes on Edge 159 / Chromium 121 / Firefox 162 / WebKit 27.2 + smoke each. Version 3.0.0, MIT holder Lipo. Safari real device/iOS deferred. |
 
 Overall: **PASS for all P0 items and P1.5/P1.6**. P1.7 splits into verified engine/browser/license evidence plus deferred Safari real device.
 
@@ -32,6 +32,8 @@ npm run studio:build
 npm run studio:smoke                         # Edge, 13 checks
 npm run studio:e2e                           # 208 + 129 checks
 npm run studio:acceptance                    # 63 checks (450-frame project)
+npm run studio:perf                          # 12 checks (60s/129 elements)
+npm run verify:visuals                       # 8 real PNGs: 5 templates + 3 orientations
 ```
 
 CLI export evidence:

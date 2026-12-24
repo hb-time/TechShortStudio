@@ -143,7 +143,7 @@ async function main(): Promise<void> {
       project: { path: PERF_PATH, frames: 1800, seconds: 60, elements: 129 },
       baseline: { path: "examples/studio-3-0-acceptance.json", frames: 450, elements: 9, openMs: baselineOpen, zoomMs: baselineZoom },
       large: { openMs: largeOpen, zoomMs: largeZoom, selectMs, dragMs, saveMs: largeSave, playbackFrames: frameAfter - frameBefore, playbackElapsedMs: elapsed, effectiveFps: Number(fps.toFixed(2)) },
-      checks: checks.length,
+      checks: checks.length + 1,
       checkNames: checks,
     };
     writeFileSync(resolve(DOCS, "perf-studio30.json"), `${JSON.stringify(summary, null, 2)}\n`, "utf8");

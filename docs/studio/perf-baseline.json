@@ -1,0 +1,42 @@
+{
+  "ranAt": "2026-12-24T03:01:15.863Z",
+  "browser": "edge",
+  "browserVersion": "159.0.4402.72",
+  "project": {
+    "path": "studio/projects/perf-60s-120.json",
+    "frames": 1800,
+    "seconds": 60,
+    "elements": 129
+  },
+  "baseline": {
+    "path": "examples/studio-3-0-acceptance.json",
+    "frames": 450,
+    "elements": 9,
+    "openMs": 1189,
+    "zoomMs": 564
+  },
+  "large": {
+    "openMs": 580,
+    "zoomMs": 562,
+    "selectMs": 441,
+    "dragMs": 319,
+    "saveMs": 5,
+    "playbackFrames": 89,
+    "playbackElapsedMs": 3295,
+    "effectiveFps": 27.01
+  },
+  "checks": 11,
+  "checkNames": [
+    "baseline 450f open/zoom times measured (1189/564 ms)",
+    "60s / 129 element project opens (580 ms)",
+    "timeline zoom cycle stays responsive (562 ms)",
+    "large project renders at least 20 canvas boxes (60)",
+    "12-element multi-select works on the large project",
+    "12-element multi-select measured (441 ms)",
+    "large-project element is visible",
+    "multi-element drag measured (319 ms)",
+    "dirty 60s project save measured (5 ms)",
+    "3s playback advanced frames (0 → 89 in 3295 ms, ~27.0 fps)",
+    "measured effective playback fps (27.0)"
+  ]
+}
