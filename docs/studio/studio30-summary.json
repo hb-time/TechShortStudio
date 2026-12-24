@@ -1,5 +1,5 @@
 {
-  "checks": 65,
+  "checks": 76,
   "browser": "chromium",
   "version": "121.0.6167.57",
   "frames": 450,
@@ -85,7 +85,7 @@
         "source": "STUDIO_BROWSER_EXECUTABLE"
       }
     ],
-    "checkedAt": "2026-12-24T04:21:43.483Z"
+    "checkedAt": "2026-12-24T04:27:16.737Z"
   },
   "checksNames": [
     "project is 450 frames (15s @ 30fps) (450)",
@@ -105,12 +105,23 @@
     "drag target visible",
     "voice trim moved narration start (3500 → 3900)",
     "voice trim kept narration end",
+    "voice left trim advanced sourceIn (0 → 12)",
+    "voice trim did not replace the audio asset",
     "undo restored voice timing",
+    "undo restored voice sourceIn",
     "music lane renders the background bed",
     "drag target visible",
     "music right trim shortened the bed (450 → 438)",
     "music start stayed at 0",
+    "music right trim kept sourceIn",
     "undo restored music duration",
+    "music head handle is available",
+    "drag target visible",
+    "music left trim advanced sourceIn (0 → 12)",
+    "music left trim moved start (0 → 12)",
+    "music left trim shortened the bed",
+    "music left trim did not replace the asset",
+    "undo restored music start/duration/sourceIn",
     "Inspector shows music volume",
     "music volume edit persisted",
     "camera path exposes a middle step keyframe",

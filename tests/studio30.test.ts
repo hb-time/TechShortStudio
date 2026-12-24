@@ -201,6 +201,13 @@ describe("Studio 3.0 data extensions", () => {
     expect(voice).toMatchObject({ sourceInFrame: 15 });
     expect((voice?.sourceOutFrame ?? 0) - 15).toBe((voice?.range.end ?? 0) - (voice?.range.start ?? 0));
     expect(music.spec.assets).toEqual(spec.assets);
+
+    const reopened = VideoSpecSchema.parse(JSON.parse(JSON.stringify(narration.spec)));
+    const recompiled = compileSpec(reopened);
+    expect(recompiled.ok).toBe(true);
+    if (!recompiled.ok) return;
+    expect(recompiled.timeline.audio.find((event) => event.id === "voice-n2")?.sourceInFrame).toBe(15);
+    expect(recompiled.timeline.audio.find((event) => event.kind === "music")?.sourceInFrame).toBe(30);
   });
 
   it("invalidates the render asset fingerprint on add, overwrite, delete and concurrent writes", () => {

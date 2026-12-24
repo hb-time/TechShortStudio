@@ -216,10 +216,13 @@ async function main(): Promise<void> {
     spec = await readSpec();
     check(narration(spec, "n2").startMs > beforeN2.startMs, `voice trim moved narration start (${beforeN2.startMs} → ${narration(spec, "n2").startMs})`);
     check(narration(spec, "n2").endMs === beforeN2.endMs, "voice trim kept narration end");
+    check((narration(spec, "n2").sourceInFrame ?? 0) > (beforeN2.sourceInFrame ?? 0), `voice left trim advanced sourceIn (${beforeN2.sourceInFrame ?? 0} → ${narration(spec, "n2").sourceInFrame ?? 0})`);
+    check(narration(spec, "n2").audioAssetId === beforeN2.audioAssetId, "voice trim did not replace the audio asset");
     await page.keyboard.press("Control+z");
     await page.waitForTimeout(300);
     spec = await readSpec();
     check(narration(spec, "n2").startMs === beforeN2.startMs, "undo restored voice timing");
+    check((narration(spec, "n2").sourceInFrame ?? 0) === (beforeN2.sourceInFrame ?? 0), "undo restored voice sourceIn");
 
     console.log("\n[3] Music lane + Inspector");
     await propsTab();
@@ -231,10 +234,30 @@ async function main(): Promise<void> {
     spec = await readSpec();
     check(spec.music.durationFrames < beforeMusic.durationFrames, `music right trim shortened the bed (${beforeMusic.durationFrames} → ${spec.music.durationFrames})`);
     check(spec.music.startFrame === 0, "music start stayed at 0");
+    check((spec.music.sourceInFrame ?? 0) === (beforeMusic.sourceInFrame ?? 0), "music right trim kept sourceIn");
     await page.keyboard.press("Control+z");
     await page.waitForTimeout(300);
     spec = await readSpec();
     check(spec.music.durationFrames === beforeMusic.durationFrames, "undo restored music duration");
+
+    const beforeMusicLeft = { ...spec.music };
+    const musicHead = page.locator('.clip-audio.audio-music').first();
+    check((await musicHead.locator('[data-handle="music-left"]').count()) === 1, "music head handle is available");
+    await laneDrag(musicHead, 24, 0, "left");
+    spec = await readSpec();
+    check((spec.music.sourceInFrame ?? 0) > (beforeMusicLeft.sourceInFrame ?? 0), `music left trim advanced sourceIn (${beforeMusicLeft.sourceInFrame ?? 0} → ${spec.music.sourceInFrame ?? 0})`);
+    check(spec.music.startFrame > beforeMusicLeft.startFrame, `music left trim moved start (${beforeMusicLeft.startFrame} → ${spec.music.startFrame})`);
+    check(spec.music.durationFrames < beforeMusicLeft.durationFrames, "music left trim shortened the bed");
+    check(spec.music.assetId === beforeMusicLeft.assetId, "music left trim did not replace the asset");
+    await page.keyboard.press("Control+z");
+    await page.waitForTimeout(300);
+    spec = await readSpec();
+    check(
+      spec.music.startFrame === beforeMusicLeft.startFrame &&
+        spec.music.durationFrames === beforeMusicLeft.durationFrames &&
+        (spec.music.sourceInFrame ?? 0) === (beforeMusicLeft.sourceInFrame ?? 0),
+      "undo restored music start/duration/sourceIn",
+    );
 
     await propsTab();
     await musicClip.click({ position: { x: 12, y: 8 } });
