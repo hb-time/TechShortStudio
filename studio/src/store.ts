@@ -381,8 +381,10 @@ export class StudioStore {
       return;
     }
     const spec = opened.spec;
-    const analysis = analyze(spec);
-    const initialTimeline = analysis.timeline ?? opened.timeline;
+    const diagnostics = [...opened.schemaDiagnostics, ...opened.diagnostics, ...opened.lint.diagnostics];
+    const errorCount = diagnostics.filter((item) => item.severity === "error").length;
+    const warningCount = diagnostics.filter((item) => item.severity === "warning").length;
+    const initialTimeline = opened.timeline;
     this.undoStack = [];
     this.redoStack = [];
     const savedJson = JSON.stringify(spec);
@@ -392,12 +394,12 @@ export class StudioStore {
       savedJson,
       dirty: false,
       timeline: initialTimeline,
-      compileDiagnostics: analysis.compileDiagnostics,
-      schemaDiagnostics: analysis.schemaDiagnostics,
-      lint: analysis.lint,
-      errorCount: analysis.errorCount,
-      warningCount: analysis.warningCount,
-      missingAssets: this.missingFor(spec, this.state.assets, this.state.references),
+      compileDiagnostics: opened.diagnostics,
+      schemaDiagnostics: opened.schemaDiagnostics,
+      lint: opened.lint,
+      errorCount,
+      warningCount,
+      missingAssets: opened.missingAssets,
       undoCount: 0,
       redoCount: 0,
       selection: {
@@ -424,7 +426,6 @@ export class StudioStore {
       trackHidden: {},
       lastSavedAt: null,
     } as Partial<StudioState>);
-    void analysis;
     this.set({ dirty: false });
     if (initialTimeline && initialTimeline.durationInFrames > 0) {
       window.setTimeout(() => this.seekTo(0), 0);

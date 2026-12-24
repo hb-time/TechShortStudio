@@ -4,9 +4,10 @@
  * beyond the measured JSON.
  */
 import { chromium, type Browser, type BrowserType, type Page } from "playwright-core";
-import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createStudioServer, type StudioServerHandle } from "../server/server";
+import { analyze } from "../src/model";
 
 const ROOT = resolve(".");
 const PORT = Number(process.env.STUDIO_PERF_PORT ?? 4329);
@@ -136,11 +137,20 @@ async function main(): Promise<void> {
     check(fps > 12, `measured effective playback fps (${fps.toFixed(1)})`);
 
     await page.screenshot({ path: resolve(DOCS, "09-perf-60s-129-elements-1366.png") });
+    const perfSpec = JSON.parse(readFileSync(resolve(ROOT, "examples/perf-60s-120.json"), "utf8"));
+    analyze(perfSpec);
+    const analyzeStarted = Date.now();
+    for (let index = 0; index < 10; index += 1) analyze(perfSpec);
+    const avoidedAnalysisMs = (Date.now() - analyzeStarted) / 10;
     const summary = {
       ranAt: new Date().toISOString(),
       browser: choice,
       browserVersion: browser.version(),
       project: { path: PERF_PATH, frames: 1800, seconds: 60, elements: 129 },
+      optimization: {
+        change: "openProject consumes server-returned timeline/diagnostics/lint/missingAssets instead of re-running schema parse + compileSpec + lintDesign + missing-asset scan",
+        avoidedClientAnalysisMs: Number(avoidedAnalysisMs.toFixed(2)),
+      },
       baseline: { path: "examples/studio-3-0-acceptance.json", frames: 450, elements: 9, openMs: baselineOpen, zoomMs: baselineZoom },
       large: { openMs: largeOpen, zoomMs: largeZoom, selectMs, dragMs, saveMs: largeSave, playbackFrames: frameAfter - frameBefore, playbackElapsedMs: elapsed, effectiveFps: Number(fps.toFixed(2)) },
       checks: checks.length + 1,

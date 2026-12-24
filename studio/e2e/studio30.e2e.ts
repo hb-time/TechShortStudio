@@ -141,6 +141,12 @@ async function main(): Promise<void> {
       await page.waitForTimeout(220);
       return page.locator(".tl-row").filter({ has: page.locator(".tl-label").filter({ hasText: label }) }).locator(".tl-lane");
     };
+    const seekFrame = async (frame: number) => {
+      const ppf = Number(await page.locator(".timeline-toolbar input[type=range]").inputValue());
+      const ruler = await page.locator('[data-testid="tl-ruler"]').boundingBox();
+      await page.mouse.click(ruler!.x + frame * ppf, ruler!.y + 14);
+      await page.waitForTimeout(300);
+    };
     const scene = (spec: any, id: string) => spec.scenes.find((item: any) => item.id === id);
     const narration = (spec: any, id: string) => spec.narration.find((item: any) => item.id === id);
     const laneDrag = async (locator: ReturnType<Page["locator"]>, dx: number, dy = 0, choose?: "left" | "right") => {
@@ -197,6 +203,9 @@ async function main(): Promise<void> {
     await page.waitForTimeout(350);
     spec = await readSpec();
     check(narration(spec, "n1").text.includes("旁白改字"), "narration text edit persisted to JSON");
+    await seekFrame(45);
+    const playerCaption = await page.locator('[data-testid="player-frame"]').innerText();
+    check(playerCaption.includes("旁白改字"), "edited narration text is reflected in the rendered Player caption at frame 45");
 
     await propsTab();
     await focusRow(/旁白|Voice/);

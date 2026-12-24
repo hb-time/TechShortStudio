@@ -1,5 +1,5 @@
 {
-  "checks": 63,
+  "checks": 64,
   "browser": "edge",
   "version": "159.0.4402.72",
   "frames": 450,
@@ -70,7 +70,7 @@
         "source": "Remotion auto-download"
       }
     ],
-    "checkedAt": "2026-12-24T03:05:06.087Z"
+    "checkedAt": "2026-12-24T03:15:31.751Z"
   },
   "checksNames": [
     "project is 450 frames (15s @ 30fps) (450)",
@@ -85,6 +85,7 @@
     "undo restored narration start",
     "Inspector shows narration text field",
     "narration text edit persisted to JSON",
+    "edited narration text is reflected in the rendered Player caption at frame 45",
     "narration n2 has an editable voice clip",
     "drag target visible",
     "voice trim moved narration start (3500 → 3900)",

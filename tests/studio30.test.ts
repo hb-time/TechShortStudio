@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compileSpec } from "../src/compiler/compile";
 import { VideoSpecSchema } from "../src/schema/spec";
+import { applyEditorCommand } from "../studio/src/commands";
 import { runRenderPreflight } from "../studio/server/renderPreflight";
 import { EXAMPLES } from "./helpers";
 
@@ -139,5 +140,24 @@ describe("Studio 3.0 data extensions", () => {
     });
     expect(noFfmpeg.ok).toBe(false);
     expect(noFfmpeg.checks.find((check) => check.id === "ffmpeg")?.detail).toBe("not found");
+  });
+
+  it("reflects narration and music edits in compiled captions and audio events", () => {
+    const spec = cloneRest();
+    const narrationEdit = applyEditorCommand(spec, { type: "updateNarration", narrationId: "n1", patch: { text: "编辑后的旁白字幕", endMs: 1800 } });
+    expect(narrationEdit.ok).toBe(true);
+    if (!narrationEdit.ok) return;
+    const musicEdit = applyEditorCommand(narrationEdit.spec, { type: "updateMusic", patch: { startFrame: 60, durationFrames: 200 } });
+    expect(musicEdit.ok).toBe(true);
+    if (!musicEdit.ok) return;
+    const compiled = compileSpec(musicEdit.spec);
+    expect(compiled.ok).toBe(true);
+    if (!compiled.ok) return;
+    const captions = compiled.timeline.captions.filter((item) => item.narrationId === "n1");
+    expect(captions[0]?.text).toBe("编辑后的旁白字幕");
+    expect(captions[0]?.range).toMatchObject({ start: 0, end: Math.round((1800 / 1000) * 30) });
+    const music = compiled.timeline.audio.filter((event) => event.kind === "music");
+    expect(music[0]?.range.start).toBe(60);
+    expect(music[music.length - 1]?.range.end).toBe(260);
   });
 });
