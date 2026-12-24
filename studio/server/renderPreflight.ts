@@ -123,7 +123,7 @@ export async function runRenderPreflight(deps: PreflightDeps = {}): Promise<Rend
   const now = deps.now ?? (() => new Date());
 
   const interfaces = (deps.network ?? networkInterfaces)();
-  const usableInterfaces = Object.entries(interfaces).filter(([, values]) => values?.some((item) => item && !item.internal) || values?.length);
+  const usableInterfaces = Object.entries(interfaces).filter(([, values]) => values?.some((item) => item && !item.internal));
   const checks: PreflightCheck[] = [
     { id: "network", ok: usableInterfaces.length > 0, state: usableInterfaces.length > 0 ? "ok" : "failed", detail: `检测到 ${usableInterfaces.length} 个网络接口`, source: "node:os.networkInterfaces" },
     versionCheck("ffmpeg", spawn),

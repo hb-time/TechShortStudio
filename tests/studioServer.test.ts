@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createStudioServer, type StudioServerHandle } from "../studio/server/server";
+import { APP_VERSION, APP_NAME } from "../src/version";
 import { safeAssetName, StudioError } from "../studio/server/security";
 import {
   audioWaveform,
@@ -200,6 +201,16 @@ describe("studio HTTP API", () => {
     const ok = await fetch(`${handle.url}/api/projects`, { headers: { "x-techshort-studio": "techshort-studio" } });
     expect(ok.status).toBe(200);
     expect((await ok.json()).projects.length).toBeGreaterThan(0);
+  });
+
+  it("reports the single-source app version from /api/health", async () => {
+    const res = await fetch(`${handle.url}/api/health`, { headers: { "x-techshort-studio": "techshort-studio" } });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.name).toBe(APP_NAME);
+    expect(body.version).toBe(APP_VERSION);
+    expect(body.version).toBe("3.0.0");
+    expect(body.version).not.toBe("0.3.0");
   });
 
   it("opens, validates and saves over HTTP", async () => {
