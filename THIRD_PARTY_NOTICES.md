@@ -15,7 +15,7 @@ writing:
 
 | Package | License |
 |---|---|
-| `remotion`, `@remotion/player`, `@remotion/cli`, `@remotion/bundler`, `@remotion/renderer` | Remotion License (`SEE LICENSE IN LICENSE.md`, not MIT). Read `node_modules/remotion/LICENSE.md` and <https://www.remotion.dev/license>. Company usage may require a paid license. |
+| `remotion`, `@remotion/player`, `@remotion/cli`, `@remotion/bundler`, `@remotion/renderer` | Remotion License (`SEE LICENSE IN LICENSE.md`, not MIT). Read `node_modules/remotion/LICENSE.md` and <https://www.remotion.dev/license>. This repository is maintained as a personal project by an individual; Remotion's Free License covers individual use, including commercial videos. If you are a for-profit organization above Remotion's size threshold, obtain a company license. |
 | `react`, `react-dom`, `zod`, `codehike`, `vite`, `vitest`, `eslint` | MIT |
 | `typescript`, `playwright-core` | Apache-2.0 |
 | `subset-font` | BSD-3-Clause |

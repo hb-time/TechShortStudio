@@ -110,7 +110,7 @@ npm run studio:smoke     # 四浏览器冒烟（默认本机 Edge；STUDIO_E2E_B
 **完整文档**：[docs/studio.md](./docs/studio.md)（架构、API、完成矩阵、安全边界、未实现/只读清单、E2E 记录）。
 **证据**：`docs/studio/e2e-summary.json`（208 检查）、`editing-summary.json`（129 检查，含对齐/分布/批量复制删除/播放时编辑暂停/字幕与音效轨框选/整组时长缩放）、`editing-summary-chromium.json` / `-firefox.json` / `-webkit.json`（同套 129 项）、`01-workspace-1366.png`、`02-workspace-1920.png`、`03-storyboard-1366.png`、`04-render-center-1366.png`、`05-command-palette-1366.png`、`06-editing-1366.png`、`06-editing-chromium-1366.png` / `-firefox` / `-webkit`、`06-editing-player-frame45.png`、`07-browser-edge-1366.png`、`07-browser-chromium-1366.png`、`07-browser-firefox-1366.png`、`07-browser-webkit-1366.png`、`browser-smoke-edge.json`、`browser-smoke-chromium.json`、`browser-smoke-firefox.json`、`browser-smoke-webkit.json`、`evidence-still.png`、`evidence-clip.mp4`（1080×1920 / 30fps / 180 帧 / 6.00s / H.264+AAC / −15.1 LUFS / −1.5 dBTP）、`evidence-edit-still.png`（与 Player 同帧 45 的 1080×1920 真实渲染）、`evidence-edit-clip.mp4`（2 秒 / 60 帧 / H.264+AAC）。
 
-**如实说明的边界**：画布支持 Shift 多选/框选与批量移动、复制、删除、对齐、分布；时间轴镜头/动作/字幕/音效轨支持空白处框选（Shift 追加），选中动作可整组按 ×0.5/×0.75/×1.5/×2 缩放（跨场景、越界或与未选中动作重叠会被整条拒绝，不产生半更新）；镜头路径的中间 step 关键帧与 narration 派生字幕、音乐/旁白轨为只读定位（镜头起止关键帧可编辑，字幕/音效 action 可编辑）；缓动曲线按 action 配置，无多关键帧曲线图；无音频录制/波形编辑，只有本地素材裁剪窗口；Safari 真机/iOS 未验证（WebKit 引擎无头全量通过）；无账号/云/协作。所有不可用入口均禁用或隐藏，不显示假进度/假数据。运行时目录（`studio/projects/` 内容、`studio/cache/`、`studio/renders/`、`studio/snapshots/`、`studio/recovery/`、`studio/exports/`、`studio/dist/`）已加入 `.gitignore`，首次启动自动创建。
+**如实说明的边界**：画布支持 Shift 多选/框选与批量移动、复制、删除、对齐、分布；时间轴镜头/动作/字幕/音效轨支持空白处框选（Shift 追加），选中动作可整组按 ×0.5/×0.75/×1.5/×2 缩放（跨场景、越界或与未选中动作重叠会被整条拒绝，不产生半更新）；镜头路径的中间 step 关键帧与 narration 派生字幕、音乐/旁白轨为只读定位（镜头起止关键帧可编辑，字幕/音效 action 可编辑）；缓动曲线按 action 配置，无多关键帧曲线图；无音频录制/波形编辑，只有本地素材裁剪窗口；Safari 真机/iOS 触摸与音频按维护者决定暂缓验证（WebKit 引擎无头全量通过）；无账号/云/协作。所有不可用入口均禁用或隐藏，不显示假进度/假数据。运行时目录（`studio/projects/` 内容、`studio/cache/`、`studio/renders/`、`studio/snapshots/`、`studio/recovery/`、`studio/exports/`、`studio/dist/`）已加入 `.gitignore`，首次启动自动创建。
 
 ## v0.2 新特性
 
@@ -352,8 +352,8 @@ techshort-engine/
 
 ## 许可证与第三方
 
-- 代码使用 [MIT](./LICENSE)。版权主体尚未确认，`LICENSE` 中标记为 `<COPYRIGHT HOLDER — TO BE CONFIRMED>`，请由权利人填写后发布。
-- 第三方依赖、音频/图片素材、字体与语音的许可说明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) 与 [docs/assets.md](./docs/assets.md)。
+- 代码使用 [MIT](./LICENSE)，版权主体为 **Lipo（2026）**。
+- 第三方依赖、音频/图片素材、字体与语音的许可说明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) 与 [docs/assets.md](./docs/assets.md)。本项目由个人维护，Remotion 采用其 Free License 的个人使用范围；公司/超过其规模阈值的使用需自行确认并购买许可。
 - 仓库中**没有** “No Code / No Decode” 或类似附加限制；也没有自行添加任何与 MIT 冲突的条款。若权利人需要附加条款，应先给出准确文本并确认与 MIT 兼容。
 
 ## 参与贡献与变更记录

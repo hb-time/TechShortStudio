@@ -430,5 +430,5 @@ npm run studio:smoke                  → Edge / Chromium / Firefox / WebKit 各
 - 同帧 45 的 Player 截图 `06-editing-player-frame45.png` 与真实 still `evidence-edit-still.png`（1080×1920）内容一致；2 秒导出 `evidence-edit-clip.mp4` 为 60 帧 H.264+AAC（−15.0 LUFS / −3.3 dBTP）。
 - 越界左裁剪被事务拒绝，JSON 保持原值并提示；无异常 console/page error。
 
-**仍未实现 / 只读**：镜头 path 中间 step、narration 字幕、音乐/旁白轨只读；曲线按单 action 配置（无多关键帧曲线图）；内联编辑只限 text；无音频录制/波形编辑；Safari 真机与 iOS 未验证（WebKit 引擎已在无头环境全量通过，但移动端音频/触摸行为需真机）。
+**仍未实现 / 只读**：镜头 path 中间 step、narration 字幕、音乐/旁白轨只读；曲线按单 action 配置（无多关键帧曲线图）；内联编辑只限 text；无音频录制/波形编辑；Safari 真机与 iOS 触摸/音频按维护者决定暂缓（WebKit 引擎已在无头环境全量通过）。
 

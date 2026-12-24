@@ -79,7 +79,7 @@ Studio React UI (Vite)
 - **撤销范围**：spec 编辑与轨道输出隐藏可撤销/重做；播放头、面板尺寸、选择、预览隐藏、轨道锁定、语言/主题等 UI 状态不进入撤销栈。
 - **锁定粒度**：元素级锁定 + 元素/动作/镜头/字幕/音频轨道锁定；无场景级锁定。
 - **协作/账号/云端**：无；仅本机单用户，无遥测、无外部请求。
-- **浏览器**：完整 337 项在 4 个引擎上全量通过：Edge 159.0.4402.72、Playwright Chromium 121.0.6167.57、Firefox 162.0.1、WebKit 27.2（每个浏览器都跑同一套 129 项编辑闭环 + 13 项冒烟）。WebKit 无头环境没有 AudioContext，会记录 1 条 `AudioContext is not supported in this browser` 告警并列入 `allowedConsoleIssues`（不掩盖其它告警）；WebKit 原生拖放只带 `text/plain`，Studio 已增加 `text/plain` 回退 + 已知素材路径校验来完成音频/图片拖入；时间轴拖动改为同步更新 `dragRef`，避免快速指针事件下 React 未渲染导致丢事务。Safari 真机与 iOS 未验证，只验证了 WebKit 引擎。
+- **浏览器**：完整 337 项在 4 个引擎上全量通过：Edge 159.0.4402.72、Playwright Chromium 121.0.6167.57、Firefox 162.0.1、WebKit 27.2（每个浏览器都跑同一套 129 项编辑闭环 + 13 项冒烟）。WebKit 无头环境没有 AudioContext，会记录 1 条 `AudioContext is not supported in this browser` 告警并列入 `allowedConsoleIssues`（不掩盖其它告警）；WebKit 原生拖放只带 `text/plain`，Studio 已增加 `text/plain` 回退 + 已知素材路径校验来完成音频/图片拖入；时间轴拖动改为同步更新 `dragRef`，避免快速指针事件下 React 未渲染导致丢事务。Safari 真机与 iOS 触摸/音频按维护者决定暂缓，只验证了 WebKit 引擎。
 - **第三方 App 内预览**：不在 Studio 范围（沿用 CLI 真机脚本）。
 
 ## 3. 本地 HTTP 协议

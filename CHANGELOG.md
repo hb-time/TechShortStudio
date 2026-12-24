@@ -4,15 +4,17 @@ All notable changes are listed here. Dates use the local development date.
 This file records verified behavior, not planned work; see
 [ROADMAP.md](./ROADMAP.md) for future candidates.
 
-## Unreleased
+## 0.3.3 — 2026-12-24
 
 ### Added
 
-- Repository packaging: MIT `LICENSE` (copyright holder pending confirmation),
+- Repository packaging: MIT `LICENSE` with copyright holder **Lipo**,
   `CONTRIBUTING.md`, `THIRD_PARTY_NOTICES.md`, `.env.example`,
   `.gitattributes`, `.editorconfig`, and `npm run format:check`.
-- CI job for the Studio build and a Chromium smoke run on Ubuntu.
+- CI jobs for the Node 20/24 checks, Studio build, and a Chromium smoke run on
+  Ubuntu; ffmpeg installed in CI for waveform and asset paths.
 - Portable E2E browser selection via `STUDIO_EDGE_PATH` / `STUDIO_CHROMIUM_PATH`.
+- README CI/status badge and public repository URL.
 
 ### Changed
 
@@ -22,6 +24,15 @@ This file records verified behavior, not planned work; see
 - WebKit drag-and-drop accepts the browser-normalized `text/plain` payload and
   validates against known assets. Timeline drags update `dragRef` synchronously
   so fast pointer streams still commit one transaction.
+- GitHub Actions `checkout` / `setup-node` upgraded to `v7`.
+- Remotion licensing note clarified for personal use; company-size use must
+  check Remotion's current terms.
+
+### Notes
+
+- Safari real-device / iOS touch and audio verification is deliberately deferred
+  by the maintainer; the WebKit engine already passes the full suite headless.
+
 
 ## 0.3.2 — 2026-12-23
 
