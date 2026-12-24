@@ -44,7 +44,8 @@
     "studio:smoke": "npm run studio:build && tsx studio/e2e/browser-smoke.e2e.ts",
     "still": "tsx scripts/still.ts",
     "render": "tsx scripts/render.ts",
-    "qa": "tsx scripts/qa.ts"
+    "qa": "tsx scripts/qa.ts",
+    "studio:svg-feature": "npm run studio:build && tsx studio/e2e/svgFeature.e2e.ts"
   },
   "dependencies": {
     "@remotion/player": "^4.0.551",

@@ -161,7 +161,34 @@ npx vitest run tests/assetSnapshots.test.ts tests/renderPreflight.test.ts tests/
 npm run studio:release
 npm run studio:ci-render
 npm run studio:svg-e2e
+npm run studio:svg-feature
 npm run studio:acceptance
 npm run studio:perf
 npm run studio:svg-perf
 ```
+
+## 7. 阶段三/四交付（本轮新增）
+
+- **完整作品**：`examples/svg-feature-film.json`，3 场景 / 744 帧 / 24.80s，含 morph、mask morph、
+  曲线、spring、位置/缩放/旋转、focus、fade/slide 转场、9 条字幕、CC0 BGM + 3 SFX。
+  Studio 工序（加 keyframe + Curve lane + Save As + 重开）通过 `studio:svg-feature` 40 checks；
+  真实成片 `docs/studio/svg-feature/svg-feature-film.mp4`（H.264 1080×1920 / 744 帧 / AAC 48k /
+  -15.4 LUFS / -1.4 dBTP）。
+- **最终 spec**：`docs/studio/svg-feature/final-video-spec.json`（Studio 保存后的版本）、
+  `source-video-spec.json`（生成源）。
+- **同帧对照**：queue 两次哈希一致；queue=CLI 像素一致；Player 原生 1080×1920 截图 vs queue
+  `1.23% changed, mean 4.11, max 675`（阈值 <2% + mean<8，边缘抗锯齿/字形差异，未出现位置/元素/时序错误）。
+- **覆盖矩阵**：`docs/studio/COVERAGE_MATRIX.md`（Action、SVG 属性、Canvas/Timeline、素材/保存/导出、
+  浏览器矩阵、失败与未实现项）。
+- **浏览器矩阵**（本轮实际运行）：
+  - editing 129：Chromium / Edge / Firefox / WebKit 全部 PASS；
+  - acceptance 76：Chromium PASS、WebKit PASS；Firefox **47/76 FAIL**，唯一失败为合成 IME
+    `Enter after composition commits the Chinese text`（测试合成事件在 Firefox 中使 controlled
+    textarea 不再接受 fill；真实键盘编辑此前均通过），保留为 PARTIAL/BLOCKED；
+  - Safari 真机 / iOS：**BLOCKED**（无设备，未用 WebKit 无头冒充）；
+  - feature E2E 40：Chromium PASS，真实 MP4+AAC。
+- **版本/发布说明**：`CHANGELOG.md` 增加 “Unreleased — post-3.0.0 maintenance” 段；
+  未提升 package 版本、未打 tag、未推送、未发布。
+
+发布建议：**本地 Chromium/Edge/WebKit 主路径 GO；完整稳定版仍 NO-GO**，因为 Firefox acceptance、
+Safari 真机、轨道虚拟化、锚点增删、follow-only 相机、gradient stop-count morph 仍未完成。

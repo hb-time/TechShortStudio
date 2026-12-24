@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-24T02:45:11.705Z",
+  "ranAt": "2026-12-24T11:03:47.028Z",
   "browser": "webkit",
   "browserVersion": "27.2",
   "allowedConsoleIssues": [
@@ -92,7 +92,7 @@
     "timeline ruler visible",
     "playback advances the shared playhead (30 → 38)",
     "the edit committed while playback was running",
-    "editing pauses playback at the committed frame (39)",
+    "editing pauses playback at the committed frame (40)",
     "play button returns to the play state after the edit pause",
     "undo restores rects after the playback edit",
     "Inspector lock button locks the title element",

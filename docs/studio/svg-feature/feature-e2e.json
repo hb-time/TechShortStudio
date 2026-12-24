@@ -1,0 +1,91 @@
+{
+  "ranAt": "2026-12-24T11:31:21.622Z",
+  "browser": "chromium 121.0.6167.57",
+  "checks": [
+    "Studio shows the three feature scenes",
+    "feature compiles (ok)",
+    "full film is 744 frames / 24.80s",
+    "feature has 9 caption events",
+    "compiled stats count 9 captions",
+    "scene transitions include fade and slide",
+    "feature includes path morph tracks",
+    "feature includes custom cubic-bezier curves",
+    "feature includes deterministic springs",
+    "every keyframe is inside the film timeline",
+    "captions are enabled",
+    "feature carries a licensed music bed (bgm-calm)",
+    "compiled feature has 4 audio events",
+    "Studio added an anchorX keyframe through the Inspector",
+    "editing the new keyframe opens the Curve lane",
+    "Studio curve input wrote the keyframe bezier",
+    "saved feature reopened with the Studio-added track",
+    "reopened feature kept all three scenes",
+    "reopened feature kept the Studio curve value",
+    "timeline is exactly at frame 600",
+    "Player frame 600 is identical after reverse scrubbing",
+    "Player renders at native 1080×1920 (1080×1920)",
+    "job accepted: out/svg-feature-queue.png",
+    "queue still rendered ()",
+    "job accepted: out/svg-feature-queue-2.png",
+    "second queue still rendered",
+    "repeated feature queue renders are deterministic",
+    "CLI still rendered ()",
+    "feature queue and CLI decode to identical pixels",
+    "Player vs queue at native 1080×1920 frame 600: 1.23% changed, mean 4.11, max 675",
+    "job accepted: out/svg-feature-film.mp4",
+    "full feature MP4 rendered ()",
+    "feature MP4 is H.264 1080×1920",
+    "feature MP4 has ~744 frames (744)",
+    "feature MP4 duration is 24.80s",
+    "feature MP4 has a real AAC audio track (aac)",
+    "feature MP4 audio sample rate is 48000 Hz",
+    "feature MP4 loudness measured (-15.4 LUFS / -1.4 dBTP)",
+    "no unexpected console warnings/errors (0)",
+    "no uncaught page errors"
+  ],
+  "durationFrames": 744,
+  "captions": 9,
+  "transitions": [
+    {
+      "type": "fade",
+      "durationFrames": 12
+    },
+    {
+      "type": "slide",
+      "durationFrames": 14
+    }
+  ],
+  "playerHash": "c91fb8d213c7861a4391e18055277b7beb4d9ed5535507e2ecfda6fad209eca2",
+  "playerSize": {
+    "width": 1080,
+    "height": 1920
+  },
+  "playerVsQueue": {
+    "mean": 4.111435667438272,
+    "ratio": 0.012337480709876543,
+    "max": 675
+  },
+  "queuePixelHash": "77ab9bc9c1ae9a5503f8397203c96fc2912fa86f80fc7401682b8f511738b775",
+  "cliPixelHash": "77ab9bc9c1ae9a5503f8397203c96fc2912fa86f80fc7401682b8f511738b775",
+  "mp4": {
+    "codec": "h264",
+    "width": 1080,
+    "height": 1920,
+    "frames": 744,
+    "duration": 24.8,
+    "audioCodec": "aac",
+    "sampleRate": 48000,
+    "loudness": {
+      "integrated": -15.4,
+      "truePeak": -1.4
+    }
+  },
+  "evidence": [
+    "feature-player-frame600.png",
+    "feature-queue-frame600.png",
+    "feature-cli-frame600.png",
+    "svg-feature-film.mp4",
+    "final-video-spec.json",
+    "source-video-spec.json"
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-24T10:20:21.171Z",
+  "ranAt": "2026-12-24T11:25:31.496Z",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "checks": 208,
   "checkNames": [
@@ -142,7 +142,7 @@
     "saving over an example without explicit confirmation is refused",
     "examples/rest-api.json bytes are unchanged after refused overwrite",
     "storyboard renders one card per scene",
-    "7 real 1080×1920 thumbnails loaded via media endpoint (53ms)",
+    "7 real 1080×1920 thumbnails loaded via media endpoint (58ms)",
     "screenshot saved docs/studio/03-storyboard-1366.png",
     "storyboard Markdown preview reflects compiled scenes",
     "storyboard .md download writes real file",
@@ -263,15 +263,15 @@
     "identical": true
   },
   "frozenRender": {
-    "jobId": "job_394e4fb3",
+    "jobId": "job_66207d05",
     "specHash": "f4d03bb95e7f",
     "nbFrames": 180,
     "editedDuringRender": true
   },
   "cancel": {
-    "runningJob": "job_132b0887",
-    "retriedJob": "job_921960eb",
-    "queuedCancelledJob": "job_0863add1"
+    "runningJob": "job_cf250e7f",
+    "retriedJob": "job_a85d4d70",
+    "queuedCancelledJob": "job_dcf5fa0b"
   },
   "snapshots": {
     "total": 2,
@@ -300,6 +300,6 @@
     "[error] Failed to load resource: the server responded with a status of 404 (Not Found)"
   ],
   "dialogs": [
-    "用快照 2026-12-24T10-19-16-645Z.json 覆盖 studio/projects/studio-e2e-rest.json 并重新打开？当前文件会先另存一份快照。"
+    "用快照 2026-12-24T11-24-27-100Z.json 覆盖 studio/projects/studio-e2e-rest.json 并重新打开？当前文件会先另存一份快照。"
   ]
 }

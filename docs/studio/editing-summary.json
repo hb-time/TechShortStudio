@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-24T03:20:44.804Z",
+  "ranAt": "2026-12-24T11:07:44.226Z",
   "browser": "edge",
   "browserVersion": "159.0.4402.72",
   "allowedConsoleIssues": [],
@@ -87,9 +87,9 @@
     "second undo removes the whole duplicate transaction",
     "two elements selected for the playback edit",
     "timeline ruler visible",
-    "playback advances the shared playhead (30 → 38)",
+    "playback advances the shared playhead (30 → 43)",
     "the edit committed while playback was running",
-    "editing pauses playback at the committed frame (38)",
+    "editing pauses playback at the committed frame (43)",
     "play button returns to the play state after the edit pause",
     "undo restores rects after the playback edit",
     "Inspector lock button locks the title element",

@@ -1,0 +1,3302 @@
+{
+  "schemaVersion": "0.3",
+  "id": "svg-feature-film",
+  "language": "zh-CN",
+  "topic": "节点级 SVG Motion：从描边到网络信号",
+  "audience": "开发者、设计工程师与视频创作者",
+  "keyQuestion": "能否用同一套帧驱动 SVG 工作台完成一支可发布的完整技术短片？",
+  "takeaway": "同一 VideoSpec 可重开编辑，并由 Player、队列与 CLI 渲染出可复现的成片。",
+  "template": "mechanism",
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "format": "mp4"
+  },
+  "themeId": "clean-dark",
+  "targetDurationSec": 24.8,
+  "bpm": 120,
+  "beatOffsetSec": 0,
+  "sources": [],
+  "assets": [
+    {
+      "id": "demo-icon",
+      "localPath": "assets/svg/demo-icon.svg",
+      "type": "image",
+      "license": "CC0-1.0",
+      "attribution": "SVG Motion demo (generated)",
+      "synthetic": true
+    },
+    {
+      "id": "bgm-calm",
+      "localPath": "assets/audio/bgm-calm-120.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "TechShort Engine 自研合成音乐（无第三方采样）",
+      "synthetic": true
+    },
+    {
+      "id": "sfx-click",
+      "localPath": "assets/audio/click.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "TechShort Engine 合成音效",
+      "synthetic": true
+    },
+    {
+      "id": "sfx-send",
+      "localPath": "assets/audio/send.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "TechShort Engine 合成音效",
+      "synthetic": true
+    },
+    {
+      "id": "sfx-arrive",
+      "localPath": "assets/audio/arrive.mp3",
+      "type": "audio",
+      "license": "CC0-1.0",
+      "attribution": "TechShort Engine 合成音效",
+      "synthetic": true
+    }
+  ],
+  "narration": [],
+  "music": {
+    "assetId": "bgm-calm",
+    "volume": 0.35,
+    "duckTo": 0.1
+  },
+  "captions": {
+    "enabled": true,
+    "position": "top",
+    "maxLines": 2,
+    "style": "boxed"
+  },
+  "scenes": [
+    {
+      "id": "logo-build",
+      "kind": "mechanism",
+      "purpose": "描边 → 形变 → 品牌收束",
+      "durationFrames": 270,
+      "transitionIn": {
+        "type": "cut",
+        "durationFrames": 0
+      },
+      "focusIds": [
+        "icon-stage"
+      ],
+      "contextIds": [
+        "label-left",
+        "label-right",
+        "label-link"
+      ],
+      "elements": [
+        {
+          "id": "label-left",
+          "layer": 4,
+          "rect": {
+            "x": 132,
+            "y": 950,
+            "w": 396,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "PATH",
+          "subtitle": "nodes",
+          "tone": "neutral",
+          "variant": "pill"
+        },
+        {
+          "id": "label-right",
+          "layer": 4,
+          "rect": {
+            "x": 552,
+            "y": 950,
+            "w": 396,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "KEYS",
+          "subtitle": "tracks",
+          "tone": "accent",
+          "variant": "pill"
+        },
+        {
+          "id": "label-link",
+          "layer": 0,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "flow",
+          "edges": [
+            {
+              "fromId": "label-left",
+              "toId": "label-right"
+            }
+          ],
+          "tone": "muted"
+        },
+        {
+          "id": "icon-stage",
+          "layer": 2,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "svg",
+          "assetId": "demo-icon",
+          "viewBox": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "preserveAspectRatio": "xMidYMid meet",
+          "nodes": [
+            {
+              "id": "bg",
+              "type": "rect",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "url(#bg-grad)",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "x": 0,
+                "y": 0,
+                "width": 1080,
+                "height": 1920
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "glow",
+              "type": "circle",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.35,
+                "fill": "url(#glow-grad)",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "cx": 540,
+                "cy": 820,
+                "r": 330
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "icon",
+              "type": "g",
+              "hidden": false,
+              "transform": {
+                "x": 300,
+                "y": 520,
+                "scaleX": 4,
+                "scaleY": 4,
+                "rotation": -18,
+                "anchorX": 60,
+                "anchorY": 60
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "none",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {},
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": [
+                {
+                  "id": "mark",
+                  "type": "path",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 1,
+                    "fill": "none",
+                    "stroke": "#8ee6c6",
+                    "strokeWidth": 7,
+                    "strokeLinejoin": "round",
+                    "visible": true
+                  },
+                  "geometry": {
+                    "d": "M 60 8 L 104 32 L 104 88 L 60 112 L 16 88 L 16 32 Z"
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "morph": {
+                    "d": "M 24 28 L 96 28 L 96 92 L 60 112 L 24 92 Z",
+                    "mode": "resample"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "wordmark",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.95,
+                "fill": "#f3f5f7",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "TECHSHORT",
+                "x": 540,
+                "y": 1240,
+                "fontFamily": "Noto Sans SC",
+                "fontSize": 58,
+                "fontWeight": 700,
+                "textAnchor": "middle"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "subtitle",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.8,
+                "fill": "#8ee6c6",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "VECTOR MOTION",
+                "x": 540,
+                "y": 1310,
+                "fontSize": 26,
+                "fontWeight": 400,
+                "textAnchor": "middle",
+                "letterSpacing": 8
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            }
+          ],
+          "tracks": [
+            {
+              "id": "icon-in",
+              "targetId": "icon",
+              "property": "scaleX",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 0.6,
+                  "easing": "easeInOut",
+                  "spring": {
+                    "stiffness": 150,
+                    "damping": 18,
+                    "mass": 1
+                  }
+                },
+                {
+                  "frame": 40,
+                  "value": 4,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 172,
+                  "value": 4,
+                  "easing": "easeInOut",
+                  "spring": {
+                    "stiffness": 190,
+                    "damping": 20,
+                    "mass": 1
+                  }
+                },
+                {
+                  "frame": 205,
+                  "value": 4.8,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "icon-in-y",
+              "targetId": "icon",
+              "property": "scaleY",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 0.6,
+                  "easing": "easeInOut",
+                  "spring": {
+                    "stiffness": 150,
+                    "damping": 18,
+                    "mass": 1
+                  }
+                },
+                {
+                  "frame": 40,
+                  "value": 4,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 172,
+                  "value": 4,
+                  "easing": "easeInOut",
+                  "spring": {
+                    "stiffness": 190,
+                    "damping": 20,
+                    "mass": 1
+                  }
+                },
+                {
+                  "frame": 205,
+                  "value": 4.8,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "icon-rotate",
+              "targetId": "icon",
+              "property": "rotation",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": -30,
+                  "easing": "easeOut"
+                },
+                {
+                  "frame": 50,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "draw",
+              "targetId": "mark",
+              "property": "trimEnd",
+              "keyframes": [
+                {
+                  "frame": 5,
+                  "value": 0,
+                  "easing": "linear"
+                },
+                {
+                  "frame": 58,
+                  "value": 1,
+                  "easing": "linear"
+                }
+              ]
+            },
+            {
+              "id": "head-trim",
+              "targetId": "mark",
+              "property": "trimStart",
+              "keyframes": [
+                {
+                  "frame": 58,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 86,
+                  "value": 0.38,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "morph",
+              "targetId": "mark",
+              "property": "morphProgress",
+              "keyframes": [
+                {
+                  "frame": 74,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 138,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "morph-stroke",
+              "targetId": "mark",
+              "property": "strokeWidth",
+              "keyframes": [
+                {
+                  "frame": 138,
+                  "value": 7,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 166,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "morph-fill",
+              "targetId": "mark",
+              "property": "fill",
+              "keyframes": [
+                {
+                  "frame": 138,
+                  "value": "none",
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 172,
+                  "value": "#8ee6c6",
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "word-in",
+              "targetId": "wordmark",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 180,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 214,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "word-rise",
+              "targetId": "wordmark",
+              "property": "y",
+              "keyframes": [
+                {
+                  "frame": 180,
+                  "value": 20,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 222,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "sub-in",
+              "targetId": "subtitle",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 196,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 232,
+                  "value": 0.8,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "sub-space",
+              "targetId": "subtitle",
+              "property": "letterSpacing",
+              "keyframes": [
+                {
+                  "frame": 196,
+                  "value": 18,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 240,
+                  "value": 8,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "bg-angle",
+              "targetId": "bg-grad",
+              "property": "gradientAngle",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 20,
+                  "easing": "easeInOut"
+                }
+              ]
+            }
+          ],
+          "defs": {
+            "gradients": [
+              {
+                "id": "bg-grad",
+                "type": "linear",
+                "x1": 0,
+                "y1": 0,
+                "x2": 0.8,
+                "y2": 1,
+                "cx": 0.5,
+                "cy": 0.5,
+                "r": 0.5,
+                "stops": [
+                  {
+                    "offset": 0,
+                    "color": "#0b1418"
+                  },
+                  {
+                    "offset": 1,
+                    "color": "#14343a"
+                  }
+                ]
+              },
+              {
+                "id": "glow-grad",
+                "type": "radial",
+                "x1": 0,
+                "y1": 0,
+                "x2": 1,
+                "y2": 0,
+                "cx": 0.5,
+                "cy": 0.4,
+                "r": 0.5,
+                "stops": [
+                  {
+                    "offset": 0,
+                    "color": "#8ee6c6"
+                  },
+                  {
+                    "offset": 1,
+                    "color": "#0b1418"
+                  }
+                ]
+              }
+            ],
+            "masks": []
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "logo-build-stage-in",
+          "atFrame": 0,
+          "durationFrames": 22,
+          "easing": "easeOut",
+          "easingBezier": [
+            0.16,
+            1,
+            0.3,
+            1
+          ],
+          "targetId": "icon-stage",
+          "kind": "enter"
+        },
+        {
+          "id": "logo-build-camera-close",
+          "atFrame": 80,
+          "durationFrames": 100,
+          "easing": "easeInOut",
+          "kind": "camera",
+          "payload": {
+            "targetId": "icon-stage",
+            "zoom": 2.2,
+            "nodeId": "mark"
+          }
+        },
+        {
+          "id": "logo-build-camera-back",
+          "atFrame": 200,
+          "durationFrames": 60,
+          "easing": "easeInOut",
+          "kind": "camera",
+          "payload": {
+            "targetId": "icon-stage",
+            "zoom": 1.2,
+            "nodeId": "icon"
+          }
+        },
+        {
+          "id": "cap-logo-build-1",
+          "atFrame": 15,
+          "durationFrames": 64,
+          "easing": "linear",
+          "kind": "caption",
+          "payload": {
+            "text": "描边先画出轮廓"
+          }
+        },
+        {
+          "id": "cap-logo-build-2",
+          "atFrame": 92,
+          "durationFrames": 64,
+          "easing": "linear",
+          "kind": "caption",
+          "payload": {
+            "text": "路径代码变形为品牌标记"
+          }
+        },
+        {
+          "id": "cap-logo-build-3",
+          "atFrame": 178,
+          "durationFrames": 58,
+          "easing": "linear",
+          "kind": "caption",
+          "payload": {
+            "text": "颜色与曲线一起收束成 Logo"
+          }
+        },
+        {
+          "id": "focus-logo-build-early",
+          "atFrame": 28,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "icon-stage"
+            ],
+            "mode": "active"
+          }
+        },
+        {
+          "id": "focus-logo-build-mid",
+          "atFrame": 118,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "label-right"
+            ],
+            "mode": "context"
+          }
+        },
+        {
+          "id": "focus-logo-build-late",
+          "atFrame": 236,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "icon-stage"
+            ],
+            "mode": "active"
+          }
+        },
+        {
+          "id": "audio-logo-build",
+          "atFrame": 72,
+          "durationFrames": 12,
+          "easing": "easeInOut",
+          "kind": "audio",
+          "payload": {
+            "assetId": "sfx-click",
+            "volume": 0.5
+          }
+        }
+      ],
+      "narrationIds": [],
+      "sourceIds": [],
+      "props": {
+        "legend": false
+      }
+    },
+    {
+      "id": "network",
+      "kind": "mechanism",
+      "purpose": "曲线路径上的真实信号传递",
+      "durationFrames": 260,
+      "transitionIn": {
+        "type": "fade",
+        "durationFrames": 12
+      },
+      "focusIds": [
+        "network-stage"
+      ],
+      "contextIds": [
+        "chip",
+        "router",
+        "device-a",
+        "device-b",
+        "device-c",
+        "cables"
+      ],
+      "elements": [
+        {
+          "id": "network-stage",
+          "layer": 2,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "svg",
+          "viewBox": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "preserveAspectRatio": "xMidYMid meet",
+          "nodes": [
+            {
+              "id": "net-bg",
+              "type": "rect",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "url(#net-grad)",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "x": 0,
+                "y": 0,
+                "width": 1080,
+                "height": 1920
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "cable-0",
+              "type": "path",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.75,
+                "fill": "none",
+                "stroke": "#2f5960",
+                "strokeWidth": 3,
+                "strokeDasharray": "8 12",
+                "visible": true
+              },
+              "geometry": {
+                "d": "M 540 480 C 540 560 540 640 540 720"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "cable-1",
+              "type": "path",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.75,
+                "fill": "none",
+                "stroke": "#2f5960",
+                "strokeWidth": 3,
+                "strokeDasharray": "8 12",
+                "visible": true
+              },
+              "geometry": {
+                "d": "M 540 840 C 540 990 252 1100 252 1260"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "cable-2",
+              "type": "path",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.75,
+                "fill": "none",
+                "stroke": "#2f5960",
+                "strokeWidth": 3,
+                "strokeDasharray": "8 12",
+                "visible": true
+              },
+              "geometry": {
+                "d": "M 540 840 C 540 990 540 1100 540 1260"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "cable-3",
+              "type": "path",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.75,
+                "fill": "none",
+                "stroke": "#2f5960",
+                "strokeWidth": 3,
+                "strokeDasharray": "8 12",
+                "visible": true
+              },
+              "geometry": {
+                "d": "M 540 840 C 540 990 828 1100 828 1260"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "hero-path",
+              "type": "path",
+              "hidden": true,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0,
+                "fill": "none",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "d": "M 540 480 C 540 990 182 1100 182 1260"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "chip-art",
+              "type": "g",
+              "hidden": false,
+              "transform": {
+                "x": 540,
+                "y": 420,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "none",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {},
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": [
+                {
+                  "id": "chip-body",
+                  "type": "rect",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 1,
+                    "fill": "url(#chip-grad)",
+                    "stroke": "#8ee6c6",
+                    "strokeWidth": 2,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "x": -95,
+                    "y": -55,
+                    "width": 190,
+                    "height": 110,
+                    "rx": 18
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "chip-core",
+                  "type": "rect",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 1,
+                    "fill": "#0b1418",
+                    "stroke": "#8ee6c6",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "x": -38,
+                    "y": -28,
+                    "width": 76,
+                    "height": 56,
+                    "rx": 6
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "chip-line",
+                  "type": "line",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.8,
+                    "fill": "none",
+                    "stroke": "#8ee6c6",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "x1": -38,
+                    "y1": 0,
+                    "x2": 38,
+                    "y2": 0
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "router-art",
+              "type": "g",
+              "hidden": false,
+              "transform": {
+                "x": 540,
+                "y": 780,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "none",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {},
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": [
+                {
+                  "id": "router-ring",
+                  "type": "circle",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.9,
+                    "fill": "none",
+                    "stroke": "#3aa7a0",
+                    "strokeWidth": 2,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "cx": 0,
+                    "cy": 0,
+                    "r": 70
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "router-ring-2",
+                  "type": "circle",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.7,
+                    "fill": "none",
+                    "stroke": "#8ee6c6",
+                    "strokeWidth": 2,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "cx": 0,
+                    "cy": 0,
+                    "r": 46
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "router-core",
+                  "type": "circle",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 1,
+                    "fill": "#8ee6c6",
+                    "stroke": "none",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "cx": 0,
+                    "cy": 0,
+                    "r": 14
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "hero",
+              "type": "g",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "none",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {},
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "pathMotion": {
+                "nodeId": "hero-path",
+                "orient": false,
+                "offset": 0
+              },
+              "children": [
+                {
+                  "id": "hero-dot",
+                  "type": "circle",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 1,
+                    "fill": "url(#hero-grad)",
+                    "stroke": "#ffffff",
+                    "strokeWidth": 2,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "cx": 0,
+                    "cy": 0,
+                    "r": 20
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "net-title",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "#f3f5f7",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "SIGNAL ROUTING",
+                "x": 540,
+                "y": 230,
+                "fontSize": 42,
+                "fontWeight": 700,
+                "textAnchor": "middle",
+                "letterSpacing": 6
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "net-sub",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.8,
+                "fill": "#8ee6c6",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "curve → chip → router → devices",
+                "x": 540,
+                "y": 280,
+                "fontSize": 22,
+                "textAnchor": "middle"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            }
+          ],
+          "tracks": [
+            {
+              "id": "hero-path-progress",
+              "targetId": "hero",
+              "property": "pathProgress",
+              "keyframes": [
+                {
+                  "frame": 30,
+                  "value": 0,
+                  "easing": "linear"
+                },
+                {
+                  "frame": 150,
+                  "value": 1,
+                  "easing": "linear"
+                }
+              ]
+            },
+            {
+              "id": "chip-scan",
+              "targetId": "chip-line",
+              "property": "y",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": -32,
+                  "easing": "linear"
+                },
+                {
+                  "frame": 40,
+                  "value": 32,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 80,
+                  "value": -32,
+                  "easing": "linear"
+                }
+              ]
+            },
+            {
+              "id": "chip-core-op",
+              "targetId": "chip-core",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 0.5,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 30,
+                  "value": 1,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 60,
+                  "value": 0.5,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "ring-rot",
+              "targetId": "router-ring-2",
+              "property": "rotation",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 0,
+                  "easing": "linear"
+                }
+              ]
+            },
+            {
+              "id": "ring-scale",
+              "targetId": "router-ring-2",
+              "property": "scaleX",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 1,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 120,
+                  "value": 1.35,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 240,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "ring-scale-y",
+              "targetId": "router-ring-2",
+              "property": "scaleY",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 1,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 120,
+                  "value": 1.35,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 240,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "title-space",
+              "targetId": "net-title",
+              "property": "letterSpacing",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 18,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 90,
+                  "value": 6,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "bg-angle",
+              "targetId": "net-grad",
+              "property": "gradientAngle",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 30,
+                  "easing": "easeInOut"
+                }
+              ]
+            }
+          ],
+          "defs": {
+            "gradients": [
+              {
+                "id": "net-grad",
+                "type": "linear",
+                "x1": 0,
+                "y1": 0,
+                "x2": 1,
+                "y2": 1,
+                "cx": 0.5,
+                "cy": 0.5,
+                "r": 0.5,
+                "stops": [
+                  {
+                    "offset": 0,
+                    "color": "#071215"
+                  },
+                  {
+                    "offset": 1,
+                    "color": "#123437"
+                  }
+                ]
+              },
+              {
+                "id": "chip-grad",
+                "type": "linear",
+                "x1": 0,
+                "y1": 0,
+                "x2": 1,
+                "y2": 1,
+                "cx": 0.5,
+                "cy": 0.5,
+                "r": 0.5,
+                "stops": [
+                  {
+                    "offset": 0,
+                    "color": "#143c40"
+                  },
+                  {
+                    "offset": 1,
+                    "color": "#0a2024"
+                  }
+                ]
+              },
+              {
+                "id": "hero-grad",
+                "type": "radial",
+                "x1": 0,
+                "y1": 0,
+                "x2": 1,
+                "y2": 0,
+                "cx": 0.5,
+                "cy": 0.5,
+                "r": 0.5,
+                "stops": [
+                  {
+                    "offset": 0,
+                    "color": "#ffffff"
+                  },
+                  {
+                    "offset": 1,
+                    "color": "#8ee6c6"
+                  }
+                ]
+              }
+            ],
+            "masks": []
+          }
+        },
+        {
+          "id": "cables",
+          "layer": 1,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "flow",
+          "edges": [
+            {
+              "fromId": "chip",
+              "toId": "router",
+              "d": "M 540 480 C 540 560 540 640 540 720"
+            },
+            {
+              "fromId": "router",
+              "toId": "device-a",
+              "d": "M 540 840 C 540 990 252 1100 252 1260"
+            },
+            {
+              "fromId": "router",
+              "toId": "device-b",
+              "d": "M 540 840 C 540 990 540 1100 540 1260"
+            },
+            {
+              "fromId": "router",
+              "toId": "device-c",
+              "d": "M 540 840 C 540 990 828 1100 828 1260"
+            }
+          ],
+          "tone": "accent"
+        },
+        {
+          "id": "chip",
+          "layer": 3,
+          "rect": {
+            "x": 420,
+            "y": 360,
+            "w": 240,
+            "h": 120
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "芯片",
+          "subtitle": "解析信号",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "router",
+          "layer": 3,
+          "rect": {
+            "x": 410,
+            "y": 720,
+            "w": 260,
+            "h": 120
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "路由器",
+          "subtitle": "分发路径",
+          "tone": "neutral",
+          "variant": "pill"
+        },
+        {
+          "id": "device-a",
+          "layer": 3,
+          "rect": {
+            "x": 132,
+            "y": 1260,
+            "w": 240,
+            "h": 120
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "Device A",
+          "subtitle": "接收",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "device-b",
+          "layer": 3,
+          "rect": {
+            "x": 420,
+            "y": 1260,
+            "w": 240,
+            "h": 120
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "Device B",
+          "subtitle": "接收",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "device-c",
+          "layer": 3,
+          "rect": {
+            "x": 708,
+            "y": 1260,
+            "w": 240,
+            "h": 120
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "Device C",
+          "subtitle": "接收",
+          "tone": "neutral",
+          "variant": "card"
+        }
+      ],
+      "actions": [
+        {
+          "id": "network-flow-router",
+          "atFrame": 40,
+          "durationFrames": 34,
+          "easing": "easeInOut",
+          "targetId": "cables",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "chip",
+            "toNodeId": "router"
+          }
+        },
+        {
+          "id": "network-flow-a",
+          "atFrame": 80,
+          "durationFrames": 36,
+          "easing": "easeOut",
+          "targetId": "cables",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "router",
+            "toNodeId": "device-a"
+          }
+        },
+        {
+          "id": "network-flow-b",
+          "atFrame": 80,
+          "durationFrames": 42,
+          "easing": "easeOut",
+          "targetId": "cables",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "router",
+            "toNodeId": "device-b"
+          }
+        },
+        {
+          "id": "network-flow-c",
+          "atFrame": 80,
+          "durationFrames": 50,
+          "easing": "easeOut",
+          "targetId": "cables",
+          "kind": "flow",
+          "payload": {
+            "fromNodeId": "router",
+            "toNodeId": "device-c"
+          }
+        },
+        {
+          "id": "network-router-state",
+          "atFrame": 74,
+          "durationFrames": 0,
+          "easing": "linear",
+          "targetId": "router",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "转发中"
+          }
+        },
+        {
+          "id": "network-device-a-state",
+          "atFrame": 116,
+          "durationFrames": 0,
+          "easing": "linear",
+          "targetId": "device-a",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "已接收"
+          }
+        },
+        {
+          "id": "network-device-b-state",
+          "atFrame": 122,
+          "durationFrames": 0,
+          "easing": "linear",
+          "targetId": "device-b",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "已接收"
+          }
+        },
+        {
+          "id": "network-device-c-state",
+          "atFrame": 130,
+          "durationFrames": 0,
+          "easing": "linear",
+          "targetId": "device-c",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "已接收"
+          }
+        },
+        {
+          "id": "network-camera-router",
+          "atFrame": 60,
+          "durationFrames": 80,
+          "easing": "easeInOut",
+          "kind": "camera",
+          "payload": {
+            "targetId": "router",
+            "zoom": 1.8
+          }
+        },
+        {
+          "id": "network-camera-net",
+          "atFrame": 150,
+          "durationFrames": 60,
+          "easing": "easeInOut",
+          "kind": "camera",
+          "payload": {
+            "targetId": "network-stage",
+            "zoom": 1.7,
+            "nodeId": "hero"
+          }
+        },
+        {
+          "id": "cap-network-1",
+          "atFrame": 12,
+          "durationFrames": 64,
+          "easing": "linear",
+          "kind": "caption",
+          "payload": {
+            "text": "键盘信号沿真实曲线出发"
+          }
+        },
+        {
+          "id": "cap-network-2",
+          "atFrame": 88,
+          "durationFrames": 64,
+          "easing": "linear",
+          "kind": "caption",
+          "payload": {
+            "text": "芯片与路由器逐个响应"
+          }
+        },
+        {
+          "id": "cap-network-3",
+          "atFrame": 166,
+          "durationFrames": 58,
+          "easing": "linear",
+          "kind": "caption",
+          "payload": {
+            "text": "信号抵达三台设备并回传状态"
+          }
+        },
+        {
+          "id": "focus-network-early",
+          "atFrame": 28,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "network-stage"
+            ],
+            "mode": "active"
+          }
+        },
+        {
+          "id": "focus-network-mid",
+          "atFrame": 118,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "chip"
+            ],
+            "mode": "context"
+          }
+        },
+        {
+          "id": "focus-network-late",
+          "atFrame": 226,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "network-stage"
+            ],
+            "mode": "active"
+          }
+        },
+        {
+          "id": "audio-network",
+          "atFrame": 72,
+          "durationFrames": 18,
+          "easing": "easeInOut",
+          "kind": "audio",
+          "payload": {
+            "assetId": "sfx-send",
+            "volume": 0.5
+          }
+        }
+      ],
+      "narrationIds": [],
+      "sourceIds": [],
+      "props": {
+        "legend": false
+      }
+    },
+    {
+      "id": "composite",
+      "kind": "mechanism",
+      "purpose": "编组、遮罩、错峰、独立关键帧与相机跟随",
+      "durationFrames": 240,
+      "transitionIn": {
+        "type": "slide",
+        "durationFrames": 14
+      },
+      "focusIds": [
+        "composite-stage"
+      ],
+      "contextIds": [
+        "label-left",
+        "label-right",
+        "label-link"
+      ],
+      "elements": [
+        {
+          "id": "label-left",
+          "layer": 4,
+          "rect": {
+            "x": 132,
+            "y": 860,
+            "w": 396,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "GROUP",
+          "subtitle": "nodes",
+          "tone": "neutral",
+          "variant": "pill"
+        },
+        {
+          "id": "label-right",
+          "layer": 4,
+          "rect": {
+            "x": 552,
+            "y": 860,
+            "w": 396,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "MASK",
+          "subtitle": "tracks",
+          "tone": "accent",
+          "variant": "pill"
+        },
+        {
+          "id": "label-link",
+          "layer": 0,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "flow",
+          "edges": [
+            {
+              "fromId": "label-left",
+              "toId": "label-right"
+            }
+          ],
+          "tone": "muted"
+        },
+        {
+          "id": "composite-stage",
+          "layer": 2,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "bleed": true,
+          "type": "svg",
+          "viewBox": {
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920
+          },
+          "preserveAspectRatio": "xMidYMid meet",
+          "nodes": [
+            {
+              "id": "comp-bg",
+              "type": "rect",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "url(#comp-grad)",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "x": 0,
+                "y": 0,
+                "width": 1080,
+                "height": 1920
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "hero-trail",
+              "type": "path",
+              "hidden": true,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0,
+                "fill": "none",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "d": "M 170 700 C 380 430 720 1040 930 620"
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "orb-group",
+              "type": "g",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "none",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {},
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": [
+                {
+                  "id": "orb-0",
+                  "type": "circle",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.9,
+                    "fill": "url(#orb-grad-0)",
+                    "stroke": "#8ee6c6",
+                    "strokeWidth": 2,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "cx": 180,
+                    "cy": 780,
+                    "r": 54
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "orb-1",
+                  "type": "circle",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.9,
+                    "fill": "url(#orb-grad-1)",
+                    "stroke": "#8ee6c6",
+                    "strokeWidth": 2,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "cx": 330,
+                    "cy": 780,
+                    "r": 54
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "orb-2",
+                  "type": "circle",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.9,
+                    "fill": "url(#orb-grad-0)",
+                    "stroke": "#8ee6c6",
+                    "strokeWidth": 2,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "cx": 480,
+                    "cy": 780,
+                    "r": 54
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "orb-3",
+                  "type": "circle",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.9,
+                    "fill": "url(#orb-grad-1)",
+                    "stroke": "#8ee6c6",
+                    "strokeWidth": 2,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "cx": 630,
+                    "cy": 780,
+                    "r": 54
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "orb-4",
+                  "type": "circle",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.9,
+                    "fill": "url(#orb-grad-0)",
+                    "stroke": "#8ee6c6",
+                    "strokeWidth": 2,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "cx": 780,
+                    "cy": 780,
+                    "r": 54
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "band",
+              "type": "g",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "none",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true,
+                "clipPathId": "spot"
+              },
+              "geometry": {},
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": [
+                {
+                  "id": "band-rect-1",
+                  "type": "rect",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.95,
+                    "fill": "url(#band-grad)",
+                    "stroke": "none",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "x": 60,
+                    "y": 560,
+                    "width": 960,
+                    "height": 120,
+                    "rx": 24
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "band-rect-2",
+                  "type": "rect",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.8,
+                    "fill": "url(#band-grad)",
+                    "stroke": "none",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "x": 60,
+                    "y": 940,
+                    "width": 960,
+                    "height": 72,
+                    "rx": 20
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "veil-layer",
+              "type": "rect",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0.35,
+                "fill": "url(#band-grad)",
+                "stroke": "#8ee6c6",
+                "strokeWidth": 2,
+                "visible": true,
+                "maskId": "veil"
+              },
+              "geometry": {
+                "x": 40,
+                "y": 1030,
+                "width": 1000,
+                "height": 360,
+                "rx": 28
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            },
+            {
+              "id": "layers",
+              "type": "g",
+              "hidden": false,
+              "transform": {
+                "x": 540,
+                "y": 1150,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 12,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "none",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {},
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": [
+                {
+                  "id": "layer-1",
+                  "type": "rect",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.85,
+                    "fill": "#ef476f",
+                    "stroke": "none",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "x": -240,
+                    "y": -40,
+                    "width": 480,
+                    "height": 80,
+                    "rx": 12
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "layer-2",
+                  "type": "rect",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.8,
+                    "fill": "#ffd166",
+                    "stroke": "none",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "x": -200,
+                    "y": 20,
+                    "width": 400,
+                    "height": 64,
+                    "rx": 12
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "layer-3",
+                  "type": "rect",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.75,
+                    "fill": "#8ee6c6",
+                    "stroke": "none",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "x": -160,
+                    "y": 80,
+                    "width": 320,
+                    "height": 48,
+                    "rx": 12
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "hero",
+              "type": "g",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "none",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {},
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "pathMotion": {
+                "nodeId": "hero-trail",
+                "orient": true,
+                "offset": 0
+              },
+              "children": [
+                {
+                  "id": "hero-core",
+                  "type": "rect",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 1,
+                    "fill": "#ffd166",
+                    "stroke": "#ffffff",
+                    "strokeWidth": 2,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "x": -28,
+                    "y": -28,
+                    "width": 56,
+                    "height": 56,
+                    "rx": 10
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "comp-title",
+              "type": "text",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 1,
+                "fill": "#f3f5f7",
+                "stroke": "none",
+                "strokeWidth": 1,
+                "visible": true
+              },
+              "geometry": {
+                "text": "GROUPS · MASKS · STAGGER",
+                "x": 540,
+                "y": 300,
+                "fontSize": 38,
+                "fontWeight": 700,
+                "textAnchor": "middle",
+                "letterSpacing": 5
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
+            }
+          ],
+          "tracks": [
+            {
+              "id": "group-in",
+              "targetId": "orb-group",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 0,
+                  "easing": "easeOut"
+                },
+                {
+                  "frame": 40,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "orb-stagger",
+              "targetId": "orb-0",
+              "property": "scaleX",
+              "keyframes": [
+                {
+                  "frame": 20,
+                  "value": 0.2,
+                  "easing": "easeInOut",
+                  "spring": {
+                    "stiffness": 170,
+                    "damping": 16,
+                    "mass": 1
+                  }
+                },
+                {
+                  "frame": 50,
+                  "value": 1,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "orb-stagger-y",
+              "targetId": "orb-0",
+              "property": "scaleY",
+              "keyframes": [
+                {
+                  "frame": 20,
+                  "value": 0.2,
+                  "easing": "easeInOut",
+                  "spring": {
+                    "stiffness": 170,
+                    "damping": 16,
+                    "mass": 1
+                  }
+                },
+                {
+                  "frame": 50,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "orb-2-x",
+              "targetId": "orb-2",
+              "property": "x",
+              "keyframes": [
+                {
+                  "frame": 40,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 100,
+                  "value": 80,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 150,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "orb-4-rot",
+              "targetId": "orb-4",
+              "property": "rotation",
+              "keyframes": [
+                {
+                  "frame": 40,
+                  "value": 0,
+                  "easing": "linear"
+                },
+                {
+                  "frame": 180,
+                  "value": 300,
+                  "easing": "linear"
+                }
+              ]
+            },
+            {
+              "id": "spot-x",
+              "targetId": "spot",
+              "property": "maskX",
+              "keyframes": [
+                {
+                  "frame": 40,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 160,
+                  "value": 620,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 220,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "spot-y",
+              "targetId": "spot",
+              "property": "maskY",
+              "keyframes": [
+                {
+                  "frame": 40,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 160,
+                  "value": 260,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 220,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "spot-scale",
+              "targetId": "spot",
+              "property": "maskScale",
+              "keyframes": [
+                {
+                  "frame": 40,
+                  "value": 1,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 90,
+                  "value": 1.4,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 160,
+                  "value": 0.8,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 220,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "veil-morph",
+              "targetId": "veil",
+              "property": "maskMorphProgress",
+              "keyframes": [
+                {
+                  "frame": 30,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 200,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "layers-rot",
+              "targetId": "layers",
+              "property": "rotation",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 12,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "layer-1-y",
+              "targetId": "layer-1",
+              "property": "y",
+              "keyframes": [
+                {
+                  "frame": 30,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 120,
+                  "value": -60,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 220,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "layer-2-y",
+              "targetId": "layer-2",
+              "property": "y",
+              "keyframes": [
+                {
+                  "frame": 30,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 140,
+                  "value": 40,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 220,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "layer-3-y",
+              "targetId": "layer-3",
+              "property": "y",
+              "keyframes": [
+                {
+                  "frame": 30,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 160,
+                  "value": 100,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 220,
+                  "value": 0,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "layer-1-fill",
+              "targetId": "layer-1",
+              "property": "fill",
+              "keyframes": [
+                {
+                  "frame": 90,
+                  "value": "#ef476f",
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 180,
+                  "value": "#8ee6c6",
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "trail",
+              "targetId": "hero",
+              "property": "pathProgress",
+              "keyframes": [
+                {
+                  "frame": 30,
+                  "value": 0,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 170,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "title-space",
+              "targetId": "comp-title",
+              "property": "letterSpacing",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 20,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 100,
+                  "value": 4,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "bg-angle",
+              "targetId": "comp-grad",
+              "property": "gradientAngle",
+              "keyframes": [
+                {
+                  "frame": 0,
+                  "value": 15,
+                  "easing": "easeInOut"
+                }
+              ]
+            }
+          ],
+          "defs": {
+            "gradients": [
+              {
+                "id": "comp-grad",
+                "type": "linear",
+                "x1": 0,
+                "y1": 0,
+                "x2": 1,
+                "y2": 1,
+                "cx": 0.5,
+                "cy": 0.5,
+                "r": 0.5,
+                "stops": [
+                  {
+                    "offset": 0,
+                    "color": "#081417"
+                  },
+                  {
+                    "offset": 1,
+                    "color": "#1a2f3a"
+                  }
+                ]
+              },
+              {
+                "id": "band-grad",
+                "type": "linear",
+                "x1": 0,
+                "y1": 0,
+                "x2": 1,
+                "y2": 0,
+                "cx": 0.5,
+                "cy": 0.5,
+                "r": 0.5,
+                "stops": [
+                  {
+                    "offset": 0,
+                    "color": "#8ee6c6"
+                  },
+                  {
+                    "offset": 0.5,
+                    "color": "#ffd166"
+                  },
+                  {
+                    "offset": 1,
+                    "color": "#ef476f"
+                  }
+                ]
+              },
+              {
+                "id": "orb-grad-0",
+                "type": "radial",
+                "x1": 0,
+                "y1": 0,
+                "x2": 1,
+                "y2": 0,
+                "cx": 0.4,
+                "cy": 0.35,
+                "r": 0.6,
+                "stops": [
+                  {
+                    "offset": 0,
+                    "color": "#ffffff"
+                  },
+                  {
+                    "offset": 1,
+                    "color": "#3aa7a0"
+                  }
+                ]
+              },
+              {
+                "id": "orb-grad-1",
+                "type": "radial",
+                "x1": 0,
+                "y1": 0,
+                "x2": 1,
+                "y2": 0,
+                "cx": 0.4,
+                "cy": 0.35,
+                "r": 0.6,
+                "stops": [
+                  {
+                    "offset": 0,
+                    "color": "#ffd166"
+                  },
+                  {
+                    "offset": 1,
+                    "color": "#ef476f"
+                  }
+                ]
+              }
+            ],
+            "masks": [
+              {
+                "id": "spot",
+                "usage": "clip",
+                "shape": "circle",
+                "x": 0,
+                "y": 0,
+                "w": 0,
+                "h": 0,
+                "cx": 220,
+                "cy": 760,
+                "r": 260,
+                "opacity": 1
+              },
+              {
+                "id": "veil",
+                "usage": "mask",
+                "shape": "path",
+                "x": 0,
+                "y": 0,
+                "w": 0,
+                "h": 0,
+                "cx": 0,
+                "cy": 0,
+                "r": 0,
+                "d": "M 80 1040 L 1000 1040 L 1000 1160 L 80 1160 Z",
+                "opacity": 0.9,
+                "morph": {
+                  "d": "M 260 1040 L 900 1040 L 1000 1250 L 700 1380 L 80 1200 Z",
+                  "mode": "resample"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "composite-stage-in",
+          "atFrame": 0,
+          "durationFrames": 18,
+          "easing": "easeOut",
+          "easingBezier": [
+            0.16,
+            1,
+            0.3,
+            1
+          ],
+          "targetId": "composite-stage",
+          "kind": "enter"
+        },
+        {
+          "id": "composite-camera-hero",
+          "atFrame": 40,
+          "durationFrames": 200,
+          "easing": "easeInOut",
+          "kind": "camera",
+          "payload": {
+            "targetId": "composite-stage",
+            "zoom": 2,
+            "nodeId": "hero"
+          }
+        },
+        {
+          "id": "cap-composite-1",
+          "atFrame": 12,
+          "durationFrames": 64,
+          "easing": "linear",
+          "kind": "caption",
+          "payload": {
+            "text": "多层图形分组后独立运动"
+          }
+        },
+        {
+          "id": "cap-composite-2",
+          "atFrame": 82,
+          "durationFrames": 64,
+          "easing": "linear",
+          "kind": "caption",
+          "payload": {
+            "text": "遮罩按进度改变形状"
+          }
+        },
+        {
+          "id": "cap-composite-3",
+          "atFrame": 158,
+          "durationFrames": 58,
+          "easing": "linear",
+          "kind": "caption",
+          "payload": {
+            "text": "相机跟随主视觉收束全片"
+          }
+        },
+        {
+          "id": "focus-composite-early",
+          "atFrame": 28,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "composite-stage"
+            ],
+            "mode": "active"
+          }
+        },
+        {
+          "id": "focus-composite-mid",
+          "atFrame": 118,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "label-left"
+            ],
+            "mode": "context"
+          }
+        },
+        {
+          "id": "focus-composite-late",
+          "atFrame": 206,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "composite-stage"
+            ],
+            "mode": "active"
+          }
+        },
+        {
+          "id": "audio-composite",
+          "atFrame": 72,
+          "durationFrames": 12,
+          "easing": "easeInOut",
+          "kind": "audio",
+          "payload": {
+            "assetId": "sfx-arrive",
+            "volume": 0.5
+          }
+        }
+      ],
+      "narrationIds": [],
+      "sourceIds": [],
+      "props": {
+        "legend": false
+      }
+    }
+  ]
+}

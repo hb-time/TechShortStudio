@@ -700,9 +700,10 @@ async function main(): Promise<void> {
     const playToggle = page.locator('[data-testid="play-toggle"]');
     const playheadOf = async () => Number(await page.locator('[data-testid="player-frame"]').getAttribute("data-playhead"));
     await seekFrame(30);
+    await page.bringToFront();
     const frameBeforePlay = await playheadOf();
     await playToggle.click();
-    await page.waitForTimeout(320);
+    await page.waitForTimeout(500);
     const frameDuringPlay = await playheadOf();
     check(frameDuringPlay > frameBeforePlay, `playback advances the shared playhead (${frameBeforePlay} → ${frameDuringPlay})`);
     await page.selectOption('[data-testid="align-elements"]', "vcenter");

@@ -4,6 +4,46 @@ All notable changes are listed here. Dates use the local development date.
 This file records verified behavior, not planned work; see
 [ROADMAP.md](./ROADMAP.md) for future candidates.
 
+## Unreleased — post-3.0.0 maintenance (2026-12-24)
+
+These changes are verified locally but deliberately not published as a release.
+
+### Added
+
+- Immutable asset snapshots frozen at submit time (`studio/server/assetSnapshots.ts`):
+  content-addressed version, atomic temp-dir rename, per-version lock, refcounts,
+  GC of unreferenced snapshots; retry reuses the original snapshot even after the
+  live asset was deleted (tests + `studio:release` retry evidence).
+- Preflight now also checks disk free space, free memory/resources and current-spec
+  missing assets, and converts probe exceptions into actionable check details.
+- `studio:svg-feature` (`studio/e2e/svgFeature.e2e.ts`): 24.8s three-scene Studio
+  authored film with morph, masks, curves, springs, focus, fade/slide transitions,
+  captions and licensed BGM/SFX; renders a real 744-frame H.264/AAC MP4 and compares
+  Player/queue/CLI at frame 600.
+- Timeline Curve lane numeric x1/y1/x2/y2, reset, copy/paste, multi-select mixed
+  display, batch keyframe command with one undo, and spring/Inspector sync.
+- Canvas defs-level evaluation (gradient/mask/clip tracks and final stops), control
+  handle tangent guides, and SVG track filtering.
+- Non-path mask morph contract for rect/circle (`shapeToPathData`), explicit import
+  compatibility matrix (skew/use/filter rejected), deterministic default SVG font
+  (`FONT_SANS`) so Player and offline text rendering agree.
+- `docs/studio/RELEASE_READINESS.md` and `docs/studio/COVERAGE_MATRIX.md`.
+
+### Verified
+
+- 269 unit tests; `studio:svg-e2e` 75; `studio:svg-feature` 40; release 30;
+  ci-render 14; acceptance 76; e2e 208+129; perf 12; svg-perf 9; demos 3;
+  visuals 8; typecheck/lint/build green.
+- Browser matrix: editing 129 PASS on Chromium/Edge/Firefox/WebKit; acceptance 76
+  PASS on Chromium/WebKit, Firefox 47/76 (synthetic IME composition interaction).
+
+### Known limits
+
+- Track virtualization, path anchor insertion/deletion, follow-without-centering
+  camera, gradient stop-count morph remain PARTIAL/BLOCKED.
+- Firefox acceptance IME case and Safari/iOS real-device checks remain blocked.
+- No release/tag/push was made for this maintenance round without maintainer approval.
+
 ## 3.0.0 — 2026-12-24
 
 ### Added

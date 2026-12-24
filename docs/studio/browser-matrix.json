@@ -1,0 +1,32 @@
+{
+  "ranAt": "2026-12-24",
+  "note": "Browser matrix executed locally against the current build; WebKit headless is not a Safari real-device claim.",
+  "editing": {
+    "checks": 129,
+    "chromium": { "status": "PASS" },
+    "edge": { "status": "PASS" },
+    "firefox": { "status": "PASS" },
+    "webkit": { "status": "PASS" }
+  },
+  "acceptance": {
+    "checks": 76,
+    "chromium": { "status": "PASS" },
+    "webkit": { "status": "PASS" },
+    "firefox": {
+      "status": "FAIL",
+      "passed": 47,
+      "check": "Enter after composition commits the Chinese text",
+      "reason": "After synthetic compositionstart/compositionend, Firefox's controlled textarea no longer accepts Playwright fill/insertText; value stayed at the previous spec text. Normal keyboard edits passed earlier in the suite."
+    }
+  },
+  "feature": {
+    "checks": 40,
+    "chromium": { "status": "PASS" },
+    "firefox": { "status": "NOT_RUN" },
+    "webkit": { "status": "NOT_RUN" }
+  },
+  "safariIos": {
+    "status": "BLOCKED",
+    "reason": "No real device available; headless WebKit is not a real-device verification."
+  }
+}

@@ -1,6 +1,7 @@
 import type { SvgElement } from "../schema/elements";
 import type { SvgNode, SvgStyle } from "../schema/svg";
 import type { PrimitiveProps } from "../engine/types";
+import { FONT_SANS } from "../theme/tokens";
 import {
   evaluateNodePose,
   gradientAt,
@@ -87,7 +88,7 @@ function ShapeNode({ element, node, frame, prefix }: { element: SvgElement; node
         stroke={stroke}
         strokeWidth={pose.strokeWidth}
         opacity={pose.opacity}
-        fontFamily={g.fontFamily}
+        fontFamily={g.fontFamily ?? FONT_SANS}
         fontSize={g.fontSize}
         fontWeight={g.fontWeight}
         letterSpacing={typeof letterSpacing === "number" ? letterSpacing : g.letterSpacing}

@@ -1,0 +1,158 @@
+# TechShort Studio｜覆盖矩阵与最终交付（维护轮）
+
+状态图例：**PASS** = 有实际测试/真实渲染证据；**PARTIAL** = 有实现或验证但缺一项（原因写明）；
+**BLOCKED** = 当前无法验证；**N/A** = 稳定版本目标不包含。
+
+本轮实际跑过的核心命令（详见文末“实测记录”）：
+
+- `npm test` → **269 passed / 34 files**
+- `npx tsc --noEmit` / `npm run lint` / `npm run build` / `npm run studio:build` → 全过
+- `studio:svg-e2e` → **75 checks**
+- `studio:svg-feature` → **40 checks**（本轮新增，24.80s 完整成片）
+- `studio:release` 30 / `studio:ci-render` 14 / `studio:acceptance` 76 / `studio:e2e` 208+129
+- `studio:perf` 12 / `studio:svg-perf` 9 / `studio:svg-demos` 3 / `verify:visuals` 8
+- 浏览器：Chromium / Edge / Firefox / WebKit 的 editing 套件均 **129 PASS**；
+  Chromium / WebKit 的 acceptance **76 PASS**；Firefox acceptance **47/76**（见浏览器矩阵）。
+
+## 1. 完整作品（阶段三）
+
+项目：`examples/svg-feature-film.json`（生成脚本 `scripts/make-svg-feature.ts`），Studio 编辑后
+保存为 `studio/projects/svg-feature-studio.json`，证据副本：
+`docs/studio/svg-feature/final-video-spec.json`（Studio 工序后的最终 spec）与
+`docs/studio/svg-feature/source-video-spec.json`。
+
+| 要求 | 实际 |
+|---|---|
+| 时长 15–30s | 编译后 **744 帧 / 24.80s @30fps** |
+| 多场景 | 3 场景：logo-build → network → composite，fade + slide 转场 |
+| 独立节点/属性轨道 | 3 个 SVG 元素、39 条轨道（含 morph、trim、pathProgress、mask、gradient、spring、cubic-bezier） |
+| 曲线 | 每场景至少一条自定义 cubic-bezier `[0.16,1,0.3,1]`；Studio 内另加 anchorX 曲线 `0.22` |
+| 形变 | A `morphProgress`，C `veil.maskMorphProgress` + path morph |
+| 位置/缩放/旋转 | A/B/C 均有 x/y/scale/rotation 轨道 |
+| focus | 每场景 3 个 focus action（active → context → active） |
+| 字幕 | 9 条 caption action，`captions.enabled=true`，编译 stats 9 |
+| 音频 | 自研 CC0 BGM + 3 个 SFX，真实 AAC 48kHz，响度 **-15.4 LUFS / -1.4 dBTP** |
+| Studio 工序 | E2E 真实打开 → Inspector 加 keyframe → Curve lane 改贝塞尔 → Save As → 关闭重开 → 继续编辑 → 队列/CLI/Player |
+| 真实成片 | `docs/studio/svg-feature/svg-feature-film.mp4`（H.264 1080×1920，744 帧，AAC） |
+
+同帧对照（frame 600，场景 C）：
+
+- queue 两次渲染像素哈希完全一致；
+- queue 与 CLI still 解码像素完全一致；
+- Player 原生 1080×1920 截图 vs queue：**1.23% changed, mean 4.11, max 675**；
+  阈值 `<2% + mean<8`，差异集中在文字/渐变边缘抗锯齿；位置、形变、遮罩、字幕、时序均一致。
+- Player 正反 seek 回同一帧哈希一致。
+
+## 2. Action 覆盖
+
+| Action | 状态 | 证据 |
+|---|---|---|
+| enter | PASS | `tests/actions.test.ts` + demo A/feature |
+| exit | PASS | easing/action unit |
+| move | PASS | actionMath unit |
+| state | PASS | demo B 网络状态 + compiler tests |
+| focus | PASS | feature 9 focus actions + focus unit |
+| flow | PASS | demo B/feature，真实曲线分叉与信号点 |
+| caption | PASS | feature 9 captions，AAC 成片含字幕 |
+| audio | PASS | release E2E 真实 AAC/trim + feature BGM/SFX |
+| camera | PASS | camera unit 11 + demo/feature 相机路径 |
+| type / click | PASS | schema + compiler + unit |
+| highlight / output | PASS（schema+examples validate） | 无独立视觉回归，仍由编译器校验 |
+| chart / variable | PASS（schema+examples validate） | 数据模板示例通过 validate，无专属断言 |
+| scroll | PARTIAL | 有 schema/编译支持，但没有示例或回归测试 |
+
+## 3. SVG 属性/轨道覆盖
+
+| 类别 | 状态 | 证据 |
+|---|---|---|
+| x / y / scaleX / scaleY / rotation / anchorX / anchorY | PASS | schema/validate + demo A/B/C + Studio E2E |
+| opacity / fill / stroke / strokeWidth | PASS | demo/feature + E2E |
+| trimStart / trimEnd / trimOffset / dashOffset | PASS | demo A/B/C + path unit |
+| pathProgress / pathMotion 切线 | PASS | demo A/B/C + E2E |
+| morphProgress（兼容直接 / 重采样） | PASS | demo A/feature，refuse/reject 单测 |
+| letterSpacing | PASS | demo A/B/C，字幕/标题 |
+| gradientAngle | PASS | demo A/B/C |
+| gradientStopOffset（整组/逐 stop） | PASS | 单测 + demo |
+| gradientStopColor（逐 stop） | PASS | 单测 + SVG 轨道 E2E |
+| maskX/Y/Scale/Opacity | PASS | demo C + E2E |
+| maskMorphProgress（path 与非 path 契约） | PASS | path demo + rect/circle 单测 |
+| defs 级动画在 Canvas 实时求值 | PASS | E2E `gradientStopColor[0]` / `final stops`，无 `—` |
+
+## 4. Canvas / Timeline / Inspector 操作
+
+| 操作 | 状态 | 证据 |
+|---|---|---|
+| 选中 SVG 节点、组内选择、展开层级、编组/解组 | PASS | atom/E2E |
+| 拖动/缩放/旋转节点 | PASS | editing/studio E2E |
+| 锚点拖柄 | PASS | svg E2E |
+| 路径锚点/控制柄拖拽、切线参考线、反向 | PASS | svg E2E |
+| 路径细粒度锚点插入/删除 | PARTIAL | 未实现（当前只能移动已有锚点） |
+| 关键帧添加/删除/复制/批量移动 | PASS | svg E2E |
+| SVG 轨道矩形框选/Shift 多选 | PASS | svg E2E |
+| 拍点/整数帧吸附 | PASS | svg E2E 开关两种结果 |
+| Curve lane 控制柄/数值/预设/reset/copy-paste | PASS | svg E2E |
+| 多选 mixed 曲线、不自动合并、单事务 undo | PASS | svg E2E |
+| Spring 曲线/Inspector 同步 | PASS | svg E2E |
+| SVG 轨道筛选 | PASS | svg E2E |
+| 轨道虚拟化 | **PARTIAL** | 300 轨道可交互（26.8fps），但仍是整表渲染 |
+| 撤销/重做、保存重开、继续编辑 | PASS | svg/feature E2E |
+
+## 5. 素材、保存恢复、导出
+
+| 链路 | 状态 | 证据 |
+|---|---|---|
+| 本地 SVG 安全导入/复杂树/clip/gradient | PASS | svg E2E |
+| 可编辑 SVG 素材替换 | PASS | svg E2E + unit |
+| 素材不可变快照/原快照重试/GC/refcount | PASS | `assetSnapshots` 3 tests + release 30 |
+| 保存/关闭/重开/继续编辑 | PASS | svg E2E + feature E2E |
+| 恢复记录/取消/重试 | PASS | editing 129 + release |
+| 队列 still/video + ffprobe | PASS | ci-render 14 + feature 40 |
+| CLI still/视频 | PASS | release/feature 队列 vs CLI 像素一致 |
+| Player 同帧/反序/原生导出 | PASS | svg E2E + feature 40 |
+| MP4 H.264/AAC/响度 | PASS | release + feature（AAC 48k，-15.4 LUFS） |
+
+## 6. 浏览器矩阵（实际运行）
+
+| 浏览器 | editing 129 | acceptance 76 | feature 40 | 结论 |
+|---|---|---|---|---|
+| Chromium 121 | PASS | PASS | PASS | 主验证通道 |
+| Edge（本机） | PASS | 未跑本轮 acceptance | 未跑 | editing 通过 |
+| Firefox 1589 | PASS | **47/76 FAIL** | 未跑 | acceptance 的合成 IME 用例失败，见下 |
+| WebKit（Playwright） | PASS | PASS | 未跑 | 无头 WebKit，不等同 Safari 真机 |
+| Safari 真机 / iOS | — | — | — | **BLOCKED**：无设备，不冒充 |
+
+Firefox acceptance 失败点：`Enter after composition commits the Chinese text`。真实键盘编辑此前均通过；
+该用例手动 `dispatchEvent("compositionstart")` 后 Firefox 的 controlled textarea 不再接受 Playwright
+fill/insertText，导致提交内容仍是旧值。未把它标记为应用缺陷或通过；记录为 PARTIAL/BLOCKED 的浏览器
+矩阵缺口。WebKit 与 Chromium/Edge 该用例通过。
+
+## 7. 仍未完成（必须保留）
+
+| 项 | 状态 | 原因 |
+|---|---|---|
+| 路径锚点插入/删除 | PARTIAL | 未实现 |
+| 相机“仅跟随不居中”模式 | PARTIAL | 仅有 center/unlock |
+| 渐变 stop 数量变化的 morph | BLOCKED | 契约未定义，当前固定 stop 数量 |
+| 轨道虚拟化 | PARTIAL | 大工程仍整表渲染 |
+| Firefox acceptance IME 用例 | BLOCKED（环境/测试交互） | 见第 6 节 |
+| Safari/iOS 真机 | BLOCKED | 无设备 |
+| 账号/云协作/多租户/SaaS | N/A | 不在稳定版目标 |
+
+## 8. 发布建议：**NO-GO（完整稳定版） / GO（本地 Chromium 主路径）**
+
+- 本地 Chromium/Edge/WebKit 主路径、真实 24.8s 成片、P0 渲染与资产链路为 **GO**。
+- 完整稳定版仍 **NO-GO**：以上 PARTIAL/BLOCKED 项未清零；Firefox acceptance 未全绿；
+  Safari 真机缺失；未获维护者许可，未打 tag、未发布、未推送本轮提交。
+
+## 9. 复现
+
+```bash
+npx tsx scripts/make-svg-feature.ts
+npm run validate -- examples/svg-feature-film.json
+npm run studio:svg-feature          # 40 checks；真实 744 帧 MP4+AAC
+npm run studio:svg-e2e              # 75 checks
+npx vitest run
+npx tsc --noEmit && npm run lint && npm run studio:build
+STUDIO_E2E_BROWSER=firefox npx tsx studio/e2e/editing.e2e.ts
+STUDIO_E2E_BROWSER=webkit  npx tsx studio/e2e/studio30.e2e.ts
+```
