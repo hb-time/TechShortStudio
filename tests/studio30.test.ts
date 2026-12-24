@@ -70,6 +70,17 @@ describe("Studio 3.0 data extensions", () => {
     expect(camera.find((keyframe) => keyframe.role === "shot-step")?.frame).toBe(problemStart + 40);
     expect(camera.find((keyframe) => keyframe.role === "shot-end")?.frame).toBe(problemStart + 120);
 
+    const eased = structuredClone(spec);
+    const easedProblem = eased.scenes.find((scene: any) => scene.id === "problem");
+    const easedAction = easedProblem.actions.find((item: any) => item.id === "path-test");
+    easedAction.payload.pathEasing = [{ easing: "linear" }, { easing: "easeOut", bezier: [0.42, 0, 0.58, 1] }];
+    const easedCompile = compileSpec(eased);
+    expect(easedCompile.ok).toBe(true);
+    if (!easedCompile.ok) return;
+    const easedCamera = easedCompile.timeline.scenes.find((item) => item.id === "problem")?.camera ?? [];
+    expect(easedCamera.find((keyframe) => keyframe.role === "shot-step")).toMatchObject({ easing: "linear" });
+    expect(easedCamera.find((keyframe) => keyframe.role === "shot-end")).toMatchObject({ easing: "easeOut", easingBezier: [0.42, 0, 0.58, 1] });
+
     const bad = structuredClone(spec);
     const badProblem = bad.scenes.find((scene: any) => scene.id === "problem");
     const action = badProblem.actions.find((item: any) => item.id === "path-test");

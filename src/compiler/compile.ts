@@ -159,8 +159,8 @@ function compileCameraKeyframes(params: {
         role: isLast ? "shot-end" : "shot-step",
         frame: cursor,
         viewport,
-        easing: action.easing,
-        easingBezier: action.easingBezier,
+        easing: action.payload.pathEasing?.[index]?.easing ?? action.easing,
+        easingBezier: action.payload.pathEasing?.[index]?.bezier ?? action.easingBezier,
       });
     });
   }

@@ -825,6 +825,9 @@ export function validateSpec(
                 }
               }
             }
+            if (action.payload.pathEasing && action.payload.pathEasing.length > action.payload.path.length) {
+              error("CAMERA_STEPS", `camera ${action.id} 的 pathEasing 长度不能超过路径步数`, { sceneId: scene.id, actionId: action.id });
+            }
             if (action.payload.targetId) {
               error(
                 "CAMERA_PAYLOAD",

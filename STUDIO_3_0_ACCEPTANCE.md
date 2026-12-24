@@ -12,11 +12,11 @@ presence or documentation claims are not treated as acceptance.
 | P0.2 | Editable narration captions, music, voice lanes, multi-step camera path middle keyframes; move/trim/params; undo/redo; Inspector/JSON/Player sync | **PASS** | `updateNarration` / `updateMusic` commands + tests; `scaleActions`; `pathStepFrames` schema/compiler/validation; timeline drag code; `studio30.e2e.ts` [2][3][4] |
 | P0.3 | Legacy migration, autosave + crash recovery, rotation transform, Chinese IME, narrow-window interaction | **PASS** | 0.1→0.2 migration tests (`tests/v02Schema.test.ts`); crash recovery in 208-check E2E; rotation schema/renderer/canvas/Inspector; IME composition guard; 1024-px layout check (`studio30.e2e.ts` [5]) |
 | P0.4 | Real 15s / 30fps / 130 BPM (450 frames) project: edit, save/reopen, frame preview, PNG + AAC MP4; ffprobe, decode integrity, keyframe consistency, snapshot isolation, cancel/retry | **PASS** | `examples/studio-3-0-acceptance.json`; `docs/studio/evidence-studio30-still.png`; `docs/studio/evidence-studio30-clip.mp4`; ffprobe assertions in `studio30.e2e.ts`; Studio-vs-CLI decoded-pixel equality at frame 45; snapshot/cancel/retry covered by the 208-check Studio E2E |
-| P1.5 | Multi-keyframe easing curve editing and interaction consistency | **PARTIAL** | Per-action cubic-bezier editor + shared camera/element evaluator and `tests/easing.test.ts` exist; per-step independent camera curve editing is not implemented (camera path steps share the action curve). |
+| P1.5 | Multi-keyframe easing curve editing and interaction consistency | **PASS** | Per-step camera `pathEasing` presets/curves in Inspector with shared cubic-bezier editor; compiler uses per-step easing/bezier; `tests/studio30.test.ts` asserts compiled keyframes; `studio30.e2e.ts` selects a step and persists `pathEasing` to JSON with undo. Element actions keep their per-action curve editor and the shared evaluator. |
 | P1.6 | 60s / 120+ element playback, timeline zoom, multi-select, drag, save performance with before/after timings | **NOT VERIFIED** | No reproducible 60s/120-element timing harness yet; do not claim a speed number. |
 | P1.7 | Five templates, portrait/landscape, target browsers, unified version, license review | **PASS (evidence split)** | Six example specs cover mechanism/comparison/code/product/data and v0.2 features; relayout examples for 16:9 / 1:1; 4 browser engines full E2E (previous release evidence, Edge re-run after Studio 3.0 changes); version unified to 3.0.0; MIT copyright holder filled. Safari real device/iOS remains deferred by the maintainer. |
 
-Overall: **PASS for all P0 items**. P1.5/P1.6 remain explicitly partial and are
+Overall: **PASS for all P0 items; P1.5 passes**. P1.6 is explicitly not verified and
 not claimed as done.
 
 ## Commands actually run
@@ -32,7 +32,7 @@ npm run lint:design:strict -- 6 examples
 npm run studio:build
 npm run studio:smoke                         # Edge, 13 checks
 npm run studio:e2e                           # 208 + 129 checks
-npm run studio:acceptance                    # 61 checks (450-frame project)
+npm run studio:acceptance                    # 63 checks (450-frame project)
 ```
 
 CLI export evidence:
@@ -61,7 +61,7 @@ Studio-queue evidence (`studio30.e2e.ts`):
 
 | Engine | Full editing suite | Acceptance suite | Smoke |
 |---|---|---|---|
-| Edge 159 | 129 PASS | 61 PASS | 13 PASS |
+| Edge 159 | 129 PASS | 63 PASS | 13 PASS |
 | Chromium 121 | 129 PASS (previous commit, same code paths) | not re-run this round | 13 PASS |
 | Firefox 162 | 129 PASS (previous commit, same code paths) | not re-run this round | 13 PASS |
 | WebKit 27.2 | 129 PASS (previous commit, same code paths) | not re-run this round | 13 PASS |
@@ -72,7 +72,6 @@ verification stays deferred by the maintainer decision.
 
 ## Known limits carried forward
 
-- Multi-keyframe/per-step easing editor (P1.5) is incomplete.
 - 60s / 120+ element performance numbers (P1.6) are not measured yet.
 - Third-party Remotion license applies to Remotion itself; this repo is a
   personal project under Remotion's Free License. Company-size use must check

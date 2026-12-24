@@ -406,7 +406,7 @@ $env:STUDIO_E2E_BROWSER="firefox"; node node_modules/tsx/dist/cli.mjs studio/e2e
                                       → Firefox 162 → 129 checks passed
 $env:STUDIO_E2E_BROWSER="webkit"; node node_modules/tsx/dist/cli.mjs studio/e2e/editing.e2e.ts
                                       → WebKit 27.2 → 129 checks passed（1 条 AudioContext 告警按 allowlist 记录）
-npm run studio:acceptance              → 61 checks（450 帧 / 15s / 130 BPM，见 STUDIO_3_0_ACCEPTANCE.md）
+npm run studio:acceptance              → 63 checks（450 帧 / 15s / 130 BPM，见 STUDIO_3_0_ACCEPTANCE.md）
 npm run studio:smoke                  → Edge 13 checks（Chromium/Firefox/WebKit 证据见 docs/studio/browser-smoke-*.json）
 ```
 
@@ -438,10 +438,10 @@ npm run studio:smoke                  → Edge 13 checks（Chromium/Firefox/WebK
 依据与逐项矩阵见 [STUDIO_3_0_ACCEPTANCE.md](./STUDIO_3_0_ACCEPTANCE.md)。
 
 - 渲染预检：`GET /api/render/preflight` 返回 Node/ffmpeg/ffprobe/browser 四项；本地 Chromium 可通过 `STUDIO_BROWSER_EXECUTABLE` / `REMOTION_BROWSER_EXECUTABLE` 固定，未设置时明确标记为 Remotion 自动下载（环境限制与数据错误分开）；渲染中心显示 OK/BLOCKED 与逐项详情。
-- `npm run studio:acceptance`（`studio/e2e/studio30.e2e.ts`）实际通过 **61 项**：450 帧 / 15s / 130 BPM 工程；narration 字幕拖动、旁白裁剪、音乐右裁剪与音量、镜头中间 step 拖动（`pathStepFrames` 100/125→110/115，sum 225）、旋转 18°、中文 IME 组合期间 Enter 不关闭编辑器、1024px 窄窗口无横向溢出、预检、保存重开一致。
+- `npm run studio:acceptance`（`studio/e2e/studio30.e2e.ts`）实际通过 **63 项**：450 帧 / 15s / 130 BPM 工程；narration 字幕拖动、旁白裁剪、音乐右裁剪与音量、镜头中间 step 拖动（`pathStepFrames` 100/125→110/115，sum 225）、旋转 18°、中文 IME 组合期间 Enter 不关闭编辑器、1024px 窄窗口无横向溢出、预检、保存重开一致。
 - Studio 队列真实渲染：帧 45 PNG（1080×1920）与全片 450 帧 MP4（H.264/AAC、15.00s、ffprobe 450 帧）；同一保存 spec 的 Studio still 与 CLI still 在帧 45 解码 RGB 完全一致。
 - CLI 导出 `out/acceptance.mp4`：`qa` 13 通过 / 0 失败（1080×1920、30fps、yuv420p、450 帧、15.000s、AAC 48kHz、−15.4 LUFS / −1.2 dBTP）。
 - 单测：**29 文件 / 232 测试**；新增 `tests/studio30.test.ts` 覆盖旋转、音乐窗口、pathStepFrames、渲染预检（含注入 spawn/exists 的纯函数测试）。
 - 回归：`npm run studio:e2e` 仍为 208 + 129 全通过；`npm run studio:smoke` Edge 13 通过。
-- 已知未完成：P1.5 逐 step/多关键帧曲线编辑仍为 partial；P1.6 60s/120+ 元素性能数字尚未测量，不声称通过。
+- 已知未完成：P1.6 60s/120+ 元素性能数字尚未测量，不声称通过；P1.5 逐 step 缓动/曲线已通过单测与 63 项验收。
 

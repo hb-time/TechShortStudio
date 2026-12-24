@@ -774,6 +774,12 @@ function ActionEditor({
   lang: "zh" | "en";
 }) {
   const nodes = (scene?.elements ?? []).filter((e) => e.type === "node");
+  const [stepIndex, setStepIndex] = useState(0);
+  const cameraPath = action.kind === "camera" ? action.payload.path : undefined;
+  const safeStepIndex = cameraPath ? Math.min(stepIndex, cameraPath.length - 1) : 0;
+  const stepOverride = action.kind === "camera" ? action.payload.pathEasing?.[safeStepIndex] : undefined;
+  const stepBezier = stepOverride?.bezier;
+  const stepEasing = stepBezier ? "custom" : (stepOverride?.easing ?? action.easing);
   return (
     <div className="action-editor">
       <div className="inspector-head">
@@ -981,6 +987,59 @@ function ActionEditor({
             )}
           </p>
         </>
+      ) : null}
+      {cameraPath ? (
+        <div className="stack">
+          <div className="field-grid">
+            <SelectField
+              label={pick(lang, "编辑路径 step", "Edit path step")}
+              value={String(safeStepIndex)}
+              options={cameraPath.map((step, index) => ({ value: String(index), label: `${index + 1} · ${step.targetId}` }))}
+              onCommit={(value) => setStepIndex(Number(value))}
+            />
+            <SelectField
+              label={pick(lang, "该 step 缓动", "Step easing")}
+              value={stepEasing}
+              options={[
+                { value: "easeInOut", label: "easeInOut" },
+                { value: "easeOut", label: "easeOut" },
+                { value: "linear", label: "linear" },
+                { value: "custom", label: pick(lang, "自定义贝塞尔", "Custom Bézier") },
+              ]}
+              onCommit={(value) => {
+                onChange((a) => {
+                  if (a.kind !== "camera" || !a.payload.path) return;
+                  const length = a.payload.path.length;
+                  const entries = Array.from({ length }, (_, index) => ({ ...(a.payload.pathEasing?.[index] ?? {}) }));
+                  const entry = entries[safeStepIndex] as { easing?: import("../../../src/schema/common").Easing; bezier?: BezierPoints };
+                  if (value === "custom") {
+                    entry.easing = a.easing;
+                    entry.bezier = entry.bezier ?? [0.42, 0, 0.58, 1];
+                  } else {
+                    delete entry.bezier;
+                    entry.easing = value as import("../../../src/schema/common").Easing;
+                  }
+                  a.payload.pathEasing = entries;
+                });
+              }}
+              hint={pick(lang, "每个 step 可独立预设或用曲线覆盖；无覆盖时沿用 action 缓动", "Each step can use its own preset/curve; otherwise the action easing applies")}
+            />
+          </div>
+          {stepBezier ? (
+            <BezierCurveEditor
+              points={stepBezier}
+              onCommit={(points) =>
+                onChange((a) => {
+                  if (a.kind !== "camera" || !a.payload.path) return;
+                  const length = a.payload.path.length;
+                  const entries = Array.from({ length }, (_, index) => ({ ...(a.payload.pathEasing?.[index] ?? {}) }));
+                  (entries[safeStepIndex] as { bezier?: BezierPoints }).bezier = points;
+                  a.payload.pathEasing = entries;
+                })
+              }
+            />
+          ) : null}
+        </div>
       ) : null}
       <JsonField
         label="payload"

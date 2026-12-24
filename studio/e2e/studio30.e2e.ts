@@ -255,6 +255,18 @@ async function main(): Promise<void> {
     await page.waitForTimeout(300);
     spec = await readSpec();
     check(scene(spec, "conclusion").actions.find((item: any) => item.id === "accept-camera-path").payload.pathStepFrames.join(",") === beforeSteps.join(","), "undo restored path steps");
+    await propsTab();
+    await step.click({ position: { x: 5, y: 5 } });
+    await propsTab();
+    const stepEasing = page.locator('.right-panel label.field').filter({ hasText: /该 step 缓动|Step easing/ }).locator("select");
+    check((await stepEasing.count()) === 1, "camera path exposes per-step easing control");
+    await stepEasing.selectOption("linear");
+    await page.waitForTimeout(350);
+    spec = await readSpec();
+    const easedPath = scene(spec, "conclusion").actions.find((item: any) => item.id === "accept-camera-path").payload.pathEasing;
+    check(easedPath?.[0]?.easing === "linear", "per-step easing persists to pathEasing JSON");
+    await page.keyboard.press("Control+z");
+    await page.waitForTimeout(300);
 
     console.log("\n[5] Rotation, IME, narrow window");
     await page.locator('.clip-scene[data-scene-id="overview"]').dblclick();

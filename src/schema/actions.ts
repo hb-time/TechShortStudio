@@ -147,6 +147,16 @@ export const CameraActionSchema = z.object({
       .optional(),
     /** Optional per-step durations (must sum to durationFrames). */
     pathStepFrames: z.array(z.number().int().min(1)).max(4).optional(),
+    /** Optional per-step easing/curve overrides (one entry per path step). */
+    pathEasing: z
+      .array(
+        z.object({
+          easing: EasingSchema.optional(),
+          bezier: BezierPointsSchema.optional(),
+        }),
+      )
+      .max(4)
+      .optional(),
   }),
 });
 
