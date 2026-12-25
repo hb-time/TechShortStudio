@@ -3,30 +3,30 @@
   "id": "motion-breeze-keys",
   "spec": "studio/projects/motion-breeze-keys-studio.json",
   "film": "out/motion-product-film.mp4",
-  "filmSha256": "acf332d0de4c9218b41779ea07685abf9f6976278d55ec0ef66c6f2833784b1c",
-  "reviewedAt": "2026-12-24T16:39:41.262Z",
+  "filmSha256": "889f449df18773e6ed8e6e01a91fe63f7344224b35ec0f2b9422d562b7aef810",
+  "reviewedAt": "2026-12-25T03:54:43.533Z",
   "output": {
-    "width": 1080,
-    "height": 1920,
+    "width": 1920,
+    "height": 1080,
     "fps": 30,
     "frames": 450,
     "seconds": 15
   },
   "mobile": {
-    "width": 375,
-    "height": 667,
-    "captionFontPx": 13.9,
+    "width": 844,
+    "height": 475,
+    "captionFontPx": 17.6,
     "captionBox": {
-      "x": 46,
-      "y": 511,
-      "w": 283,
-      "h": 52
+      "x": 44,
+      "y": 351,
+      "w": 756,
+      "h": 66
     },
     "safeArea": {
-      "x": 46,
-      "y": 49,
-      "w": 283,
-      "h": 514
+      "x": 44,
+      "y": 35,
+      "w": 756,
+      "h": 392
     }
   },
   "frames": [
@@ -35,60 +35,75 @@
       "second": 1.33,
       "still": "docs/studio/motion-design/product/review-frames/frame-040-spec.png",
       "mp4": "docs/studio/motion-design/product/review-frames/frame-040-mp4.png",
-      "mobile": "docs/studio/motion-design/product/review-frames/frame-040-375.png",
+      "mobile": "docs/studio/motion-design/product/review-frames/frame-040-mobile.png",
       "diff": {
-        "mean": 10.410507330246913,
-        "ratio": 0.9120973186728395,
-        "max": 211
+        "mean": 10.266600597993827,
+        "ratio": 0.9106278935185185,
+        "max": 225
       },
-      "ssim": 0.969515,
-      "caption": "一次按键，先进入键盘主控",
-      "captionFontPx375": 13.9
+      "ssim": 0.962141,
+      "caption": "BREEZE KEYS · 一次输入，只发送给选中的设备",
+      "captionFontPx375": 17.6
     },
     {
-      "frame": 180,
-      "second": 6,
-      "still": "docs/studio/motion-design/product/review-frames/frame-180-spec.png",
-      "mp4": "docs/studio/motion-design/product/review-frames/frame-180-mp4.png",
-      "mobile": "docs/studio/motion-design/product/review-frames/frame-180-375.png",
+      "frame": 130,
+      "second": 4.33,
+      "still": "docs/studio/motion-design/product/review-frames/frame-130-spec.png",
+      "mp4": "docs/studio/motion-design/product/review-frames/frame-130-mp4.png",
+      "mobile": "docs/studio/motion-design/product/review-frames/frame-130-mobile.png",
       "diff": {
-        "mean": 10.168738425925927,
-        "ratio": 0.8864795524691358,
-        "max": 156
+        "mean": 10.182502411265432,
+        "ratio": 0.8989424189814815,
+        "max": 241
       },
-      "ssim": 0.974846,
-      "caption": null,
-      "captionFontPx375": 13.9
+      "ssim": 0.962712,
+      "caption": "ESP32 把按键编码成 HID 报文",
+      "captionFontPx375": 17.6
     },
     {
-      "frame": 330,
-      "second": 11,
-      "still": "docs/studio/motion-design/product/review-frames/frame-330-spec.png",
-      "mp4": "docs/studio/motion-design/product/review-frames/frame-330-mp4.png",
-      "mobile": "docs/studio/motion-design/product/review-frames/frame-330-375.png",
+      "frame": 280,
+      "second": 9.33,
+      "still": "docs/studio/motion-design/product/review-frames/frame-280-spec.png",
+      "mp4": "docs/studio/motion-design/product/review-frames/frame-280-mp4.png",
+      "mobile": "docs/studio/motion-design/product/review-frames/frame-280-mobile.png",
       "diff": {
-        "mean": 10.419125675154321,
-        "ratio": 0.9250255594135802,
-        "max": 228
+        "mean": 10.314870273919754,
+        "ratio": 0.8885990547839506,
+        "max": 222
       },
-      "ssim": 0.973471,
-      "caption": "目标设备收到输入并确认",
-      "captionFontPx375": 13.9
+      "ssim": 0.963775,
+      "caption": "选中 Device B，只向它发送 HID 输入",
+      "captionFontPx375": 17.6
     },
     {
-      "frame": 420,
-      "second": 14,
-      "still": "docs/studio/motion-design/product/review-frames/frame-420-spec.png",
-      "mp4": "docs/studio/motion-design/product/review-frames/frame-420-mp4.png",
-      "mobile": "docs/studio/motion-design/product/review-frames/frame-420-375.png",
+      "frame": 360,
+      "second": 12,
+      "still": "docs/studio/motion-design/product/review-frames/frame-360-spec.png",
+      "mp4": "docs/studio/motion-design/product/review-frames/frame-360-mp4.png",
+      "mobile": "docs/studio/motion-design/product/review-frames/frame-360-mobile.png",
       "diff": {
-        "mean": 10.568698881172839,
-        "ratio": 0.9312895447530865,
-        "max": 215
+        "mean": 10.885444155092593,
+        "ratio": 0.9062152777777778,
+        "max": 268
       },
-      "ssim": 0.973302,
-      "caption": "BREEZE KEYS · 让输入路径可见",
-      "captionFontPx375": 13.9
+      "ssim": 0.961268,
+      "caption": "Device B 已接收；A / C 没有收到输入",
+      "captionFontPx375": 17.6
+    },
+    {
+      "frame": 430,
+      "second": 14.33,
+      "still": "docs/studio/motion-design/product/review-frames/frame-430-spec.png",
+      "mp4": "docs/studio/motion-design/product/review-frames/frame-430-mp4.png",
+      "mobile": "docs/studio/motion-design/product/review-frames/frame-430-mobile.png",
+      "diff": {
+        "mean": 10.809856770833333,
+        "ratio": 0.90765625,
+        "max": 268
+      },
+      "ssim": 0.960787,
+      "caption": "BREEZE KEYS · 一次输入，一个目标",
+      "captionFontPx375": 17.6
     }
   ]
 }

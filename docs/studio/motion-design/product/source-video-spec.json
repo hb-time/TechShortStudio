@@ -2,14 +2,14 @@
   "schemaVersion": "0.3",
   "id": "motion-breeze-keys",
   "language": "zh-CN",
-  "topic": "BreezeKeys 无线输入链路（概念演示）",
+  "topic": "BreezeKeys 单目标 HID 链路（概念演示）",
   "audience": "开发者与设计工程师",
   "keyQuestion": "如何用节点级 SVG Motion 完成可发布的动效作品？",
-  "takeaway": "从按键到目标设备，每一段传递都有明确的物理落点与注意力焦点。",
+  "takeaway": "从按键到选中设备，只有一次 HID 输入与一个接收目标。",
   "template": "product",
   "output": {
-    "width": 1080,
-    "height": 1920,
+    "width": 1920,
+    "height": 1080,
     "fps": 30,
     "format": "mp4"
   },
@@ -68,7 +68,7 @@
   },
   "captions": {
     "enabled": true,
-    "position": "top",
+    "position": "bottom",
     "maxLines": 2,
     "style": "boxed"
   },
@@ -76,7 +76,7 @@
     {
       "id": "breeze-flow",
       "kind": "product",
-      "purpose": "按键 → ESP32 → Wi-Fi → 目标设备",
+      "purpose": "按键 → HID 编码 → 局域网 → 选中设备接收",
       "durationFrames": 450,
       "transitionIn": {
         "type": "cut",
@@ -93,16 +93,16 @@
           "rect": {
             "x": 0,
             "y": 0,
-            "w": 1080,
-            "h": 1920
+            "w": 1920,
+            "h": 1080
           },
           "bleed": true,
           "type": "svg",
           "viewBox": {
             "x": 0,
             "y": 0,
-            "w": 1080,
-            "h": 1920
+            "w": 1920,
+            "h": 1080
           },
           "preserveAspectRatio": "xMidYMid meet",
           "nodes": [
@@ -129,8 +129,8 @@
               "geometry": {
                 "x": 0,
                 "y": 0,
-                "width": 1080,
-                "height": 1920
+                "width": 1920,
+                "height": 1080
               },
               "repeat": {
                 "count": 1,
@@ -154,90 +154,16 @@
                 "anchorY": 0
               },
               "style": {
-                "opacity": 0.45,
+                "opacity": 0.3,
                 "fill": "url(#product-halo)",
                 "stroke": "none",
                 "strokeWidth": 1,
                 "visible": true
               },
               "geometry": {
-                "cx": 540,
-                "cy": 900,
-                "r": 470
-              },
-              "repeat": {
-                "count": 1,
-                "offsetX": 0,
-                "offsetY": 0,
-                "delayFrames": 0
-              },
-              "children": []
-            },
-            {
-              "id": "title",
-              "type": "text",
-              "hidden": false,
-              "transform": {
-                "x": 0,
-                "y": 0,
-                "scaleX": 1,
-                "scaleY": 1,
-                "rotation": 0,
-                "anchorX": 0,
-                "anchorY": 0
-              },
-              "style": {
-                "opacity": 1,
-                "fill": "#f3f5f7",
-                "stroke": "none",
-                "strokeWidth": 1,
-                "visible": true
-              },
-              "geometry": {
-                "text": "BREEZE KEYS",
-                "x": 540,
-                "y": 212,
-                "fontSize": 62,
-                "fontWeight": 700,
-                "textAnchor": "middle",
-                "letterSpacing": 5
-              },
-              "repeat": {
-                "count": 1,
-                "offsetX": 0,
-                "offsetY": 0,
-                "delayFrames": 0
-              },
-              "children": []
-            },
-            {
-              "id": "subtitle",
-              "type": "text",
-              "hidden": false,
-              "transform": {
-                "x": 0,
-                "y": 0,
-                "scaleX": 1,
-                "scaleY": 1,
-                "rotation": 0,
-                "anchorX": 0,
-                "anchorY": 0
-              },
-              "style": {
-                "opacity": 0.88,
-                "fill": "#8ee6c6",
-                "stroke": "none",
-                "strokeWidth": 1,
-                "visible": true
-              },
-              "geometry": {
-                "text": "无线输入链路 · 概念演示",
-                "x": 540,
-                "y": 270,
-                "fontSize": 26,
-                "fontWeight": 400,
-                "textAnchor": "middle",
-                "letterSpacing": 3
+                "cx": 900,
+                "cy": 470,
+                "r": 460
               },
               "repeat": {
                 "count": 1,
@@ -296,11 +222,11 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 250,
-                    "y": 1200,
-                    "width": 580,
-                    "height": 245,
-                    "rx": 28
+                    "x": 120,
+                    "y": 536,
+                    "width": 540,
+                    "height": 222,
+                    "rx": 26
                   },
                   "repeat": {
                     "count": 1,
@@ -331,10 +257,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 286,
-                    "y": 1233,
-                    "width": 70,
-                    "height": 46,
+                    "x": 146,
+                    "y": 556,
+                    "width": 72,
+                    "height": 50,
                     "rx": 10
                   },
                   "repeat": {
@@ -367,8 +293,8 @@
                   },
                   "geometry": {
                     "text": "Q",
-                    "x": 321,
-                    "y": 1264,
+                    "x": 182,
+                    "y": 589,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -402,10 +328,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 374,
-                    "y": 1233,
-                    "width": 70,
-                    "height": 46,
+                    "x": 230,
+                    "y": 556,
+                    "width": 72,
+                    "height": 50,
                     "rx": 10
                   },
                   "repeat": {
@@ -438,8 +364,8 @@
                   },
                   "geometry": {
                     "text": "W",
-                    "x": 409,
-                    "y": 1264,
+                    "x": 266,
+                    "y": 589,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -473,10 +399,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 462,
-                    "y": 1233,
-                    "width": 70,
-                    "height": 46,
+                    "x": 314,
+                    "y": 556,
+                    "width": 72,
+                    "height": 50,
                     "rx": 10
                   },
                   "repeat": {
@@ -509,8 +435,8 @@
                   },
                   "geometry": {
                     "text": "E",
-                    "x": 497,
-                    "y": 1264,
+                    "x": 350,
+                    "y": 589,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -544,10 +470,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 550,
-                    "y": 1233,
-                    "width": 70,
-                    "height": 46,
+                    "x": 398,
+                    "y": 556,
+                    "width": 72,
+                    "height": 50,
                     "rx": 10
                   },
                   "repeat": {
@@ -580,8 +506,8 @@
                   },
                   "geometry": {
                     "text": "R",
-                    "x": 585,
-                    "y": 1264,
+                    "x": 434,
+                    "y": 589,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -615,10 +541,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 638,
-                    "y": 1233,
-                    "width": 70,
-                    "height": 46,
+                    "x": 482,
+                    "y": 556,
+                    "width": 72,
+                    "height": 50,
                     "rx": 10
                   },
                   "repeat": {
@@ -651,8 +577,8 @@
                   },
                   "geometry": {
                     "text": "T",
-                    "x": 673,
-                    "y": 1264,
+                    "x": 518,
+                    "y": 589,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -686,10 +612,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 726,
-                    "y": 1233,
-                    "width": 70,
-                    "height": 46,
+                    "x": 566,
+                    "y": 556,
+                    "width": 72,
+                    "height": 50,
                     "rx": 10
                   },
                   "repeat": {
@@ -722,8 +648,8 @@
                   },
                   "geometry": {
                     "text": "Y",
-                    "x": 761,
-                    "y": 1264,
+                    "x": 602,
+                    "y": 589,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -757,10 +683,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 304,
-                    "y": 1295,
-                    "width": 70,
-                    "height": 46,
+                    "x": 146,
+                    "y": 622,
+                    "width": 72,
+                    "height": 50,
                     "rx": 10
                   },
                   "repeat": {
@@ -793,8 +719,8 @@
                   },
                   "geometry": {
                     "text": "A",
-                    "x": 339,
-                    "y": 1326,
+                    "x": 182,
+                    "y": 655,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -828,10 +754,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 392,
-                    "y": 1295,
-                    "width": 70,
-                    "height": 46,
+                    "x": 230,
+                    "y": 622,
+                    "width": 72,
+                    "height": 50,
                     "rx": 10
                   },
                   "repeat": {
@@ -864,8 +790,8 @@
                   },
                   "geometry": {
                     "text": "S",
-                    "x": 427,
-                    "y": 1326,
+                    "x": 266,
+                    "y": 655,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -899,10 +825,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 480,
-                    "y": 1295,
-                    "width": 70,
-                    "height": 46,
+                    "x": 314,
+                    "y": 622,
+                    "width": 72,
+                    "height": 50,
                     "rx": 10
                   },
                   "repeat": {
@@ -935,8 +861,8 @@
                   },
                   "geometry": {
                     "text": "D",
-                    "x": 515,
-                    "y": 1326,
+                    "x": 350,
+                    "y": 655,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -970,10 +896,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 568,
-                    "y": 1295,
-                    "width": 70,
-                    "height": 46,
+                    "x": 398,
+                    "y": 622,
+                    "width": 72,
+                    "height": 50,
                     "rx": 10
                   },
                   "repeat": {
@@ -1006,8 +932,8 @@
                   },
                   "geometry": {
                     "text": "F",
-                    "x": 603,
-                    "y": 1326,
+                    "x": 434,
+                    "y": 655,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -1041,10 +967,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 656,
-                    "y": 1295,
-                    "width": 70,
-                    "height": 46,
+                    "x": 482,
+                    "y": 622,
+                    "width": 72,
+                    "height": 50,
                     "rx": 10
                   },
                   "repeat": {
@@ -1077,8 +1003,8 @@
                   },
                   "geometry": {
                     "text": "G",
-                    "x": 691,
-                    "y": 1326,
+                    "x": 518,
+                    "y": 655,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -1112,10 +1038,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 744,
-                    "y": 1295,
-                    "width": 70,
-                    "height": 46,
+                    "x": 566,
+                    "y": 622,
+                    "width": 72,
+                    "height": 50,
                     "rx": 10
                   },
                   "repeat": {
@@ -1148,8 +1074,8 @@
                   },
                   "geometry": {
                     "text": "H",
-                    "x": 779,
-                    "y": 1326,
+                    "x": 602,
+                    "y": 655,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -1183,10 +1109,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 322,
-                    "y": 1357,
-                    "width": 70,
-                    "height": 46,
+                    "x": 146,
+                    "y": 688,
+                    "width": 72,
+                    "height": 50,
                     "rx": 10
                   },
                   "repeat": {
@@ -1219,8 +1145,8 @@
                   },
                   "geometry": {
                     "text": "Z",
-                    "x": 357,
-                    "y": 1388,
+                    "x": 182,
+                    "y": 721,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -1254,10 +1180,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 410,
-                    "y": 1357,
-                    "width": 70,
-                    "height": 46,
+                    "x": 230,
+                    "y": 688,
+                    "width": 72,
+                    "height": 50,
                     "rx": 10
                   },
                   "repeat": {
@@ -1290,8 +1216,8 @@
                   },
                   "geometry": {
                     "text": "X",
-                    "x": 445,
-                    "y": 1388,
+                    "x": 266,
+                    "y": 721,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -1325,10 +1251,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 498,
-                    "y": 1357,
-                    "width": 70,
-                    "height": 46,
+                    "x": 314,
+                    "y": 688,
+                    "width": 72,
+                    "height": 50,
                     "rx": 10
                   },
                   "repeat": {
@@ -1361,8 +1287,8 @@
                   },
                   "geometry": {
                     "text": "C",
-                    "x": 533,
-                    "y": 1388,
+                    "x": 350,
+                    "y": 721,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -1396,10 +1322,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 586,
-                    "y": 1357,
-                    "width": 70,
-                    "height": 46,
+                    "x": 398,
+                    "y": 688,
+                    "width": 72,
+                    "height": 50,
                     "rx": 10
                   },
                   "repeat": {
@@ -1432,8 +1358,8 @@
                   },
                   "geometry": {
                     "text": "V",
-                    "x": 621,
-                    "y": 1388,
+                    "x": 434,
+                    "y": 721,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -1467,10 +1393,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 674,
-                    "y": 1357,
-                    "width": 70,
-                    "height": 46,
+                    "x": 482,
+                    "y": 688,
+                    "width": 72,
+                    "height": 50,
                     "rx": 10
                   },
                   "repeat": {
@@ -1503,8 +1429,8 @@
                   },
                   "geometry": {
                     "text": "B",
-                    "x": 709,
-                    "y": 1388,
+                    "x": 518,
+                    "y": 721,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -1538,10 +1464,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 762,
-                    "y": 1357,
-                    "width": 70,
-                    "height": 46,
+                    "x": 566,
+                    "y": 688,
+                    "width": 72,
+                    "height": 50,
                     "rx": 10
                   },
                   "repeat": {
@@ -1574,8 +1500,8 @@
                   },
                   "geometry": {
                     "text": "N",
-                    "x": 797,
-                    "y": 1388,
+                    "x": 602,
+                    "y": 721,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -1632,16 +1558,16 @@
                     "anchorY": 0
                   },
                   "style": {
-                    "opacity": 0.22,
+                    "opacity": 0.2,
                     "fill": "url(#product-glow)",
                     "stroke": "none",
                     "strokeWidth": 1,
                     "visible": true
                   },
                   "geometry": {
-                    "cx": 540,
-                    "cy": 1055,
-                    "r": 118
+                    "cx": 900,
+                    "cy": 360,
+                    "r": 104
                   },
                   "repeat": {
                     "count": 1,
@@ -1672,10 +1598,10 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 422,
-                    "y": 994,
-                    "width": 236,
-                    "height": 122,
+                    "x": 780,
+                    "y": 300,
+                    "width": 240,
+                    "height": 120,
                     "rx": 14
                   },
                   "repeat": {
@@ -1707,8 +1633,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 402,
-                    "y": 1014,
+                    "x": 760,
+                    "y": 320,
                     "width": 18,
                     "height": 7,
                     "rx": 3
@@ -1742,8 +1668,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 402,
-                    "y": 1036,
+                    "x": 760,
+                    "y": 348,
                     "width": 18,
                     "height": 7,
                     "rx": 3
@@ -1777,8 +1703,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 402,
-                    "y": 1058,
+                    "x": 760,
+                    "y": 376,
                     "width": 18,
                     "height": 7,
                     "rx": 3
@@ -1812,8 +1738,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 660,
-                    "y": 1014,
+                    "x": 1022,
+                    "y": 320,
                     "width": 18,
                     "height": 7,
                     "rx": 3
@@ -1847,8 +1773,43 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 660,
-                    "y": 1036,
+                    "x": 1022,
+                    "y": 348,
+                    "width": 18,
+                    "height": 7,
+                    "rx": 3
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "chip-pin-f",
+                  "type": "rect",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0.9,
+                    "fill": "#ffd166",
+                    "stroke": "none",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "x": 1022,
+                    "y": 376,
                     "width": 18,
                     "height": 7,
                     "rx": 3
@@ -1883,8 +1844,8 @@
                   },
                   "geometry": {
                     "text": "ESP32",
-                    "x": 540,
-                    "y": 1048,
+                    "x": 900,
+                    "y": 358,
                     "fontSize": 30,
                     "fontWeight": 700,
                     "textAnchor": "middle",
@@ -1912,16 +1873,16 @@
                     "anchorY": 0
                   },
                   "style": {
-                    "opacity": 0.9,
+                    "opacity": 0.92,
                     "fill": "#9fb7c1",
                     "stroke": "none",
                     "strokeWidth": 1,
                     "visible": true
                   },
                   "geometry": {
-                    "text": "键盘主控",
-                    "x": 540,
-                    "y": 1082,
+                    "text": "HID 编码",
+                    "x": 900,
+                    "y": 394,
                     "fontSize": 20,
                     "fontWeight": 400,
                     "textAnchor": "middle"
@@ -1969,8 +1930,8 @@
                   "type": "g",
                   "hidden": false,
                   "transform": {
-                    "x": 540,
-                    "y": 790,
+                    "x": 1320,
+                    "y": 280,
                     "scaleX": 1,
                     "scaleY": 1,
                     "rotation": 0,
@@ -2006,7 +1967,7 @@
                         "anchorY": 0
                       },
                       "style": {
-                        "opacity": 0.42,
+                        "opacity": 0.4,
                         "fill": "none",
                         "stroke": "#8ee6c6",
                         "strokeWidth": 2,
@@ -2015,7 +1976,7 @@
                       "geometry": {
                         "cx": 0,
                         "cy": 0,
-                        "r": 118
+                        "r": 92
                       },
                       "repeat": {
                         "count": 1,
@@ -2032,8 +1993,8 @@
                   "type": "g",
                   "hidden": false,
                   "transform": {
-                    "x": 540,
-                    "y": 790,
+                    "x": 1320,
+                    "y": 280,
                     "scaleX": 1,
                     "scaleY": 1,
                     "rotation": 0,
@@ -2069,7 +2030,7 @@
                         "anchorY": 0
                       },
                       "style": {
-                        "opacity": 0.65,
+                        "opacity": 0.6,
                         "fill": "none",
                         "stroke": "#8ee6c6",
                         "strokeWidth": 1.5,
@@ -2078,7 +2039,7 @@
                       "geometry": {
                         "cx": 0,
                         "cy": 0,
-                        "r": 78
+                        "r": 62
                       },
                       "repeat": {
                         "count": 1,
@@ -2111,11 +2072,11 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 416,
-                    "y": 730,
-                    "width": 248,
-                    "height": 122,
-                    "rx": 40
+                    "x": 1200,
+                    "y": 220,
+                    "width": 240,
+                    "height": 120,
+                    "rx": 36
                   },
                   "repeat": {
                     "count": 1,
@@ -2147,9 +2108,9 @@
                   },
                   "geometry": {
                     "text": "Wi-Fi",
-                    "x": 540,
-                    "y": 792,
-                    "fontSize": 30,
+                    "x": 1320,
+                    "y": 278,
+                    "fontSize": 28,
                     "fontWeight": 700,
                     "textAnchor": "middle",
                     "letterSpacing": 4
@@ -2183,9 +2144,9 @@
                     "visible": true
                   },
                   "geometry": {
-                    "text": "本地路由 · 低延迟",
-                    "x": 540,
-                    "y": 826,
+                    "text": "局域网转发",
+                    "x": 1320,
+                    "y": 312,
                     "fontSize": 18,
                     "fontWeight": 400,
                     "textAnchor": "middle"
@@ -2201,8 +2162,8 @@
               ]
             },
             {
-              "id": "target",
-              "type": "g",
+              "id": "focus-area",
+              "type": "rect",
               "hidden": false,
               "transform": {
                 "x": 0,
@@ -2214,54 +2175,61 @@
                 "anchorY": 0
               },
               "style": {
-                "opacity": 1,
+                "opacity": 0,
                 "fill": "none",
                 "stroke": "none",
-                "strokeWidth": 1,
+                "strokeWidth": 0,
                 "visible": true
               },
-              "geometry": {},
+              "geometry": {
+                "x": 760,
+                "y": 320,
+                "width": 440,
+                "height": 420
+              },
               "repeat": {
                 "count": 1,
                 "offsetX": 0,
                 "offsetY": 0,
                 "delayFrames": 0
               },
-              "children": [
-                {
-                  "id": "target-glow",
-                  "type": "circle",
-                  "hidden": false,
-                  "transform": {
-                    "x": 0,
-                    "y": 0,
-                    "scaleX": 1,
-                    "scaleY": 1,
-                    "rotation": 0,
-                    "anchorX": 0,
-                    "anchorY": 0
-                  },
-                  "style": {
-                    "opacity": 0.18,
-                    "fill": "url(#product-glow)",
-                    "stroke": "none",
-                    "strokeWidth": 1,
-                    "visible": true
-                  },
-                  "geometry": {
-                    "cx": 540,
-                    "cy": 500,
-                    "r": 150
-                  },
-                  "repeat": {
-                    "count": 1,
-                    "offsetX": 0,
-                    "offsetY": 0,
-                    "delayFrames": 0
-                  },
-                  "children": []
-                }
-              ]
+              "children": []
+            },
+            {
+              "id": "selection-ring",
+              "type": "rect",
+              "hidden": false,
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "anchorX": 0,
+                "anchorY": 0
+              },
+              "style": {
+                "opacity": 0,
+                "fill": "none",
+                "stroke": "#ffd166",
+                "strokeWidth": 2.5,
+                "strokeDasharray": "10 6",
+                "visible": true
+              },
+              "geometry": {
+                "x": 1258,
+                "y": 516,
+                "width": 252,
+                "height": 148,
+                "rx": 24
+              },
+              "repeat": {
+                "count": 1,
+                "offsetX": 0,
+                "offsetY": 0,
+                "delayFrames": 0
+              },
+              "children": []
             },
             {
               "id": "signal-rail",
@@ -2277,14 +2245,14 @@
                 "anchorY": 0
               },
               "style": {
-                "opacity": 0.24,
+                "opacity": 0,
                 "fill": "none",
                 "stroke": "#8ee6c6",
                 "strokeWidth": 3,
                 "visible": true
               },
               "geometry": {
-                "d": "M 540 1200 C 360 1210 360 1120 540 1055 C 720 990 720 880 540 790 C 400 700 400 580 540 500"
+                "d": "M 390 536 C 560 500 700 470 900 420 C 1050 390 1140 360 1200 340 C 1290 300 1340 400 1380 526"
               },
               "repeat": {
                 "count": 1,
@@ -2317,7 +2285,7 @@
               "geometry": {
                 "cx": 0,
                 "cy": 0,
-                "r": 15
+                "r": 14
               },
               "repeat": {
                 "count": 1,
@@ -2326,7 +2294,7 @@
                 "delayFrames": 0
               },
               "pathMotion": {
-                "path": "M 540 1200 C 360 1210 360 1120 540 1055 C 720 990 720 880 540 790 C 400 700 400 580 540 500",
+                "path": "M 390 536 C 560 500 700 470 900 420 C 1050 390 1140 360 1200 340 C 1290 300 1340 400 1380 526",
                 "orient": false,
                 "offset": 0
               },
@@ -2354,8 +2322,8 @@
               },
               "geometry": {
                 "x": 0,
-                "y": 1750,
-                "width": 1080,
+                "y": 1070,
+                "width": 1920,
                 "height": 8
               },
               "repeat": {
@@ -2369,90 +2337,13 @@
           ],
           "tracks": [
             {
-              "id": "title-rise",
-              "targetId": "title",
-              "property": "y",
-              "keyframes": [
-                {
-                  "frame": 0,
-                  "value": 28,
-                  "easing": "easeInOut",
-                  "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
-                    1
-                  ]
-                },
-                {
-                  "frame": 34,
-                  "value": 0,
-                  "easing": "easeInOut"
-                }
-              ]
-            },
-            {
-              "id": "title-fade",
-              "targetId": "title",
-              "property": "opacity",
-              "keyframes": [
-                {
-                  "frame": 0,
-                  "value": 0,
-                  "easing": "easeInOut"
-                },
-                {
-                  "frame": 30,
-                  "value": 1,
-                  "easing": "easeInOut"
-                },
-                {
-                  "frame": 300,
-                  "value": 1,
-                  "easing": "easeInOut"
-                },
-                {
-                  "frame": 324,
-                  "value": 0,
-                  "easing": "easeInOut"
-                }
-              ]
-            },
-            {
-              "id": "sub-fade",
-              "targetId": "subtitle",
-              "property": "opacity",
-              "keyframes": [
-                {
-                  "frame": 18,
-                  "value": 0,
-                  "easing": "easeInOut"
-                },
-                {
-                  "frame": 48,
-                  "value": 0.88,
-                  "easing": "easeInOut"
-                },
-                {
-                  "frame": 288,
-                  "value": 0.88,
-                  "easing": "easeInOut"
-                },
-                {
-                  "frame": 312,
-                  "value": 0,
-                  "easing": "easeInOut"
-                }
-              ]
-            },
-            {
               "id": "bg-angle",
               "targetId": "product-bg",
               "property": "gradientAngle",
               "keyframes": [
                 {
                   "frame": 0,
-                  "value": 25,
+                  "value": 18,
                   "easing": "easeInOut",
                   "easingBezier": [
                     0.22,
@@ -2463,7 +2354,7 @@
                 },
                 {
                   "frame": 449,
-                  "value": 205,
+                  "value": 96,
                   "easing": "easeInOut"
                 }
               ]
@@ -2474,12 +2365,12 @@
               "property": "fill",
               "keyframes": [
                 {
-                  "frame": 28,
+                  "frame": 24,
                   "value": "#1d3742",
                   "easing": "easeInOut"
                 },
                 {
-                  "frame": 42,
+                  "frame": 40,
                   "value": "#8ee6c6",
                   "easing": "easeInOut",
                   "easingBezier": [
@@ -2490,7 +2381,7 @@
                   ]
                 },
                 {
-                  "frame": 78,
+                  "frame": 80,
                   "value": "#1d3742",
                   "easing": "easeInOut"
                 }
@@ -2502,7 +2393,7 @@
               "property": "fill",
               "keyframes": [
                 {
-                  "frame": 38,
+                  "frame": 36,
                   "value": "#1d3742",
                   "easing": "easeInOut"
                 },
@@ -2518,7 +2409,7 @@
                   ]
                 },
                 {
-                  "frame": 88,
+                  "frame": 92,
                   "value": "#1d3742",
                   "easing": "easeInOut"
                 }
@@ -2530,7 +2421,7 @@
               "property": "pathProgress",
               "keyframes": [
                 {
-                  "frame": 66,
+                  "frame": 96,
                   "value": 0,
                   "easing": "easeInOut",
                   "easingBezier": [
@@ -2541,7 +2432,7 @@
                   ]
                 },
                 {
-                  "frame": 312,
+                  "frame": 324,
                   "value": 1,
                   "easing": "easeInOut"
                 }
@@ -2553,12 +2444,12 @@
               "property": "opacity",
               "keyframes": [
                 {
-                  "frame": 60,
+                  "frame": 90,
                   "value": 0,
                   "easing": "easeInOut"
                 },
                 {
-                  "frame": 78,
+                  "frame": 106,
                   "value": 1,
                   "easing": "easeInOut"
                 }
@@ -2570,13 +2461,18 @@
               "property": "opacity",
               "keyframes": [
                 {
-                  "frame": 58,
+                  "frame": 88,
                   "value": 0,
                   "easing": "easeInOut"
                 },
                 {
-                  "frame": 100,
-                  "value": 0.24,
+                  "frame": 120,
+                  "value": 0.22,
+                  "easing": "easeInOut"
+                },
+                {
+                  "frame": 360,
+                  "value": 0.14,
                   "easing": "easeInOut"
                 }
               ]
@@ -2592,18 +2488,18 @@
                   "easing": "easeInOut"
                 },
                 {
-                  "frame": 132,
+                  "frame": 104,
                   "value": 0,
                   "easing": "easeInOut"
                 },
                 {
-                  "frame": 156,
+                  "frame": 128,
                   "value": 1,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 }
@@ -2615,13 +2511,13 @@
               "property": "opacity",
               "keyframes": [
                 {
-                  "frame": 118,
+                  "frame": 96,
                   "value": 0.12,
                   "easing": "easeInOut"
                 },
                 {
-                  "frame": 148,
-                  "value": 0.72,
+                  "frame": 128,
+                  "value": 0.62,
                   "easing": "easeInOut",
                   "easingBezier": [
                     0.34,
@@ -2631,7 +2527,7 @@
                   ]
                 },
                 {
-                  "frame": 186,
+                  "frame": 176,
                   "value": 0.2,
                   "easing": "easeInOut"
                 }
@@ -2643,17 +2539,17 @@
               "property": "stroke",
               "keyframes": [
                 {
-                  "frame": 118,
+                  "frame": 96,
                   "value": "#ffd166",
                   "easing": "easeInOut"
                 },
                 {
-                  "frame": 148,
+                  "frame": 128,
                   "value": "#ffffff",
                   "easing": "easeInOut"
                 },
                 {
-                  "frame": 196,
+                  "frame": 176,
                   "value": "#ffd166",
                   "easing": "easeInOut"
                 }
@@ -2665,8 +2561,8 @@
               "property": "scaleX",
               "keyframes": [
                 {
-                  "frame": 186,
-                  "value": 0.72,
+                  "frame": 224,
+                  "value": 0.74,
                   "easing": "easeInOut",
                   "easingBezier": [
                     0.16,
@@ -2676,8 +2572,8 @@
                   ]
                 },
                 {
-                  "frame": 207,
-                  "value": 1.368,
+                  "frame": 244,
+                  "value": 1.3448,
                   "easing": "easeInOut",
                   "easingBezier": [
                     0.34,
@@ -2687,8 +2583,8 @@
                   ]
                 },
                 {
-                  "frame": 220,
-                  "value": 1.32,
+                  "frame": 256,
+                  "value": 1.3,
                   "easing": "easeInOut"
                 }
               ]
@@ -2699,8 +2595,8 @@
               "property": "scaleY",
               "keyframes": [
                 {
-                  "frame": 186,
-                  "value": 0.72,
+                  "frame": 224,
+                  "value": 0.74,
                   "easing": "easeInOut",
                   "easingBezier": [
                     0.16,
@@ -2710,8 +2606,8 @@
                   ]
                 },
                 {
-                  "frame": 207,
-                  "value": 1.368,
+                  "frame": 244,
+                  "value": 1.3448,
                   "easing": "easeInOut",
                   "easingBezier": [
                     0.34,
@@ -2721,8 +2617,8 @@
                   ]
                 },
                 {
-                  "frame": 220,
-                  "value": 1.32,
+                  "frame": 256,
+                  "value": 1.3,
                   "easing": "easeInOut"
                 }
               ]
@@ -2733,18 +2629,18 @@
               "property": "opacity",
               "keyframes": [
                 {
-                  "frame": 178,
+                  "frame": 218,
                   "value": 0,
                   "easing": "easeInOut"
                 },
                 {
-                  "frame": 198,
+                  "frame": 238,
                   "value": 1,
                   "easing": "easeInOut"
                 },
                 {
-                  "frame": 240,
-                  "value": 0.32,
+                  "frame": 286,
+                  "value": 0.3,
                   "easing": "easeInOut"
                 }
               ]
@@ -2755,7 +2651,7 @@
               "property": "scaleX",
               "keyframes": [
                 {
-                  "frame": 198,
+                  "frame": 236,
                   "value": 0.84,
                   "easing": "easeInOut",
                   "easingBezier": [
@@ -2766,8 +2662,8 @@
                   ]
                 },
                 {
-                  "frame": 215,
-                  "value": 1.214,
+                  "frame": 253,
+                  "value": 1.192,
                   "easing": "easeInOut",
                   "easingBezier": [
                     0.34,
@@ -2777,8 +2673,8 @@
                   ]
                 },
                 {
-                  "frame": 226,
-                  "value": 1.18,
+                  "frame": 264,
+                  "value": 1.16,
                   "easing": "easeInOut"
                 }
               ]
@@ -2789,7 +2685,7 @@
               "property": "scaleY",
               "keyframes": [
                 {
-                  "frame": 198,
+                  "frame": 236,
                   "value": 0.84,
                   "easing": "easeInOut",
                   "easingBezier": [
@@ -2800,8 +2696,8 @@
                   ]
                 },
                 {
-                  "frame": 215,
-                  "value": 1.214,
+                  "frame": 253,
+                  "value": 1.192,
                   "easing": "easeInOut",
                   "easingBezier": [
                     0.34,
@@ -2811,25 +2707,54 @@
                   ]
                 },
                 {
-                  "frame": 226,
-                  "value": 1.18,
+                  "frame": 264,
+                  "value": 1.16,
                   "easing": "easeInOut"
                 }
               ]
             },
             {
-              "id": "target-glow",
-              "targetId": "target-glow",
+              "id": "selection-in",
+              "targetId": "selection-ring",
               "property": "opacity",
               "keyframes": [
                 {
-                  "frame": 286,
-                  "value": 0.12,
+                  "frame": 236,
+                  "value": 0,
                   "easing": "easeInOut"
                 },
                 {
-                  "frame": 316,
-                  "value": 0.8,
+                  "frame": 258,
+                  "value": 0.92,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "selection-scale-x",
+              "targetId": "selection-ring",
+              "property": "scaleX",
+              "keyframes": [
+                {
+                  "frame": 236,
+                  "value": 0.88,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 252,
+                  "value": 1.0072,
                   "easing": "easeInOut",
                   "easingBezier": [
                     0.34,
@@ -2839,8 +2764,42 @@
                   ]
                 },
                 {
-                  "frame": 364,
-                  "value": 0.34,
+                  "frame": 262,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            },
+            {
+              "id": "selection-scale-y",
+              "targetId": "selection-ring",
+              "property": "scaleY",
+              "keyframes": [
+                {
+                  "frame": 236,
+                  "value": 0.88,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                },
+                {
+                  "frame": 252,
+                  "value": 1.0072,
+                  "easing": "easeInOut",
+                  "easingBezier": [
+                    0.34,
+                    1.56,
+                    0.64,
+                    1
+                  ]
+                },
+                {
+                  "frame": 262,
+                  "value": 1,
                   "easing": "easeInOut"
                 }
               ]
@@ -2851,12 +2810,12 @@
               "property": "opacity",
               "keyframes": [
                 {
-                  "frame": 360,
+                  "frame": 396,
                   "value": 0,
                   "easing": "easeInOut"
                 },
                 {
-                  "frame": 400,
+                  "frame": 428,
                   "value": 0.9,
                   "easing": "easeInOut"
                 }
@@ -2870,8 +2829,8 @@
                 "type": "linear",
                 "x1": 0,
                 "y1": 0,
-                "x2": 0.8,
-                "y2": 1,
+                "x2": 1,
+                "y2": 0.8,
                 "cx": 0.5,
                 "cy": 0.5,
                 "r": 0.5,
@@ -2966,35 +2925,80 @@
           }
         },
         {
-          "id": "target-ui",
-          "layer": 3,
+          "id": "device-a",
+          "layer": 4,
           "rect": {
-            "x": 260,
-            "y": 400,
-            "w": 560,
-            "h": 300
+            "x": 1040,
+            "y": 530,
+            "w": 220,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "A",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "device-b",
+          "layer": 4,
+          "rect": {
+            "x": 1270,
+            "y": 530,
+            "w": 220,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "B",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "device-c",
+          "layer": 4,
+          "rect": {
+            "x": 1500,
+            "y": 530,
+            "w": 220,
+            "h": 110
+          },
+          "bleed": false,
+          "type": "node",
+          "title": "C",
+          "tone": "neutral",
+          "variant": "card"
+        },
+        {
+          "id": "hid-panel",
+          "layer": 5,
+          "rect": {
+            "x": 660,
+            "y": 430,
+            "w": 380,
+            "h": 200
           },
           "bleed": false,
           "type": "ui",
           "variant": "app",
-          "title": "目标设备",
+          "title": "HID 输入",
           "rows": [
             {
               "kind": "nav",
-              "label": "输入事件",
-              "value": "incoming",
+              "label": "目标",
+              "value": "Device B",
               "tone": "neutral"
             },
             {
               "kind": "input",
-              "label": "payload",
+              "label": "packet",
               "value": "BREEZE 01",
               "tone": "neutral"
             },
             {
               "kind": "result",
               "label": "状态",
-              "value": "已确认",
+              "value": "已送达",
               "tone": "neutral"
             }
           ],
@@ -3010,21 +3014,21 @@
         {
           "id": "product-in",
           "atFrame": 0,
-          "durationFrames": 22,
+          "durationFrames": 20,
           "easing": "easeOut",
           "easingBezier": [
-            0.16,
-            1,
-            0.3,
+            0.22,
+            0.61,
+            0.36,
             1
           ],
           "targetId": "product-stage",
           "kind": "enter"
         },
         {
-          "id": "target-ui-in",
-          "atFrame": 282,
-          "durationFrames": 18,
+          "id": "device-a-in",
+          "atFrame": 190,
+          "durationFrames": 14,
           "easing": "easeOut",
           "easingBezier": [
             0.16,
@@ -3032,12 +3036,102 @@
             0.3,
             1
           ],
-          "targetId": "target-ui",
+          "targetId": "device-a",
           "kind": "enter"
         },
         {
-          "id": "focus-keyboard",
-          "atFrame": 48,
+          "id": "device-b-in",
+          "atFrame": 196,
+          "durationFrames": 14,
+          "easing": "easeOut",
+          "easingBezier": [
+            0.16,
+            1,
+            0.3,
+            1
+          ],
+          "targetId": "device-b",
+          "kind": "enter"
+        },
+        {
+          "id": "device-c-in",
+          "atFrame": 202,
+          "durationFrames": 14,
+          "easing": "easeOut",
+          "easingBezier": [
+            0.16,
+            1,
+            0.3,
+            1
+          ],
+          "targetId": "device-c",
+          "kind": "enter"
+        },
+        {
+          "id": "state-a",
+          "atFrame": 210,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "targetId": "device-a",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "待机"
+          }
+        },
+        {
+          "id": "state-b",
+          "atFrame": 210,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "targetId": "device-b",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "待机"
+          }
+        },
+        {
+          "id": "state-c",
+          "atFrame": 210,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "targetId": "device-c",
+          "kind": "state",
+          "payload": {
+            "from": "idle",
+            "to": "待机"
+          }
+        },
+        {
+          "id": "state-b-received",
+          "atFrame": 336,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "targetId": "device-b",
+          "kind": "state",
+          "payload": {
+            "from": "待机",
+            "to": "已接收"
+          }
+        },
+        {
+          "id": "hid-panel-in",
+          "atFrame": 322,
+          "durationFrames": 16,
+          "easing": "easeOut",
+          "easingBezier": [
+            0.16,
+            1,
+            0.3,
+            1
+          ],
+          "targetId": "hid-panel",
+          "kind": "enter"
+        },
+        {
+          "id": "focus-product",
+          "atFrame": 18,
           "durationFrames": 0,
           "easing": "easeInOut",
           "kind": "focus",
@@ -3049,74 +3143,90 @@
           }
         },
         {
-          "id": "focus-chip",
-          "atFrame": 126,
-          "durationFrames": 0,
-          "easing": "easeInOut",
-          "kind": "focus",
-          "payload": {
-            "ids": [
-              "product-stage"
-            ],
-            "mode": "active"
-          }
-        },
-        {
-          "id": "focus-router",
+          "id": "focus-device-b-wait",
           "atFrame": 196,
           "durationFrames": 0,
           "easing": "easeInOut",
           "kind": "focus",
           "payload": {
             "ids": [
-              "product-stage"
-            ],
-            "mode": "active"
-          }
-        },
-        {
-          "id": "focus-target-ui",
-          "atFrame": 282,
-          "durationFrames": 0,
-          "easing": "easeInOut",
-          "kind": "focus",
-          "payload": {
-            "ids": [
-              "target-ui"
-            ],
-            "mode": "active"
-          }
-        },
-        {
-          "id": "focus-target-context",
-          "atFrame": 296,
-          "durationFrames": 0,
-          "easing": "easeInOut",
-          "kind": "focus",
-          "payload": {
-            "ids": [
-              "target-ui"
+              "device-b"
             ],
             "mode": "context"
           }
         },
         {
-          "id": "focus-target",
-          "atFrame": 300,
+          "id": "focus-devices-ac",
+          "atFrame": 210,
           "durationFrames": 0,
           "easing": "easeInOut",
           "kind": "focus",
           "payload": {
             "ids": [
-              "product-stage"
+              "device-a",
+              "device-c"
+            ],
+            "mode": "context"
+          }
+        },
+        {
+          "id": "focus-selection",
+          "atFrame": 236,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "device-b"
+            ],
+            "mode": "active"
+          }
+        },
+        {
+          "id": "focus-panel-in",
+          "atFrame": 322,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "hid-panel"
+            ],
+            "mode": "context"
+          }
+        },
+        {
+          "id": "focus-received",
+          "atFrame": 330,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "device-b",
+              "hid-panel"
+            ],
+            "mode": "active"
+          }
+        },
+        {
+          "id": "focus-final",
+          "atFrame": 396,
+          "durationFrames": 0,
+          "easing": "easeInOut",
+          "kind": "focus",
+          "payload": {
+            "ids": [
+              "product-stage",
+              "hid-panel"
             ],
             "mode": "active"
           }
         },
         {
           "id": "product-camera",
-          "atFrame": 28,
-          "durationFrames": 330,
+          "atFrame": 24,
+          "durationFrames": 320,
           "easing": "easeInOut",
           "kind": "camera",
           "payload": {
@@ -3124,41 +3234,33 @@
               {
                 "targetId": "product-stage",
                 "nodeId": "keyboard",
-                "zoom": 1.8
+                "zoom": 1.2
               },
               {
                 "targetId": "product-stage",
                 "nodeId": "chip",
-                "zoom": 1.8
+                "zoom": 1.25
               },
               {
                 "targetId": "product-stage",
                 "nodeId": "router",
-                "lock": "follow",
-                "zoom": 1.7
+                "zoom": 1.2
               },
               {
-                "targetId": "target-ui",
-                "zoom": 1.85
+                "targetId": "product-stage",
+                "nodeId": "focus-area",
+                "zoom": 1.12
               }
             ],
             "pathStepFrames": [
-              82,
-              84,
+              78,
+              78,
               80,
               84
             ],
             "pathEasing": [
               {
                 "bezier": [
-                  0.16,
-                  1,
-                  0.3,
-                  1
-                ]
-              },
-              {
-                "bezier": [
                   0.22,
                   0.61,
                   0.36,
@@ -3175,9 +3277,17 @@
               },
               {
                 "bezier": [
-                  0.16,
-                  1,
-                  0.3,
+                  0.22,
+                  0.61,
+                  0.36,
+                  1
+                ]
+              },
+              {
+                "bezier": [
+                  0.22,
+                  0.61,
+                  0.36,
                   1
                 ]
               }
@@ -3186,7 +3296,7 @@
         },
         {
           "id": "audio-key",
-          "atFrame": 36,
+          "atFrame": 32,
           "durationFrames": 10,
           "easing": "easeInOut",
           "kind": "audio",
@@ -3196,8 +3306,8 @@
           }
         },
         {
-          "id": "audio-chip",
-          "atFrame": 128,
+          "id": "audio-encode",
+          "atFrame": 104,
           "durationFrames": 14,
           "easing": "easeInOut",
           "kind": "audio",
@@ -3207,8 +3317,8 @@
           }
         },
         {
-          "id": "audio-router",
-          "atFrame": 196,
+          "id": "audio-forward",
+          "atFrame": 236,
           "durationFrames": 14,
           "easing": "easeInOut",
           "kind": "audio",
@@ -3219,7 +3329,7 @@
         },
         {
           "id": "audio-arrive",
-          "atFrame": 306,
+          "atFrame": 336,
           "durationFrames": 14,
           "easing": "easeInOut",
           "kind": "audio",
@@ -3230,7 +3340,7 @@
         },
         {
           "id": "audio-success",
-          "atFrame": 350,
+          "atFrame": 380,
           "durationFrames": 16,
           "easing": "easeInOut",
           "kind": "audio",
@@ -3241,52 +3351,62 @@
         },
         {
           "id": "cap-product-1",
-          "atFrame": 20,
-          "durationFrames": 62,
+          "atFrame": 8,
+          "durationFrames": 74,
           "easing": "easeInOut",
           "kind": "caption",
           "payload": {
-            "text": "一次按键，先进入键盘主控"
+            "text": "BREEZE KEYS · 一次输入，只发送给选中的设备"
           }
         },
         {
           "id": "cap-product-2",
-          "atFrame": 104,
-          "durationFrames": 66,
+          "atFrame": 96,
+          "durationFrames": 78,
           "easing": "easeInOut",
           "kind": "caption",
           "payload": {
-            "text": "ESP32 把按键编码成无线数据"
+            "text": "ESP32 把按键编码成 HID 报文"
           }
         },
         {
           "id": "cap-product-3",
-          "atFrame": 186,
-          "durationFrames": 70,
+          "atFrame": 182,
+          "durationFrames": 64,
           "easing": "easeInOut",
           "kind": "caption",
           "payload": {
-            "text": "Wi-Fi 路由器负责转发与低延迟路由"
+            "text": "目标列表出现：A / B / C 均为待机"
           }
         },
         {
           "id": "cap-product-4",
-          "atFrame": 274,
-          "durationFrames": 70,
+          "atFrame": 248,
+          "durationFrames": 74,
           "easing": "easeInOut",
           "kind": "caption",
           "payload": {
-            "text": "目标设备收到输入并确认"
+            "text": "选中 Device B，只向它发送 HID 输入"
           }
         },
         {
           "id": "cap-product-5",
-          "atFrame": 360,
-          "durationFrames": 70,
+          "atFrame": 330,
+          "durationFrames": 64,
           "easing": "easeInOut",
           "kind": "caption",
           "payload": {
-            "text": "BREEZE KEYS · 让输入路径可见"
+            "text": "Device B 已接收；A / C 没有收到输入"
+          }
+        },
+        {
+          "id": "cap-product-6",
+          "atFrame": 398,
+          "durationFrames": 52,
+          "easing": "easeInOut",
+          "kind": "caption",
+          "payload": {
+            "text": "BREEZE KEYS · 一次输入，一个目标"
           }
         }
       ],

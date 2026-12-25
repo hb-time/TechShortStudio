@@ -505,7 +505,7 @@ export function svgNodeBoxes(element: SvgElement, frame: number): { id: string; 
   const result: ReturnType<typeof svgNodeBoxes> = [];
   const visit = (nodes: SvgNode[], parentId: string | null, depth: number, parentMatrix: Matrix) => {
     for (const node of nodes) {
-      if (node.hidden) continue;
+      if (node.hidden || node.style.visible === false) continue;
       const pose = evaluateNodePose(element, node, frame);
       const matrix = multiplyMatrix(parentMatrix, localMatrix(pose));
       const local = nodeLocalBounds(node);

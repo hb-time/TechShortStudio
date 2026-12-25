@@ -3,30 +3,30 @@
   "id": "motion-brand-10",
   "spec": "studio/projects/motion-brand-10-studio.json",
   "film": "out/motion-brand-film.mp4",
-  "filmSha256": "3e6eadcd5c8fcbe2de6d52667c5ad354135429c7889f304d6c3ee20c9ad7ec71",
-  "reviewedAt": "2026-12-24T16:43:54.903Z",
+  "filmSha256": "9a8a2d85de8a9fba003460dab9b6e5394b27db4a0d260349491c679dc4dfb44d",
+  "reviewedAt": "2026-12-25T03:58:37.250Z",
   "output": {
-    "width": 1080,
-    "height": 1920,
+    "width": 1920,
+    "height": 1080,
     "fps": 30,
     "frames": 300,
     "seconds": 10
   },
   "mobile": {
-    "width": 375,
-    "height": 667,
-    "captionFontPx": 13.9,
+    "width": 844,
+    "height": 475,
+    "captionFontPx": 17.6,
     "captionBox": {
-      "x": 46,
-      "y": 511,
-      "w": 283,
-      "h": 52
+      "x": 44,
+      "y": 351,
+      "w": 756,
+      "h": 66
     },
     "safeArea": {
-      "x": 46,
-      "y": 49,
-      "w": 283,
-      "h": 514
+      "x": 44,
+      "y": 35,
+      "w": 756,
+      "h": 392
     }
   },
   "frames": [
@@ -35,60 +35,60 @@
       "second": 1.33,
       "still": "docs/studio/motion-design/brand/review-frames/frame-040-spec.png",
       "mp4": "docs/studio/motion-design/brand/review-frames/frame-040-mp4.png",
-      "mobile": "docs/studio/motion-design/brand/review-frames/frame-040-375.png",
+      "mobile": "docs/studio/motion-design/brand/review-frames/frame-040-mobile.png",
       "diff": {
-        "mean": 9.737360628858024,
-        "ratio": 0.8899059606481482,
-        "max": 104
+        "mean": 9.756526331018518,
+        "ratio": 0.8972140239197531,
+        "max": 79
       },
-      "ssim": 0.964523,
+      "ssim": 0.965345,
       "caption": null,
-      "captionFontPx375": 13.9
+      "captionFontPx375": 17.6
     },
     {
-      "frame": 150,
-      "second": 5,
-      "still": "docs/studio/motion-design/brand/review-frames/frame-150-spec.png",
-      "mp4": "docs/studio/motion-design/brand/review-frames/frame-150-mp4.png",
-      "mobile": "docs/studio/motion-design/brand/review-frames/frame-150-375.png",
+      "frame": 120,
+      "second": 4,
+      "still": "docs/studio/motion-design/brand/review-frames/frame-120-spec.png",
+      "mp4": "docs/studio/motion-design/brand/review-frames/frame-120-mp4.png",
+      "mobile": "docs/studio/motion-design/brand/review-frames/frame-120-mobile.png",
       "diff": {
-        "mean": 9.738572530864198,
-        "ratio": 0.8903399884259259,
-        "max": 121
+        "mean": 9.863664158950618,
+        "ratio": 0.9066787229938271,
+        "max": 100
       },
-      "ssim": 0.965077,
+      "ssim": 0.962828,
       "caption": null,
-      "captionFontPx375": 13.9
+      "captionFontPx375": 17.6
     },
     {
-      "frame": 260,
-      "second": 8.67,
-      "still": "docs/studio/motion-design/brand/review-frames/frame-260-spec.png",
-      "mp4": "docs/studio/motion-design/brand/review-frames/frame-260-mp4.png",
-      "mobile": "docs/studio/motion-design/brand/review-frames/frame-260-375.png",
+      "frame": 240,
+      "second": 8,
+      "still": "docs/studio/motion-design/brand/review-frames/frame-240-spec.png",
+      "mp4": "docs/studio/motion-design/brand/review-frames/frame-240-mp4.png",
+      "mobile": "docs/studio/motion-design/brand/review-frames/frame-240-mobile.png",
       "diff": {
-        "mean": 10.141986400462963,
-        "ratio": 0.8908217592592592,
+        "mean": 10.136171875,
+        "ratio": 0.9059360532407408,
         "max": 207
       },
-      "ssim": 0.966043,
+      "ssim": 0.958621,
       "caption": "TechShort · 把技术讲清楚",
-      "captionFontPx375": 13.9
+      "captionFontPx375": 17.6
     },
     {
       "frame": 290,
       "second": 9.67,
       "still": "docs/studio/motion-design/brand/review-frames/frame-290-spec.png",
       "mp4": "docs/studio/motion-design/brand/review-frames/frame-290-mp4.png",
-      "mobile": "docs/studio/motion-design/brand/review-frames/frame-290-375.png",
+      "mobile": "docs/studio/motion-design/brand/review-frames/frame-290-mobile.png",
       "diff": {
-        "mean": 9.944043692129629,
-        "ratio": 0.8917182677469135,
-        "max": 150
+        "mean": 10.011953125,
+        "ratio": 0.9084336419753086,
+        "max": 168
       },
-      "ssim": 0.966112,
+      "ssim": 0.958932,
       "caption": null,
-      "captionFontPx375": 13.9
+      "captionFontPx375": 17.6
     }
   ]
 }

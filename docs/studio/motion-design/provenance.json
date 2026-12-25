@@ -1,0 +1,88 @@
+{
+  "commit": "7c2e0566e97f23f98f380911336e0aed79dac09e",
+  "dirty": true,
+  "generatedAt": "2026-12-25T03:38:26.231Z",
+  "works": [
+    {
+      "key": "product",
+      "spec": "docs/studio/motion-design/product/final-video-spec.json",
+      "specSha256": "4a0f580c8ebb02802b4e0bca430b88e541fcec1ba6e0bc0664d3a22523b35dac",
+      "film": "docs/studio/motion-design/product/product.mp4",
+      "filmSha256": "889f449df18773e6ed8e6e01a91fe63f7344224b35ec0f2b9422d562b7aef810",
+      "reviewSha256": "7672d5d636a91dc54601ad35822fed4ef304d11fb6809c69314151cb84f38dde",
+      "processSha256": "fb5b90a5cb52ba6c902798c5b438233d03c28b56bebc159d35d207155dcf1c3a",
+      "reportSha256": "90807044a4b4f762404ee619416d84c474b19048176c3409ad318bdfe05309e0",
+      "video": {
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "frames": 450,
+        "fps": "30/1"
+      },
+      "audio": {
+        "codec": "aac",
+        "sampleRate": 48000,
+        "channels": 2
+      },
+      "durationSec": 15,
+      "decode": {
+        "ok": true,
+        "errors": ""
+      }
+    },
+    {
+      "key": "technical",
+      "spec": "docs/studio/motion-design/technical/final-video-spec.json",
+      "specSha256": "cb598df38bb1c6ccaa497da1fb534390bd8d4482a41a04fce4ccbaa0063fbe92",
+      "film": "docs/studio/motion-design/technical/technical.mp4",
+      "filmSha256": "8add70781f8817633e2173d1556dc10170910fd375b320f67790ef8f3b6e90ee",
+      "reviewSha256": "4004fc6e6fd5cb8b238784fe657c58ba54cb070cf62e828e5dcdc4c1db2b40d4",
+      "processSha256": "c72cc7874dc9f66984bbc7be44a05e2024816f296014f9dc1ed62ee2fa9cef69",
+      "reportSha256": "332f18edd6eb5cdf5f0312e86d113d5af5674dede4219f9dffb2bf9e92711750",
+      "video": {
+        "codec": "h264",
+        "width": 1080,
+        "height": 1920,
+        "frames": 900,
+        "fps": "30/1"
+      },
+      "audio": {
+        "codec": "aac",
+        "sampleRate": 48000,
+        "channels": 2
+      },
+      "durationSec": 30,
+      "decode": {
+        "ok": true,
+        "errors": ""
+      }
+    },
+    {
+      "key": "brand",
+      "spec": "docs/studio/motion-design/brand/final-video-spec.json",
+      "specSha256": "d20acb870f7b56dafabf861ca6d13178e584ddf51c63e4ef0d0d37c5146ec2de",
+      "film": "docs/studio/motion-design/brand/brand.mp4",
+      "filmSha256": "9a8a2d85de8a9fba003460dab9b6e5394b27db4a0d260349491c679dc4dfb44d",
+      "reviewSha256": "d0c18b615f17e36d669c37b59cc262ea0391ef43ebdb2e44088af41fdb23c0c2",
+      "processSha256": "2c2bdb81a54cefd6fe3b14afd293af338d954b54475ed001462ccad78208e7fb",
+      "reportSha256": "08cb168fe19cf3a14959ef571c1992f66f5e348dec0ec3414d504d713ba5c209",
+      "video": {
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "frames": 300,
+        "fps": "30/1"
+      },
+      "audio": {
+        "codec": "aac",
+        "sampleRate": 48000,
+        "channels": 2
+      },
+      "durationSec": 10,
+      "decode": {
+        "ok": true,
+        "errors": ""
+      }
+    }
+  ]
+}

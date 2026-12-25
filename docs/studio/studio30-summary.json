@@ -81,7 +81,7 @@
         "id": "disk",
         "ok": true,
         "state": "ok",
-        "detail": "输出磁盘可用 328184 MB",
+        "detail": "输出磁盘可用 327946 MB",
         "source": "D:\\Project\\CodingMe\\techshort-engine\\studio\\exports"
       },
       {
@@ -99,7 +99,7 @@
         "source": "local browser candidate"
       }
     ],
-    "checkedAt": "2026-12-24T16:45:41.124Z"
+    "checkedAt": "2026-12-25T03:42:21.366Z"
   },
   "checksNames": [
     "project is 450 frames (15s @ 30fps) (450)",

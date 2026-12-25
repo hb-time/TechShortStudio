@@ -1,7 +1,7 @@
 {
-  "ranAt": "2026-12-24T11:26:55.869Z",
-  "browser": "chromium",
-  "browserVersion": "121.0.6167.57",
+  "ranAt": "2026-12-25T03:50:18.983Z",
+  "browser": "edge",
+  "browserVersion": "159.0.4402.72",
   "project": {
     "path": "studio/projects/perf-60s-120.json",
     "frames": 1800,
@@ -10,37 +10,37 @@
   },
   "optimization": {
     "change": "openProject consumes server-returned timeline/diagnostics/lint/missingAssets instead of re-running schema parse + compileSpec + lintDesign + missing-asset scan",
-    "avoidedClientAnalysisMs": 2.9
+    "avoidedClientAnalysisMs": 3
   },
   "baseline": {
     "path": "examples/studio-3-0-acceptance.json",
     "frames": 450,
     "elements": 9,
-    "openMs": 1026,
-    "zoomMs": 565
+    "openMs": 1250,
+    "zoomMs": 547
   },
   "large": {
-    "openMs": 647,
-    "zoomMs": 594,
-    "selectMs": 622,
-    "dragMs": 371,
-    "saveMs": 5,
+    "openMs": 592,
+    "zoomMs": 571,
+    "selectMs": 436,
+    "dragMs": 341,
+    "saveMs": 3,
     "playbackFrames": 90,
-    "playbackElapsedMs": 3312,
-    "effectiveFps": 27.17
+    "playbackElapsedMs": 3293,
+    "effectiveFps": 27.33
   },
   "checks": 12,
   "checkNames": [
-    "baseline 450f open/zoom times measured (1026/565 ms)",
-    "60s / 129 element project opens (647 ms)",
-    "timeline zoom cycle stays responsive (594 ms)",
+    "baseline 450f open/zoom times measured (1250/547 ms)",
+    "60s / 129 element project opens (592 ms)",
+    "timeline zoom cycle stays responsive (571 ms)",
     "large project renders at least 20 canvas boxes (60)",
     "12-element multi-select works on the large project",
-    "12-element multi-select measured (622 ms)",
+    "12-element multi-select measured (436 ms)",
     "large-project element is visible",
-    "multi-element drag measured (371 ms)",
-    "dirty 60s project save measured (5 ms)",
-    "3s playback advanced frames (0 → 90 in 3312 ms, ~27.2 fps)",
-    "measured effective playback fps (27.2)"
+    "multi-element drag measured (341 ms)",
+    "dirty 60s project save measured (3 ms)",
+    "3s playback advanced frames (0 → 90 in 3293 ms, ~27.3 fps)",
+    "measured effective playback fps (27.3)"
   ]
 }

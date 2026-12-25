@@ -7,13 +7,15 @@
 
 - **Attention / Camera / Choreography / Rhythm** 四个 P0 系统均落成并可组合使用。
 - 三支独立作品全部通过 Studio 工序编辑、保存重开、真实渲染：
-  - 产品宣传 15.00s / 450 帧
-  - 纯 SVG 技术讲解 30.00s / 900 帧
-  - 品牌 Motion 10.00s / 300 帧
+  - 产品宣传 1920×1080 · 15.00s / 450 帧（单目标 HID 链路）
+  - 纯 SVG 技术讲解 1080×1920 · 30.00s / 900 帧
+  - 品牌 Motion 1920×1080 · 10.00s / 300 帧
 - 每支都有：可编辑 VideoSpec、真实 H.264/AAC MP4、3 张开关键帧截图、Player/queue/CLI 同帧对照、
-  从交付 MP4 抽取的评审帧（`review-frames/` + SSIM + 375px 检查图）、`review.json` 逐帧评分理由、`process.md` 制作记录。
+  从交付 MP4 抽取的评审帧（`review-frames/` + SSIM + 移动端检查图）、`review.json` 逐帧评分理由、`process.md` 制作记录。
 - 设计 lint：三支作品均为 **0 错误 / 0 警告**。
 - Studio 内已暴露 Motion Preset 卡片（Presets 面板：入场跃起 / 强调回弹 / 退场收束），应用即生成可编辑关键帧，一次撤销整组回退。
+- 第二轮独立复审见 [AUDIT_2.md](./motion-design/AUDIT_2.md)：16:9 重排、单目标叙事、接缝与文字尺寸修复已完成；
+  剩余缺口（近景跟踪漂移、原生 SVG 像素参考、stagger 预设 UI）如实登记。
 - 剩余边界：Safari/iOS 真机不在本专项范围（继承前一轮 BLOCKED）。
 
 ## 1. P0 系统实现
@@ -47,16 +49,22 @@
 
 ## 4. 三支作品
 
-| 作品 | 时长/帧 | 场景 | 轨道 | 字幕 | 音频 | 成片 |
-|---|---|---|---|---|---|---|
-| BreezeKeys 产品宣传 | 15.00s / 450 | 1 | 20 | 5 | 6 | `docs/studio/motion-design/product/product.mp4` |
-| 纯 SVG 技术讲解 | 30.00s / 900 | 3 | 39 | 10 | 5 | `docs/studio/motion-design/technical/technical.mp4` |
-| TechShort 品牌 Motion | 10.00s / 300 | 1 | 36 | 1 | 4 | `docs/studio/motion-design/brand/brand.mp4` |
+| 作品 | 规格 | 时长/帧 | 场景 | 轨道 | 字幕 | 音频 | 成片 |
+|---|---|---|---|---|---|---|---|
+| BreezeKeys 产品宣传 | 1920×1080 | 15.00s / 450 | 1 | 19 | 6 | 6 | `docs/studio/motion-design/product/product.mp4` |
+| 纯 SVG 技术讲解 | 1080×1920 | 30.00s / 900 | 3 | 39 | 10 | 5 | `docs/studio/motion-design/technical/technical.mp4` |
+| TechShort 品牌 Motion | 1920×1080 | 10.00s / 300 | 1 | 36 | 1 | 4 | `docs/studio/motion-design/brand/brand.mp4` |
+
+产品与品牌按 16:9 重新排布（viewBox、元素坐标、相机路径、HID 面板与卡片均按横屏重写，未裁切拉伸）；
+技术片保留 9:16。第二轮独立复审与逐镜检查见
+[AUDIT_2.md](./motion-design/AUDIT_2.md)，证据清单见
+[motion-design/provenance.json](./motion-design/provenance.json)（commit、spec/MP4 SHA-256、ffprobe、全片解码）。
 
 每支目录包含：`keyframe-*.png`、`player-native.png`、`player-frame-queue.png`、`cli-frame.png`、
 `final-video-spec.json`（Studio 保存后的可编辑 spec）、`source-video-spec.json`、`report.json`、
-`process.md`（本次 Studio 工序与逐项检查记录）、`review.json`（人工评审分数与理由）、
-`review-frames/`（MP4 抽帧、同帧 spec still、375px 检查图、`review-evidence.json` 的 SSIM 数据）。
+`process.md`（本轮 Studio 工序与逐项检查记录）、`review.json`（人工评审分数与理由）、
+`review-frames/`（MP4 抽帧、同帧 spec still、移动端检查图（9:16 用 375px、16:9 用 844px）、
+`review-evidence.json` 的 SSIM 数据）。
 
 ### 制作过程（三支一致）
 
@@ -75,36 +83,37 @@
 评审流程（每支作品一致）：
 
 1. `review-frames/` 直接从交付 MP4 抽取 4–5 个代表帧（钩子/机制/高潮/收口），
-   同帧再从可编辑 spec 用引擎渲染 still，二者做 SSIM 对照（实测 0.9645–0.9833，阈值 ≥0.95）；
-2. 每帧另存 375px 宽的 lanczos 缩放图，逐张看字幕、标题、卡片与安全区；
+   同帧再从可编辑 spec 用引擎渲染 still，二者做 SSIM 对照（实测 0.9586–0.9837，阈值 ≥0.95）；
+2. 每帧另存移动端缩放图（9:16 用 375px，16:9 用 844px），逐张看字幕、标题、卡片与安全区；
 3. 人工把逐帧观察、问题与扣分理由写入 `review.json`（含每项 score + rationale）；
 4. `studio:motion:*` E2E 读取 `review.json`，校验五项分数 ≥8、每项有 ≥40 字的取证理由，
    且评审帧与实际抽取帧一致，再写入 `report.json`。报告中的分数不再是测试源码常量。
 
 | 作品 | 构图 | 视觉统一 | 叙事清晰 | 节奏 | 运动流畅 | 评审帧 |
 |---|---|---|---|---|---|---|
-| 产品宣传 | 8 | 9 | 9 | 8 | 8 | f40 / f180 / f330 / f420 |
-| 技术讲解 | 8 | 8 | 9 | 8 | 8 | f60 / f180 / f420 / f620 / f860 |
-| 品牌 Motion | 9 | 9 | 8 | 9 | 8 | f40 / f150 / f260 / f290 |
+| 产品宣传（16:9） | 8 | 9 | 9 | 8 | 8 | f40 / f130 / f280 / f360 / f430 |
+| 技术讲解（9:16） | 8 | 8 | 9 | 8 | 8 | f60 / f190 / f420 / f620 / f860 |
+| 品牌 Motion（16:9） | 9 | 9 | 8 | 9 | 8 | f40 / f120 / f240 / f290 |
 
-依据（详见各作品 `review.json`、`process.md`）：产品片主焦点唯一、链路因果与字幕同步，
-扣分在 CTA 帧残留 ESP32 卡、信号点短暂压过 Wi-Fi 副标题、站点时长接近；技术片信息层级稳定，
-扣分在结尾组带半透明压过 `#1 GROUP` 卡片、设备名缩写为 A/B/C、网络场景副标题在 375px 仅 10.4px；
-品牌片字标/层次最完整，扣分在 10 秒内角色卡只有标签没有演示、收口停顿可再加一个强调。
+依据（详见各作品 `review.json`、`process.md`、`AUDIT_2.md`）：产品片改为单目标 HID 链路后叙事闭环，
+主焦点唯一，扣分在字幕与键盘圆角接触、目标阶段键盘作为上下文被裁；技术片接缝跳变已清零，
+扣分在近景跟踪形变标记的 28–40px/帧漂移、字标被形变形状短暂遮挡、组带与标签卡接触；
+品牌片字标/层次最完整，扣分在 10 秒内角色卡只有标签、字幕与 VECTOR 卡 2px 接触。
 
-移动端实测：三支作品字幕在 375px 宽均为 **13.9px**，节点标题同为 13.9px，节点副标题 10.4px；
-13 张 375px 帧逐张检查，未发现字幕/标题裁切或越界（技术片组带覆盖属叠层遮挡，已记录）。
+移动端实测：节点副标题已移除，不再有 10.4px 文本承担语义。9:16 技术片字幕 **13.9px**（375px 宽），
+16:9 产品/品牌字幕 **17.6px**（844px 宽），节点标题 31px（16:9）/13.9px（9:16）。
+全部评审帧逐张检查，无字幕或标题裁切。
 
-Player 反序 seek 的确定性判据：重复截图允许 ≤0.05 均值、最大 3 级色差的栅格化抖动（产品/品牌实测 0，技术片 mean 0.014 / max 3），
+Player 反序 seek 的确定性判据：重复截图允许 ≤0.05 均值、最大 3 级色差的栅格化抖动（本轮三支实测均为 0），
 可见位移会远超该阈值；queue 两次 still 仍要求解码像素完全一致。
 
 ## 6. 同帧一致性
 
 | 作品 | Player vs queue | queue vs CLI | MP4 vs spec（SSIM） |
 |---|---|---|---|
-| 产品 | 0.89% changed, mean 2.24 | 像素完全一致 | 0.9695–0.9748 |
-| 技术 | 1.47% changed, mean 3.64 | 像素完全一致 | 0.9697–0.9833 |
-| 品牌 | 0.61% changed, mean 0.80 | 像素完全一致 | 0.9645–0.9661 |
+| 产品 | 1.11% changed, mean 3.08 | 像素完全一致 | 0.9608–0.9638 |
+| 技术 | 1.48% changed, mean 4.09 | 像素完全一致 | 0.9705–0.9837 |
+| 品牌 | 1.40% changed, mean 3.99 | 像素完全一致 | 0.9586–0.9653 |
 
 阈值：Player `<2.5%` changed + mean `<8`；MP4 与 spec 同帧 SSIM ≥0.95。
 MP4 的原始 RGB 与 PNG 仍有约 10 的均值差，原因是 H.264 以 BT.709 limited-range yuv420 存储
@@ -115,8 +124,11 @@ queue 两次 still 哈希一致；Player 反序 seek 的确定性见下条判据
 
 | 项 | 状态 | 说明 |
 |---|---|---|
-| 纯 SVG 技术 B 段构图 | 8/10 | 节点标签信息密度偏高；结尾组带仍会压过 `#1 GROUP` 副标题 |
-| 产品 CTA 残留元素 | 8/10 | f420 目标面板下方仍露出 ESP32 卡片一角 |
+| 技术近景跟踪漂移 | OPEN | 近景 28–40px/帧连续漂移；建议增加跟踪采样 |
+| 技术字标短暂遮挡 | OPEN | 110–180 帧形变形状经过字标区 |
+| 产品字幕/键盘圆角接触 | OPEN | f130 约 8–10px 边角接触，不覆盖文字 |
+| 独立原生 SVG 像素参考 | GAP | 仅 markup/单测级语义校验，未做独立渲染器逐像素比较 |
+| Studio stagger preset | NOT IMPLEMENTED | 预设面板只有 rise/overshoot/exit，参数固定 |
 | Safari/iOS 真机 | BLOCKED | 无设备；WebKit 无头不冒充 |
 | 账号/云/多租户 | N/A | 不在本地工作台目标 |
 
@@ -126,8 +138,8 @@ queue 两次 still 哈希一致；Player 反序 seek 的确定性见下条判据
 
 | 套件 | 结果 |
 |---|---|
-| `npm test`（vitest） | 275 passed（含 motion presets 与 group bounds） |
-| `tsc --noEmit` / `eslint .` / `format:check` | 通过（287 个文本文件） |
+| `npm test`（vitest） | 280 passed（含新增 5 项渲染语义） |
+| `tsc --noEmit` / `eslint .` / `format:check` | 通过 |
 | `studio:build` | 通过 |
 | `studio:svg-e2e` | 80 checks PASSED |
 | `studio:svg-feature` | 40 checks PASSED |
@@ -136,18 +148,19 @@ queue 两次 still 哈希一致；Player 反序 seek 的确定性见下条判据
 | `studio:release` | 30 checks PASSED |
 | `studio:e2e` | 208 checks PASSED |
 | `studio:acceptance` | 76 checks PASSED |
-| `studio:motion:product` | 55 checks PASSED |
+| `studio:perf` | 12 checks PASSED（60s/129 元素打开 592ms，播放 27.3fps，保存 3ms） |
+| `studio:svg-perf` | 10 checks PASSED（60s/101 节点打开 922ms，seek 23ms，300 轨道虚拟化，播放 26.8fps） |
+| `studio:motion:product` | 57 checks PASSED |
 | `studio:motion:technical` | 56 checks PASSED |
 | `studio:motion:brand` | 55 checks PASSED |
 
-本轮同时修复：SVG 组节点 opacity 未被渲染（求值与渲染不一致）→ 组 `<g>` 现带上求值 opacity，
-Wi-Fi 卡片在钩子段真正隐藏、环形脉冲透明度生效；品牌节点卡高度 104→124，副标题不再被裁；
-产品首个镜头段改为 snap 缓动，钩子段不再让 Wi-Fi 卡撞上字幕。
+第二轮修复：产品/品牌原生 16:9 重排并改为单目标 HID 叙事；技术接缝 16.7% 缩放跳变清零、近景 2.2×→1.9×；
+节点副标题全部移除；`style.visible=false`、`trimOffset`、组 opacity 渲染语义补测试。
 
 Player 截图与离线 still 的比对判据：Player 由 Chromium 以 DPR 1 栅格化，still 来自 Remotion 渲染器，
 字形边缘存在亚像素抗锯齿差异。`svg-e2e` 改为同时校验整帧（改变像素 < 1%、均值 < 1.5）和
 540×960 lanczos 降采样（均值 < 1，边缘噪声被平均而真实位移仍会放大）。实测 svg-e2e 为
-0.44% / mean 1.35 / 降采样 mean 0.69；三支 Motion 作品 0.61%–1.47% / mean 0.80–3.64（阈值 2.5% / 8）。
+0.44% / mean 1.35 / 降采样 mean 0.69；三支 Motion 作品 1.11%–1.48% / mean 3.08–4.09（阈值 2.5% / 8）。
 差异集中在文字与渐变边缘，未出现元素位移、缺失或时序错位；queue 两次渲染与 CLI 渲染像素完全一致。
 
 ## 9. 复现
@@ -156,7 +169,7 @@ Player 截图与离线 still 的比对判据：Player 由 Chromium 以 DPR 1 栅
 npx tsx scripts/make-motion-works.ts
 npm run validate -- examples/motion-breeze-keys.json examples/svg-technical-30.json examples/motion-brand-10.json
 npx tsx scripts/design-lint.ts --max-warnings 0 examples/motion-breeze-keys.json examples/svg-technical-30.json examples/motion-brand-10.json
-npm run studio:motion:product      # 55 checks，含 MP4 抽帧 SSIM + review.json 校验
+npm run studio:motion:product      # 57 checks，含 MP4 抽帧 SSIM + review.json 校验
 npm run studio:motion:technical    # 56 checks
 npm run studio:motion:brand        # 55 checks
 npx tsx scripts/motion-review.ts   # 单独重跑评审帧抽取（使用 out/ 下的成片）
@@ -164,5 +177,5 @@ npm test
 ```
 
 评审可复现性：`scripts/motion-review.ts` 的抽帧与 SSIM 由三支 motion E2E 在渲染后自动执行，
-每帧同时输出 `review-frames/<frame>-mp4.png`、`<frame>-spec.png`、`<frame>-375.png`；
+每帧同时输出 `review-frames/<frame>-mp4.png`、`<frame>-spec.png`、`<frame>-mobile.png`；
 `review.json` 的分数若与证据不符（<8、理由过短、帧号不匹配），E2E 直接失败。

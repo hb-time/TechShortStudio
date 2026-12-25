@@ -47,9 +47,9 @@ const WORKS: Record<Work["key"], Work> = {
     project: "studio/projects/motion-breeze-keys-studio.json",
     stageId: "product-stage",
     nodeId: "key-0-0",
-    editFrame: 120,
-    playerFrame: 120,
-    keyframes: [60, 180, 330],
+    editFrame: 130,
+    playerFrame: 280,
+    keyframes: [40, 130, 280, 360],
   },
   technical: {
     key: "technical",
@@ -70,8 +70,8 @@ const WORKS: Record<Work["key"], Work> = {
     stageId: "brand-stage",
     nodeId: "mark-path",
     editFrame: 150,
-    playerFrame: 150,
-    keyframes: [60, 150, 260],
+    playerFrame: 240,
+    keyframes: [40, 180, 290],
   },
 };
 
@@ -341,17 +341,22 @@ async function main(): Promise<void> {
       `Player is deterministic after reverse scrubbing (${playerSize.width}×${playerSize.height}, mean ${playerAB.mean.toFixed(3)}, max ${playerAB.max})`,
     );
 
-    await page.setViewportSize({ width: 1080, height: 1920 });
-    await page.evaluate(() => {
+    const nativeWidth = timeline.width;
+    const nativeHeight = timeline.height;
+    await page.setViewportSize({ width: nativeWidth, height: nativeHeight });
+    await page.evaluate(({ width, height }) => {
       const style = document.createElement("style");
       style.id = "e2e-player-native";
-      style.textContent = '[data-testid="player-frame"]{position:fixed!important;left:0!important;top:0!important;width:1080px!important;height:1920px!important;z-index:2147483647!important;background:#000!important;}';
+      style.textContent = `[data-testid="player-frame"]{position:fixed!important;left:0!important;top:0!important;width:${width}px!important;height:${height}px!important;z-index:2147483647!important;background:#000!important;}`;
       document.head.appendChild(style);
       for (const node of document.querySelectorAll(".canvas-overlay")) (node as HTMLElement).style.display = "none";
-    });
+    }, { width: nativeWidth, height: nativeHeight });
     await page.waitForTimeout(1100);
     const playerBox = await page.locator('[data-testid="player-frame"]').boundingBox();
-    check(Boolean(playerBox && Math.round(playerBox.width) === 1080 && Math.round(playerBox.height) === 1920), `Player exports at native 1080×1920`);
+    check(
+      Boolean(playerBox && Math.round(playerBox.width) === nativeWidth && Math.round(playerBox.height) === nativeHeight),
+      `Player exports at native ${nativeWidth}×${nativeHeight}`,
+    );
     await page.locator('[data-testid="player-frame"]').screenshot({ path: resolve(ROOT, `out/${outPrefix}-player.png`) });
     await page.evaluate(() => {
       document.querySelector("#e2e-player-native")?.remove();
@@ -398,7 +403,7 @@ async function main(): Promise<void> {
     const probe = ffprobe(`out/${outPrefix}-film.mp4`);
     const video = probe.streams.find((stream: any) => stream.codec_type === "video");
     const audio = probe.streams.find((stream: any) => stream.codec_type === "audio");
-    check(video?.codec_name === "h264" && video?.width === 1080 && video?.height === 1920, "full MP4 is H.264 1080×1920");
+    check(video?.codec_name === "h264" && video?.width === nativeWidth && video?.height === nativeHeight, `full MP4 is H.264 ${nativeWidth}×${nativeHeight}`);
     check(Math.abs(Number(video?.nb_frames) - timeline.durationInFrames) <= 2, `full MP4 has ${video?.nb_frames} frames`);
     check(Math.abs(Number(probe.format?.duration) - timeline.durationInFrames / 30) < 0.1, "full MP4 duration matches the timeline");
     check(audio?.codec_name === "aac" && Number(audio?.sample_rate) === 48000, "full MP4 has AAC 48kHz audio");

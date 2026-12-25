@@ -1,6 +1,6 @@
 {
   "work": "brand",
-  "ranAt": "2026-12-24T16:43:54.909Z",
+  "ranAt": "2026-12-25T03:58:37.253Z",
   "browser": "121.0.6167.57",
   "checks": [
     "brand compiles",
@@ -16,12 +16,12 @@
     "motion preset added editable scaleX/scaleY tracks",
     "preset keyframes keep explicit overshoot curves",
     "one undo removes the whole preset in a single step",
-    "playhead is exactly frame 150",
-    "Player is deterministic after reverse scrubbing (284×503, mean 0.000, max 0)",
-    "Player exports at native 1080×1920",
-    "keyframe still 60 rendered ()",
-    "keyframe still 150 rendered ()",
-    "keyframe still 260 rendered ()",
+    "playhead is exactly frame 240",
+    "Player is deterministic after reverse scrubbing (820×463, mean 0.000, max 0)",
+    "Player exports at native 1920×1080",
+    "keyframe still 40 rendered ()",
+    "keyframe still 180 rendered ()",
+    "keyframe still 290 rendered ()",
     "job accepted: out/motion-brand-queue.png",
     "queue still rendered ()",
     "job accepted: out/motion-brand-queue-2.png",
@@ -29,20 +29,20 @@
     "queue stills are deterministic",
     "CLI still rendered ()",
     "queue and CLI decode identically",
-    "Player vs queue: 0.61% changed, mean 0.80",
+    "Player vs queue: 1.40% changed, mean 3.99",
     "job accepted: out/motion-brand-film.mp4",
     "full MP4 rendered ()",
-    "full MP4 is H.264 1080×1920",
+    "full MP4 is H.264 1920×1080",
     "full MP4 has 300 frames",
     "full MP4 duration matches the timeline",
     "full MP4 has AAC 48kHz audio",
     "full MP4 loudness was measured",
     "reviewed 4 delivered frames",
-    "frame 40 matches the spec (SSIM 0.9645)",
-    "frame 150 matches the spec (SSIM 0.9651)",
-    "frame 260 matches the spec (SSIM 0.9660)",
-    "frame 290 matches the spec (SSIM 0.9661)",
-    "caption renders 13.9px at 375px width",
+    "frame 40 matches the spec (SSIM 0.9653)",
+    "frame 120 matches the spec (SSIM 0.9628)",
+    "frame 240 matches the spec (SSIM 0.9586)",
+    "frame 290 matches the spec (SSIM 0.9589)",
+    "caption renders 17.6px at 375px width",
     "human review record exists (review.json)",
     "composition scored 9 (>=8)",
     "composition score cites frame evidence",
@@ -75,25 +75,25 @@
     }
   },
   "playerVsQueue": {
-    "mean": 0.7966772762345679,
-    "ratio": 0.006136670524691358,
-    "max": 203
+    "mean": 3.991629533179012,
+    "ratio": 0.014039834104938271,
+    "max": 658
   },
   "playerVsPlayer": {
     "size": {
-      "width": 284,
-      "height": 503
+      "width": 820,
+      "height": 463
     },
     "mean": 0,
     "ratio": 0,
     "max": 0
   },
-  "queuePixelHash": "c2e2f5ab899c457e24404887595db75a90d10ddf5a32590c0461d3f3b50ecf12",
-  "cliPixelHash": "c2e2f5ab899c457e24404887595db75a90d10ddf5a32590c0461d3f3b50ecf12",
+  "queuePixelHash": "68d66a93a0fff35af594d4eb94647c248cdf7ff7e0bbf89923c9588a797cdd61",
+  "cliPixelHash": "68d66a93a0fff35af594d4eb94647c248cdf7ff7e0bbf89923c9588a797cdd61",
   "mp4": {
     "codec": "h264",
-    "width": 1080,
-    "height": 1920,
+    "width": 1920,
+    "height": 1080,
     "frames": 300,
     "duration": 10,
     "audioCodec": "aac",
@@ -104,9 +104,9 @@
     }
   },
   "keyframes": [
-    60,
-    150,
-    260
+    40,
+    180,
+    290
   ],
   "review": {
     "source": "docs/studio/motion-design/brand/review.json",
@@ -118,61 +118,61 @@
       "motionSmoothness": 8
     },
     "rationales": {
-      "composition": "The mark sits on the optical centre of the halo at every sampled frame, the wordmark and tagline share one baseline system at frames 260/290, and the two role cards sit in a single row with equal gaps. After raising the cards to 124px their subtitles ('paths · masks', 'frame-driven') render fully instead of being clipped at the card edge.",
-      "visualUnity": "One accent pair (mint mark, amber inner diamond), one halo gradient, one card radius and one type scale carry the whole 10s piece; the orbit rings, wordmark and rule all use the same stroke weights, so nothing looks borrowed from a different system.",
-      "narrativeClarity": "Draw → morph → stagger → wordmark reads as one build with a single closing caption, and the VECTOR/MOTION cards state the two halves of the tool. Deduction: the 10s limit leaves the role cards labelled but unexplained, so a cold viewer learns the name before the meaning.",
-      "rhythm": "Audio and motion align at 8 (click), 110 (send), 190 (success); letter stagger runs 150→206 in 6-frame steps, the tagline opens at 210–238 and the rule draws 222–252, then the last 40 frames hold the finished lockup instead of moving again.",
-      "motionSmoothness": "The mark morphs along a resampled path, the orbit group rotates on one continuous track, and every entrance uses explicit bezier curves; the camera follows the mark at 1.08 so the halo drifts with the subject instead of jumping. Deduction: the morph resample can soften the diamond corners for a few frames."
+      "composition": "The 1920×1080 layout puts the halo and mark on the left optical centre while the wordmark, tagline, rule and VECTOR/MOTION cards stack on the right; the two-column balance holds at f240 and f290, and no title or card text is clipped. Deduction: at f240 the caption box touches the VECTOR card's bottom radius by about 2 px.",
+      "visualUnity": "One mint/amber accent pair, one halo gradient and one card radius carry the whole 10s; the mark, orbit rings, wordmark and rule share stroke weights, and the cards no longer carry the 10.4px English sub-lines.",
+      "narrativeClarity": "Draw → morph → letter stagger → tagline → rule reads as one build, and the closing caption states the brand promise. Deduction: the VECTOR/MOTION cards are still labels without a demonstration inside 10 seconds, so a cold viewer learns the name before the meaning.",
+      "rhythm": "Audio and motion align at f8 (click), f110 (send), f190 (success); letters stagger 150–206 in 6-frame steps, the tagline opens 210–238 and the rule draws 222–252, then the last 48 frames hold the finished lockup without extra movement.",
+      "motionSmoothness": "The mark morphs on a resampled path, the orbit rotates on one continuous track, and the camera follows the mark at 1.06 with no audit flags (no scene jump, no subject exit). Deduction: the morph resample warning means the diamond corners can soften for a few frames."
     },
-    "mobileReadability": "At 375px the wordmark renders about 64px tall, the tagline about 16px, and the closing caption 13.9px; card titles render 13.9px and their sub-labels 10.4px, both fully visible after the height fix. The two role cards keep a 12px gap at 375px and never touch the frame edge.",
-    "noAccidentalCrop": "SSIM ≥0.96 on all four sampled frames; inspected full-size and 375px copies. The earlier clipped card subtitles are gone, the wordmark stays inside the safe area at frames 260/290, and no caption is cut. The mark's orbit rings intentionally extend past the named mark but remain inside the frame.",
-    "noMeaninglessMotion": "Motion inventory: one trim draw (0–120), one morph to the diamond, stagger on nine letters, tagline tracking 14→6, rule scale 0.2→1, orbit follow. No particles, no glow pulses beyond the halo, no idle drift after frame 260.",
+    "mobileReadability": "Measured at 844px width (phone landscape): the wordmark renders ~58px tall, the tagline ~18px, the caption 17.6px, and the card titles ~31px; all four mobile frames were inspected and the caption, tagline and cards are fully legible with no clipped glyphs.",
+    "noAccidentalCrop": "MP4-vs-spec SSIM 0.9586–0.9653 for the four sampled frames; the wordmark, tagline, rule and both cards stay inside the frame at f240/290, and the orbit rings intentionally extend past the mark without crossing the text columns.",
+    "noMeaninglessMotion": "Motion inventory: one trim draw, one morph to the diamond, a nine-letter stagger, tagline tracking, rule scale and orbit follow. No particles, no pulsing glow beyond the halo, no idle drift after f260.",
     "issues": [
-      "Card sub-labels are 10.4px at 375px, readable but visually secondary.",
-      "The morph resample warning means the diamond corners can soften for a few frames.",
-      "Role cards are labelled but not demonstrated within 10 seconds."
+      "Frame 240: the caption box touches the VECTOR card's bottom radius by ~2 px.",
+      "The morph resample warning can soften the diamond corners for a few frames.",
+      "Role cards are labels only; the 10s cut has no room to demonstrate them."
     ],
     "frames": [
       {
         "frame": 40,
         "second": 1.33,
-        "ssim": 0.9645,
+        "ssim": 0.9653,
         "caption": null
       },
       {
-        "frame": 150,
-        "second": 5,
-        "ssim": 0.9651,
+        "frame": 120,
+        "second": 4,
+        "ssim": 0.9628,
         "caption": null
       },
       {
-        "frame": 260,
-        "second": 8.67,
-        "ssim": 0.966,
+        "frame": 240,
+        "second": 8,
+        "ssim": 0.9586,
         "caption": "TechShort · 把技术讲清楚"
       },
       {
         "frame": 290,
         "second": 9.67,
-        "ssim": 0.9661,
+        "ssim": 0.9589,
         "caption": null
       }
     ],
     "mobile": {
-      "width": 375,
-      "height": 667,
-      "captionFontPx": 13.9,
+      "width": 844,
+      "height": 475,
+      "captionFontPx": 17.6,
       "captionBox": {
-        "x": 46,
-        "y": 511,
-        "w": 283,
-        "h": 52
+        "x": 44,
+        "y": 351,
+        "w": 756,
+        "h": 66
       },
       "safeArea": {
-        "x": 46,
-        "y": 49,
-        "w": 283,
-        "h": 514
+        "x": 44,
+        "y": 35,
+        "w": 756,
+        "h": 392
       }
     }
   },

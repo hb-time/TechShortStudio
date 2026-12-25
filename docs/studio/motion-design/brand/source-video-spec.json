@@ -8,8 +8,8 @@
   "takeaway": "一个可编辑的品牌标记，通过绘制、形变、字标错峰和连续收束完成。",
   "template": "mechanism",
   "output": {
-    "width": 1080,
-    "height": 1920,
+    "width": 1920,
+    "height": 1080,
     "fps": 30,
     "format": "mp4"
   },
@@ -60,7 +60,7 @@
   },
   "captions": {
     "enabled": true,
-    "position": "top",
+    "position": "bottom",
     "maxLines": 2,
     "style": "boxed"
   },
@@ -89,16 +89,16 @@
           "rect": {
             "x": 0,
             "y": 0,
-            "w": 1080,
-            "h": 1920
+            "w": 1920,
+            "h": 1080
           },
           "bleed": true,
           "type": "svg",
           "viewBox": {
             "x": 0,
             "y": 0,
-            "w": 1080,
-            "h": 1920
+            "w": 1920,
+            "h": 1080
           },
           "preserveAspectRatio": "xMidYMid meet",
           "nodes": [
@@ -125,8 +125,8 @@
               "geometry": {
                 "x": 0,
                 "y": 0,
-                "width": 1080,
-                "height": 1920
+                "width": 1920,
+                "height": 1080
               },
               "repeat": {
                 "count": 1,
@@ -157,9 +157,9 @@
                 "visible": true
               },
               "geometry": {
-                "cx": 540,
-                "cy": 760,
-                "r": 420
+                "cx": 520,
+                "cy": 540,
+                "r": 400
               },
               "repeat": {
                 "count": 1,
@@ -174,8 +174,8 @@
               "type": "g",
               "hidden": false,
               "transform": {
-                "x": 540,
-                "y": 760,
+                "x": 520,
+                "y": 540,
                 "scaleX": 1,
                 "scaleY": 1,
                 "rotation": -18,
@@ -218,8 +218,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "rx": 310,
-                    "ry": 170,
+                    "rx": 300,
+                    "ry": 165,
                     "cx": 0,
                     "cy": 0
                   },
@@ -245,15 +245,15 @@
                     "anchorY": 0
                   },
                   "style": {
-                    "opacity": 0.28,
+                    "opacity": 0.26,
                     "fill": "none",
                     "stroke": "#ffd166",
                     "strokeWidth": 1.5,
                     "visible": true
                   },
                   "geometry": {
-                    "rx": 250,
-                    "ry": 250,
+                    "rx": 240,
+                    "ry": 240,
                     "cx": 0,
                     "cy": 0
                   },
@@ -272,8 +272,8 @@
               "type": "g",
               "hidden": false,
               "transform": {
-                "x": 400,
-                "y": 620,
+                "x": 376,
+                "y": 396,
                 "scaleX": 1.2,
                 "scaleY": 1.2,
                 "rotation": 0,
@@ -385,11 +385,11 @@
               },
               "geometry": {
                 "text": "TECHSHORT",
-                "x": 540,
-                "y": 1120,
+                "x": 1040,
+                "y": 560,
                 "fontSize": 76,
                 "fontWeight": 700,
-                "textAnchor": "middle",
+                "textAnchor": "start",
                 "letterSpacing": 8
               },
               "repeat": {
@@ -422,8 +422,8 @@
               },
               "geometry": {
                 "text": "T",
-                "x": 326,
-                "y": 1120,
+                "x": 1040,
+                "y": 560,
                 "fontSize": 74,
                 "fontWeight": 700,
                 "textAnchor": "middle"
@@ -458,8 +458,8 @@
               },
               "geometry": {
                 "text": "E",
-                "x": 380,
-                "y": 1120,
+                "x": 1096,
+                "y": 560,
                 "fontSize": 74,
                 "fontWeight": 700,
                 "textAnchor": "middle"
@@ -494,8 +494,8 @@
               },
               "geometry": {
                 "text": "C",
-                "x": 434,
-                "y": 1120,
+                "x": 1152,
+                "y": 560,
                 "fontSize": 74,
                 "fontWeight": 700,
                 "textAnchor": "middle"
@@ -530,8 +530,8 @@
               },
               "geometry": {
                 "text": "H",
-                "x": 488,
-                "y": 1120,
+                "x": 1208,
+                "y": 560,
                 "fontSize": 74,
                 "fontWeight": 700,
                 "textAnchor": "middle"
@@ -566,8 +566,8 @@
               },
               "geometry": {
                 "text": "S",
-                "x": 542,
-                "y": 1120,
+                "x": 1264,
+                "y": 560,
                 "fontSize": 74,
                 "fontWeight": 700,
                 "textAnchor": "middle"
@@ -602,8 +602,8 @@
               },
               "geometry": {
                 "text": "H",
-                "x": 596,
-                "y": 1120,
+                "x": 1320,
+                "y": 560,
                 "fontSize": 74,
                 "fontWeight": 700,
                 "textAnchor": "middle"
@@ -638,8 +638,8 @@
               },
               "geometry": {
                 "text": "O",
-                "x": 650,
-                "y": 1120,
+                "x": 1376,
+                "y": 560,
                 "fontSize": 74,
                 "fontWeight": 700,
                 "textAnchor": "middle"
@@ -674,8 +674,8 @@
               },
               "geometry": {
                 "text": "R",
-                "x": 704,
-                "y": 1120,
+                "x": 1432,
+                "y": 560,
                 "fontSize": 74,
                 "fontWeight": 700,
                 "textAnchor": "middle"
@@ -710,8 +710,8 @@
               },
               "geometry": {
                 "text": "T",
-                "x": 758,
-                "y": 1120,
+                "x": 1488,
+                "y": 560,
                 "fontSize": 74,
                 "fontWeight": 700,
                 "textAnchor": "middle"
@@ -746,11 +746,11 @@
               },
               "geometry": {
                 "text": "BUILD · EXPLAIN · SHIP",
-                "x": 540,
-                "y": 1190,
+                "x": 1044,
+                "y": 622,
                 "fontSize": 24,
                 "fontWeight": 500,
-                "textAnchor": "middle",
+                "textAnchor": "start",
                 "letterSpacing": 6
               },
               "repeat": {
@@ -782,9 +782,9 @@
                 "visible": true
               },
               "geometry": {
-                "x": 300,
-                "y": 1240,
-                "width": 480,
+                "x": 1044,
+                "y": 662,
+                "width": 440,
                 "height": 3,
                 "rx": 1.5
               },
@@ -845,12 +845,12 @@
               "keyframes": [
                 {
                   "frame": 0,
-                  "value": -12,
+                  "value": -10,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1011,7 +1011,7 @@
                 },
                 {
                   "frame": 299,
-                  "value": 10,
+                  "value": 4,
                   "easing": "easeInOut",
                   "easingBezier": [
                     0.22,
@@ -1037,9 +1037,9 @@
                   "value": 1,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 }
@@ -1060,9 +1060,9 @@
                   "value": 1,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 }
@@ -1078,9 +1078,9 @@
                   "value": 0,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1101,9 +1101,9 @@
                   "value": 0,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1124,9 +1124,9 @@
                   "value": 0,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1147,9 +1147,9 @@
                   "value": 0,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1170,9 +1170,9 @@
                   "value": 0,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1193,9 +1193,9 @@
                   "value": 0,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1216,9 +1216,9 @@
                   "value": 0,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1239,9 +1239,9 @@
                   "value": 0,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1262,9 +1262,9 @@
                   "value": 0,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1282,12 +1282,12 @@
               "keyframes": [
                 {
                   "frame": 150,
-                  "value": 28,
+                  "value": 22,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1305,12 +1305,12 @@
               "keyframes": [
                 {
                   "frame": 156,
-                  "value": 28,
+                  "value": 22,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1328,12 +1328,12 @@
               "keyframes": [
                 {
                   "frame": 162,
-                  "value": 28,
+                  "value": 22,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1351,12 +1351,12 @@
               "keyframes": [
                 {
                   "frame": 168,
-                  "value": 28,
+                  "value": 22,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1374,12 +1374,12 @@
               "keyframes": [
                 {
                   "frame": 174,
-                  "value": 28,
+                  "value": 22,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1397,12 +1397,12 @@
               "keyframes": [
                 {
                   "frame": 180,
-                  "value": 28,
+                  "value": 22,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1420,12 +1420,12 @@
               "keyframes": [
                 {
                   "frame": 186,
-                  "value": 28,
+                  "value": 22,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1443,12 +1443,12 @@
               "keyframes": [
                 {
                   "frame": 192,
-                  "value": 28,
+                  "value": 22,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1466,12 +1466,12 @@
               "keyframes": [
                 {
                   "frame": 198,
-                  "value": 28,
+                  "value": 22,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 },
@@ -1565,9 +1565,9 @@
                   "value": 1,
                   "easing": "easeInOut",
                   "easingBezier": [
-                    0.16,
-                    1,
-                    0.3,
+                    0.22,
+                    0.61,
+                    0.36,
                     1
                   ]
                 }
@@ -1581,7 +1581,7 @@
                 "type": "linear",
                 "x1": 0,
                 "y1": 0,
-                "x2": 0.7,
+                "x2": 0.85,
                 "y2": 1,
                 "cx": 0.5,
                 "cy": 0.5,
@@ -1610,7 +1610,7 @@
                 "x2": 1,
                 "y2": 0,
                 "cx": 0.5,
-                "cy": 0.45,
+                "cy": 0.5,
                 "r": 0.5,
                 "stops": [
                   {
@@ -1654,15 +1654,14 @@
           "id": "brand-node-a",
           "layer": 4,
           "rect": {
-            "x": 132,
-            "y": 1320,
-            "w": 396,
-            "h": 124
+            "x": 1040,
+            "y": 716,
+            "w": 380,
+            "h": 110
           },
           "bleed": false,
           "type": "node",
           "title": "VECTOR",
-          "subtitle": "paths · masks",
           "tone": "neutral",
           "variant": "pill"
         },
@@ -1670,26 +1669,25 @@
           "id": "brand-node-b",
           "layer": 4,
           "rect": {
-            "x": 552,
-            "y": 1320,
-            "w": 396,
-            "h": 124
+            "x": 1440,
+            "y": 716,
+            "w": 380,
+            "h": 110
           },
           "bleed": false,
           "type": "node",
           "title": "MOTION",
-          "subtitle": "frame-driven",
           "tone": "accent",
           "variant": "pill"
         },
         {
           "id": "brand-link",
-          "layer": 1,
+          "layer": 3,
           "rect": {
             "x": 0,
             "y": 0,
-            "w": 1080,
-            "h": 1920
+            "w": 1920,
+            "h": 1080
           },
           "bleed": true,
           "type": "flow",
@@ -1709,26 +1707,13 @@
           "durationFrames": 18,
           "easing": "easeOut",
           "easingBezier": [
-            0.16,
-            1,
-            0.3,
+            0.22,
+            0.61,
+            0.36,
             1
           ],
           "targetId": "brand-stage",
           "kind": "enter"
-        },
-        {
-          "id": "brand-camera",
-          "atFrame": 0,
-          "durationFrames": 299,
-          "easing": "easeInOut",
-          "kind": "camera",
-          "payload": {
-            "targetId": "brand-stage",
-            "zoom": 1.08,
-            "nodeId": "mark",
-            "lock": "follow"
-          }
         },
         {
           "id": "brand-audio-1",

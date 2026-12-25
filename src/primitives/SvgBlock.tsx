@@ -24,6 +24,14 @@ function rewritePaint(value: string, prefix: string): string {
   return value.replace(/url\(\s*#([^)]+)\)/g, (_all, id: string) => `url(#${prefix}${id})`);
 }
 
+export function trimWindow(pose: { trimStart: number; trimEnd: number; trimOffset: number }): { start: number; end: number } {
+  // trimOffset shifts the whole visible window along the path (fraction of
+  // length), so a creator can slide a dash segment without changing its length.
+  const start = Math.min(1, Math.max(0, pose.trimStart + pose.trimOffset));
+  const end = Math.min(1, Math.max(start, pose.trimEnd + pose.trimOffset));
+  return { start, end };
+}
+
 function pathTrims(element: SvgElement, node: SvgNode, frame: number, d: string) {
   const pose = evaluateNodePose(element, node, frame);
   let total: number;
@@ -32,11 +40,12 @@ function pathTrims(element: SvgElement, node: SvgNode, frame: number, d: string)
   } catch {
     total = 0;
   }
-  const active = total > 0 && (pose.trimStart > 0 || pose.trimEnd < 1);
+  const window = trimWindow(pose);
+  const active = total > 0 && (window.start > 0 || window.end < 1);
   return {
     pathLength: active ? 1 : undefined,
-    strokeDasharray: active ? `${Math.max(0, pose.trimEnd - pose.trimStart)} 1` : node.style.strokeDasharray,
-    strokeDashoffset: active ? -(pose.trimStart + pose.dashOffset) : pose.dashOffset,
+    strokeDasharray: active ? `${Math.max(0, window.end - window.start)} 1` : node.style.strokeDasharray,
+    strokeDashoffset: active ? -(window.start + pose.dashOffset) : pose.dashOffset,
   };
 }
 
@@ -103,7 +112,7 @@ function ShapeNode({ element, node, frame, prefix }: { element: SvgElement; node
 }
 
 function NodeGroup({ element, node, frame, prefix, parentMatrix }: { element: SvgElement; node: SvgNode; frame: number; prefix: string; parentMatrix: Matrix }) {
-  if (node.hidden) return null;
+  if (node.hidden || node.style.visible === false) return null;
   const copies: React.ReactNode[] = [];
   const count = Math.max(1, Math.round(node.repeat.count));
   for (let index = 0; index < count; index += 1) {

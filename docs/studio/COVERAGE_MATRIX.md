@@ -159,16 +159,17 @@ STUDIO_E2E_BROWSER=webkit  npx tsx studio/e2e/studio30.e2e.ts
 三支实际 Studio 编辑流程产出的成片（详细实现与评分见
 [docs/studio/MOTION_DESIGN.md](./MOTION_DESIGN.md)）：
 
-| 作品 | 时长 | MP4 帧数 | Studio E2E | 设计 lint |
-|---|---|---|---|---|
-| BreezeKeys 产品宣传 | 15.00s | 450 | 55 checks PASS | 0 错误 / 0 警告 |
-| 纯 SVG 技术讲解 | 30.00s | 900 | 56 checks PASS | 0 错误 / 0 警告 |
-| TechShort 品牌 Motion | 10.00s | 300 | 55 checks PASS | 0 错误 / 0 警告 |
+| 作品 | 规格 | 时长 | MP4 帧数 | Studio E2E | 设计 lint |
+|---|---|---|---|---|---|
+| BreezeKeys 产品宣传 | 1920×1080 | 15.00s | 450 | 57 checks PASS | 0 错误 / 0 警告 |
+| 纯 SVG 技术讲解 | 1080×1920 | 30.00s | 900 | 56 checks PASS | 0 错误 / 0 警告 |
+| TechShort 品牌 Motion | 1920×1080 | 10.00s | 300 | 55 checks PASS | 0 错误 / 0 警告 |
 
 三支 E2E 都在 Studio 内完成：Inspector 加关键帧、Curve lane 改 `x2`、Save As 后重开、
 Presets 面板应用「强调回弹」运动预设并一次撤销、Player 原生截图、queue/CLI 同帧对照、全片 MP4 探针，
-并从交付 MP4 抽取评审帧与 spec 同帧做 SSIM（≥0.95）、生成 375px 移动端检查图、读取 `review.json`
-校验五项评分 ≥8 且每项有逐帧取证理由。评分不再来自 E2E 源码常量。
+并从交付 MP4 抽取评审帧与 spec 同帧做 SSIM（≥0.95）、生成移动端检查图（9:16 375px / 16:9 844px）、
+读取 `review.json` 校验五项评分 ≥8 且每项有逐帧取证理由。评分不再来自 E2E 源码常量；
+第二轮逐镜检查与剩余 GAP 见 [AUDIT_2.md](./motion-design/AUDIT_2.md)。
 
 复现：
 

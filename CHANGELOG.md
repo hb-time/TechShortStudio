@@ -24,10 +24,20 @@ These changes are verified locally but deliberately not published as a release.
   until the signal reaches it.
 - Motion review is evidence-based: `scripts/motion-review.ts` pulls frames straight
   out of the delivered MP4, renders the same frames from the editable spec, compares
-  them with SSIM (≥0.95 enforced), writes 375px-wide copies, and the E2E loads the
-  human `review.json` (five scores ≥8, each with a ≥40-character frame-backed
-  rationale) instead of hard-coded values; `report.json` and `process.md` carry the
-  review frames, SSIM, mobile font metrics and known issues.
+  them with SSIM (≥0.95 enforced), writes mobile-width copies (375px for 9:16, 844px
+  for 16:9), and the E2E loads the human `review.json` (five scores ≥8, each with a
+  ≥40-character frame-backed rationale) instead of hard-coded values.
+- Second-round motion review (`docs/studio/motion-design/AUDIT_2.md`): product and
+  brand are recomposed natively at 1920×1080 (new viewBox, layout, camera paths),
+  the product story now sends one HID input to the selected Device B while A/C stay
+  on standby, node sub-lines below 12px were removed, and the technical fade seam
+  lost its 16.7% zoom pop (logo exits at 1:1). `scripts/motion-audit.ts` adds per-frame
+  camera/seam/subject/caption audits; `scripts/motion-provenance.ts` records commit,
+  spec and MP4 SHA-256, ffprobe and a full decode.
+- SVG render semantics: `style.visible=false` now hides nodes (renderer and editor
+  boxes), `trimOffset` shifts the visible trim window via `trimWindow()`, and group
+  opacity is asserted on the `<g>` wrapper. Covered by `tests/svgRenderSemantics.test.ts`
+  (polyline stays open, clip/mask wiring, invisible nodes excluded).
 - Motion deltas from the first visual review: brand role cards raised to 124px so
   their subtitles are no longer clipped, technical label cards raised to 124px, the
   product hook camera uses the snap bezier and hides the router card until frames

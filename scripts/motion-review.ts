@@ -13,7 +13,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve, relative } from "node:path";
 import { compileSpec } from "../src/compiler/compile";
 import { VideoSpecSchema } from "../src/schema/spec";
@@ -23,9 +23,9 @@ import { getTheme } from "../src/theme/themes";
 export type ReviewWork = "product" | "technical" | "brand";
 
 export const REVIEW_FRAMES: Record<ReviewWork, number[]> = {
-  product: [40, 180, 330, 420],
-  technical: [60, 180, 420, 620, 860],
-  brand: [40, 150, 260, 290],
+  product: [40, 130, 280, 360, 430],
+  technical: [60, 190, 420, 620, 860],
+  brand: [40, 120, 240, 290],
 };
 
 export const WORKS: Record<ReviewWork, { id: string; spec: string; film: string }> = {
@@ -47,7 +47,8 @@ export const WORKS: Record<ReviewWork, { id: string; spec: string; film: string 
 };
 
 const ROOT = resolve(process.cwd());
-const MOBILE_WIDTH = 375;
+const PORTRAIT_WIDTH = 375;
+const LANDSCAPE_WIDTH = 844;
 
 interface DiffStats {
   mean: number;
@@ -157,27 +158,32 @@ export function extractReviewFrames(options: {
   if (!existsSync(specPath)) throw new Error(`missing spec ${specPath}`);
   if (!existsSync(filmPath)) throw new Error(`missing film ${filmPath}`);
   mkdirSync(options.outDir, { recursive: true });
+  // Old frame copies would otherwise mix with the current review set.
+  for (const file of readdirSync(options.outDir)) {
+    if (file.startsWith("frame-")) rmSync(resolve(options.outDir, file), { force: true });
+  }
 
   const spec = VideoSpecSchema.parse(JSON.parse(readFileSync(specPath, "utf8")));
   const compiled = compileSpec(spec);
   if (!compiled.ok) throw new Error(`spec does not compile: ${specPath}`);
   const timeline = compiled.timeline;
   const theme = getTheme(timeline.themeId);
-  const mobileHeight = Math.round((timeline.height * MOBILE_WIDTH) / timeline.width);
-  const captionFontPx = theme.typography.roles.caption.size * contentScale(MOBILE_WIDTH, mobileHeight);
-  const mobileCaption = captionRect(theme, MOBILE_WIDTH, mobileHeight);
-  const mobileSafe = safeAreaRect(theme, MOBILE_WIDTH, mobileHeight);
+  const mobileWidth = timeline.width > timeline.height ? LANDSCAPE_WIDTH : PORTRAIT_WIDTH;
+  const mobileHeight = Math.round((timeline.height * mobileWidth) / timeline.width);
+  const captionFontPx = theme.typography.roles.caption.size * contentScale(mobileWidth, mobileHeight);
+  const mobileCaption = captionRect(theme, mobileWidth, mobileHeight);
+  const mobileSafe = safeAreaRect(theme, mobileWidth, mobileHeight);
 
   const evidence: ReviewFrameEvidence[] = [];
   for (const frame of frames) {
     const tag = `frame-${String(frame).padStart(3, "0")}`;
     const still = resolve(options.outDir, `${tag}-spec.png`);
     const mp4 = resolve(options.outDir, `${tag}-mp4.png`);
-    const mobile = resolve(options.outDir, `${tag}-375.png`);
+    const mobile = resolve(options.outDir, `${tag}-mobile.png`);
     renderStill(specPath, frame, still);
     ffmpeg(["-i", filmPath, "-vf", `select=eq(n\\,${frame})`, "-vframes", "1", mp4]);
     if (!existsSync(mp4)) throw new Error(`could not extract frame ${frame} from ${filmPath}`);
-    ffmpeg(["-i", mp4, "-vf", `scale=${MOBILE_WIDTH}:-2:flags=lanczos`, mobile]);
+    ffmpeg(["-i", mp4, "-vf", `scale=${mobileWidth}:-2:flags=lanczos`, mobile]);
     const caption = timeline.captions.find((event) => frame >= event.range.start && frame < event.range.end)?.text ?? null;
     const rel = (file: string) => relative(ROOT, file).replace(/\\/g, "/");
     evidence.push({
@@ -209,7 +215,7 @@ export function extractReviewFrames(options: {
       seconds: timeline.durationInFrames / timeline.fps,
     },
     mobile: {
-      width: MOBILE_WIDTH,
+      width: mobileWidth,
       height: mobileHeight,
       captionFontPx: Math.round(captionFontPx * 10) / 10,
       captionBox: mobileCaption,
@@ -233,7 +239,7 @@ function main(): void {
       outDir: resolve(ROOT, `docs/studio/motion-design/${work}/review-frames`),
     });
     console.log(
-      `[review:${work}] ${evidence.frames.length} frames from ${evidence.film} · caption ${evidence.mobile.captionFontPx}px at ${MOBILE_WIDTH}w`,
+      `[review:${work}] ${evidence.frames.length} frames from ${evidence.film} · caption ${evidence.mobile.captionFontPx}px at ${evidence.mobile.width}w`,
     );
     for (const frame of evidence.frames) {
       console.log(

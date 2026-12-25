@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-24T12:33:00.053Z",
+  "ranAt": "2026-12-25T03:50:34.817Z",
   "browser": "121.0.6167.57",
   "project": {
     "path": "studio/projects/svg-stress-100.json",
@@ -11,21 +11,21 @@
     "keyframes": 801
   },
   "timings": {
-    "openMs": 968,
+    "openMs": 922,
     "seekMs": [
-      5,
-      24,
+      3,
       21,
       11,
-      22,
-      11
+      23,
+      18,
+      13
     ],
-    "maxSeekMs": 24,
-    "editKeyframeMs": 288,
-    "saveMs": 116,
+    "maxSeekMs": 23,
+    "editKeyframeMs": 275,
+    "saveMs": 110,
     "playbackFrames": 90,
-    "playbackElapsedMs": 3365,
-    "effectiveFps": 26.75
+    "playbackElapsedMs": 3362,
+    "effectiveFps": 26.77
   },
   "virtualization": {
     "virtualized": true,
@@ -34,19 +34,19 @@
   },
   "memory": {
     "usedJSHeapSize": 24500000,
-    "totalJSHeapSize": 39600000,
+    "totalJSHeapSize": 37300000,
     "jsHeapSizeLimit": 3760000000
   },
   "checks": 10,
   "checkNames": [
-    "60s / 101-node SVG project opens (968 ms)",
-    "worst seek latency measured (24 ms; samples 5/24/21/11/22/11)",
-    "3s playback advanced frames (900 → 990, ~26.7 fps)",
-    "stress playback fps measured (26.75)",
+    "60s / 101-node SVG project opens (922 ms)",
+    "worst seek latency measured (23 ms; samples 3/21/11/23/18/13)",
+    "3s playback advanced frames (900 → 990, ~26.8 fps)",
+    "stress playback fps measured (26.77)",
     "SVG tracks are virtualized (80 rows rendered for 300+ tracks)",
     "stress project has 300 property tracks",
-    "add-keyframe edit latency measured (288 ms)",
-    "60s SVG project save measured (116 ms)",
+    "add-keyframe edit latency measured (275 ms)",
+    "60s SVG project save measured (110 ms)",
     "no browser console errors during stress run (0)",
     "no page errors during stress run"
   ],

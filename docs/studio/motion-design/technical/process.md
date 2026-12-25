@@ -1,52 +1,52 @@
-# 制作过程记录｜纯 SVG 30s 技术讲解
+# 制作过程记录｜纯 SVG 30s 技术讲解（1080×1920）
 
-- 执行时间：2026-12-24T16:42:06.767Z
+- 执行时间：2026-12-25T03:56:57.318Z
 - 浏览器：Chromium 121.0.6167.57（Playwright）
-- 时间轴：900 帧 / 30s / 3 场景 / 10 条字幕 / 5 个音频事件 / 39 条 SVG 轨道
+- 输出：1080×1920 / 900 帧 / 30s / 39 条 SVG 轨道 / 10 字幕 / 5 音频事件
 - 设计 lint：通过（0 诊断，覆盖 3 场景 / 15 元素 / 10 字幕）
-- 评审记录来源：`review.json`（人工逐帧观察，非 E2E 常量）；评审帧直接从交付 MP4 抽取
+- 评审来源：`review.json`（第二轮独立复审，人工逐帧观察 + 运动审计），评审帧直接从交付 MP4 抽取
 
 ## 实际 Studio 工序
 
-1. 打开 technical 的 VideoSpec 项目，确认编译与场景数量；
-2. 时间轴适配后定位到编辑帧，选中舞台与 SVG 节点；
-3. 在 Inspector 新增 anchorX 关键帧，单选后进入 Curve lane 修改 x2；
-4. Save As 到 studio/projects，reload 后重新打开，确认轨道与曲线仍在；
-5. Presets 面板应用「强调回弹」，确认生成 scaleX/scaleY 可编辑关键帧，再一次撤销整组回退；
-6. 播放头精确 seek 后截取 Player 画面，反序 seek 校验确定性；
-7. 渲染三张 CLI 关键帧截图，queue 两次 still 与 CLI still 做像素对照；
+1. 打开 technical 的 VideoSpec，确认编译与场景数量；
+2. 时间轴定位编辑帧，选中舞台与该场景的 SVG 节点；
+3. Inspector 新增 anchorX 关键帧，Curve lane 修改 x2；
+4. Save As → reload → 重新打开，确认轨道与曲线保留；
+5. Presets 面板应用「强调回弹」，确认 scaleX/scaleY 可编辑关键帧，再 Ctrl+Z 整组撤销；
+6. 播放头精确 seek，截取 Player 画面并反序 seek 校验确定性；
+7. CLI 渲染关键帧截图，queue 两次 still 与 CLI still 像素对照；
 8. queue 渲染全片 H.264/AAC MP4，ffprobe 校验帧数、时长、音频与响度；
-9. 从交付 MP4 抽取评审帧并与同帧 spec still 做 SSIM 对照，同时输出 375px 宽的移动端检查图；
-10. 人工逐帧检查，把评分依据写入 review.json；E2E 读取该文件并校验分数与证据帧。
+9. 从交付 MP4 抽取评审帧，与同帧 spec still 做 SSIM，并输出移动端检查图；
+10. 人工逐帧检查写入 review.json；E2E 读取该文件并校验分数与证据帧。
 
 ## 评审帧（来自交付 MP4）
 
 | 帧 | 秒 | SSIM（MP4 vs spec） | 字幕 |
 |---|---|---|---|
-| 60 | 2 | 0.981 | 描边先画出轮廓 |
-| 180 | 6 | 0.9833 | 颜色与曲线一起收束成 Logo |
-| 420 | 14 | 0.9697 | 芯片与路由器逐个响应 |
-| 620 | 20.67 | 0.9744 | 多层图形分组后独立运动 |
-| 860 | 28.67 | 0.9767 | 从路径到系统：同一份 VideoSpec 可重开继续编辑 |
+| 60 | 2 | 0.9811 | 描边先画出轮廓 |
+| 190 | 6.33 | 0.9837 | 颜色与曲线一起收束成 Logo |
+| 420 | 14 | 0.9705 | 芯片与路由器逐个响应 |
+| 620 | 20.67 | 0.9746 | 多层图形分组后独立运动 |
+| 860 | 28.67 | 0.9761 | 从路径到系统：同一份 VideoSpec 可重开继续编辑 |
 
-移动端：375px 宽时字幕 13.9px；At 375px width, captions render 13.9px and wrap to at most two lines inside the boxed caption area; scene titles render about 21px. Node titles are 13.9px while node sub-labels fall to 10.4px, which is the reason the network scene is scored 8 for unity rather than 9. All sampled frames keep the main subject clear of the caption band.
+移动端（375×667）：字幕 13.9px；Measured at 375px width (9:16): captions render 13.9px with at most two lines, scene titles ~21px, node titles 13.9px and status pills ~9.4px. All five mobile frames were inspected; no caption or title glyph is clipped, and device cards no longer sit under the caption band.
 
-## 五项评分（人工评审，依据写入 review.json）
+## 五项评分（第二轮独立评审）
 
 | 项 | 分数 | 依据 |
 |---|---|---|
-| 构图 | 8 | Frames 60/180 show the mark being drawn and morphed at a stable centre; frames 420/620/860 keep the network and composite groups on the same axes. After widening the router card and shortening the device titles to A/B/C, the router title and '转发中' pill no longer overlap, and the network caption sits clear below the device row. Deduction: at frame 860 a translucent group band crosses the lower half of the '#1 GROUP' label card. |
-| 视觉统一 | 8 | Three scenes share one palette, one card radius and one caption box style, and the 30s cut never changes type scale. Deduction: the network scene uses 240–280px cards with 10.4px sub-labels that sit below the 13.9px caption scale, so the same information hierarchy looks slightly denser than the other two scenes. |
-| 叙事清晰度 | 9 | Captions name the mechanism in order: stroke draws the outline, colours and curves close into the logo, chip and router respond one by one, groups animate independently, and the outro ties it back to one editable VideoSpec; the signal path is on the same rails the captions describe. |
-| 节奏 | 8 | The 30s cut uses three scenes of 300/300/326 frames with 12–14 frame transitions and captions on distinct beats rather than every 15 frames; the 100→180 morph, 420 network response and 860 outro each get a hold. Deduction: the logo scene's draw and morph are back-to-back, shortening its pause. |
-| 运动流畅度 | 8 | Morph runs on a resampled path so the outline never jumps, group and mask tracks now inherit group opacity correctly, and the network scene stays at a 1:1 camera (1.0/1.0) so the device row never slides under the caption band, while the logo and composite scenes keep gentle 1.12 zoom steps. Deduction: the morph emits a resample warning because the two path command sets differ, which can soften corners mid-transition. |
+| 构图 | 8 | Frames 60/190 keep the mark centred while it draws and morphs; 420 shows the network row with raised device cards, and 620/860 keep the composite group on axis. The node sub-lines were removed so no 10.4px text is used for meaning, and the device row no longer reaches the caption band. Deduction: at 860 the translucent group band still crosses the '#1 GROUP' card's lower edge. |
+| 视觉统一 | 8 | All three scenes keep the same palette, card radius, caption box and stroke weights at 9:16; the network cards now match the other scenes' title-only layout. Deduction: the network scene still uses 240–280px cards, so its information density is slightly higher than the logo and composite scenes. |
+| 叙事清晰度 | 9 | Captions name the mechanism in order (draw outline, close into the logo, chip and router respond, groups animate, outro returns to one editable VideoSpec), and the dashed path plus signal dot follow the same route the captions describe. |
+| 节奏 | 8 | Three scenes of 300/300/326 frames with fade and slide transitions; the logo close-up settles before the network cut, and the outro holds the composite. Deduction: the three scenes are near-equal in length and the logo draw-to-morph pause is short. |
+| 运动流畅度 | 8 | The 16.7% zoom pop at the fade seam is gone (logo exits at 1:1, network starts at 1:1), group opacity now renders correctly, and the network scene runs at 1.12 with device cards cleared of the caption band. Deduction: the 1.9× close-up drifts up to 28 px/frame while following the morphing mark, and the 1.0× pull-back moves 39.6 px/frame at f231; the morph also emits a resample warning. |
 
 ## 已知问题（不隐藏）
 
-- Frame 860: the group band crosses the '#1 GROUP' label card, partially covering the 'nodes' subtitle.
-- Device titles are shortened to A/B/C so the status pill fits; the full names live in the caption.
-- Network scene node sub-labels are 10.4px at 375px, below the 13.9px caption scale.
-- The network scene runs at 1:1 camera zoom; the dashed path and signal dot carry the focus instead.
+- Frame 860: the group band crosses the '#1 GROUP' card's lower edge (overlap, not crop).
+- The 1.9× logo close-up drifts up to 28 px/frame while following the morphing mark.
+- Network status pills render ~9.4px at 375px; they are state cues, the captions carry the meaning.
+- The mark's estimated bounds touch the caption band by 5 px at frame 190.
 
 ## 检查清单（56 项全部通过）
 
@@ -64,7 +64,7 @@
 - preset keyframes keep explicit overshoot curves
 - one undo removes the whole preset in a single step
 - playhead is exactly frame 420
-- Player is deterministic after reverse scrubbing (284×503, mean 0.014, max 3)
+- Player is deterministic after reverse scrubbing (284×503, mean 0.000, max 0)
 - Player exports at native 1080×1920
 - keyframe still 100 rendered ()
 - keyframe still 420 rendered ()
@@ -76,7 +76,7 @@
 - queue stills are deterministic
 - CLI still rendered ()
 - queue and CLI decode identically
-- Player vs queue: 1.47% changed, mean 3.64
+- Player vs queue: 1.48% changed, mean 4.09
 - job accepted: out/motion-technical-film.mp4
 - full MP4 rendered ()
 - full MP4 is H.264 1080×1920
@@ -85,11 +85,11 @@
 - full MP4 has AAC 48kHz audio
 - full MP4 loudness was measured
 - reviewed 5 delivered frames
-- frame 60 matches the spec (SSIM 0.9810)
-- frame 180 matches the spec (SSIM 0.9833)
-- frame 420 matches the spec (SSIM 0.9697)
-- frame 620 matches the spec (SSIM 0.9744)
-- frame 860 matches the spec (SSIM 0.9767)
+- frame 60 matches the spec (SSIM 0.9811)
+- frame 190 matches the spec (SSIM 0.9837)
+- frame 420 matches the spec (SSIM 0.9705)
+- frame 620 matches the spec (SSIM 0.9746)
+- frame 860 matches the spec (SSIM 0.9761)
 - caption renders 13.9px at 375px width
 - human review record exists (review.json)
 - composition scored 8 (>=8)
@@ -109,7 +109,7 @@
 
 ## 同帧数据
 
-- Player 反序 seek 复截图：284×503，mean 0.014，max 3（阈值 mean<0.05、max≤3）
-- Player vs queue（1080×1920）：1.47% changed，mean 3.64
+- Player 反序 seek 复截图：284×503，mean 0.000，max 0
+- Player vs queue：1.48% changed，mean 4.09
 - queue vs CLI：解码像素哈希一致；queue 两次 still 哈希一致
 - MP4：h264 1080×1920 / 900 帧 / 30s / aac 48000Hz / 响度 -15.2 LUFS / 真峰 -1.1

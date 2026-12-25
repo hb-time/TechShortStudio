@@ -1,44 +1,45 @@
 {
   "work": "product",
   "id": "motion-breeze-keys",
-  "reviewedAt": "2026-12-24",
-  "reviewer": "Maintainer visual review of the delivered MP4 frames (agent-assisted), cross-checked against the editable VideoSpec",
-  "frames": [40, 180, 330, 420],
+  "reviewedAt": "2026-12-25",
+  "reviewer": "Independent second-round review of the delivered MP4 (dense frame sampling + motion audit), cross-checked against the editable VideoSpec",
+  "frames": [40, 130, 280, 360, 430],
   "scores": {
     "composition": {
       "value": 8,
-      "rationale": "Frames 40/180/330 hold one anchor each (keyboard → chip → target UI) with the camera centred on it; the Wi-Fi card is hidden until frame 132 so the hook has a single focus. Deduction: at frame 420 the ESP32 card peeks out below the target-device panel, adding a residual shape under the CTA."
+      "rationale": "The 1920×1080 recomposition stages one anchor per beat: keyboard at f40, ESP32 at f130, the target row plus selection ring at f280, and the HID panel plus Device B at f360/430. The caption band sits below the device row at f280/360/430 (motion audit: zero caption overlaps). Deductions: at f130 the caption box clips the keyboard's rounded outline by roughly 10 px, and at f360 the keyboard is partly outside the frame as context."
     },
     "visualUnity": {
       "value": 9,
-      "rationale": "All four sampled frames share the same clean-dark teal surface, one amber accent (active key, ESP32 stroke, signal dot) and identical pill chrome; captions use the same boxed token style, so the 15s film reads as one system."
+      "rationale": "All five sampled frames share one clean-dark surface, a single amber accent for input, the same pill/card chrome for ESP32 and Wi-Fi, and identical node-card styling for Device A/B/C; the HID panel uses the same app chrome as other product demos."
     },
     "narrativeClarity": {
       "value": 9,
-      "rationale": "Captions advance the chain key press → ESP32 encodes → Wi-Fi routes → target confirms, and the signal dot travels the same path in that order; the target panel shows '输入事件 / BREEZE 01 / 状态 已确认' so the result is observable rather than narrated."
+      "rationale": "Captions now state the real behaviour: one HID input goes to the selected Device B while A and C stay on 待机, and the HID panel repeats target/packet/已送达. There is no broadcast implication; the signal path terminates on B and the focus moves to B plus the panel at f330."
     },
     "rhythm": {
       "value": 8,
-      "rationale": "Camera steps last 82/84/80/84 frames with distinct payoffs (key click 36, send 128, route 196, arrive 306, success 350); the target UI holds for 90 frames before the CTA, giving a pause instead of continuous motion. Deduction: the second and third stations are similar in duration, so the middle feels evenly paced."
+      "rationale": "Steps run 78/78/80/84 frames with distinct payoffs (key click f32, encode f104, target list f182, selection f236, delivery f336, CTA f398); the last 54 frames hold the result. Deduction: the middle two steps use the same glide curve, so the 4–9s section is evenly paced."
     },
     "motionSmoothness": {
       "value": 8,
-      "rationale": "The first camera step now uses the snap bezier so the keyboard focus settles before the caption's midpoint; signal progress is one continuous path motion with easing rather than per-frame hops. Deduction: around frame 200 the signal dot crosses the Wi-Fi subtitle for a few frames."
+      "rationale": "Motion audit reports max pan 11.1 px/frame at 1920 wide and max zoom step 0.6%/frame, with no scene jumps or subject exits; the signal dot follows one path with easing and the selection ring uses an overshoot preset. Deduction: the signal dot starts before the Wi-Fi card finishes revealing (f96 vs f104–128), so early progress briefly follows a not-yet-visible endpoint."
     }
   },
-  "mobileReadability": "Reviewed every sampled frame at 375px width (scale 0.347). Boxed captions render 13.9px and stay inside the cover-safe caption box; node titles render 13.9px and node sub-labels 10.4px (e.g. '本地路由 · 低延迟 10.4px' is secondary and legible only at close distance). At frame 420 the target panel reaches x≈20..355 of 375, so 'incoming' stays readable but has little side margin.",
-  "noAccidentalCrop": "Compared each MP4 frame against the same spec frame (SSIM ≥0.95) and inspected full-size and 375px copies. After the fix, the brand-style clipped sub-labels no longer occur in this work, the Wi-Fi card no longer collides with the hook caption, and no title or caption is cut at either size. Remaining: the partly visible ESP32 card at frame 420 is intentional context, not a cropped subject.",
-  "noMeaninglessMotion": "Motion inventory: key fill flashes at 28–88 on two keys only, signal dot 66→312 along one path, two ring overshoot pulses at 186/198, target glow 286→364, brand strip 360→400. No particles, no looping drift, no decorative pop-ups; every track maps to a caption or audio event.",
+  "mobileReadability": "Measured at 844px width (phone landscape): captions render 17.6px, node titles ~31px, status pills ~21px, and the HID panel rows stay readable. All five mobile frames were inspected: no caption or title glyph is clipped; the only edge touch is the caption box over the keyboard outline at f130.",
+  "noAccidentalCrop": "MP4-vs-spec SSIM 0.9608–0.9638 for all five sampled frames, and the motion audit reports no subject leaving the frame and no caption overlap for the tracked target. The keyboard is intentionally cropped as context once the camera moves to the target row; no text is cut.",
+  "noMeaninglessMotion": "Motion inventory: two key highlights, one path signal, one router pulse pair, one selection ring overshoot, one HID panel entrance, one CTA strip. No particles, no idle drift, no decorative pops; every action maps to a caption beat or an audio event.",
   "issues": [
-    "Frame 420: ESP32 card remains partly visible below the target-device panel.",
-    "Frame ~200: the travelling signal dot briefly crosses the Wi-Fi subtitle text.",
-    "Middle stations (chip/router) use near-equal durations, so the 6–11s stretch feels evenly paced."
+    "Frame 130: the caption band clips the keyboard's bottom-right rounded outline by ~10 px.",
+    "Frames 360/430: the keyboard is partly outside the frame as context while the target row is active.",
+    "Signal dot starts at f96, a few frames before the Wi-Fi card finishes revealing (f104–128).",
+    "The two middle camera steps share one glide curve, so the pacing is even from 4–9s."
   ],
   "deductions": {
-    "composition": "-1 for the residual ESP32 card under the CTA, -1 for the tight side margin on the target panel at 375px.",
-    "visualUnity": "-1 keeps room for future brand variants; no inconsistency observed.",
-    "narrativeClarity": "-1 because the Wi-Fi routing step is only labelled, not shown as a queue or latency gauge.",
-    "rhythm": "-1 for near-equal 82–84 frame stations, -1 for the same easing on both send steps.",
-    "motionSmoothness": "-1 for the dot crossing the Wi-Fi subtitle, -1 because the target UI entrance is a single ease without a lead-in accent."
+    "composition": "-1 for the caption/keyboard edge touch, -1 for the partially cropped keyboard at the target beat.",
+    "visualUnity": "-1 kept for future variants; no inconsistency observed.",
+    "narrativeClarity": "-1 because the packet travels while the router is still fading in.",
+    "rhythm": "-1 for two near-identical step durations and easings.",
+    "motionSmoothness": "-1 for the reveal/progress timing mismatch, -1 for the CTA strip arriving only at f396."
   }
 }

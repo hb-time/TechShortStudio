@@ -103,7 +103,6 @@
           "bleed": false,
           "type": "node",
           "title": "PATH",
-          "subtitle": "nodes",
           "tone": "neutral",
           "variant": "pill"
         },
@@ -119,7 +118,6 @@
           "bleed": false,
           "type": "node",
           "title": "KEYS",
-          "subtitle": "tracks",
           "tone": "accent",
           "variant": "pill"
         },
@@ -708,7 +706,7 @@
           "kind": "camera",
           "payload": {
             "targetId": "icon-stage",
-            "zoom": 2.2,
+            "zoom": 1.9,
             "nodeId": "mark"
           }
         },
@@ -720,8 +718,7 @@
           "kind": "camera",
           "payload": {
             "targetId": "icon-stage",
-            "zoom": 1.2,
-            "nodeId": "icon"
+            "zoom": 1
           }
         },
         {
@@ -1721,7 +1718,6 @@
           "bleed": false,
           "type": "node",
           "title": "芯片",
-          "subtitle": "解析信号",
           "tone": "neutral",
           "variant": "card"
         },
@@ -1737,7 +1733,6 @@
           "bleed": false,
           "type": "node",
           "title": "路由",
-          "subtitle": "分发路径",
           "tone": "neutral",
           "variant": "pill"
         },
@@ -1746,14 +1741,13 @@
           "layer": 3,
           "rect": {
             "x": 132,
-            "y": 1260,
+            "y": 1215,
             "w": 240,
             "h": 120
           },
           "bleed": false,
           "type": "node",
           "title": "A",
-          "subtitle": "接收",
           "tone": "neutral",
           "variant": "card"
         },
@@ -1762,14 +1756,13 @@
           "layer": 3,
           "rect": {
             "x": 420,
-            "y": 1260,
+            "y": 1215,
             "w": 240,
             "h": 120
           },
           "bleed": false,
           "type": "node",
           "title": "B",
-          "subtitle": "接收",
           "tone": "neutral",
           "variant": "card"
         },
@@ -1778,14 +1771,13 @@
           "layer": 3,
           "rect": {
             "x": 708,
-            "y": 1260,
+            "y": 1215,
             "w": 240,
             "h": 120
           },
           "bleed": false,
           "type": "node",
           "title": "C",
-          "subtitle": "接收",
           "tone": "neutral",
           "variant": "card"
         }
@@ -1895,7 +1887,7 @@
           "kind": "camera",
           "payload": {
             "targetId": "router",
-            "zoom": 1
+            "zoom": 1.12
           }
         },
         {
@@ -1906,7 +1898,7 @@
           "kind": "camera",
           "payload": {
             "targetId": "network-stage",
-            "zoom": 1
+            "zoom": 1.12
           }
         },
         {
@@ -2026,7 +2018,6 @@
           "bleed": false,
           "type": "node",
           "title": "GROUP",
-          "subtitle": "nodes",
           "tone": "neutral",
           "variant": "pill"
         },
@@ -2042,7 +2033,6 @@
           "bleed": false,
           "type": "node",
           "title": "MASK",
-          "subtitle": "tracks",
           "tone": "accent",
           "variant": "pill"
         },
@@ -3316,7 +3306,8 @@
           "kind": "focus",
           "payload": {
             "ids": [
-              "composite-stage"
+              "composite-stage",
+              "label-left"
             ],
             "mode": "active"
           }
