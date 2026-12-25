@@ -98,6 +98,82 @@ describe("render preflight", () => {
     }
   });
 
+  it("blocks with an actionable message when the output disk is full (ENOSPC)", async () => {
+    const { root, spec } = setup(true);
+    try {
+      const full = await runRenderPreflight({ ...base, root, spec, statfs: () => ({ bavail: 100, bsize: 4096 }) });
+      expect(full.status).toBe("BLOCKED");
+      const disk = full.checks.find((check) => check.id === "disk");
+      expect(disk?.ok).toBe(false);
+      expect(disk?.detail).toContain("输出磁盘空间不足");
+      expect(disk?.detail).toContain("512 MB");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("reports a permission-denied disk probe (EACCES) as a failed check, not a crash", async () => {
+    const { root, spec } = setup(true);
+    try {
+      const denied = await runRenderPreflight({
+        ...base,
+        root,
+        spec,
+        statfs: () => {
+          throw new Error("EACCES: permission denied, statfs 'studio/exports'");
+        },
+      });
+      expect(denied.status).toBe("BLOCKED");
+      const disk = denied.checks.find((check) => check.id === "disk");
+      expect(disk?.ok).toBe(false);
+      expect(disk?.detail).toContain("EACCES");
+      expect(disk?.detail).toContain("无法读取输出磁盘剩余空间");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("blocks with the exact invalid Chromium path when STUDIO_BROWSER_EXECUTABLE is wrong", async () => {
+    const { root, spec } = setup(true);
+    const wrong = "C:/definitely/not/chrome.exe";
+    try {
+      const broken = await runRenderPreflight({
+        ...base,
+        root,
+        spec,
+        env: { STUDIO_BROWSER_EXECUTABLE: wrong },
+        exists: (path) => path !== wrong,
+      });
+      expect(broken.status).toBe("NEEDS_SETUP");
+      const browser = broken.checks.find((check) => check.id === "browser");
+      expect(browser?.ok).toBe(false);
+      expect(browser?.detail).toContain("浏览器文件不存在");
+      expect(browser?.detail).toContain(wrong);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("turns a browser launch failure into an actionable browser check", async () => {
+    const { root, spec } = setup(true);
+    try {
+      const failedLaunch = await runRenderPreflight({
+        ...base,
+        root,
+        spec,
+        launchBrowser: async () => {
+          throw new Error("spawn C:/chrome/chrome.exe ENOENT");
+        },
+      });
+      expect(failedLaunch.status).toBe("NEEDS_SETUP");
+      const browser = failedLaunch.checks.find((check) => check.id === "browser");
+      expect(browser?.ok).toBe(false);
+      expect(browser?.detail).toContain("ENOENT");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("uses NEEDS_SETUP for unverified browser auto-download", async () => {
     const { root, spec } = setup(true);
     try {

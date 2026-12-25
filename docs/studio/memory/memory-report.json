@@ -1,0 +1,56 @@
+{
+  "ranAt": "2026-12-25T04:56:24.737Z",
+  "machine": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v24.24.0",
+    "browser": "121.0.6167.57",
+    "viewport": "1440×900",
+    "note": "JS heap from CDP JSHeapUsedSize after explicit GC; server RSS from Node process; chrome RSS is the sum of chrome.exe working sets on this machine (no other Chrome instance running during the probe)."
+  },
+  "project": {
+    "path": "studio/projects/memory-stress.json",
+    "frames": 1800,
+    "scenes": 1
+  },
+  "cycles": 30,
+  "samples": [
+    {
+      "label": "baseline",
+      "heapMb": 9.52,
+      "serverRssMb": 237.15,
+      "chromeRssMb": 327.83
+    },
+    {
+      "label": "cycle-10",
+      "heapMb": 11.56,
+      "serverRssMb": 152.53,
+      "chromeRssMb": 359.34
+    },
+    {
+      "label": "cycle-20",
+      "heapMb": 11.51,
+      "serverRssMb": 156.87,
+      "chromeRssMb": 352.4
+    },
+    {
+      "label": "cycle-30",
+      "heapMb": 11.71,
+      "serverRssMb": 166.51,
+      "chromeRssMb": 354.46
+    },
+    {
+      "label": "end",
+      "heapMb": 11.71,
+      "serverRssMb": 166.54,
+      "chromeRssMb": 354.39
+    }
+  ],
+  "heapTrendMb": 2.19,
+  "chromePeakMb": 359.34,
+  "chromeDeltaMb": 178.75,
+  "threshold": {
+    "maxHeapGrowthMb": 16,
+    "maxChromeGrowthMb": 512
+  }
+}

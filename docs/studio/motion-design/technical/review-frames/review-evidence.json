@@ -3,8 +3,8 @@
   "id": "svg-technical-30",
   "spec": "studio/projects/svg-technical-30-studio.json",
   "film": "out/motion-technical-film.mp4",
-  "filmSha256": "8add70781f8817633e2173d1556dc10170910fd375b320f67790ef8f3b6e90ee",
-  "reviewedAt": "2026-12-25T03:56:57.312Z",
+  "filmSha256": "a9d59db9a642a52ead3753658ca47cf2eb9507b77eea5236f928f9d7a74fa881",
+  "reviewedAt": "2026-12-25T05:03:33.382Z",
   "output": {
     "width": 1080,
     "height": 1920,
@@ -52,11 +52,11 @@
       "mp4": "docs/studio/motion-design/technical/review-frames/frame-190-mp4.png",
       "mobile": "docs/studio/motion-design/technical/review-frames/frame-190-mobile.png",
       "diff": {
-        "mean": 9.193862847222222,
-        "ratio": 0.8853337191358025,
-        "max": 212
+        "mean": 8.857574749228394,
+        "ratio": 0.8703279320987655,
+        "max": 202
       },
-      "ssim": 0.983709,
+      "ssim": 0.98235,
       "caption": "颜色与曲线一起收束成 Logo",
       "captionFontPx375": 13.9
     },
@@ -67,11 +67,11 @@
       "mp4": "docs/studio/motion-design/technical/review-frames/frame-420-mp4.png",
       "mobile": "docs/studio/motion-design/technical/review-frames/frame-420-mobile.png",
       "diff": {
-        "mean": 9.76765480324074,
-        "ratio": 0.8638628472222222,
+        "mean": 9.767088155864197,
+        "ratio": 0.8643938078703703,
         "max": 229
       },
-      "ssim": 0.970469,
+      "ssim": 0.970548,
       "caption": "芯片与路由器逐个响应",
       "captionFontPx375": 13.9
     },
@@ -82,11 +82,11 @@
       "mp4": "docs/studio/motion-design/technical/review-frames/frame-620-mp4.png",
       "mobile": "docs/studio/motion-design/technical/review-frames/frame-620-mobile.png",
       "diff": {
-        "mean": 10.57264660493827,
-        "ratio": 0.8926880787037037,
-        "max": 237
+        "mean": 10.552667341820987,
+        "ratio": 0.8923085455246914,
+        "max": 242
       },
-      "ssim": 0.97458,
+      "ssim": 0.97482,
       "caption": "多层图形分组后独立运动",
       "captionFontPx375": 13.9
     },
@@ -97,11 +97,11 @@
       "mp4": "docs/studio/motion-design/technical/review-frames/frame-860-mp4.png",
       "mobile": "docs/studio/motion-design/technical/review-frames/frame-860-mobile.png",
       "diff": {
-        "mean": 10.698660300925926,
-        "ratio": 0.8863117283950618,
+        "mean": 10.691146797839506,
+        "ratio": 0.886875,
         "max": 244
       },
-      "ssim": 0.976115,
+      "ssim": 0.976471,
       "caption": "从路径到系统：同一份 VideoSpec 可重开继续编辑",
       "captionFontPx375": 13.9
     }

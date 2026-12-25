@@ -15,10 +15,11 @@ import type { DesignLintResult } from "../../src/compiler/designLint";
 import type { Timeline } from "../../src/compiler/timeline";
 import type { Diagnostic } from "../../src/schema/diagnostics";
 import type { SvgElement } from "../../src/schema/elements";
-import type { SvgKeyframe, SvgProperty, SvgTrack } from "../../src/schema/svg";
+import type { SvgKeyframe, SvgProperty, SvgNode, SvgTrack } from "../../src/schema/svg";
 import { SvgKeyframeSchema } from "../../src/schema/svg";
+import { basePose } from "../../src/svg/evaluate";
 import { SvgElementSchema } from "../../src/schema/elements";
-import { exitPreset, overshootPreset, risePreset } from "../../src/motion/presets";
+import { MOTION_EASE, exitPreset, overshootPreset, risePreset } from "../../src/motion/presets";
 import { pick, type Lang } from "./i18n";
 
 export type MotionPresetKind = "rise" | "overshoot" | "exit";
@@ -220,6 +221,22 @@ function clampNumber(value: unknown, min: number, max: number, fallback: number)
 
 // Editor-only side tables (never serialized into the spec).
 const editorOnlyKeys = new WeakSet<object>();
+
+function findSvgNode(nodes: SvgNode[], id: string): SvgNode | null {
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    const nested = findSvgNode(node.children, id);
+    if (nested) return nested;
+  }
+  return null;
+}
+
+function nodeBaseValue(node: SvgNode, property: "opacity" | "y" | "scaleX"): number {
+  const pose = basePose(node);
+  if (property === "opacity") return pose.opacity;
+  if (property === "y") return pose.y;
+  return pose.scaleX;
+}
 
 export class StudioStore {
   state: StudioState;
@@ -1291,6 +1308,104 @@ export class StudioStore {
         this.state.lang,
         `已应用「${profile.nameZh}」预设（${tracks.length} 条轨道，${frames}），可直接改关键帧与曲线。`,
         `Applied ${profile.nameEn} (${tracks.length} track(s), ${frames}); edit the keys and curves as usual.`,
+      ),
+    );
+  }
+
+  /**
+   * Applies a stagger across the direct children of the selected group.
+   * Output is ordinary editable SvgTrack keyframes; nothing is baked. One
+   * command/undo covers every child track. Conflicts, too-small groups and
+   * out-of-range windows are rejected with an actionable toast.
+   */
+  applyStagger(
+    groupId: string,
+    options: {
+      property: "opacity" | "y" | "scaleX";
+      order: "forward" | "reverse" | "center" | "outside";
+      durationFrames: number;
+      staggerFrames: number;
+    },
+  ): void {
+    const current = this.currentSvg();
+    const spec = this.state.spec;
+    const timeline = this.state.timeline;
+    if (!current || !spec) return;
+    const scene = spec.scenes.find((item) => item.id === current.sceneId);
+    if (!scene) return;
+    const node = findSvgNode(current.element.nodes, groupId);
+    if (!node || node.type !== "g" || node.children.length < 2) {
+      this.toast("warn", pick(this.state.lang, "请选中有至少两个子节点的组。", "Select a group with at least two children."));
+      return;
+    }
+    const children = node.children;
+    const { property, order, durationFrames, staggerFrames } = options;
+    if (children.some((child) => current.element.tracks.some((track) => track.targetId === child.id && track.property === property))) {
+      this.toast(
+        "warn",
+        pick(
+          this.state.lang,
+          `部分子节点已有 ${property} 轨道，未应用（避免覆盖）。`,
+          `Some children already animate ${property}; nothing was applied.`,
+        ),
+      );
+      return;
+    }
+    const range = timeline?.scenes.find((item) => item.id === scene.id)?.range;
+    const start = Math.max(0, Math.min(scene.durationFrames - 1, this.state.playhead - (range?.start ?? 0)));
+    const span = durationFrames + Math.max(0, children.length - 1) * staggerFrames;
+    if (start + span > scene.durationFrames - 1) {
+      this.toast(
+        "warn",
+        pick(
+          this.state.lang,
+          `越界：需要到 f${start + span}，场景只到 f${scene.durationFrames - 1}。`,
+          `Out of range: needs frame ${start + span}, scene ends at ${scene.durationFrames - 1}.`,
+        ),
+      );
+      return;
+    }
+    const indices = children.map((_, index) => index);
+    const orderMap = (index: number): number => {
+      if (order === "reverse") return children.length - 1 - index;
+      if (order === "center") return Math.abs(index - (children.length - 1) / 2);
+      if (order === "outside") return -Math.abs(index - (children.length - 1) / 2);
+      return index;
+    };
+    const sorted = [...indices].sort((a, b) => orderMap(a) - orderMap(b));
+    const rank = new Map<number, number>();
+    sorted.forEach((index, position) => rank.set(index, position));
+    const used = new Set(current.element.tracks.map((track) => track.id));
+    const tracks: SvgTrack[] = children.map((child, index) => {
+      const base = nodeBaseValue(child, property);
+      const from = property === "y" ? base + 20 : property === "scaleX" ? base * 0.86 : 0;
+      const delay = (rank.get(index) ?? index) * staggerFrames;
+      let id = `${groupId}-stagger-${property}-${child.id}`.replace(/[^A-Za-z0-9._-]/g, "-");
+      let suffix = 1;
+      while (used.has(id)) {
+        id = `${id}-${suffix}`;
+        suffix += 1;
+      }
+      used.add(id);
+      return risePreset({
+        id,
+        targetId: child.id,
+        property,
+        start: start + delay,
+        from,
+        to: base,
+        durationFrames,
+        bezier: MOTION_EASE.glide,
+      });
+    });
+    this.executeCommand({ type: "addSvgTracks", sceneId: current.sceneId, elementId: current.element.id, tracks }, { silent: true });
+    this.selectSvgKeys(tracks.slice(0, 1).map((track) => ({ trackId: track.id, frame: start })));
+    this.toast(
+      "ok",
+      pick(
+        this.state.lang,
+        `已对 ${tracks.length} 个子节点应用 stagger（${property}，${order}），一次撤销可回退。`,
+        `Applied stagger to ${tracks.length} children (${property}, ${order}); one undo reverts it.`,
       ),
     );
   }

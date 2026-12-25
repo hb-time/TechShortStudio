@@ -1,23 +1,23 @@
 # 制作过程记录｜TechShort 10s 品牌 Motion（1920×1080）
 
-- 执行时间：2026-12-25T03:58:37.253Z
+- 执行时间：2026-12-25T05:05:21.357Z
 - 浏览器：Chromium 121.0.6167.57（Playwright）
 - 输出：1920×1080 / 300 帧 / 10s / 36 条 SVG 轨道 / 1 字幕 / 4 音频事件
 - 设计 lint：通过（0 诊断，覆盖 1 场景 / 4 元素 / 1 字幕）
-- 评审来源：`review.json`（第二轮独立复审，人工逐帧观察 + 运动审计），评审帧直接从交付 MP4 抽取
+- 评审来源：`review.json`（第三轮抽帧 + 运动审计 + 跟踪误差曲线）
 
 ## 实际 Studio 工序
 
 1. 打开 brand 的 VideoSpec，确认编译与场景数量；
-2. 时间轴定位编辑帧，选中舞台与该场景的 SVG 节点；
+2. 时间轴定位编辑帧，选中舞台与 SVG 节点；
 3. Inspector 新增 anchorX 关键帧，Curve lane 修改 x2；
-4. Save As → reload → 重新打开，确认轨道与曲线保留；
-5. Presets 面板应用「强调回弹」，确认 scaleX/scaleY 可编辑关键帧，再 Ctrl+Z 整组撤销；
-6. 播放头精确 seek，截取 Player 画面并反序 seek 校验确定性；
-7. CLI 渲染关键帧截图，queue 两次 still 与 CLI still 像素对照；
-8. queue 渲染全片 H.264/AAC MP4，ffprobe 校验帧数、时长、音频与响度；
-9. 从交付 MP4 抽取评审帧，与同帧 spec still 做 SSIM，并输出移动端检查图；
-10. 人工逐帧检查写入 review.json；E2E 读取该文件并校验分数与证据帧。
+4. Presets 面板应用「强调回弹」，再 Ctrl+Z 整组撤销；
+5. 选中组节点，Inspector Stagger 面板应用交错，校验逐节点起始帧，再 Ctrl+Z 整组撤销；
+6. Save As → reload → 重新打开，确认轨道与曲线保留；
+7. 播放头精确 seek，截取 Player 画面并反序 seek 校验确定性；
+8. CLI 渲染关键帧截图，queue 两次 still 与 CLI still 像素对照；
+9. queue 渲染全片 H.264/AAC MP4，ffprobe 校验帧数、时长、音频与响度；
+10. 从交付 MP4 抽取评审帧做 SSIM + 移动端检查图，人工写 review.json，E2E 校验分数与证据帧。
 
 ## 评审帧（来自交付 MP4）
 
@@ -30,7 +30,7 @@
 
 移动端（844×475）：字幕 17.6px；Measured at 844px width (phone landscape): the wordmark renders ~58px tall, the tagline ~18px, the caption 17.6px, and the card titles ~31px; all four mobile frames were inspected and the caption, tagline and cards are fully legible with no clipped glyphs.
 
-## 五项评分（第二轮独立评审）
+## 五项评分（独立评审）
 
 | 项 | 分数 | 依据 |
 |---|---|---|
@@ -46,7 +46,7 @@
 - The morph resample warning can soften the diamond corners for a few frames.
 - Role cards are labels only; the 10s cut has no room to demonstrate them.
 
-## 检查清单（55 项全部通过）
+## 检查清单（58 项全部通过）
 
 - brand compiles
 - brand passes design lint (1 scenes / 4 elements)
@@ -61,6 +61,9 @@
 - motion preset added editable scaleX/scaleY tracks
 - preset keyframes keep explicit overshoot curves
 - one undo removes the whole preset in a single step
+- stagger created 9 editable tracks
+- each child starts on its own frame
+- one undo removes every stagger track
 - playhead is exactly frame 240
 - Player is deterministic after reverse scrubbing (820×463, mean 0.000, max 0)
 - Player exports at native 1920×1080

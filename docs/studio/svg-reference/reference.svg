@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <rect x="0" y="0" width="960" height="540" fill="#0b1418"/>
+  <g opacity="0.5"><rect x="60" y="60" width="140" height="120" fill="#e5484d"/></g>
+  <rect x="270" y="60" width="140" height="120" fill="#ffcc00" visibility="hidden"/>
+  <rect x="270" y="60" width="140" height="120" fill="#2b6cb0" opacity="0.35"/>
+  <polygon points="480,70 600,190 720,70" fill="none" stroke="#f3f5f7" stroke-width="6"/>
+  <path d="M 60 300 L 320 300" stroke="#8ee6c6" stroke-width="18" stroke-dasharray="0.4 1" stroke-dashoffset="-0.3" pathLength="1"/>
+  <defs>
+    <mask id="m1" maskUnits="userSpaceOnUse"><rect x="400" y="260" width="150" height="110" fill="#fff" opacity="0.6"/></mask>
+    <clipPath id="c1"><rect x="660" y="260" width="120" height="90"/></clipPath>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8ee6c6"/><stop offset="1" stop-color="#ffd166"/>
+    </linearGradient>
+  </defs>
+  <rect x="380" y="240" width="200" height="150" fill="#00c853" mask="url(#m1)"/>
+  <rect x="640" y="240" width="190" height="140" fill="#7c5cff" clip-path="url(#c1)"/>
+  <g transform="translate(80 440) scale(2 2)"><rect x="0" y="0" width="110" height="40" fill="none" stroke="#ffd166" stroke-width="4" vector-effect="non-scaling-stroke"/></g>
+  <rect x="400" y="440" width="200" height="60" fill="url(#g1)"/>
+  <text x="790" y="480" font-family="TechShort Sans, Noto Sans CJK SC, sans-serif" font-size="32" font-weight="600" text-anchor="middle" fill="#f3f5f7">ANCHOR</text>
+</svg>

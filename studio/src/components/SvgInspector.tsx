@@ -67,6 +67,10 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
   const replaceRef = useRef<HTMLInputElement | null>(null);
   const [newProperty, setNewProperty] = useState<SvgProperty>("x");
   const [newValue, setNewValue] = useState("0");
+  const [staggerProperty, setStaggerProperty] = useState<"opacity" | "y" | "scaleX">("opacity");
+  const [staggerOrder, setStaggerOrder] = useState<"forward" | "reverse" | "center" | "outside">("forward");
+  const [staggerDuration, setStaggerDuration] = useState(18);
+  const [staggerGap, setStaggerGap] = useState(4);
 
   useEffect(() => {
     if (!selectedNode) return;
@@ -404,6 +408,63 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
           >
             ◆ {pick(lang, `在 f${localFrame} 添加关键帧`, `Add key at f${localFrame}`)}
           </button>
+        </div>
+      ) : null}
+      {selectedNode && selectedNode.type === "g" && selectedNode.children.length >= 2 ? (
+        <div className="field-grid svg-stagger" data-testid="svg-stagger">
+          <SelectField
+            label={pick(lang, "Stagger 属性", "Stagger property")}
+            value={staggerProperty}
+            options={[
+              { value: "opacity", label: "opacity" },
+              { value: "y", label: "y" },
+              { value: "scaleX", label: "scaleX" },
+            ]}
+            onCommit={(value) => setStaggerProperty(value as "opacity" | "y" | "scaleX")}
+          />
+          <SelectField
+            label={pick(lang, "顺序", "Order")}
+            value={staggerOrder}
+            options={[
+              { value: "forward", label: pick(lang, "顺序", "forward") },
+              { value: "reverse", label: pick(lang, "反向", "reverse") },
+              { value: "center", label: pick(lang, "中心向外", "center out") },
+              { value: "outside", label: pick(lang, "两端向内", "edges in") },
+            ]}
+            onCommit={(value) => setStaggerOrder(value as "forward" | "reverse" | "center" | "outside")}
+          />
+          <NumberField
+            label={pick(lang, "时长", "Duration")}
+            value={staggerDuration}
+            min={4}
+            max={90}
+            onCommit={(value) => setStaggerDuration(value)}
+          />
+          <NumberField
+            label={pick(lang, "间隔", "Gap")}
+            value={staggerGap}
+            min={0}
+            max={30}
+            onCommit={(value) => setStaggerGap(value)}
+          />
+          <button
+            type="button"
+            className="btn btn-tiny btn-primary"
+            data-testid="svg-apply-stagger"
+            onClick={() =>
+              store.applyStagger(selectedNode.id, {
+                property: staggerProperty,
+                order: staggerOrder,
+                durationFrames: staggerDuration,
+                staggerFrames: staggerGap,
+              })
+            }
+          >
+            ✦ {pick(lang, `应用 stagger（${selectedNode.children.length} 子节点）`, `Apply stagger (${selectedNode.children.length} children)`)}
+          </button>
+          <span className="hint-text">
+            {pick(lang, "生成可编辑关键帧，一次撤销整组回退。", "Emits editable keys; one undo reverts the whole group.")}
+          </span>
         </div>
       ) : null}
       <div className="svg-track-list">

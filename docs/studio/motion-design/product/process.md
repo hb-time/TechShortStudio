@@ -1,41 +1,41 @@
 # 制作过程记录｜BreezeKeys 15s 产品宣传（1920×1080）
 
-- 执行时间：2026-12-25T03:54:43.535Z
+- 执行时间：2026-12-25T04:59:05.204Z
 - 浏览器：Chromium 121.0.6167.57（Playwright）
 - 输出：1920×1080 / 450 帧 / 15s / 19 条 SVG 轨道 / 6 字幕 / 6 音频事件
 - 设计 lint：通过（0 诊断，覆盖 1 场景 / 5 元素 / 6 字幕）
-- 评审来源：`review.json`（第二轮独立复审，人工逐帧观察 + 运动审计），评审帧直接从交付 MP4 抽取
+- 评审来源：`review.json`（第三轮抽帧 + 运动审计 + 跟踪误差曲线）
 
 ## 实际 Studio 工序
 
 1. 打开 product 的 VideoSpec，确认编译与场景数量；
-2. 时间轴定位编辑帧，选中舞台与该场景的 SVG 节点；
+2. 时间轴定位编辑帧，选中舞台与 SVG 节点；
 3. Inspector 新增 anchorX 关键帧，Curve lane 修改 x2；
-4. Save As → reload → 重新打开，确认轨道与曲线保留；
-5. Presets 面板应用「强调回弹」，确认 scaleX/scaleY 可编辑关键帧，再 Ctrl+Z 整组撤销；
-6. 播放头精确 seek，截取 Player 画面并反序 seek 校验确定性；
-7. CLI 渲染关键帧截图，queue 两次 still 与 CLI still 像素对照；
-8. queue 渲染全片 H.264/AAC MP4，ffprobe 校验帧数、时长、音频与响度；
-9. 从交付 MP4 抽取评审帧，与同帧 spec still 做 SSIM，并输出移动端检查图；
-10. 人工逐帧检查写入 review.json；E2E 读取该文件并校验分数与证据帧。
+4. Presets 面板应用「强调回弹」，再 Ctrl+Z 整组撤销；
+5. 选中组节点，Inspector Stagger 面板应用交错，校验逐节点起始帧，再 Ctrl+Z 整组撤销；
+6. Save As → reload → 重新打开，确认轨道与曲线保留；
+7. 播放头精确 seek，截取 Player 画面并反序 seek 校验确定性；
+8. CLI 渲染关键帧截图，queue 两次 still 与 CLI still 像素对照；
+9. queue 渲染全片 H.264/AAC MP4，ffprobe 校验帧数、时长、音频与响度；
+10. 从交付 MP4 抽取评审帧做 SSIM + 移动端检查图，人工写 review.json，E2E 校验分数与证据帧。
 
 ## 评审帧（来自交付 MP4）
 
 | 帧 | 秒 | SSIM（MP4 vs spec） | 字幕 |
 |---|---|---|---|
 | 40 | 1.33 | 0.9621 | BREEZE KEYS · 一次输入，只发送给选中的设备 |
-| 130 | 4.33 | 0.9627 | ESP32 把按键编码成 HID 报文 |
-| 280 | 9.33 | 0.9638 | 选中 Device B，只向它发送 HID 输入 |
-| 360 | 12 | 0.9613 | Device B 已接收；A / C 没有收到输入 |
-| 430 | 14.33 | 0.9608 | BREEZE KEYS · 一次输入，一个目标 |
+| 130 | 4.33 | 0.9629 | ESP32 把按键编码成 HID 报文 |
+| 280 | 9.33 | 0.964 | 选中 Device B，只向它发送 HID 输入 |
+| 360 | 12 | 0.9614 | Device B 已接收；A / C 没有收到输入 |
+| 430 | 14.33 | 0.961 | BREEZE KEYS · 一次输入，一个目标 |
 
 移动端（844×475）：字幕 17.6px；Measured at 844px width (phone landscape): captions render 17.6px, node titles ~31px, status pills ~21px, and the HID panel rows stay readable. All five mobile frames were inspected: no caption or title glyph is clipped; the only edge touch is the caption box over the keyboard outline at f130.
 
-## 五项评分（第二轮独立评审）
+## 五项评分（独立评审）
 
 | 项 | 分数 | 依据 |
 |---|---|---|
-| 构图 | 8 | The 1920×1080 recomposition stages one anchor per beat: keyboard at f40, ESP32 at f130, the target row plus selection ring at f280, and the HID panel plus Device B at f360/430. The caption band sits below the device row at f280/360/430 (motion audit: zero caption overlaps). Deductions: at f130 the caption box clips the keyboard's rounded outline by roughly 10 px, and at f360 the keyboard is partly outside the frame as context. |
+| 构图 | 8 | The 1920×1080 stage keeps one anchor per beat (keyboard f40, ESP32 f130, target row plus selection ring f280, HID panel plus Device B f360/430). The caption band no longer touches the keyboard after the 16 px / 30 px layout shift (motion audit: zero caption overlap). Deduction: the keyboard's left rounded edge is cropped while it is context at the target beat. |
 | 视觉统一 | 9 | All five sampled frames share one clean-dark surface, a single amber accent for input, the same pill/card chrome for ESP32 and Wi-Fi, and identical node-card styling for Device A/B/C; the HID panel uses the same app chrome as other product demos. |
 | 叙事清晰度 | 9 | Captions now state the real behaviour: one HID input goes to the selected Device B while A and C stay on 待机, and the HID panel repeats target/packet/已送达. There is no broadcast implication; the signal path terminates on B and the focus moves to B plus the panel at f330. |
 | 节奏 | 8 | Steps run 78/78/80/84 frames with distinct payoffs (key click f32, encode f104, target list f182, selection f236, delivery f336, CTA f398); the last 54 frames hold the result. Deduction: the middle two steps use the same glide curve, so the 4–9s section is evenly paced. |
@@ -43,12 +43,11 @@
 
 ## 已知问题（不隐藏）
 
-- Frame 130: the caption band clips the keyboard's bottom-right rounded outline by ~10 px.
-- Frames 360/430: the keyboard is partly outside the frame as context while the target row is active.
+- Frames 360/430: the keyboard's left edge is partly outside the frame as context.
 - Signal dot starts at f96, a few frames before the Wi-Fi card finishes revealing (f104–128).
 - The two middle camera steps share one glide curve, so the pacing is even from 4–9s.
 
-## 检查清单（57 项全部通过）
+## 检查清单（60 项全部通过）
 
 - product compiles
 - product passes design lint (1 scenes / 5 elements)
@@ -63,6 +62,9 @@
 - motion preset added editable scaleX/scaleY tracks
 - preset keyframes keep explicit overshoot curves
 - one undo removes the whole preset in a single step
+- stagger created 37 editable tracks
+- each child starts on its own frame
+- one undo removes every stagger track
 - playhead is exactly frame 280
 - Player is deterministic after reverse scrubbing (820×463, mean 0.000, max 0)
 - Player exports at native 1920×1080
@@ -87,10 +89,10 @@
 - full MP4 loudness was measured
 - reviewed 5 delivered frames
 - frame 40 matches the spec (SSIM 0.9621)
-- frame 130 matches the spec (SSIM 0.9627)
-- frame 280 matches the spec (SSIM 0.9638)
-- frame 360 matches the spec (SSIM 0.9613)
-- frame 430 matches the spec (SSIM 0.9608)
+- frame 130 matches the spec (SSIM 0.9629)
+- frame 280 matches the spec (SSIM 0.9640)
+- frame 360 matches the spec (SSIM 0.9614)
+- frame 430 matches the spec (SSIM 0.9610)
 - caption renders 17.6px at 375px width
 - human review record exists (review.json)
 - composition scored 8 (>=8)

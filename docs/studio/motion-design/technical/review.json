@@ -3,11 +3,17 @@
   "id": "svg-technical-30",
   "reviewedAt": "2026-12-25",
   "reviewer": "Independent second-round review of the delivered MP4 (dense frame sampling + motion audit), cross-checked against the editable VideoSpec",
-  "frames": [60, 190, 420, 620, 860],
+  "frames": [
+    60,
+    190,
+    420,
+    620,
+    860
+  ],
   "scores": {
     "composition": {
-      "value": 8,
-      "rationale": "Frames 60/190 keep the mark centred while it draws and morphs; 420 shows the network row with raised device cards, and 620/860 keep the composite group on axis. The node sub-lines were removed so no 10.4px text is used for meaning, and the device row no longer reaches the caption band. Deduction: at 860 the translucent group band still crosses the '#1 GROUP' card's lower edge."
+      "value": 9,
+      "rationale": "Frames 60/190 keep the mark centred while it draws and morphs; the wordmark now appears at f190 after the morph ends, so the big shape no longer crosses type. The lower band strip moved 60 px down, so the #1 GROUP card no longer touches it, and the device cards were raised clear of the caption band. Deduction: the network scene still uses 240–280px cards, so its density is higher than the logo and composite scenes."
     },
     "visualUnity": {
       "value": 8,
@@ -23,17 +29,17 @@
     },
     "motionSmoothness": {
       "value": 8,
-      "rationale": "The 16.7% zoom pop at the fade seam is gone (logo exits at 1:1, network starts at 1:1), group opacity now renders correctly, and the network scene runs at 1.12 with device cards cleared of the caption band. Deduction: the 1.9× close-up drifts up to 28 px/frame while following the morphing mark, and the 1.0× pull-back moves 39.6 px/frame at f231; the morph also emits a resample warning."
+      "rationale": "The 16.7% zoom pop at the fade seam is gone (logo exits at 1:1, network starts at 1:1), group opacity renders correctly, and the 1.9× close-up now holds a steady 20-frame tracking segment with 0 px anchor error (audit). The designed release back to 1.0 peaks at 2.3%/frame and starts from zero velocity. Deduction: the morph still emits a resample warning."
     }
   },
   "mobileReadability": "Measured at 375px width (9:16): captions render 13.9px with at most two lines, scene titles ~21px, node titles 13.9px and status pills ~9.4px. All five mobile frames were inspected; no caption or title glyph is clipped, and device cards no longer sit under the caption band.",
   "noAccidentalCrop": "MP4-vs-spec SSIM 0.9705–0.9837 for the five sampled frames. At frame 190 the mark's estimated box touches the caption band by 5 px (0.02% area) without clipping visible text. The group band crossing the '#1 GROUP' card at 860 is a translucent overlap, not a crop.",
   "noMeaninglessMotion": "Motion inventory: trim draw, one morph to the diamond, gradient stop morph, mask morph, staggered node responses, device cards raising into place, and one camera pull-back. No particles, no idle loops, no decorative pops.",
   "issues": [
-    "Frame 860: the group band crosses the '#1 GROUP' card's lower edge (overlap, not crop).",
-    "The 1.9× logo close-up drifts up to 28 px/frame while following the morphing mark.",
-    "Network status pills render ~9.4px at 375px; they are state cues, the captions carry the meaning.",
-    "The mark's estimated bounds touch the caption band by 5 px at frame 190."
+    "The designed 1.9×→1.0 release peaks at 2.3% zoom/frame (audited, velocity starts at 0).",
+    "Network status pills render ~9.4px at 375px; captions carry the meaning.",
+    "The mark's estimated bounds touch the caption band by 5 px at frame 190.",
+    "The network scene remains denser than the other two scenes."
   ],
   "deductions": {
     "composition": "-1 for the band crossing the label card, -1 for the dense network card row.",

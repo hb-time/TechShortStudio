@@ -37,6 +37,7 @@ interface Work {
   editFrame: number;
   playerFrame: number;
   keyframes: number[];
+  stagger: { stageId: string; nodeId: string; frame: number; property: "opacity" | "y" | "scaleX"; children: number };
 }
 
 const WORKS: Record<Work["key"], Work> = {
@@ -50,6 +51,7 @@ const WORKS: Record<Work["key"], Work> = {
     editFrame: 130,
     playerFrame: 280,
     keyframes: [40, 130, 280, 360],
+    stagger: { stageId: "product-stage", nodeId: "keyboard", frame: 130, property: "opacity", children: 37 },
   },
   technical: {
     key: "technical",
@@ -61,6 +63,7 @@ const WORKS: Record<Work["key"], Work> = {
     editFrame: 120,
     playerFrame: 420,
     keyframes: [100, 420, 760],
+    stagger: { stageId: "composite-stage", nodeId: "layers", frame: 620, property: "opacity", children: 3 },
   },
   brand: {
     key: "brand",
@@ -72,6 +75,7 @@ const WORKS: Record<Work["key"], Work> = {
     editFrame: 150,
     playerFrame: 240,
     keyframes: [40, 180, 290],
+    stagger: { stageId: "brand-stage", nodeId: "letters", frame: 150, property: "scaleX", children: 9 },
   },
 };
 
@@ -316,6 +320,41 @@ async function main(): Promise<void> {
       .find((element: any) => element.id === work.stageId)
       ?.tracks.some((track: any) => track.id.includes("-preset-overshoot-"));
     check(!afterUndo, "one undo removes the whole preset in a single step");
+
+    console.log("\n[3c] stagger from the Inspector, one undo reverts it");
+    await propsTab();
+    await fitTimeline();
+    await seekFrame(work.stagger.frame);
+    const staggerStageRow = page.locator(".tl-obj-label").filter({ hasText: work.stagger.stageId }).first();
+    await staggerStageRow.scrollIntoViewIfNeeded();
+    await staggerStageRow.click();
+    await page.locator('[data-testid="svg-tree"]').waitFor({ state: "visible" });
+    await page.locator(`[data-svg-node-id="${work.stagger.nodeId}"]`).click();
+    await page.waitForTimeout(250);
+    await page.locator('[data-testid="svg-stagger"]').waitFor({ state: "visible" });
+    if (work.stagger.property !== "opacity") {
+      await page.locator('[data-testid="svg-stagger"] select').nth(0).selectOption(work.stagger.property);
+      await page.waitForTimeout(150);
+    }
+    await page.locator('[data-testid="svg-apply-stagger"]').click();
+    await page.waitForTimeout(400);
+    spec = await readSpec();
+    const staggerTracks = spec.scenes
+      .flatMap((scene: any) => scene.elements)
+      .find((element: any) => element.id === work.stagger.stageId)
+      ?.tracks.filter((track: any) => track.id.includes(`-stagger-${work.stagger.property}-`));
+    check(Boolean(staggerTracks && staggerTracks.length === work.stagger.children), `stagger created ${work.stagger.children} editable tracks`);
+    const starts = new Set(staggerTracks.map((track: any) => track.keyframes[0].frame));
+    check(starts.size === work.stagger.children, "each child starts on its own frame");
+    await propsTab();
+    await page.keyboard.press("Control+z");
+    await page.waitForTimeout(400);
+    spec = await readSpec();
+    const staggerLeft = spec.scenes
+      .flatMap((scene: any) => scene.elements)
+      .find((element: any) => element.id === work.stagger.stageId)
+      ?.tracks.some((track: any) => track.id.includes(`-stagger-${work.stagger.property}-`));
+    check(!staggerLeft, "one undo removes every stagger track");
 
     console.log("\n[4] Player determinism and native export");
     await propsTab();

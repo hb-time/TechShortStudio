@@ -74,14 +74,14 @@
         "id": "resources",
         "ok": true,
         "state": "ok",
-        "detail": "资源目录存在: D:\\Project\\CodingMe\\techshort-engine\\public\\assets；内存 1.9 / 15.2 GB 可用",
+        "detail": "资源目录存在: D:\\Project\\CodingMe\\techshort-engine\\public\\assets；内存 1.7 / 15.2 GB 可用",
         "source": "public/assets + node:os"
       },
       {
         "id": "disk",
         "ok": true,
         "state": "ok",
-        "detail": "输出磁盘可用 327946 MB",
+        "detail": "输出磁盘可用 327784 MB",
         "source": "D:\\Project\\CodingMe\\techshort-engine\\studio\\exports"
       },
       {
@@ -99,7 +99,7 @@
         "source": "local browser candidate"
       }
     ],
-    "checkedAt": "2026-12-25T03:42:21.366Z"
+    "checkedAt": "2026-12-25T05:08:08.645Z"
   },
   "checksNames": [
     "project is 450 frames (15s @ 30fps) (450)",

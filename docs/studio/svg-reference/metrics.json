@@ -1,0 +1,97 @@
+{
+  "checkedAt": "2026-12-25T04:22:10.127Z",
+  "size": {
+    "width": 960,
+    "height": 540
+  },
+  "tolerance": {
+    "maxChannelSumForGeometry": 60,
+    "over8PctForGeometry": 2
+  },
+  "note": "Reference is a hand-written SVG rendered by native Chromium SVG; engine output uses the project renderer. Differences are split into antialiasing noise and real geometry/compositing errors.",
+  "cases": [
+    {
+      "id": "group-opacity",
+      "title": "group opacity 0.5",
+      "mean": 0.5833333333333334,
+      "over8Pct": 0,
+      "max": 1
+    },
+    {
+      "id": "visibility",
+      "title": "visible=false hidden",
+      "mean": 1.1666666666666667,
+      "over8Pct": 0,
+      "max": 2
+    },
+    {
+      "id": "polyline",
+      "title": "polyline open, no fill",
+      "mean": 0.0435,
+      "over8Pct": 0,
+      "max": 3
+    },
+    {
+      "id": "trim",
+      "title": "trimOffset shifted window",
+      "mean": 0,
+      "over8Pct": 0,
+      "max": 0
+    },
+    {
+      "id": "mask",
+      "title": "rect mask position/scale",
+      "mean": 1.0973863636363637,
+      "over8Pct": 1.4886363636363638,
+      "max": 74
+    },
+    {
+      "id": "clip",
+      "title": "rect clipPath bounds",
+      "mean": 0,
+      "over8Pct": 0,
+      "max": 0
+    },
+    {
+      "id": "transform",
+      "title": "nested transform + non-scaling stroke",
+      "mean": 0,
+      "over8Pct": 0,
+      "max": 0
+    },
+    {
+      "id": "gradient",
+      "title": "linear gradient fill",
+      "mean": 0,
+      "over8Pct": 0,
+      "max": 0
+    },
+    {
+      "id": "text-anchor",
+      "title": "middle-anchored text",
+      "mean": 0,
+      "over8Pct": 0,
+      "max": 0
+    }
+  ],
+  "failures": [],
+  "artifacts": [
+    "reference.svg",
+    "reference.png",
+    "engine.png",
+    "diff.png"
+  ],
+  "interpolation": {
+    "frame": 10,
+    "expected": {
+      "opacity": 0.4,
+      "trim": [
+        0.2333,
+        0.6333
+      ]
+    },
+    "mean": 0.24041859567901236,
+    "over8Pct": 0.10108024691358025,
+    "max": 74
+  }
+}

@@ -64,6 +64,7 @@ const scenes = timeline.scenes.map((scene) => {
   let maxZoom = 0;
   const subjectFrames = new Map<string, number>();
   const overlapFrames = new Map<string, number>();
+  const anchorErrors: { frame: number; errorPx: number }[] = [];
 
   const trackedNode = scene.actions
     .filter((item) => item.action.kind === "camera" && "payload" in item.action && item.action.payload)
@@ -169,8 +170,33 @@ const scenes = timeline.scenes.map((scene) => {
         }
       }
     }
+
+    // Anchor tracking error only while the camera is actively tracking this node.
+    const tracked = trackedNode[0];
+    if (tracked) {
+      for (let ki = 0; ki < camera.length - 1; ki += 1) {
+        const key = camera[ki]!;
+        const next = camera[ki + 1]!;
+        if (key.trackElementId !== tracked.elementId || key.trackNodeId !== tracked.nodeId) continue;
+        if (Math.abs(key.viewport.w - next.viewport.w) > 0.5) continue;
+        if (frame < key.frame || frame >= next.frame) continue;
+        const element = scene.elements.find((item) => item.id === tracked.elementId);
+        if (element && element.type === "svg") {
+          const world = svgWorldRect(element, tracked.nodeId, local);
+          if (world) {
+            const scale = timeline.width / Math.max(1, viewport.w);
+            const dx = world.x + world.w / 2 - (viewport.x + viewport.w / 2);
+            const dy = world.y + world.h / 2 - (viewport.y + viewport.h / 2);
+            anchorErrors.push({ frame, errorPx: Math.hypot(dx, dy) * scale });
+          }
+        }
+        break;
+      }
+    }
   }
 
+  const sortedErrors = [...anchorErrors].sort((a, b) => a.errorPx - b.errorPx);
+  const p95 = sortedErrors.length > 0 ? sortedErrors[Math.min(sortedErrors.length - 1, Math.floor(sortedErrors.length * 0.95))]!.errorPx : 0;
   return {
     scene: scene.id,
     range: [start, end - 1],
@@ -181,6 +207,15 @@ const scenes = timeline.scenes.map((scene) => {
     maxZoomFrame,
     subjectOutFrames: [...subjectFrames.entries()],
     captionOverlapFrames: [...overlapFrames.entries()],
+    anchor: anchorErrors.length > 0
+      ? {
+          frames: anchorErrors.length,
+          maxPx: Number(Math.max(...anchorErrors.map((item) => item.errorPx)).toFixed(2)),
+          p95Px: Number(p95.toFixed(2)),
+          meanPx: Number((anchorErrors.reduce((sum, item) => sum + item.errorPx, 0) / anchorErrors.length).toFixed(2)),
+          curve: anchorErrors.map((item) => ({ frame: item.frame, errorPx: Number(item.errorPx.toFixed(2)) })),
+        }
+      : null,
   };
 });
 
@@ -224,6 +259,7 @@ for (const scene of scenes) {
   );
   if (scene.subjectOutFrames.length) console.log(`    out-of-frame: ${scene.subjectOutFrames.map(([k, v]) => `${k} ${v}f`).join(", ")}`);
   if (scene.captionOverlapFrames.length) console.log(`    caption overlap: ${scene.captionOverlapFrames.map(([k, v]) => `${k} ${v}f`).join(", ")}`);
+  if (scene.anchor) console.log(`    anchor error: max ${scene.anchor.maxPx}px · p95 ${scene.anchor.p95Px}px · mean ${scene.anchor.meanPx}px`);
 }
 console.log(`  flags: ${grouped.length}`);
 for (const flag of grouped.slice(0, 40)) console.log(`    f${flag.frame} ${flag.kind}${flag.subject ? ` ${flag.subject}` : ""} — ${flag.detail}`);

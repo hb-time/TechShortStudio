@@ -14,8 +14,8 @@
   从交付 MP4 抽取的评审帧（`review-frames/` + SSIM + 移动端检查图）、`review.json` 逐帧评分理由、`process.md` 制作记录。
 - 设计 lint：三支作品均为 **0 错误 / 0 警告**。
 - Studio 内已暴露 Motion Preset 卡片（Presets 面板：入场跃起 / 强调回弹 / 退场收束），应用即生成可编辑关键帧，一次撤销整组回退。
-- 第二轮独立复审见 [AUDIT_2.md](./motion-design/AUDIT_2.md)：16:9 重排、单目标叙事、接缝与文字尺寸修复已完成；
-  剩余缺口（近景跟踪漂移、原生 SVG 像素参考、stagger 预设 UI）如实登记。
+- 第二轮独立复审见 [AUDIT_2.md](./motion-design/AUDIT_2.md)；第三轮可信渲染与 Stagger：见
+  [AUDIT_3.md](./motion-design/AUDIT_3.md) 与 [svg-reference/](./svg-reference/)、[memory/](./memory/)。
 - 剩余边界：Safari/iOS 真机不在本专项范围（继承前一轮 BLOCKED）。
 
 ## 1. P0 系统实现
@@ -92,7 +92,7 @@
 | 作品 | 构图 | 视觉统一 | 叙事清晰 | 节奏 | 运动流畅 | 评审帧 |
 |---|---|---|---|---|---|---|
 | 产品宣传（16:9） | 8 | 9 | 9 | 8 | 8 | f40 / f130 / f280 / f360 / f430 |
-| 技术讲解（9:16） | 8 | 8 | 9 | 8 | 8 | f60 / f190 / f420 / f620 / f860 |
+| 技术讲解（9:16） | 9 | 8 | 9 | 8 | 8 | f60 / f190 / f420 / f620 / f860 |
 | 品牌 Motion（16:9） | 9 | 9 | 8 | 9 | 8 | f40 / f120 / f240 / f290 |
 
 依据（详见各作品 `review.json`、`process.md`、`AUDIT_2.md`）：产品片改为单目标 HID 链路后叙事闭环，
@@ -169,7 +169,7 @@ Player 截图与离线 still 的比对判据：Player 由 Chromium 以 DPR 1 栅
 npx tsx scripts/make-motion-works.ts
 npm run validate -- examples/motion-breeze-keys.json examples/svg-technical-30.json examples/motion-brand-10.json
 npx tsx scripts/design-lint.ts --max-warnings 0 examples/motion-breeze-keys.json examples/svg-technical-30.json examples/motion-brand-10.json
-npm run studio:motion:product      # 57 checks，含 MP4 抽帧 SSIM + review.json 校验
+npm run studio:motion:product      # 60 checks，含 MP4 抽帧 SSIM + review.json 校验
 npm run studio:motion:technical    # 56 checks
 npm run studio:motion:brand        # 55 checks
 npx tsx scripts/motion-review.ts   # 单独重跑评审帧抽取（使用 out/ 下的成片）

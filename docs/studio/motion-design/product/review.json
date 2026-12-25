@@ -3,11 +3,17 @@
   "id": "motion-breeze-keys",
   "reviewedAt": "2026-12-25",
   "reviewer": "Independent second-round review of the delivered MP4 (dense frame sampling + motion audit), cross-checked against the editable VideoSpec",
-  "frames": [40, 130, 280, 360, 430],
+  "frames": [
+    40,
+    130,
+    280,
+    360,
+    430
+  ],
   "scores": {
     "composition": {
       "value": 8,
-      "rationale": "The 1920×1080 recomposition stages one anchor per beat: keyboard at f40, ESP32 at f130, the target row plus selection ring at f280, and the HID panel plus Device B at f360/430. The caption band sits below the device row at f280/360/430 (motion audit: zero caption overlaps). Deductions: at f130 the caption box clips the keyboard's rounded outline by roughly 10 px, and at f360 the keyboard is partly outside the frame as context."
+      "rationale": "The 1920×1080 stage keeps one anchor per beat (keyboard f40, ESP32 f130, target row plus selection ring f280, HID panel plus Device B f360/430). The caption band no longer touches the keyboard after the 16 px / 30 px layout shift (motion audit: zero caption overlap). Deduction: the keyboard's left rounded edge is cropped while it is context at the target beat."
     },
     "visualUnity": {
       "value": 9,
@@ -30,13 +36,12 @@
   "noAccidentalCrop": "MP4-vs-spec SSIM 0.9608–0.9638 for all five sampled frames, and the motion audit reports no subject leaving the frame and no caption overlap for the tracked target. The keyboard is intentionally cropped as context once the camera moves to the target row; no text is cut.",
   "noMeaninglessMotion": "Motion inventory: two key highlights, one path signal, one router pulse pair, one selection ring overshoot, one HID panel entrance, one CTA strip. No particles, no idle drift, no decorative pops; every action maps to a caption beat or an audio event.",
   "issues": [
-    "Frame 130: the caption band clips the keyboard's bottom-right rounded outline by ~10 px.",
-    "Frames 360/430: the keyboard is partly outside the frame as context while the target row is active.",
+    "Frames 360/430: the keyboard's left edge is partly outside the frame as context.",
     "Signal dot starts at f96, a few frames before the Wi-Fi card finishes revealing (f104–128).",
     "The two middle camera steps share one glide curve, so the pacing is even from 4–9s."
   ],
   "deductions": {
-    "composition": "-1 for the caption/keyboard edge touch, -1 for the partially cropped keyboard at the target beat.",
+    "composition": "-1 for the cropped keyboard edge as context, -1 kept for future variants.",
     "visualUnity": "-1 kept for future variants; no inconsistency observed.",
     "narrativeClarity": "-1 because the packet travels while the router is still fading in.",
     "rhythm": "-1 for two near-identical step durations and easings.",

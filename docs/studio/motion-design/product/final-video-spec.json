@@ -222,8 +222,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 120,
-                    "y": 536,
+                    "x": 90,
+                    "y": 520,
                     "width": 540,
                     "height": 222,
                     "rx": 26
@@ -257,8 +257,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 146,
-                    "y": 556,
+                    "x": 116,
+                    "y": 540,
                     "width": 72,
                     "height": 50,
                     "rx": 10
@@ -293,8 +293,8 @@
                   },
                   "geometry": {
                     "text": "Q",
-                    "x": 182,
-                    "y": 589,
+                    "x": 152,
+                    "y": 573,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -328,8 +328,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 230,
-                    "y": 556,
+                    "x": 200,
+                    "y": 540,
                     "width": 72,
                     "height": 50,
                     "rx": 10
@@ -364,8 +364,8 @@
                   },
                   "geometry": {
                     "text": "W",
-                    "x": 266,
-                    "y": 589,
+                    "x": 236,
+                    "y": 573,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -399,8 +399,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 314,
-                    "y": 556,
+                    "x": 284,
+                    "y": 540,
                     "width": 72,
                     "height": 50,
                     "rx": 10
@@ -435,8 +435,8 @@
                   },
                   "geometry": {
                     "text": "E",
-                    "x": 350,
-                    "y": 589,
+                    "x": 320,
+                    "y": 573,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -470,8 +470,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 398,
-                    "y": 556,
+                    "x": 368,
+                    "y": 540,
                     "width": 72,
                     "height": 50,
                     "rx": 10
@@ -506,8 +506,8 @@
                   },
                   "geometry": {
                     "text": "R",
-                    "x": 434,
-                    "y": 589,
+                    "x": 404,
+                    "y": 573,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -541,8 +541,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 482,
-                    "y": 556,
+                    "x": 452,
+                    "y": 540,
                     "width": 72,
                     "height": 50,
                     "rx": 10
@@ -577,8 +577,8 @@
                   },
                   "geometry": {
                     "text": "T",
-                    "x": 518,
-                    "y": 589,
+                    "x": 488,
+                    "y": 573,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -612,8 +612,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 566,
-                    "y": 556,
+                    "x": 536,
+                    "y": 540,
                     "width": 72,
                     "height": 50,
                     "rx": 10
@@ -648,8 +648,8 @@
                   },
                   "geometry": {
                     "text": "Y",
-                    "x": 602,
-                    "y": 589,
+                    "x": 572,
+                    "y": 573,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -683,8 +683,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 146,
-                    "y": 622,
+                    "x": 116,
+                    "y": 606,
                     "width": 72,
                     "height": 50,
                     "rx": 10
@@ -719,8 +719,8 @@
                   },
                   "geometry": {
                     "text": "A",
-                    "x": 182,
-                    "y": 655,
+                    "x": 152,
+                    "y": 639,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -754,8 +754,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 230,
-                    "y": 622,
+                    "x": 200,
+                    "y": 606,
                     "width": 72,
                     "height": 50,
                     "rx": 10
@@ -790,8 +790,8 @@
                   },
                   "geometry": {
                     "text": "S",
-                    "x": 266,
-                    "y": 655,
+                    "x": 236,
+                    "y": 639,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -825,8 +825,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 314,
-                    "y": 622,
+                    "x": 284,
+                    "y": 606,
                     "width": 72,
                     "height": 50,
                     "rx": 10
@@ -861,8 +861,8 @@
                   },
                   "geometry": {
                     "text": "D",
-                    "x": 350,
-                    "y": 655,
+                    "x": 320,
+                    "y": 639,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -896,8 +896,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 398,
-                    "y": 622,
+                    "x": 368,
+                    "y": 606,
                     "width": 72,
                     "height": 50,
                     "rx": 10
@@ -932,8 +932,8 @@
                   },
                   "geometry": {
                     "text": "F",
-                    "x": 434,
-                    "y": 655,
+                    "x": 404,
+                    "y": 639,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -967,8 +967,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 482,
-                    "y": 622,
+                    "x": 452,
+                    "y": 606,
                     "width": 72,
                     "height": 50,
                     "rx": 10
@@ -1003,8 +1003,8 @@
                   },
                   "geometry": {
                     "text": "G",
-                    "x": 518,
-                    "y": 655,
+                    "x": 488,
+                    "y": 639,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -1038,8 +1038,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 566,
-                    "y": 622,
+                    "x": 536,
+                    "y": 606,
                     "width": 72,
                     "height": 50,
                     "rx": 10
@@ -1074,8 +1074,8 @@
                   },
                   "geometry": {
                     "text": "H",
-                    "x": 602,
-                    "y": 655,
+                    "x": 572,
+                    "y": 639,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -1109,8 +1109,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 146,
-                    "y": 688,
+                    "x": 116,
+                    "y": 672,
                     "width": 72,
                     "height": 50,
                     "rx": 10
@@ -1145,8 +1145,8 @@
                   },
                   "geometry": {
                     "text": "Z",
-                    "x": 182,
-                    "y": 721,
+                    "x": 152,
+                    "y": 705,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -1180,8 +1180,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 230,
-                    "y": 688,
+                    "x": 200,
+                    "y": 672,
                     "width": 72,
                     "height": 50,
                     "rx": 10
@@ -1216,8 +1216,8 @@
                   },
                   "geometry": {
                     "text": "X",
-                    "x": 266,
-                    "y": 721,
+                    "x": 236,
+                    "y": 705,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -1251,8 +1251,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 314,
-                    "y": 688,
+                    "x": 284,
+                    "y": 672,
                     "width": 72,
                     "height": 50,
                     "rx": 10
@@ -1287,8 +1287,8 @@
                   },
                   "geometry": {
                     "text": "C",
-                    "x": 350,
-                    "y": 721,
+                    "x": 320,
+                    "y": 705,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -1322,8 +1322,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 398,
-                    "y": 688,
+                    "x": 368,
+                    "y": 672,
                     "width": 72,
                     "height": 50,
                     "rx": 10
@@ -1358,8 +1358,8 @@
                   },
                   "geometry": {
                     "text": "V",
-                    "x": 434,
-                    "y": 721,
+                    "x": 404,
+                    "y": 705,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -1393,8 +1393,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 482,
-                    "y": 688,
+                    "x": 452,
+                    "y": 672,
                     "width": 72,
                     "height": 50,
                     "rx": 10
@@ -1429,8 +1429,8 @@
                   },
                   "geometry": {
                     "text": "B",
-                    "x": 518,
-                    "y": 721,
+                    "x": 488,
+                    "y": 705,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -1464,8 +1464,8 @@
                     "visible": true
                   },
                   "geometry": {
-                    "x": 566,
-                    "y": 688,
+                    "x": 536,
+                    "y": 672,
                     "width": 72,
                     "height": 50,
                     "rx": 10
@@ -1500,8 +1500,8 @@
                   },
                   "geometry": {
                     "text": "N",
-                    "x": 602,
-                    "y": 721,
+                    "x": 572,
+                    "y": 705,
                     "fontSize": 22,
                     "fontWeight": 600,
                     "textAnchor": "middle"
@@ -2252,7 +2252,7 @@
                 "visible": true
               },
               "geometry": {
-                "d": "M 390 536 C 560 500 700 470 900 420 C 1050 390 1140 360 1200 340 C 1290 300 1340 400 1380 526"
+                "d": "M 360 520 C 540 486 700 466 900 420 C 1050 390 1140 360 1200 340 C 1290 300 1340 400 1380 526"
               },
               "repeat": {
                 "count": 1,
@@ -2294,7 +2294,7 @@
                 "delayFrames": 0
               },
               "pathMotion": {
-                "path": "M 390 536 C 560 500 700 470 900 420 C 1050 390 1140 360 1200 340 C 1290 300 1340 400 1380 526",
+                "path": "M 360 520 C 540 486 700 466 900 420 C 1050 390 1140 360 1200 340 C 1290 300 1340 400 1380 526",
                 "orient": false,
                 "offset": 0
               },

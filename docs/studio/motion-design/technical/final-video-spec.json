@@ -557,12 +557,12 @@
               "property": "opacity",
               "keyframes": [
                 {
-                  "frame": 180,
+                  "frame": 190,
                   "value": 0,
                   "easing": "easeInOut"
                 },
                 {
-                  "frame": 214,
+                  "frame": 226,
                   "value": 1,
                   "easing": "easeInOut"
                 }
@@ -591,12 +591,12 @@
               "property": "opacity",
               "keyframes": [
                 {
-                  "frame": 196,
+                  "frame": 206,
                   "value": 0,
                   "easing": "easeInOut"
                 },
                 {
-                  "frame": 232,
+                  "frame": 244,
                   "value": 0.8,
                   "easing": "easeInOut"
                 }
@@ -817,6 +817,18 @@
           "payload": {
             "assetId": "sfx-click",
             "volume": 0.5
+          }
+        },
+        {
+          "id": "logo-track-180",
+          "atFrame": 180,
+          "durationFrames": 20,
+          "easing": "easeInOut",
+          "kind": "camera",
+          "payload": {
+            "targetId": "icon-stage",
+            "zoom": 1.9,
+            "nodeId": "mark"
           }
         }
       ],
@@ -2438,7 +2450,7 @@
                   },
                   "geometry": {
                     "x": 60,
-                    "y": 940,
+                    "y": 1000,
                     "width": 960,
                     "height": 72,
                     "rx": 20

@@ -401,8 +401,8 @@
               "children": []
             },
             {
-              "id": "brand-letter-0",
-              "type": "text",
+              "id": "letters",
+              "type": "g",
               "hidden": false,
               "transform": {
                 "x": 0,
@@ -414,315 +414,345 @@
                 "anchorY": 0
               },
               "style": {
-                "opacity": 0,
-                "fill": "#f3f5f7",
+                "opacity": 1,
+                "fill": "none",
                 "stroke": "none",
                 "strokeWidth": 1,
                 "visible": true
               },
-              "geometry": {
-                "text": "T",
-                "x": 1040,
-                "y": 560,
-                "fontSize": 74,
-                "fontWeight": 700,
-                "textAnchor": "middle"
-              },
+              "geometry": {},
               "repeat": {
                 "count": 1,
                 "offsetX": 0,
                 "offsetY": 0,
                 "delayFrames": 0
               },
-              "children": []
-            },
-            {
-              "id": "brand-letter-1",
-              "type": "text",
-              "hidden": false,
-              "transform": {
-                "x": 0,
-                "y": 0,
-                "scaleX": 1,
-                "scaleY": 1,
-                "rotation": 0,
-                "anchorX": 0,
-                "anchorY": 0
-              },
-              "style": {
-                "opacity": 0,
-                "fill": "#f3f5f7",
-                "stroke": "none",
-                "strokeWidth": 1,
-                "visible": true
-              },
-              "geometry": {
-                "text": "E",
-                "x": 1096,
-                "y": 560,
-                "fontSize": 74,
-                "fontWeight": 700,
-                "textAnchor": "middle"
-              },
-              "repeat": {
-                "count": 1,
-                "offsetX": 0,
-                "offsetY": 0,
-                "delayFrames": 0
-              },
-              "children": []
-            },
-            {
-              "id": "brand-letter-2",
-              "type": "text",
-              "hidden": false,
-              "transform": {
-                "x": 0,
-                "y": 0,
-                "scaleX": 1,
-                "scaleY": 1,
-                "rotation": 0,
-                "anchorX": 0,
-                "anchorY": 0
-              },
-              "style": {
-                "opacity": 0,
-                "fill": "#f3f5f7",
-                "stroke": "none",
-                "strokeWidth": 1,
-                "visible": true
-              },
-              "geometry": {
-                "text": "C",
-                "x": 1152,
-                "y": 560,
-                "fontSize": 74,
-                "fontWeight": 700,
-                "textAnchor": "middle"
-              },
-              "repeat": {
-                "count": 1,
-                "offsetX": 0,
-                "offsetY": 0,
-                "delayFrames": 0
-              },
-              "children": []
-            },
-            {
-              "id": "brand-letter-3",
-              "type": "text",
-              "hidden": false,
-              "transform": {
-                "x": 0,
-                "y": 0,
-                "scaleX": 1,
-                "scaleY": 1,
-                "rotation": 0,
-                "anchorX": 0,
-                "anchorY": 0
-              },
-              "style": {
-                "opacity": 0,
-                "fill": "#f3f5f7",
-                "stroke": "none",
-                "strokeWidth": 1,
-                "visible": true
-              },
-              "geometry": {
-                "text": "H",
-                "x": 1208,
-                "y": 560,
-                "fontSize": 74,
-                "fontWeight": 700,
-                "textAnchor": "middle"
-              },
-              "repeat": {
-                "count": 1,
-                "offsetX": 0,
-                "offsetY": 0,
-                "delayFrames": 0
-              },
-              "children": []
-            },
-            {
-              "id": "brand-letter-4",
-              "type": "text",
-              "hidden": false,
-              "transform": {
-                "x": 0,
-                "y": 0,
-                "scaleX": 1,
-                "scaleY": 1,
-                "rotation": 0,
-                "anchorX": 0,
-                "anchorY": 0
-              },
-              "style": {
-                "opacity": 0,
-                "fill": "#f3f5f7",
-                "stroke": "none",
-                "strokeWidth": 1,
-                "visible": true
-              },
-              "geometry": {
-                "text": "S",
-                "x": 1264,
-                "y": 560,
-                "fontSize": 74,
-                "fontWeight": 700,
-                "textAnchor": "middle"
-              },
-              "repeat": {
-                "count": 1,
-                "offsetX": 0,
-                "offsetY": 0,
-                "delayFrames": 0
-              },
-              "children": []
-            },
-            {
-              "id": "brand-letter-5",
-              "type": "text",
-              "hidden": false,
-              "transform": {
-                "x": 0,
-                "y": 0,
-                "scaleX": 1,
-                "scaleY": 1,
-                "rotation": 0,
-                "anchorX": 0,
-                "anchorY": 0
-              },
-              "style": {
-                "opacity": 0,
-                "fill": "#f3f5f7",
-                "stroke": "none",
-                "strokeWidth": 1,
-                "visible": true
-              },
-              "geometry": {
-                "text": "H",
-                "x": 1320,
-                "y": 560,
-                "fontSize": 74,
-                "fontWeight": 700,
-                "textAnchor": "middle"
-              },
-              "repeat": {
-                "count": 1,
-                "offsetX": 0,
-                "offsetY": 0,
-                "delayFrames": 0
-              },
-              "children": []
-            },
-            {
-              "id": "brand-letter-6",
-              "type": "text",
-              "hidden": false,
-              "transform": {
-                "x": 0,
-                "y": 0,
-                "scaleX": 1,
-                "scaleY": 1,
-                "rotation": 0,
-                "anchorX": 0,
-                "anchorY": 0
-              },
-              "style": {
-                "opacity": 0,
-                "fill": "#f3f5f7",
-                "stroke": "none",
-                "strokeWidth": 1,
-                "visible": true
-              },
-              "geometry": {
-                "text": "O",
-                "x": 1376,
-                "y": 560,
-                "fontSize": 74,
-                "fontWeight": 700,
-                "textAnchor": "middle"
-              },
-              "repeat": {
-                "count": 1,
-                "offsetX": 0,
-                "offsetY": 0,
-                "delayFrames": 0
-              },
-              "children": []
-            },
-            {
-              "id": "brand-letter-7",
-              "type": "text",
-              "hidden": false,
-              "transform": {
-                "x": 0,
-                "y": 0,
-                "scaleX": 1,
-                "scaleY": 1,
-                "rotation": 0,
-                "anchorX": 0,
-                "anchorY": 0
-              },
-              "style": {
-                "opacity": 0,
-                "fill": "#f3f5f7",
-                "stroke": "none",
-                "strokeWidth": 1,
-                "visible": true
-              },
-              "geometry": {
-                "text": "R",
-                "x": 1432,
-                "y": 560,
-                "fontSize": 74,
-                "fontWeight": 700,
-                "textAnchor": "middle"
-              },
-              "repeat": {
-                "count": 1,
-                "offsetX": 0,
-                "offsetY": 0,
-                "delayFrames": 0
-              },
-              "children": []
-            },
-            {
-              "id": "brand-letter-8",
-              "type": "text",
-              "hidden": false,
-              "transform": {
-                "x": 0,
-                "y": 0,
-                "scaleX": 1,
-                "scaleY": 1,
-                "rotation": 0,
-                "anchorX": 0,
-                "anchorY": 0
-              },
-              "style": {
-                "opacity": 0,
-                "fill": "#f3f5f7",
-                "stroke": "none",
-                "strokeWidth": 1,
-                "visible": true
-              },
-              "geometry": {
-                "text": "T",
-                "x": 1488,
-                "y": 560,
-                "fontSize": 74,
-                "fontWeight": 700,
-                "textAnchor": "middle"
-              },
-              "repeat": {
-                "count": 1,
-                "offsetX": 0,
-                "offsetY": 0,
-                "delayFrames": 0
-              },
-              "children": []
+              "children": [
+                {
+                  "id": "brand-letter-0",
+                  "type": "text",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0,
+                    "fill": "#f3f5f7",
+                    "stroke": "none",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "text": "T",
+                    "x": 1040,
+                    "y": 560,
+                    "fontSize": 74,
+                    "fontWeight": 700,
+                    "textAnchor": "middle"
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "brand-letter-1",
+                  "type": "text",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0,
+                    "fill": "#f3f5f7",
+                    "stroke": "none",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "text": "E",
+                    "x": 1096,
+                    "y": 560,
+                    "fontSize": 74,
+                    "fontWeight": 700,
+                    "textAnchor": "middle"
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "brand-letter-2",
+                  "type": "text",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0,
+                    "fill": "#f3f5f7",
+                    "stroke": "none",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "text": "C",
+                    "x": 1152,
+                    "y": 560,
+                    "fontSize": 74,
+                    "fontWeight": 700,
+                    "textAnchor": "middle"
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "brand-letter-3",
+                  "type": "text",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0,
+                    "fill": "#f3f5f7",
+                    "stroke": "none",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "text": "H",
+                    "x": 1208,
+                    "y": 560,
+                    "fontSize": 74,
+                    "fontWeight": 700,
+                    "textAnchor": "middle"
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "brand-letter-4",
+                  "type": "text",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0,
+                    "fill": "#f3f5f7",
+                    "stroke": "none",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "text": "S",
+                    "x": 1264,
+                    "y": 560,
+                    "fontSize": 74,
+                    "fontWeight": 700,
+                    "textAnchor": "middle"
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "brand-letter-5",
+                  "type": "text",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0,
+                    "fill": "#f3f5f7",
+                    "stroke": "none",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "text": "H",
+                    "x": 1320,
+                    "y": 560,
+                    "fontSize": 74,
+                    "fontWeight": 700,
+                    "textAnchor": "middle"
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "brand-letter-6",
+                  "type": "text",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0,
+                    "fill": "#f3f5f7",
+                    "stroke": "none",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "text": "O",
+                    "x": 1376,
+                    "y": 560,
+                    "fontSize": 74,
+                    "fontWeight": 700,
+                    "textAnchor": "middle"
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "brand-letter-7",
+                  "type": "text",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0,
+                    "fill": "#f3f5f7",
+                    "stroke": "none",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "text": "R",
+                    "x": 1432,
+                    "y": 560,
+                    "fontSize": 74,
+                    "fontWeight": 700,
+                    "textAnchor": "middle"
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                },
+                {
+                  "id": "brand-letter-8",
+                  "type": "text",
+                  "hidden": false,
+                  "transform": {
+                    "x": 0,
+                    "y": 0,
+                    "scaleX": 1,
+                    "scaleY": 1,
+                    "rotation": 0,
+                    "anchorX": 0,
+                    "anchorY": 0
+                  },
+                  "style": {
+                    "opacity": 0,
+                    "fill": "#f3f5f7",
+                    "stroke": "none",
+                    "strokeWidth": 1,
+                    "visible": true
+                  },
+                  "geometry": {
+                    "text": "T",
+                    "x": 1488,
+                    "y": 560,
+                    "fontSize": 74,
+                    "fontWeight": 700,
+                    "textAnchor": "middle"
+                  },
+                  "repeat": {
+                    "count": 1,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "delayFrames": 0
+                  },
+                  "children": []
+                }
+              ]
             },
             {
               "id": "brand-tagline",

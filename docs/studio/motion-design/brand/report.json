@@ -1,6 +1,6 @@
 {
   "work": "brand",
-  "ranAt": "2026-12-25T03:58:37.253Z",
+  "ranAt": "2026-12-25T05:05:21.357Z",
   "browser": "121.0.6167.57",
   "checks": [
     "brand compiles",
@@ -16,6 +16,9 @@
     "motion preset added editable scaleX/scaleY tracks",
     "preset keyframes keep explicit overshoot curves",
     "one undo removes the whole preset in a single step",
+    "stagger created 9 editable tracks",
+    "each child starts on its own frame",
+    "one undo removes every stagger track",
     "playhead is exactly frame 240",
     "Player is deterministic after reverse scrubbing (820×463, mean 0.000, max 0)",
     "Player exports at native 1920×1080",

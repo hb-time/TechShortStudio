@@ -1,6 +1,6 @@
 {
   "work": "product",
-  "ranAt": "2026-12-25T03:54:43.535Z",
+  "ranAt": "2026-12-25T04:59:05.204Z",
   "browser": "121.0.6167.57",
   "checks": [
     "product compiles",
@@ -16,6 +16,9 @@
     "motion preset added editable scaleX/scaleY tracks",
     "preset keyframes keep explicit overshoot curves",
     "one undo removes the whole preset in a single step",
+    "stagger created 37 editable tracks",
+    "each child starts on its own frame",
+    "one undo removes every stagger track",
     "playhead is exactly frame 280",
     "Player is deterministic after reverse scrubbing (820×463, mean 0.000, max 0)",
     "Player exports at native 1920×1080",
@@ -40,10 +43,10 @@
     "full MP4 loudness was measured",
     "reviewed 5 delivered frames",
     "frame 40 matches the spec (SSIM 0.9621)",
-    "frame 130 matches the spec (SSIM 0.9627)",
-    "frame 280 matches the spec (SSIM 0.9638)",
-    "frame 360 matches the spec (SSIM 0.9613)",
-    "frame 430 matches the spec (SSIM 0.9608)",
+    "frame 130 matches the spec (SSIM 0.9629)",
+    "frame 280 matches the spec (SSIM 0.9640)",
+    "frame 360 matches the spec (SSIM 0.9614)",
+    "frame 430 matches the spec (SSIM 0.9610)",
     "caption renders 17.6px at 375px width",
     "human review record exists (review.json)",
     "composition scored 8 (>=8)",
@@ -77,8 +80,8 @@
     }
   },
   "playerVsQueue": {
-    "mean": 3.075712287808642,
-    "ratio": 0.011102912808641976,
+    "mean": 3.076498360339506,
+    "ratio": 0.011087962962962963,
     "max": 646
   },
   "playerVsPlayer": {
@@ -90,8 +93,8 @@
     "ratio": 0,
     "max": 0
   },
-  "queuePixelHash": "b2c2bd978360991d52c9b5c4916a0a0c0117ac67b10068e289c31e396e7753d6",
-  "cliPixelHash": "b2c2bd978360991d52c9b5c4916a0a0c0117ac67b10068e289c31e396e7753d6",
+  "queuePixelHash": "f79ca57a4f8840864afb3bb2e38d64014b7150501bfcd6b4691c710a3b1d0143",
+  "cliPixelHash": "f79ca57a4f8840864afb3bb2e38d64014b7150501bfcd6b4691c710a3b1d0143",
   "mp4": {
     "codec": "h264",
     "width": 1920,
@@ -121,7 +124,7 @@
       "motionSmoothness": 8
     },
     "rationales": {
-      "composition": "The 1920×1080 recomposition stages one anchor per beat: keyboard at f40, ESP32 at f130, the target row plus selection ring at f280, and the HID panel plus Device B at f360/430. The caption band sits below the device row at f280/360/430 (motion audit: zero caption overlaps). Deductions: at f130 the caption box clips the keyboard's rounded outline by roughly 10 px, and at f360 the keyboard is partly outside the frame as context.",
+      "composition": "The 1920×1080 stage keeps one anchor per beat (keyboard f40, ESP32 f130, target row plus selection ring f280, HID panel plus Device B f360/430). The caption band no longer touches the keyboard after the 16 px / 30 px layout shift (motion audit: zero caption overlap). Deduction: the keyboard's left rounded edge is cropped while it is context at the target beat.",
       "visualUnity": "All five sampled frames share one clean-dark surface, a single amber accent for input, the same pill/card chrome for ESP32 and Wi-Fi, and identical node-card styling for Device A/B/C; the HID panel uses the same app chrome as other product demos.",
       "narrativeClarity": "Captions now state the real behaviour: one HID input goes to the selected Device B while A and C stay on 待机, and the HID panel repeats target/packet/已送达. There is no broadcast implication; the signal path terminates on B and the focus moves to B plus the panel at f330.",
       "rhythm": "Steps run 78/78/80/84 frames with distinct payoffs (key click f32, encode f104, target list f182, selection f236, delivery f336, CTA f398); the last 54 frames hold the result. Deduction: the middle two steps use the same glide curve, so the 4–9s section is evenly paced.",
@@ -131,8 +134,7 @@
     "noAccidentalCrop": "MP4-vs-spec SSIM 0.9608–0.9638 for all five sampled frames, and the motion audit reports no subject leaving the frame and no caption overlap for the tracked target. The keyboard is intentionally cropped as context once the camera moves to the target row; no text is cut.",
     "noMeaninglessMotion": "Motion inventory: two key highlights, one path signal, one router pulse pair, one selection ring overshoot, one HID panel entrance, one CTA strip. No particles, no idle drift, no decorative pops; every action maps to a caption beat or an audio event.",
     "issues": [
-      "Frame 130: the caption band clips the keyboard's bottom-right rounded outline by ~10 px.",
-      "Frames 360/430: the keyboard is partly outside the frame as context while the target row is active.",
+      "Frames 360/430: the keyboard's left edge is partly outside the frame as context.",
       "Signal dot starts at f96, a few frames before the Wi-Fi card finishes revealing (f104–128).",
       "The two middle camera steps share one glide curve, so the pacing is even from 4–9s."
     ],
@@ -146,25 +148,25 @@
       {
         "frame": 130,
         "second": 4.33,
-        "ssim": 0.9627,
+        "ssim": 0.9629,
         "caption": "ESP32 把按键编码成 HID 报文"
       },
       {
         "frame": 280,
         "second": 9.33,
-        "ssim": 0.9638,
+        "ssim": 0.964,
         "caption": "选中 Device B，只向它发送 HID 输入"
       },
       {
         "frame": 360,
         "second": 12,
-        "ssim": 0.9613,
+        "ssim": 0.9614,
         "caption": "Device B 已接收；A / C 没有收到输入"
       },
       {
         "frame": 430,
         "second": 14.33,
-        "ssim": 0.9608,
+        "ssim": 0.961,
         "caption": "BREEZE KEYS · 一次输入，一个目标"
       }
     ],

@@ -161,9 +161,9 @@ STUDIO_E2E_BROWSER=webkit  npx tsx studio/e2e/studio30.e2e.ts
 
 | 作品 | 规格 | 时长 | MP4 帧数 | Studio E2E | 设计 lint |
 |---|---|---|---|---|---|
-| BreezeKeys 产品宣传 | 1920×1080 | 15.00s | 450 | 57 checks PASS | 0 错误 / 0 警告 |
-| 纯 SVG 技术讲解 | 1080×1920 | 30.00s | 900 | 56 checks PASS | 0 错误 / 0 警告 |
-| TechShort 品牌 Motion | 1920×1080 | 10.00s | 300 | 55 checks PASS | 0 错误 / 0 警告 |
+| BreezeKeys 产品宣传 | 1920×1080 | 15.00s | 450 | 60 checks PASS | 0 错误 / 0 警告 |
+| 纯 SVG 技术讲解 | 1080×1920 | 30.00s | 900 | 59 checks PASS | 0 错误 / 0 警告 |
+| TechShort 品牌 Motion | 1920×1080 | 10.00s | 300 | 58 checks PASS | 0 错误 / 0 警告 |
 
 三支 E2E 都在 Studio 内完成：Inspector 加关键帧、Curve lane 改 `x2`、Save As 后重开、
 Presets 面板应用「强调回弹」运动预设并一次撤销、Player 原生截图、queue/CLI 同帧对照、全片 MP4 探针，

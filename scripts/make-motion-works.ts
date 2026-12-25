@@ -59,8 +59,8 @@ function productSpec(): Record<string, unknown> {
   const letters = ["Q", "W", "E", "R", "T", "Y", "A", "S", "D", "F", "G", "H", "Z", "X", "C", "V", "B", "N"];
   for (let row = 0; row < 3; row += 1) {
     for (let col = 0; col < 6; col += 1) {
-      const x = 146 + col * 84;
-      const y = 556 + row * 66;
+      const x = 116 + col * 84;
+      const y = 540 + row * 66;
       keyboardKeys.push(node({
         id: `key-${row}-${col}`,
         type: "rect",
@@ -75,7 +75,7 @@ function productSpec(): Record<string, unknown> {
       }));
     }
   }
-  const signalPath = "M 390 536 C 560 500 700 470 900 420 C 1050 390 1140 360 1200 340 C 1290 300 1340 400 1380 526";
+  const signalPath = "M 360 520 C 540 486 700 466 900 420 C 1050 390 1140 360 1200 340 C 1290 300 1340 400 1380 526";
   const svg = SvgElementSchema.parse({
     id: "product-stage",
     type: "svg",
@@ -90,7 +90,7 @@ function productSpec(): Record<string, unknown> {
         id: "keyboard",
         type: "g",
         children: [
-          node({ id: "keyboard-body", type: "rect", geometry: { x: 120, y: 536, width: 540, height: 222, rx: 26 }, style: { fill: "#0f2029", stroke: "#8ee6c6", strokeWidth: 2, opacity: 1 } }),
+          node({ id: "keyboard-body", type: "rect", geometry: { x: 90, y: 520, width: 540, height: 222, rx: 26 }, style: { fill: "#0f2029", stroke: "#8ee6c6", strokeWidth: 2, opacity: 1 } }),
           ...keyboardKeys,
         ],
       }),
@@ -284,12 +284,18 @@ function technicalSpec(): Record<string, unknown> {
       // End the logo scene at 1:1 so the fade/slide seam into the network scene
       // has no 16.7% zoom pop; the mark still gets its close-up earlier.
       action.payload = { targetId: "icon-stage", zoom: 1.0 };
+      action.atFrame = 200;
+      action.durationFrames = 60;
     }
     if (action.id === "logo-build-camera-close") {
       // 2.2× on a morphing mark outran the keyframed follow and cropped the
       // outline at some frames; 1.9× keeps the subject inside the frame.
       action.payload = { targetId: "icon-stage", nodeId: "mark", zoom: 1.9 };
     }
+  }
+  // Extra tracking samples keep the close-up anchored to the morphing mark.
+  for (const at of [180]) {
+    spec.scenes[0].actions.push({ id: `logo-track-${at}`, kind: "camera", atFrame: at, durationFrames: 20, easing: "easeInOut", payload: { targetId: "icon-stage", nodeId: "mark", zoom: 1.9 } });
   }
   const technicalCamera = spec.scenes[2].actions.find((action: any) => action.kind === "camera");
   if (technicalCamera) technicalCamera.payload = { targetId: "composite-stage", zoom: 1.12 };
@@ -323,6 +329,27 @@ function technicalSpec(): Record<string, unknown> {
   for (const scene of spec.scenes) {
     for (const element of scene.elements) {
       if (element.type === "node") delete element.subtitle;
+    }
+  }
+  // Lower band strip: move it below the label cards so it no longer touches
+  // their bottom edge.
+  const compositeStage = spec.scenes[2].elements.find((element: any) => element.type === "svg");
+  const shiftBand = (list: any[]): void => {
+    for (const item of list) {
+      if (item.id === "band-rect-2" && item.geometry) item.geometry.y = Number(item.geometry.y ?? 0) + 60;
+      if (item.children) shiftBand(item.children);
+    }
+  };
+  shiftBand(compositeStage.nodes);
+  // The morph shape ends at 188; delay the existing wordmark/subtitle reveals
+  // slightly so type never sits under the shape.
+  const logoStage = spec.scenes[0].elements.find((element: any) => element.type === "svg");
+  for (const track of logoStage.tracks) {
+    if (track.id === "word-in") {
+      track.keyframes = [{ frame: 190, value: 0, easing: "easeInOut" }, { frame: 226, value: 1, easing: "easeInOut" }];
+    }
+    if (track.id === "sub-in") {
+      track.keyframes = [{ frame: 206, value: 0, easing: "easeInOut" }, { frame: 244, value: 0.8, easing: "easeInOut" }];
     }
   }
   spec.scenes[2].actions.push(
@@ -370,12 +397,16 @@ function brandSpec(): Record<string, unknown> {
         ],
       }),
       node({ id: "brand-title", type: "text", geometry: { x: 1040, y: 560, text: "TECHSHORT", fontSize: 76, fontWeight: 700, textAnchor: "start", letterSpacing: 8 }, style: { fill: "#f3f5f7", stroke: "none", strokeWidth: 1, opacity: 1 } }),
-      ...(["T", "E", "C", "H", "S", "H", "O", "R", "T"] as const).map((letter, index) => node({
-        id: `brand-letter-${index}`,
-        type: "text",
-        geometry: { x: 1040 + index * 56, y: 560, text: letter, fontSize: 74, fontWeight: 700, textAnchor: "middle" },
-        style: { fill: "#f3f5f7", stroke: "none", strokeWidth: 1, opacity: 0 },
-      })),
+      node({
+        id: "letters",
+        type: "g",
+        children: (["T", "E", "C", "H", "S", "H", "O", "R", "T"] as const).map((letter, index) => node({
+          id: `brand-letter-${index}`,
+          type: "text",
+          geometry: { x: 1040 + index * 56, y: 560, text: letter, fontSize: 74, fontWeight: 700, textAnchor: "middle" },
+          style: { fill: "#f3f5f7", stroke: "none", strokeWidth: 1, opacity: 0 },
+        })),
+      }),
       node({ id: "brand-tagline", type: "text", geometry: { x: 1044, y: 622, text: "BUILD · EXPLAIN · SHIP", fontSize: 24, fontWeight: 500, textAnchor: "start", letterSpacing: 6 }, style: { fill: "#8ee6c6", stroke: "none", strokeWidth: 1, opacity: 0 } }),
       node({ id: "brand-rule", type: "rect", geometry: { x: 1044, y: 662, width: 440, height: 3, rx: 1.5 }, style: { fill: "#ffd166", stroke: "none", strokeWidth: 1, opacity: 0 } }),
     ],
