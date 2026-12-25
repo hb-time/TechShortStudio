@@ -1,0 +1,110 @@
+{
+  "generatedAt": "2026-12-25T07:34:30.365Z",
+  "works": {
+    "product": {
+      "output": [
+        1920,
+        1080
+      ],
+      "frames": 450,
+      "scenes": [
+        {
+          "scene": "breeze-flow",
+          "frames": [
+            0,
+            449
+          ],
+          "cameraActions": 1,
+          "pathCameras": 1,
+          "maxPanPerFramePx": 11.1,
+          "maxPanFrame": 103,
+          "maxZoomStepPct": 0.6,
+          "maxZoomFrame": 25,
+          "boundaryJump": null
+        }
+      ]
+    },
+    "technical": {
+      "output": [
+        1080,
+        1920
+      ],
+      "frames": 900,
+      "scenes": [
+        {
+          "scene": "logo-build",
+          "frames": [
+            0,
+            299
+          ],
+          "cameraActions": 3,
+          "pathCameras": 0,
+          "maxPanPerFramePx": 7.3,
+          "maxPanFrame": 231,
+          "maxZoomStepPct": 2.3,
+          "maxZoomFrame": 231,
+          "boundaryJump": null
+        },
+        {
+          "scene": "network",
+          "frames": [
+            288,
+            587
+          ],
+          "cameraActions": 2,
+          "pathCameras": 0,
+          "maxPanPerFramePx": 0,
+          "maxPanFrame": 288,
+          "maxZoomStepPct": 0,
+          "maxZoomFrame": 288,
+          "boundaryJump": {
+            "dx": 0,
+            "dy": 0,
+            "dzPct": 0
+          }
+        },
+        {
+          "scene": "composite",
+          "frames": [
+            574,
+            899
+          ],
+          "cameraActions": 2,
+          "pathCameras": 0,
+          "maxPanPerFramePx": 0,
+          "maxPanFrame": 574,
+          "maxZoomStepPct": 0,
+          "maxZoomFrame": 574,
+          "boundaryJump": {
+            "dx": 0,
+            "dy": 0,
+            "dzPct": 0
+          }
+        }
+      ]
+    },
+    "brand": {
+      "output": [
+        1920,
+        1080
+      ],
+      "frames": 300,
+      "scenes": [
+        {
+          "scene": "brand-motion",
+          "frames": [
+            0,
+            299
+          ],
+          "cameraActions": 0,
+          "pathCameras": 0,
+          "maxPanPerFramePx": 0,
+          "maxPanFrame": 0,
+          "maxZoomStepPct": 0,
+          "maxZoomFrame": 0,
+          "boundaryJump": null
+        }
+      ]
+    }
+  }
+}

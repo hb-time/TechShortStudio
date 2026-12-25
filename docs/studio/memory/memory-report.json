@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-25T04:56:24.737Z",
+  "ranAt": "2026-12-25T07:09:19.629Z",
   "machine": {
     "platform": "win32",
     "arch": "x64",
@@ -18,37 +18,37 @@
     {
       "label": "baseline",
       "heapMb": 9.52,
-      "serverRssMb": 237.15,
-      "chromeRssMb": 327.83
+      "serverRssMb": 237.53,
+      "chromeRssMb": 329.95
     },
     {
       "label": "cycle-10",
       "heapMb": 11.56,
-      "serverRssMb": 152.53,
-      "chromeRssMb": 359.34
+      "serverRssMb": 148.9,
+      "chromeRssMb": 359.14
     },
     {
       "label": "cycle-20",
-      "heapMb": 11.51,
-      "serverRssMb": 156.87,
-      "chromeRssMb": 352.4
+      "heapMb": 11.58,
+      "serverRssMb": 158.18,
+      "chromeRssMb": 352.27
     },
     {
       "label": "cycle-30",
-      "heapMb": 11.71,
-      "serverRssMb": 166.51,
-      "chromeRssMb": 354.46
+      "heapMb": 11.72,
+      "serverRssMb": 160.34,
+      "chromeRssMb": 354.72
     },
     {
       "label": "end",
       "heapMb": 11.71,
-      "serverRssMb": 166.54,
-      "chromeRssMb": 354.39
+      "serverRssMb": 160.38,
+      "chromeRssMb": 354.44
     }
   ],
   "heapTrendMb": 2.19,
-  "chromePeakMb": 359.34,
-  "chromeDeltaMb": 178.75,
+  "chromePeakMb": 359.14,
+  "chromeDeltaMb": 178.06,
   "threshold": {
     "maxHeapGrowthMb": 16,
     "maxChromeGrowthMb": 512

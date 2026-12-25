@@ -1,0 +1,9 @@
+{
+    "commit":  "2ea1a033132d90d1e5c73cc76a39948351730065",
+    "ffmpeg":  "ffmpeg version 7.0-essentials_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg developers",
+    "chromium":  "121.0.6167.57",
+    "node":  "v24.24.0",
+    "branch":  "master",
+    "npm":  "11.12.0",
+    "os":  "10.0.26300"
+}

@@ -1,0 +1,411 @@
+# FINAL ACCEPTANCE｜TechShortStudio 发布前独立复盘
+
+日期：2026-12-25（本机）
+角色：独立 QA / 代码审查 / Motion Design 评审
+机器可读矩阵：[`docs/studio/qa/acceptance-matrix.json`](./qa/acceptance-matrix.json)
+本报告不复用此前的自评、测试数量或功能说明作为当前结论；所有 PASS 都要求能在本仓库当前树上复现。
+
+---
+
+## 1. 验收基线
+
+| 项 | 值 |
+|---|---|
+| 分支 / commit | `master` / `2ea1a033132d90d1e5c73cc76a39948351730065`（`2ea1a03`） |
+| 验收开始时工作区 | clean |
+| 版本 | `techshort-engine@3.0.0` |
+| Node / npm | v24.24.0 / 11.12.0 |
+| OS | Windows 11 10.0.26300 x64 |
+| Chromium | 121.0.6167.57 |
+| ffmpeg | 7.0-essentials_build（ffprobe 同版本） |
+| 远端 | `git@github.com:hb-time/TechShortStudio.git`（public） |
+| 远端 CI | run `51739095521`，headSha 精确为 `2ea1a03`，conclusion `success` |
+| 依赖 | lockfile 存在；`npm ls --depth=0` 无缺失；Remotion 4.0.551 / React 19.3.1 / zod 4.6.7 / Playwright 1.66.1 |
+| 验收结束时工作区 | 仅被本轮审计产物修改（`docs/studio/qa/**`、`scripts/qa-motion-metrics.ts`、`studio/e2e/qaBlank.e2e.ts`、重跑后的 docs 证据）；未提交、未推送、未打 tag |
+
+> 代码/数据基线是 `2ea1a03`。本报告新增的审计文件本身不参与“当前版本”判定；clean install 验证是在 `git worktree add --detach 2ea1a03` 的干净树中完成的。
+
+---
+
+## 2. 三个独立结论
+
+| 结论 | 判定 | 具体阻断条件 |
+|---|---|---|
+| **本地稳定版** | **NO-GO** | P0-1 跟踪指标不成立（实测 74.5–88px，不是 2px）；P0-2 三支成片题材未按本轮要求交付；P1-1 MP4 与 Player/spec 存在系统性色阶偏移；P1-2 渲染超时缺失；P2-3 `studio:e2e` 命令在 208 检查后不退出 |
+| **远端发行版** | **NO-GO** | 上述内容/跟踪阻断；已提交证据中存在本机绝对路径；远端 CI 虽绿但不覆盖 `studio:e2e` / release / perf / 三支 Motion E2E；未打 tag、未生成发布物 |
+| **专业 Motion Design 工作台** | **NO-GO** | 技术片不是 HTTPS 片；产品片缺 BLE、ESP32-C3、目标切换；品牌片没有用新 Stagger 实际编排并保存；Stagger 无预览/跨组/起始帧/自定义顺序；预设参数表单与跟踪/色彩缺陷 |
+
+这不是“测试全绿所以 GO”。本轮所有单项检查（见 §4）确实通过，但核心 P0 验收项与交付物不成立，所以按既定纪律必须 NO-GO。
+
+---
+
+## 3. 需求追踪矩阵（摘要）
+
+完整 51 项见 `acceptance-matrix.json`。状态含义：PASS / FAIL / PARTIAL / BLOCKED / NOT IMPLEMENTED。
+
+### 3.1 已实现且已验证（PASS）
+
+- Player → VideoSpec → Remotion PNG/MP4；preflight 真正启动浏览器、检查 ffmpeg/ffprobe/磁盘/网络/资源（`studio30` 76 检查、`ci-render` 14 检查）。
+- 字幕/音乐/旁白左裁、camera path 中间帧、Undo/Redo、保存重开（`editing` 129 检查、`studio30` 76 检查）。
+- JSON 0.3 合法编辑 → Undo/Redo → 保存重开 → 导出；素材快照 A/B/C 与重试复用提交时快照（`studio:e2e` 208、`release` 30）。
+- ENOSPC、statfs EACCES、非法 Chromium 路径、浏览器启动失败、探针异常均返回结构化诊断（`tests/renderPreflight.test.ts` 8 项）。
+- 独立原生 SVG 像素参照 9 个语义用例 + 1 个中间插值帧：8 项 mean 0–1.17、max ≤3；mask 边缘 AA max 74（1.5%）；未放宽阈值、未删失败用例（`docs/studio/svg-reference/`）。
+- 历史语义：group opacity、`visible=false`、polyline、trimOffset、mask/clipPath、非缩放描边、gradient、text-anchor。
+- 60s / 129 元素性能：打开 576ms、缩放 550ms、12 选 449ms、拖动 308ms、保存 4ms、27.0fps。
+- 60s / 101 节点 / 300 轨道 / 801 关键帧：打开 945ms、最差 seek 24ms、26.2fps、加关键帧 251ms、保存 91ms。
+- 30 次删除 clip + Undo + 每 5 次重开 + 深 seek：heap 9.52→11.72MB（+2.19，阈值 16），chrome 峰值 359.14MB，server RSS 237.5→160.4MB。
+- Stagger（选中组的直接子节点）：属性 opacity/y/scaleX，4 种顺序，时长/间隔，冲突/越界/空选区拒绝，一条命令一次 Undo，产物是普通可编辑 SvgTrack。产品 37 轨、技术 3 轨、品牌 9 轨，空白工程实际 8 轨并一次撤销。
+- 曲线数值输入与控制柄同步、spring 关键帧、defs 实时求值：既有 E2E 复跑通过。
+- 空白工程：UI 新建项目 → 上传 SVG（9 节点）→ 组 Stagger → x 关键帧 + curve x2=0.22 → preset + Undo → 文本编辑 → 保存/重载/重开 → 队列渲染 30 帧 1080×1920 H.264；25 项检查通过。
+- 安全边界：路径遍历、绝对路径、符号链接、SVG script/事件/外部 href、上传 20MB、JSON 4MB、API token/Origin 均有实现与检查；未发现密钥。
+- 干净环境：`2ea1a03` worktree 中 `npm ci` 425 包 28s → build 2.52s → `studio:ci-render` 14/14。
+- 三支 MP4：product 1920×1080/450f、technical 1080×1920/900f、brand 1920×1080/300f，H.264/AAC，`decode.ok=true`；重跑后 SHA-256 与 `provenance.json` 完全一致（byte-identical）。
+
+### 3.2 已实现但未验证 / 仅有部分证据（PARTIAL）
+
+| 项 | 缺口 |
+|---|---|
+| 旧版迁移 | 引擎 `compileSpec` 迁移 0.1/0.2；但 `openProject` 返回的 spec 仍是 0.2，Studio 保存也保留 0.2，没有“打开即升级到 0.3” |
+| 全浏览器 | Chromium/Edge/Firefox/headless WebKit 有检查；**Safari 真机 / iOS 触控与音频 BLOCKED**，未用 headless WebKit 冒充 |
+| 技术片构图修复 | 大形状不再压字（字标 f190 后出现）成立；但 f150 字幕盒压到 `#1 PATH` 卡上边缘，f150/f190 的 `#2 KEYS` 被 1.9× 近景裁掉 |
+| `#1 GROUP` 与组带 | f620/f860 抽样看已分离；但 `review.json` 自己的 `noAccidentalCrop` 又说 f860 组带穿过卡片，文字自相矛盾，缺少数值包围盒证据 |
+| 产品字幕/键盘 | 字幕不再压键盘；但键盘左列/左侧圆角在 f280–f430 被裁，HID 面板在 f360/f430 压住 Device A 左缘与 `#3` 排名 |
+| Stagger 能力 | 组子节点级已可用；应用前预览、跨组/任意多选、起始帧输入、逐节点自定义顺序 **未实现** |
+| 曲线批量/spring | 既有实现有检查；本轮未重新审查“多选混合态 UI”和“spring 实时反馈”的交互完整性 |
+| 预设参数表单 | 预设卡片参数固定，应用后才能改关键帧；应用前不可编辑 |
+| 素材快照完整性 | capture 阶段内容寻址很强；但 `hasSnapshot` 复核只比对文件大小，不比 hash；同尺寸篡改可通过 |
+| 缓存回收 | `gc` 返回 `overCapBytes` 但不驱逐被引用快照；长期任务可能无界增长 |
+| 全量编辑矩阵 | 空白工程只覆盖 F1 子集；多选/分组/锁定/复制删除/图层顺序/音频/镜头/遮罩/描边/渐变/转场/spring 由既有 demo-project E2E 覆盖，未全部从空白工程重走 |
+
+### 3.3 未实现 / 明确失败（FAIL / NOT IMPLEMENTED）
+
+| 项 | 证据 |
+|---|---|
+| **持续跟踪 ≤2px@1080p** | 独立像素测量 f180/190/200 = 74.5/82.5/88.0px；内置 audit 报 0，因为 audit 与相机共用“未形变”包围盒 |
+| 8px 负对照 | PASS：平移 +8px 后检测器报 8.0px（说明 2px 可分辨） |
+| 渲染超时 watchdog | 只有手动 cancel/aborted；无自动超时/诊断 |
+| 产品片 BLE / ESP32-C3 / 目标切换 | 规格只有 `ESP32`、`Wi-Fi`、A/B/C 一次选 B；无 BLE、无 C3、无 A→B 切换 |
+| HTTPS 技术片 | 技术片是 “SIGNAL ROUTING” SVG Motion（logo-build/network/composite），没有 HTTPS/DNS/TCP/TLS/加密请求响应 |
+| 品牌片新 Stagger 编排 | `final-video-spec.json` 中 stagger 轨 0；字母动画来自生成器，E2E 只是应用后撤销 |
+| 连续正常速度观看 | **BLOCKED**：本环境无视频播放；只用 0.5s/1s 接触表 + 全分辨率关键帧 + 密集静帧，不能冒充完整播放 |
+| Safari/iOS 真机 | BLOCKED（无设备） |
+| 本机绝对路径清理 | FAIL：`docs/studio/browser-smoke-chromium.json` 含 `C:\Users\<user>\...`，多个 summary 含 `D:\Project\<repo>\...` |
+| `studio:e2e` 命令可完成 | FAIL(命令层)：208 PASS 后进程 957s 不退出；第二次空闲运行 >13min 仍不退出；`editing` 单独 129 PASS |
+
+---
+
+## 4. 本轮实际执行的测试（同一棵树）
+
+| 套件 | 结果 | 状态 | 日志 |
+|---|---|---|---|
+| `npx vitest run` | 36 files / **284 tests** | PASS | `qa/logs/unit.log` |
+| `npx tsc --noEmit` | exit 0 | PASS | `qa/logs/tsc.log` |
+| `npm run lint` | exit 0 | PASS | `qa/logs/lint.log` |
+| `npm run format:check` | exit 0（306 tracked text files） | PASS | `qa/logs/format.log` |
+| `npm run studio:svg-e2e` | **80** checks | PASS | `qa/logs/svg-e2e.log` |
+| `npm run studio:svg-feature` | **40** checks | PASS | `qa/logs/svg-feature.log` |
+| `npm run studio:e2e` | 208 checks 打印 PASS，随后进程不退出；`editing` 未启动 | **PARTIAL** | `qa/logs/studio-e2e-hung.log` |
+| `npx tsx studio/e2e/editing.e2e.ts` | **129** checks | PASS | `qa/logs/editing-alone.log` |
+| `npm run studio:acceptance` | **76** checks | PASS | `qa/logs/acceptance.log` |
+| `npm run studio:release` | **30** checks | PASS | `qa/logs/release.log` |
+| `npm run studio:ci-render` | **14** checks | PASS | `qa/logs/ci-render.log` |
+| `npm run studio:scroll-action` | **8** checks | PASS | `qa/logs/scroll-action.log` |
+| `npm run studio:perf` | **12** checks（27.0fps） | PASS | `qa/logs/perf.log` |
+| `npm run studio:svg-perf` | **10** checks（26.2fps） | PASS | `qa/logs/svg-perf.log` |
+| `npm run studio:motion:product` | **60** checks；MP4 哈希不变 | PASS | `qa/logs/motion-product.log` |
+| `npm run studio:motion:technical` | **59** checks；MP4 哈希不变 | PASS | `qa/logs/motion-technical.log` |
+| `npm run studio:motion:brand` | **58** checks；MP4 哈希不变 | PASS | `qa/logs/motion-brand.log` |
+| `scripts/svg-pixel-reference.ts` | 9 用例 + 插值帧 | PASS | `qa/logs/svg-reference.log` |
+| `npm run studio:memory` | heap +2.19MB / chrome 峰值 359.14MB | PASS | `qa/logs/memory.log` |
+| `studio/e2e/qaBlank.e2e.ts` | **25** checks；30f MP4 | PASS | `qa/logs/blank-project.log` |
+| 干净 worktree `npm ci` + build + ci-render | 425 包 / 28s；14/14 | PASS | `qa/clean-env/`、`qa/clean-install-cirender.json` |
+
+> 说明：`studio:e2e` 的 208 项检查本身是真实通过的；失败的是“命令能在合理时间内退出/继续”。这不是把检查判失败，而是把可用的回归门禁判 PARTIAL。
+
+### 4.1 远端 CI（精确 commit）
+
+`gh run view 51739095521`：4 个 job 全绿（check 20、check 24、studio-smoke、studio-render），包含 `npm ci`、typecheck、lint、format、284 单测、validate、design lint、build、smoke、ci-render、acceptance、svg-demos、svg-e2e、svg-perf。
+
+**但远端 CI 不覆盖**：`studio:e2e` 208+129、`studio:release`、`studio:perf`、三支 Motion E2E、浏览器矩阵中的 Firefox/WebKit 全量。因此不能拿它当“全链路已验收”，只能当“核心 CI 绿”。
+
+---
+
+## 5. 独立代码与架构复查
+
+### 5.1 数据源一致性
+
+- Player、时间轴、Inspector、JSON、保存、queue、CLI 都走同一个 `compileSpec` + `VideoSpec`；保存后的 `final-video-spec.json` 就是 queue/CLI 渲染的同一份 spec，没有“导出另一份数据”。
+- `studio:e2e` 的 Player 反序 seek、queue 两次 still 哈希、queue vs CLI 解码像素一致提供了同帧证据。
+- `openProject` 的 spec 没有先 `migrateSpec`，旧版本会以 0.2 保存在 Studio 中；编译时间轴会迁移，但保存版本不升级（P2-4）。
+
+### 5.2 历史缺陷修复核验
+
+| 缺陷 | 结果 | 证据 |
+|---|---|---|
+| JSON 0.3 应用/撤销/保存重开/导出 | PASS | `studio:e2e` 208；`qa-blank` 25 |
+| 素材不可变快照 + 重试 | PASS（capture 内容寻址；复核仅 size，PARTIAL） | `release` 30；`assetSnapshots.ts` |
+| `visibility=false` | PASS | 单测 + 原生参照 |
+| polyline 不闭合 | PASS | 原生参照 max 3 |
+| group opacity 写到 `<g>` | PASS | 原生参照 mean 0.58 |
+| trimOffset 平移可视窗口 | PASS | 原生参照 0.00 |
+| mask / clipPath | PASS | 原生参照（mask 边缘 AA 1.5%） |
+| 预检 ENOSPC/EACCES/非法 Chromium/启动失败 | PASS | 8 单测 |
+| 渲染超时 | **NOT IMPLEMENTED** | 仅 cancel |
+
+### 5.3 新发现（本轮最重要的两条）
+
+#### P0-1：相机跟踪的包围盒只算“未形变几何”，audit 自证 0px
+
+`src/svg/evaluate.ts` 的 `nodeLocalBounds(path)` 使用 `geometry.d`，`svgWorldRect` 与 `motion-audit` 都调用它；渲染器却用 `nodeMorphData()` 画 morph 后的路径。
+
+- 技术片 `mark`：基础六边形中心 local (60,60)，morph 后盾形中心 (60,70)；icon `scaleX/scaleY` 在 f172–205 从 4 增到 4.8。
+- 因此可见盾形中心比相机锚点低 `10 × scale × 1.9 = 76–91px`。
+- 独立像素测量（最大亮连通域 bbox 中心 vs 画面中心）：
+
+| 帧 | 内置 audit | 独立像素 dy | 结论 |
+|---|---|---|---|
+| f180 | 0.00px | **74.5px** | FAIL |
+| f190 | 0.00px | **82.5px** | FAIL |
+| f200 | 0.00px | **88.0px**（x 被进入的字标污染，纵向仍可靠） | FAIL |
+
+- 8px 负对照：f180 整体右移 8px，检测器从 -0.5 → +7.5，读数 **8.0px**，证明 2px 阈值可分辨。
+- 同一缺陷影响编辑器：`svgNodeBoxes` 对 morph/trim 节点使用基础几何，点击可见盾形下半部可能选不中；group 包围盒用 `basePose(child)`，忽略子节点 x/y/scale 轨道。这是 P1 的编辑命中问题，与 P0-1 同根。
+- `motion-audit` 还只读取 `payload.targetId + payload.nodeId`：产品片的 4 步 `path[]` 相机被完全跳过（0 个被审计跟踪节点）；品牌片无 camera action（`review.json` 的 “camera follows at 1.06” 没有数据依据）。
+
+证据：[`qa/anchor-independent.json`](./qa/anchor-independent.json)、`qa/anchor/frame-180/190/200.png`、`qa/anchor/frame-180-shift8.png`。
+
+#### P1-1：MP4 色阶与 Player/spec 不一致
+
+同一帧 MP4 vs spec PNG：
+
+```
+spec 背景 (7,18,22) → mp4 (2,15,19)
+mean diff 9.8–10.3，86–91% 像素 >6，SSIM 0.9586–0.9824
+ffprobe color_range=tv / bt709
+```
+
+`renderQueue.ts` 与 `scripts/render.ts` 的 `ffmpegOverride` 加了 `-color_range tv -colorspace bt709`，但没有把 full-range RGB 显式转到 limited YUV。结果三支成片都比 Player 暗 3–5 级。`review.json` 把这些 SSIM 当作“正常编码差异”，没有诊断；这属于交付画质问题，不是审美分。
+
+### 5.4 资源释放、异步、路径与安全
+
+- **P1-3**：`StudioServerHandle.close()` 只调用 `server.close()`，没有 `closeAllConnections()`/超时。`studio:e2e` 打印 208 PASS 后进程 957s 不退，第二次 >13min；端口已关闭但 `handle.close()` 的 Promise 一直 pending。修复：先 `closeAllConnections()`（或 grace 后强关）+ 超时，测试 harness 在打印 PASS 后 `process.exit(0)`。
+- **P2-1**：快照 `hasSnapshot` 首次验证后只比 size，不比 hash，同尺寸篡改可通过。
+- **P2-2**：`gc` 计算 `overCapBytes` 但不驱逐 referenced snapshot，磁盘可无界增长。
+- **P2-3**：已提交的 `browser-smoke-chromium.json` / `studio30-summary.json` 含本机绝对路径。无密钥、无凭证。
+- 安全路径：`resolveInside` 拒绝绝对路径、`..`、NUL、符号链接逃逸、非白名单前缀；SVG import 拒绝 script/style/foreignObject/iframe/animate/use/image/filter/href，DOCTYPE/ENTITY/CDATA；上传 20MB、JSON 4MB；API token + Origin；均 PASS。
+- 异步/缓存：`ensureBundle` 失败会删除缓存 Promise；快照 copy 后重算 hash 能拒绝 copy 期间的素材竞态；这两点 PASS。`waveformCache` 无上限、缩略图无 GC/超时是 P3。
+- 未实现入口：没有假进度；preflight 的 `BLOCKED/NEEDS_SETUP` 明确；HID 面板 `synthetic:true` 且标“演示界面”。没有发现静默失败冒充成功。
+
+---
+
+## 6. 从空白工程的实际生产流程
+
+脚本：[`studio/e2e/qaBlank.e2e.ts`](../e2e/qaBlank.e2e.ts)（本轮新增审计 harness；真实 UI + 真实 server + 真实 queue）。产物：[`docs/studio/qa/`](./)。
+
+实际步骤与检查（25/25 PASS）：
+
+1. **新建**：UI “新建项目” → id `qa-blank-flow`，template `mechanism`，topic 自填；2 个场景、1080×1920。
+2. **上传 SVG**：`complex-icon.svg` → 自动插入 native svg；9 个可编辑节点；`clipPath`、`url(#gradient)` 保留。
+3. **选中组 + Stagger**：`e2eRoot`（8 子节点）→ 应用 opacity stagger → 8 条普通轨道、每个子节点起始帧不同；**一次 Ctrl+Z 全部移除**。
+4. **关键帧 + 曲线**：`e2eDot` x 关键帧 → Curve lane 把 x2 改为 0.22，JSON 持久化。
+5. **预设 + 撤销**：`e2eDot` 应用 overshoot → 2 条可编辑 scaleX/scaleY 轨道、3 个关键帧带 bezier；一次 Ctrl+Z 全部移除。
+6. **文本**：`e2eText` 改为 `QA BLANK VECTOR`，写入 `geometry.text`。
+7. **保存/重载/重开**：保存 → reload → 从项目卡重开；关键帧、curve、文本全部保留。
+8. **真实导出**：queue 渲染 30 帧 1080×1920 H.264，ffprobe 校验 codec/尺寸/帧数；`blank-clip.mp4` 归档。
+9. 全程 0 page error。
+
+**未从空白工程重走**：多选/分组/锁定/复制删除/图层顺序/音频/镜头/遮罩/描边/渐变/转场/spring。这些在 `editing` 129 与 `svg-e2e` 80 中有真实 UI 检查，但属于 demo-project 路径，所以矩阵记为 PARTIAL。
+
+---
+
+## 7. Motion Design 专项复查
+
+### 7.1 观看条件（必须先声明）
+
+**完整正常速度观看：BLOCKED。** 本环境没有视频播放器，无法以 30fps 连续观看。实际使用：
+
+- 0.5s（技术）/1s（产品）/0.5s（品牌）接触表；
+- 全分辨率关键帧（`keyframe-*.png`、`review-frames/*-spec.png`）；
+- 交付 MP4 的逐帧解码 + 独立像素跟踪；
+- 0.5s 密集帧检查遮挡。
+
+因此下面的审美评分是“静帧 + 时间码证据”的**暂定分**，不能冒充完整播放评审；技术要求与题材要求不受此限制。
+
+### 7.2 独立评分（目标 ≥8）
+
+| 片 | 构图 | 统一性 | 叙事 | 节奏 | 运动 | 结论 |
+|---|---|---|---|---|---|---|
+| 产品 15s | **6** | 9 | **5** | **7** | **7** | 4 项未达 8 |
+| 技术 30s | 8 | 8 | **4** | **7** | **4** | 3 项未达 8 |
+| 品牌 10s | 8 | 9 | **6** | **6** | 8 | 2 项未达 8 |
+
+现有 `review.json` 的自评是 8/9/9/8/8、9/8/9/8/8、9/9/8/9/8。我没有修改它；下面的差异是独立判断。
+
+#### 产品片
+
+- **构图 6**：f280（9.33s）键盘左列 Q 与左圆角在画外；f360/f430（12–14.33s）HID 面板压住 Device A 左缘与 `#3` 排名；上半画面大量空区，主体集中在下半与右侧。字幕带本身已不再压键盘。
+- **统一性 9**：同一 clean-dark 表面、琥珀强调、ESP32/Wi-Fi 同一卡框、A/B/C 同一节点卡。
+- **叙事 5（对 brief）**：只有 keyboard → ESP32(HID) → Wi-Fi → 选 B → B 已接收；**没有 BLE、没有 ESP32-C3、没有 A→B 切换**。若只看交付的故事，约 7；对 brief 是 5。
+- **节奏 7**：78/78/80/84 步；9–14s 基本是同一 tableau 加状态文字；结尾 54 帧保持。
+- **运动 7**：信号点 f96 早于 Wi-Fi 卡完成 reveal（f104–128，自评已承认）；相机 max pan 11.1px/frame@1920（独立 `camera-metrics`）。
+- **改进时间段**：f280 重排键盘留出左安全区；f360–430 把 HID 面板移到 A 卡上方或缩窄，保证 A 的 `#3` 可见；补 BLE/C3/切换。
+
+#### 技术片
+
+- **构图 8**：f190/f420/f620/f860 竖屏重心稳定，字标在形变后出现；扣分：f150 字幕盒压 `#1 PATH` 上边缘，f150/f190 `#2 KEYS` 被 1.9× 近景裁掉。
+- **统一性 8**：三场同一 palette/卡框/描边；network 场信息密度更高。
+- **叙事 4（对 brief）**：不是 HTTPS 片；没有 DNS→TCP→TLS→加密请求/响应。片内 “SIGNAL ROUTING” 自身讲得清楚（约 8），但对 brief 是 4。0–4s 是 logo draw，违反 0–2s 先给结果/矛盾的规则。
+- **节奏 7**：300/300/326；20–28s composite 基本保持；4s logo build 偏慢。
+- **运动 4**：f180/190/200 的可见主体偏离相机锚点 **74.5/82.5/88.0px**，不是 0；内置 audit 的 0px 是自证。释放段峰值 2.3%/帧、从 0 速度起步，这一点可接受；场景边界 0 跳变。
+- **改进时间段**：f150–200 重排 group 卡与字幕；f0–120 换 hook；整片换 HTTPS 题材；修包围盒后重测 ≤2px。
+
+#### 品牌片
+
+- **构图 8**：左 mark/右 wordmark 平衡；f240 字幕盒与 VECTOR 卡下圆角接触约 2px。
+- **统一性 9**：mint/amber、halo、卡框一致。
+- **叙事 6**：draw → morph → letters → tagline；VECTOR/MOTION 只是标签，10s 内没有演示；只有 f220 一条字幕，且重复 wordmark。
+- **节奏 6**：0–4s 一个慢 morph，信息增量低；5–7s 字母；7–10s 保持。
+- **运动 8**：morph 平滑；字母视觉上是 6 帧步进，但**不是 Studio Stagger**；`final-video-spec.json` 中 stagger 轨为 0；也没有 camera action（自评 “camera follows at 1.06” 无依据）。
+- **改进时间段**：0–4s 增加一次有意义的状态变化；用 Studio Stagger 重新编排并保存；f220 字幕改写为不重复品牌名的信息。
+
+### 7.3 三处指定构图复核
+
+| 项 | 结果 |
+|---|---|
+| 技术片 f110–180 大形状压字 | 大形状不再压字（字标 f190 后出现）；但 f150 字幕/`#1 PATH` 接触，`#2 KEYS` 被近景裁掉 → **PARTIAL** |
+| `#1 GROUP` 与组带接触 | f620/f860 抽样已分离；但 `review.json` 的 `noAccidentalCrop` 说 f860 仍穿过，证据矛盾，缺数值 → **PARTIAL** |
+| 产品字幕与键盘圆角 | 字幕不再接触键盘；但键盘左列被裁、HID 面板压 A 卡 → **PARTIAL** |
+
+---
+
+## 8. 三支成片的产物核验
+
+| 片 | 规格 | 帧 | 音频 | 解码 | SHA-256 vs provenance |
+|---|---|---|---|---|---|
+| product | 1920×1080 @30 | 450 | AAC 48kHz | `decode.ok=true` | 一致（重跑后 byte-identical） |
+| technical | 1080×1920 @30 | 900 | AAC 48kHz | `decode.ok=true` | 一致 |
+| brand | 1920×1080 @30 | 300 | AAC 48kHz | `decode.ok=true` | 一致 |
+
+- 重跑三支 Motion E2E 后，三个 MP4 的 SHA-256 与 `provenance.json` **完全相同**，这是强可复现证据。
+- `provenance.json` 固定代码 commit `39ab769`（films 生成时的树），`dirty=false`；`2ea1a03` 只是随后补的 provenance 文档提交。
+- Player/queue/CLI：Player 反序 seek 同帧、queue 两次 still 哈希相同、queue vs CLI 解码像素相同；但 **Player/spec 与最终 MP4 存在 P1-1 的色阶差**，不属于“编码噪声”。
+
+---
+
+## 9. 性能与内存（本轮实测）
+
+| 项 | 值 |
+|---|---|
+| 60s/129 元素打开 | 576ms |
+| 时间轴缩放 | 550ms |
+| 12 元素多选 | 449ms |
+| 多元素拖动 | 308ms |
+| 保存 | 4ms |
+| 播放 | 27.0fps（3s 前进 89 帧） |
+| 101 节点/300 轨道/801 关键帧打开 | 945ms |
+| 最差 seek | 24ms（3/24/10/19/9/18） |
+| 播放 | 26.2fps |
+| 加关键帧 | 251ms |
+| 保存 | 91ms |
+| 30 次编辑/撤销/重开 | heap 9.52→11.72MB（+2.19）；chrome 峰值 359.14MB；server RSS 237.5→160.4MB |
+
+没有用降对象/降分辨率掩盖；阈值沿用既有（heap 16MB、chrome 512MB）。局限：chrome 为进程工作集之和，非 PSS；内存编辑只覆盖“删除 camera clip + Undo”。
+
+---
+
+## 10. P0/P1/P2 缺陷表（完整 12 项见 matrix）
+
+| ID | 级别 | 问题 | 预期 / 实际 | 根因 | 建议 |
+|---|---|---|---|---|---|
+| P0-1 | P0 | 相机/跟踪包围盒忽略 morph/trim；audit 自证 0px | 2px / 74.5–88px | `nodeLocalBounds` 用 `geometry.d` | 用求值后的可视包围盒（morph/trim/子节点 pose）做相机、hit-test、audit |
+| P0-2 | P0 | 三支题材未交付 | brief / 实际题材 | 范围未执行 | 重做 HTTPS、BLE/C3/切换、品牌 Stagger |
+| P1-1 | P1 | MP4 色阶暗 3–5 级 | 与 Player 一致 / SSIM 0.96 | `-color_range tv` 未转换 | 显式 full→limited 或去掉 tag；加解码电平断言 |
+| P1-2 | P1 | 无渲染超时 | 自动超时+诊断 / 只能 cancel | 未实现 | 加 timeout+abort+重试 |
+| P1-3 | P1 | server close 可永久挂起 | 正常退出 / 957s+ | `server.close()` 无 closeAllConnections | 强制关连接 + 超时 + harness exit |
+| P1-4 | P1 | review 过度宣称、无 audit 归档 | 可复现证据 / 0px、brand camera、矛盾文本 | 手写 review 未跑 audit | 归档 motion-audit，分数与证据绑定 |
+| P1-5 | P1 | 产品/技术构图裁切与遮挡 | 无意外裁切 / 键盘左列、A 卡、#2 KEYS、字幕压卡 | 取景与 HUD 未重排 | 重排或显式标记有意叠层 |
+| P2-1 | P2 | 快照复核只比 size | hash 不符即拒绝 / 同尺寸可过 | `hasSnapshot` 用 size | 比 hash |
+| P2-2 | P2 | GC 上限只报告 | 有界 / 不驱逐 | referenced 永不删 | 保留上限或阻塞告警 |
+| P2-3 | P2 | docs 泄漏本机绝对路径 | 相对路径 / C:\Users、D:\Project | 原样写诊断 | 写入时脱敏 |
+| P2-4 | P2 | 旧项目不在 Studio 升级 | 打开即 0.3 / 停留 0.2 | openProject 未 migrate | 解析前 migrate |
+| P2-5 | P2 | 小性能/资源项 | 单次 compile、 bounded cache / 双 compile、无界 waveform、缩略图无 GC | 代码细节 | 复用结果、限缓存 |
+
+---
+
+## 11. 测试真实性
+
+| 类型 | 内容 |
+|---|---|
+| **真实端到端（真实 UI + server + queue + ffprobe/解码）** | `studio:e2e` 208（检查层面）、`editing` 129、`studio30` 76、`svg-e2e` 80、`svg-feature` 40、`release` 30、`ci-render` 14、`scroll` 8、`perf` 12、`svg-perf` 10、三支 Motion 60/59/58、`qa-blank` 25 |
+| **单元/集成（无浏览器或只测模块）** | 284 vitest：schema/migration、SVG 语义、预检故障注入、素材快照、版本、音频等 |
+| **真实 Chromium 但合成图形** | `svg-pixel-reference` 9+1：验证求值器 vs 原生 SVG，不是成片 |
+| **模拟/采样** | 内存探针（真实 CDP + 合成 60s 工程）、design lint、抽帧 + SSIM |
+| **无法验证** | 正常速度连续观看；Safari/iOS 真机；远端 CI 的 motion/release/perf 覆盖；chrome PSS；显示器色彩管理 |
+
+`review.json` 的分数由人工填写，E2E 只校验“分数 ≥8、帧号一致、理由 ≥40 字”，不能证明评审者真的连续看过；因此本轮没有把它当作观看证据。
+
+---
+
+## 12. 对上轮结论的修正
+
+| 上轮说法 | 本轮修正 |
+|---|---|
+| 技术片稳定跟踪段 **0px 锚点误差**、≤2px 目标达成 | **不成立**。可见主体在 f180/190/200 偏离 74.5/82.5/88.0px；0px 来自与相机共用的未形变包围盒。8px 负对照本身 PASS（8.0px）。 |
+| 品牌片 “camera follows the mark at 1.06，无 audit flags” | 品牌 spec 无任何 camera action；也没有归档的 audit 输出。 |
+| 品牌片 “nine-letter stagger 150–206” 使用了新 Stagger | 视觉上有 6 帧步进，但来自生成器；最终 spec 的 stagger 轨为 0；新 Stagger 只被应用后撤销。 |
+| 三支作品已按修正规格重渲染 | 画质/确定性为真（哈希 byte-identical）；但**题材规格**仍不是本轮要求：无 HTTPS、无 BLE/C3/切换、品牌非 Stagger 编排。 |
+| 产品片 “no broadcast implication / no text is cut” | 单目标语义成立；但键盘左列被裁、HID 面板压 A 卡 `#3`，属于未记录的裁切/叠层。 |
+| `#1 GROUP` 已离开组带 | f620/f860 抽样看已分离；但 review 文本自相矛盾，不能作为“已数值验证”的证据。 |
+| 远端 CI BLOCKED / 无证据 | 现在有精确 commit 的绿色 run `51739095521`；但覆盖不全（无 studio:e2e/release/perf/motion），不能当全链路 CI。 |
+| 全量回归全绿 | 所有**单项检查**通过；但 `studio:e2e` 命令在 208 PASS 后不退出，第二次空闲运行 >13min。全量门禁判 PARTIAL。 |
+| MP4 与 spec 的 SSIM 0.96–0.98 只是编码差异 | 实际是系统性色阶偏移（背景 7,18,22 → 2,15,19；86–91% 像素 >6）。 |
+
+---
+
+## 13. 还差什么（按优先级）
+
+1. **重做技术片**：30s/1080×1920，HTTPS 冷连接 → DNS → TCP → TLS → 加密请求/响应；0–2s 给结果/矛盾，不要 logo 开场；以真实 9:16 重排。
+2. **产品片补 BLE / ESP32-C3 / 目标切换**：键盘 → BLE → C3 → Wi-Fi → 选中 → A→B 切换 → 只向活动目标发 HID；同时修键盘裁切与 HID/A 遮挡。
+3. **品牌片用 Studio Stagger 实际编排并保存**：不只要 E2E 应用/撤销；最终 `final-video-spec.json` 必须含可编辑 stagger 轨，最好再导出一次。
+4. **修可视包围盒**：morph/trim/子节点 pose 进入相机、hit-test、audit；用独立像素/负对照复测 ≤2px；归档 `motion-audit.json`。
+5. **修色阶**：full→limited 显式转换或去掉 `-color_range tv`；ci-render 加“MP4 解码背景电平 vs spec”断言；不再用 SSIM 掩盖。
+6. **超时与关服务**：job timeout + abort + 诊断；`server.closeAllConnections()`/超时；E2E 打印 PASS 后强制退出。
+7. **Stagger 完整化**：预览、跨组/任意多选、起始帧输入、逐节点自定义顺序；预设参数应用前可编辑。
+8. **证据与发布**：脱敏本机绝对路径；把 `studio:e2e`、release、perf、三支 Motion E2E 加进远端 CI；重新生成 provenance（如代码变更）。
+9. **真机与观看**：Safari/iOS 真机；用可播放环境做一次正常速度整片评审，再更新五项分数。
+10. **验收口径**：把“题材是否匹配 brief”做成可机器检查的 stage/node/caption 断言，避免再出现“测试全绿但题材不对”。
+
+---
+
+## 14. 归档与复现
+
+| 产物 | 路径 |
+|---|---|
+| 本报告 / 机器矩阵 | `FINAL_ACCEPTANCE.md` / `docs/studio/qa/acceptance-matrix.json` |
+| 原始测试日志 | `docs/studio/qa/logs/*.txt`（含两组 `studio-e2e` 不退出日志） |
+| 空白工程 | `docs/studio/qa/blank-project-spec.json`、`blank-workspace.png`、`blank-clip.mp4`、`blank-flow.json` |
+| 独立跟踪 | `docs/studio/qa/anchor-independent.json`、`docs/studio/qa/anchor/` |
+| 相机指标 | `docs/studio/qa/camera-metrics.json` |
+| 干净安装 | `docs/studio/qa/clean-env/`、`clean-install-cirender.json` |
+| 原生 SVG 参考 | `docs/studio/svg-reference/` |
+| 内存 | `docs/studio/memory/memory-report.json` |
+| 三支成片 | `docs/studio/motion-design/{product,technical,brand}/` |
+
+复现关键命令：
+
+```bash
+npm ci
+npx tsc --noEmit && npm run lint && npm run format:check && npx vitest run
+npm run studio:svg-e2e && npm run studio:svg-feature
+npm run studio:e2e            # 注意：本机在 208 后不退出；分开跑 editing
+npx tsx studio/e2e/editing.e2e.ts
+npm run studio:acceptance && npm run studio:release && npm run studio:ci-render
+npm run studio:scroll-action && npm run studio:perf && npm run studio:svg-perf
+npm run studio:motion:product && npm run studio:motion:technical && npm run studio:motion:brand
+npx tsx scripts/svg-pixel-reference.ts
+npm run studio:memory
+npx tsx studio/e2e/qaBlank.e2e.ts
+npx tsx scripts/qa-motion-metrics.ts
+```
+
+> 本报告未推送、未合并、未打 tag、未发布。工作区仅新增/刷新审计产物；代码基线与远端仍是 `2ea1a03`。

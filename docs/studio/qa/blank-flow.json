@@ -1,0 +1,42 @@
+{
+  "ranAt": "2026-12-25T07:10:49.234Z",
+  "browser": "121.0.6167.57",
+  "project": "studio/projects/qa-blank-flow.json",
+  "id": "qa-blank-flow",
+  "importedElementId": "complex-icon-motion",
+  "importedNodes": 9,
+  "checks": [
+    "new project has the chosen id and topic",
+    "scaffold created 2 editable scenes",
+    "uploaded SVG became a native svg element",
+    "imported tree keeps 9 editable nodes",
+    "imported clipPath preserved",
+    "imported gradient paint preserved",
+    "selected group exposes the Stagger panel",
+    "stagger created 8 editable child tracks",
+    "each child starts on its own frame",
+    "one undo removes the whole stagger",
+    "Inspector added an x keyframe on the imported node",
+    "curve lane persisted x2=0.22 on the keyframe",
+    "preset added editable scaleX/scaleY tracks",
+    "preset keyframes keep explicit curves",
+    "one undo removes the whole preset",
+    "SVG text edit reached project data",
+    "reopened project kept the keyframe track",
+    "reopened project kept the curve",
+    "reopened project kept the text edit",
+    "queue accepted the blank-project render",
+    "queue rendered the clip (done)",
+    "clip is H.264",
+    "clip keeps the project canvas 1080×1920",
+    "clip has 30 frames",
+    "no page errors during the blank-project flow"
+  ],
+  "clip": {
+    "codec": "h264",
+    "width": 1080,
+    "height": 1920,
+    "frames": 30
+  },
+  "pageErrors": []
+}

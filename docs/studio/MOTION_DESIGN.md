@@ -1,5 +1,9 @@
 # TechShort Studio｜Motion Design 专项提升
 
+> **2026-12-25 独立复验**：本文件关于三支成片与跟踪的结论已被 [`FINAL_ACCEPTANCE.md`](../../FINAL_ACCEPTANCE.md)
+> 部分推翻：题材未按 brief、0px 跟踪为测量伪影（实测 74.5–88px）、MP4 存在色阶偏移、品牌未用 Studio Stagger 编排。
+> 以 `FINAL_ACCEPTANCE.md` 为准；本文件保留为 Motion Design 实现记录。
+
 本文件记录 Motion Design P0/P1/P2 系统的实际实现、三支成片交付、证据与剩余边界。
 验收以真实 Studio 操作、真实 PNG/MP4、编译/设计 lint、Player/queue/CLI 同帧对照为准，不以文档声明代替结果。
 

@@ -1,0 +1,55 @@
+{
+  "generatedAt": "2026-12-25T07:15:00Z",
+  "scope": "Independent measurement of camera-to-subject tracking on the delivered technical MP4 (1080×1920, 30fps). The existing motion-audit was not archived and derives the subject box from svgWorldRect, the same source as the camera keyframes.",
+  "method": {
+    "detector": "Decode the delivered MP4 at native size, threshold bright pixels (luminance > 85, chroma > 18 or luminance > 150), select the largest connected component (the morphed brand mark), and compare its axis-aligned bbox centre with the frame centre (540,960).",
+    "independence": "Uses rendered pixels, not src/svg/evaluate.ts; path is entirely independent of svgWorldRect and the camera keyframes.",
+    "resolution": "At 1080×1920 one output pixel equals one measured pixel; 2px threshold is directly resolvable.",
+    "negativeControl": "Shift the decoded frame 180 by exactly +8 px horizontally and re-run the detector."
+  },
+  "technicalStableSegment": {
+    "frames": [180, 190, 200],
+    "auditReported": [
+      { "frame": 180, "errorPx": 0, "source": "svgWorldRect(mark, base hexagon bbox centre) vs camera viewport centre" },
+      { "frame": 190, "errorPx": 0, "source": "same evaluator, therefore self-consistent" },
+      { "frame": 200, "errorPx": 0, "source": "same evaluator, therefore self-consistent" }
+    ],
+    "independentPixels": [
+      { "frame": 180, "dxPx": -0.5, "dyPx": 74.5, "errorPx": 74.5, "bbox": [263, 714, 816, 1355], "bboxSize": [554, 642] },
+      { "frame": 190, "dxPx": -0.5, "dyPx": 82.5, "errorPx": 82.5, "bbox": [232, 686, 847, 1399], "bboxSize": [616, 714] },
+      { "frame": 200, "dxPx": 29.5, "dyPx": 88.0, "errorPx": 92.8, "bbox": [212, 668, 927, 1428], "bboxSize": [716, 761], "note": "largest component begins to merge with the entering wordmark; the vertical error 88.0 is the mark" }
+    ],
+    "criterion": "持续跟踪目标误差 ≤ 2px @1080p",
+    "verdict": "FAIL",
+    "visibleSubjectOffsetPx": [74.5, 82.5, 88.0]
+  },
+  "negativeControl": {
+    "frame": 180,
+    "beforeCenterXPx": -0.5,
+    "afterShift8CenterXPx": 7.5,
+    "measuredDeltaPx": 8.0,
+    "verdict": "PASS: an 8 px artificial offset is reported as 8.0 px, so the 2 px criterion is resolvable."
+  },
+  "rootCause": {
+    "summary": "Camera tracking and the audit use nodeLocalBounds(node), which returns pathBounds(node.geometry.d) and ignores morphProgress; the renderer draws nodeMorphData(). For the technical mark the base hexagon centre is local (60,60), the morphed shield centre is (60,70). The icon scale goes 4 → 4.8 during frames 172–205, so the visible shield centre sits 10 × scale × 1.9 = 76–91 px below the camera anchor.",
+    "affectedCode": [
+      "src/svg/evaluate.ts: nodeLocalBounds(path) uses geometry.d",
+      "src/svg/evaluate.ts: svgWorldRect uses nodeLocalBounds",
+      "scripts/motion-audit.ts: anchorErrors uses svgWorldRect",
+      "src/compiler/camera.ts: keyframes built from svgWorldRect"
+    ],
+    "secondary": "Group bounds use basePose(child), so child x/y/scale tracks and morphs are also ignored when a camera tracks a group; trimStart/trimEnd are not reflected either."
+  },
+  "cameraCoverage": {
+    "product": "0 audited tracking nodes: the camera is a 4-step path payload (path[]), which motion-audit does not read (it only accepts payload.targetId + payload.nodeId).",
+    "technical": "3 camera actions accepted by the audit; only frames 180–200 pass the equal-zoom filter, and that segment is a static camera hold while the subject scales.",
+    "brand": "0 camera actions; the review.json claim of a 1.06 camera follow is unsupported by the spec."
+  },
+  "artifacts": [
+    "docs/studio/qa/anchor/frame-180.png",
+    "docs/studio/qa/anchor/frame-190.png",
+    "docs/studio/qa/anchor/frame-200.png",
+    "docs/studio/qa/anchor/frame-190-spec-1080.png",
+    "docs/studio/qa/anchor/frame-180-shift8.png"
+  ]
+}

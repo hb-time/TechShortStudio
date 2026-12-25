@@ -1,0 +1,927 @@
+{
+  "schema": "techshort-acceptance-matrix/1",
+  "generatedAt": "2026-12-25T07:35:00Z",
+  "reviewerRole": "independent QA / code reviewer / motion design reviewer",
+  "baseline": {
+    "branch": "master",
+    "commit": "2ea1a033132d90d1e5c73cc76a39948351730065",
+    "commitShort": "2ea1a03",
+    "treeBeforeAudit": "clean",
+    "treeAfterAudit": "dirty by audit artifacts only (docs/studio/qa, scripts/qa-motion-metrics.ts, studio/e2e/qaBlank.e2e.ts, refreshed docs evidence)",
+    "version": "3.0.0",
+    "node": "v24.24.0",
+    "npm": "11.12.0",
+    "os": "Windows 11 10.0.26300 x64",
+    "ffmpeg": "7.0-essentials_build",
+    "chromium": "121.0.6167.57",
+    "remote": "git@github.com:hb-time/TechShortStudio.git",
+    "remoteCI": {
+      "run": 51739095521,
+      "headSha": "2ea1a033132d90d1e5c73cc76a39948351730065",
+      "conclusion": "success",
+      "jobs": [
+        "check (20)",
+        "check (24)",
+        "studio-smoke",
+        "studio-render"
+      ],
+      "coverage": "npm ci, typecheck, lint, format, unit, validate, design lint, build, smoke, ci-render, acceptance, svg-demos, svg-e2e, svg-perf",
+      "notCovered": [
+        "studio:e2e 208+129",
+        "studio:release",
+        "studio:perf",
+        "motion product/technical/brand",
+        "Safari/iOS"
+      ]
+    }
+  },
+  "verdicts": {
+    "localStable": {
+      "verdict": "NO-GO",
+      "blockers": [
+        "P0 tracking metric is false: visible subject error 74.5–88px vs the 2px target",
+        "P0 three required film subjects are missing",
+        "P1 MP4 color range differs from Player/spec",
+        "P1 render timeout watchdog missing",
+        "P1-3 server close hangs; studio:e2e does not exit"
+      ]
+    },
+    "remoteRelease": {
+      "verdict": "NO-GO",
+      "blockers": [
+        "same film-subject and tracking blockers",
+        "tracked docs contain local absolute paths",
+        "remote CI does not cover studio:e2e/release/perf/motion",
+        "no tag or release artifact was produced"
+      ]
+    },
+    "professionalMotionWorkbench": {
+      "verdict": "NO-GO",
+      "blockers": [
+        "no HTTPS/DNS/TLS technical film",
+        "product has no BLE, no ESP32-C3, no target switch",
+        "brand was not authored with the new Stagger and saved",
+        "Stagger preview/cross-group/custom order/start frame not implemented",
+        "preset parameter form partial",
+        "tracking and color fidelity defects"
+      ]
+    }
+  },
+  "requirements": [
+    {
+      "id": "B1",
+      "requirement": "Baseline recorded (branch, SHA, clean tree, version, deps, environment)",
+      "status": "PASS",
+      "evidence": [
+        "git rev-parse HEAD",
+        "package.json",
+        "npm ls --depth=0",
+        "node -v / npm -v"
+      ]
+    },
+    {
+      "id": "B2",
+      "requirement": "Remote CI corresponds to the accepted exact commit",
+      "status": "PASS",
+      "evidence": [
+        "gh run view 51739095521 (success, headSha 2ea1a03)"
+      ],
+      "note": "Coverage is partial: no studio:e2e, release, perf or motion jobs."
+    },
+    {
+      "id": "B3",
+      "requirement": "Clean environment install → build → real render",
+      "status": "PASS",
+      "evidence": [
+        "git worktree at 2ea1a03",
+        "npm ci 425 packages 28s",
+        "studio:build 2.52s",
+        "studio:ci-render 14/14",
+        "docs/studio/qa/clean-env/*",
+        "docs/studio/qa/clean-install-cirender.json"
+      ]
+    },
+    {
+      "id": "P01",
+      "requirement": "Player → saved VideoSpec → Remotion PNG/MP4 with real preflight",
+      "status": "PASS",
+      "evidence": [
+        "studio30 76 checks",
+        "ci-render 14 checks",
+        "tests/studio30.test.ts"
+      ]
+    },
+    {
+      "id": "P02",
+      "requirement": "Editable captions/music/voice/camera path/undo/JSON sync",
+      "status": "PASS",
+      "evidence": [
+        "editing 129 checks",
+        "studio30 76 checks"
+      ]
+    },
+    {
+      "id": "P03",
+      "requirement": "Legacy migration, autosave/recovery, rotation, IME, 1024px layout",
+      "status": "PARTIAL",
+      "evidence": [
+        "tests/v02Schema.test.ts",
+        "editing 129 checks"
+      ],
+      "note": "Engine migrates 0.1/0.2, but openProject returns the legacy version unchanged and Studio saves it as 0.2; no in-Studio upgrade."
+    },
+    {
+      "id": "P04",
+      "requirement": "Real 15s/450f project: edit, save/reopen, PNG+MP4, ffprobe, decode, snapshot isolation, cancel/retry",
+      "status": "PASS",
+      "evidence": [
+        "studio30 76 checks",
+        "release 30 checks",
+        "docs/studio/studio30-summary.json"
+      ]
+    },
+    {
+      "id": "P15",
+      "requirement": "Multi-keyframe easing curve editing and consistency",
+      "status": "PASS",
+      "evidence": [
+        "svg-e2e 80 checks",
+        "editing 129 checks"
+      ]
+    },
+    {
+      "id": "P16",
+      "requirement": "60s / 129 element performance with measured open/play/save",
+      "status": "PASS",
+      "evidence": [
+        "perf 12 checks: open 576ms, 27.0fps, save 4ms",
+        "docs/studio/perf-studio30.json"
+      ]
+    },
+    {
+      "id": "P17",
+      "requirement": "Five templates, orientations, browsers, unified version, license",
+      "status": "PARTIAL",
+      "evidence": [
+        "verify:visuals evidence",
+        "browser matrix docs",
+        "LICENSE / THIRD_PARTY_NOTICES"
+      ],
+      "note": "Safari real device and iOS touch/audio remain BLOCKED; headless WebKit is not a real-device proof."
+    },
+    {
+      "id": "S21",
+      "requirement": "Independent native SVG reference, pixel comparison, AA vs geometry split",
+      "status": "PASS",
+      "evidence": [
+        "svgref 9 cases + interpolation",
+        "docs/studio/svg-reference/metrics.json",
+        "docs/studio/svg-reference/diff.png"
+      ],
+      "note": "Scope: group opacity, visibility, polyline, trimOffset, mask, clip, nested transform/stroke, gradient, text-anchor, interpolation. Morph/trim bounds and camera tracking are not covered."
+    },
+    {
+      "id": "S22",
+      "requirement": "Historical semantics fixed: group opacity, visibility, polyline, trimOffset, mask/clip",
+      "status": "PASS",
+      "evidence": [
+        "tests/svgRenderSemantics.test.ts",
+        "svg-e2e 80 checks",
+        "svgref"
+      ]
+    },
+    {
+      "id": "S23",
+      "requirement": "JSON 0.3 edit → Undo/Redo → save/reopen → export",
+      "status": "PASS",
+      "evidence": [
+        "studio:e2e 208 checks",
+        "qa-blank 25 checks"
+      ]
+    },
+    {
+      "id": "S24",
+      "requirement": "Asset snapshot A/B/C, retry uses the submitted snapshot",
+      "status": "PASS",
+      "evidence": [
+        "release 30 checks",
+        "tests/assetSnapshots.test.ts"
+      ]
+    },
+    {
+      "id": "S25",
+      "requirement": "ENOSPC / EACCES / invalid Chromium / probe exception diagnostics",
+      "status": "PASS",
+      "evidence": [
+        "tests/renderPreflight.test.ts 8 tests",
+        "preflight diagnostics"
+      ]
+    },
+    {
+      "id": "S26",
+      "requirement": "Render timeout watchdog",
+      "status": "NOT IMPLEMENTED",
+      "evidence": [
+        "studio/server/renderQueue.ts has cancel/aborted only; no timeout or closeAllConnections"
+      ],
+      "note": "Only manual cancel; no automatic timeout diagnosis."
+    },
+    {
+      "id": "T31",
+      "requirement": "Continuous tracking anchor error ≤2px @1080p",
+      "status": "FAIL",
+      "evidence": [
+        "docs/studio/qa/anchor-independent.json",
+        "visible error 74.5 / 82.5 / 88.0 px at f180/190/200",
+        "built-in audit reports 0 because it shares the same bounds"
+      ],
+      "note": "Not met; the reported 0px is a self-consistent measurement artifact."
+    },
+    {
+      "id": "T32",
+      "requirement": "8px artificial offset negative control validates the detector",
+      "status": "PASS",
+      "evidence": [
+        "docs/studio/qa/anchor-independent.json negativeControl: 8.0px"
+      ]
+    },
+    {
+      "id": "T33",
+      "requirement": "Scene cuts keep position/velocity continuity; no meaningless zoom jump",
+      "status": "PASS",
+      "evidence": [
+        "docs/studio/qa/camera-metrics.json: technical boundary jumps 0/0/0pct; max pan 7.3px; product max pan 11.1px @1920, zoom step 0.6%"
+      ]
+    },
+    {
+      "id": "T34",
+      "requirement": "Technical f110–180 big-shape/type occlusion fixed",
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/studio/qa/anchor/frame-190.png",
+        "review frame-190"
+      ],
+      "note": "Wordmark appears after the morph and does not cross type; the caption box overlaps the #1 PATH card at f150 and the #2 KEYS card is clipped during the 1.9× close-up."
+    },
+    {
+      "id": "T35",
+      "requirement": "#1 GROUP card no longer touches the group band strip",
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/studio/motion-design/technical/review-frames/frame-620-mp4.png",
+        "docs/studio/motion-design/technical/review-frames/frame-860-mp4.png"
+      ],
+      "note": "At f620/f860 the pill is clear of the lower strip, but review.json's own noAccidentalCrop text says the band crosses the card at f860; the evidence is contradictory and the overlap is not numerically measured."
+    },
+    {
+      "id": "T36",
+      "requirement": "Product caption/keyboard contact removed",
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/studio/motion-design/product/review-frames/frame-360-mp4.png"
+      ],
+      "note": "Caption no longer touches the keyboard, but the keyboard's left key column is cropped and the HID panel abuts/hides Device A's left edge and #3 rank at f360/430."
+    },
+    {
+      "id": "T37",
+      "requirement": "Intentional overlaps/layering explicitly marked",
+      "status": "PARTIAL",
+      "evidence": [
+        "review.json issues",
+        "frame samples"
+      ],
+      "note": "Keyboard crop and 2px brand caption/card touch are admitted; HID panel over Device A and the technical #2 KEYS crop are not."
+    },
+    {
+      "id": "E41",
+      "requirement": "Stagger over selected group children: property/order/duration/gap, conflict/range/empty rules, one undo, editable output",
+      "status": "PASS",
+      "evidence": [
+        "SvgInspector panel + store.applyStagger",
+        "qa-blank 8 tracks + one undo",
+        "motion E2E 37/3/9 tracks"
+      ]
+    },
+    {
+      "id": "E42",
+      "requirement": "Stagger preview, cross-group/arbitrary multi-select, start-frame field, custom per-node order",
+      "status": "NOT IMPLEMENTED",
+      "evidence": [
+        "store.applyStagger closes over direct children only",
+        "no preview command or start-frame input"
+      ]
+    },
+    {
+      "id": "E43",
+      "requirement": "Cubic-bezier numeric inputs and handles stay in sync",
+      "status": "PASS",
+      "evidence": [
+        "svg-e2e 80 checks",
+        "qa-blank curve x2=0.22 persisted"
+      ]
+    },
+    {
+      "id": "E44",
+      "requirement": "Batch curve editing with mixed states / spring parameters with live feedback",
+      "status": "PARTIAL",
+      "evidence": [
+        "svg-e2e spring keyframe checks",
+        "editing curve checks"
+      ],
+      "note": "Existing implementation is exercised; this round did not re-audit the mixed-state UI or live spring feedback."
+    },
+    {
+      "id": "E45",
+      "requirement": "defs live evaluation (gradient/mask/stop morph)",
+      "status": "PASS",
+      "evidence": [
+        "svg-e2e gradient morph/defs checks",
+        "svg-feature 40 checks"
+      ]
+    },
+    {
+      "id": "E46",
+      "requirement": "Preset parameter form editable (frames/value/easing)",
+      "status": "PARTIAL",
+      "evidence": [
+        "MOTION_PRESET_PROFILES fixed defaults",
+        "preset tracks editable after apply"
+      ],
+      "note": "Cards apply fixed profiles; parameters are not editable before applying."
+    },
+    {
+      "id": "M51",
+      "requirement": "60s / 101 nodes / 300 tracks / 800+ keys: open, seek, edit, save, fps, heap, RSS",
+      "status": "PASS",
+      "evidence": [
+        "svg-perf 10 checks: open 945ms, worst seek 24ms, 26.2fps, add key 251ms, save 91ms, 801 keys",
+        "docs/studio/svg-motion/svg-perf.json"
+      ]
+    },
+    {
+      "id": "M52",
+      "requirement": "30 edit/undo/reopen cycles, GC trend, no unbounded growth",
+      "status": "PASS",
+      "evidence": [
+        "studio:memory: heap +2.19MB (threshold 16), chrome peak 359.14MB, server RSS 237.5→160.4MB",
+        "docs/studio/memory/memory-report.json"
+      ]
+    },
+    {
+      "id": "D1",
+      "requirement": "Product 15s 1920×1080: key → BLE → ESP32-C3 → Wi-Fi → target select → target switch → brand close; one active HID host",
+      "status": "FAIL",
+      "evidence": [
+        "final-video-spec.json: chip text ESP32, router Wi-Fi, no BLE, no C3, no switch",
+        "review frames f280/f360/f430"
+      ],
+      "note": "Partial: keyboard, ESP32/HID, Wi-Fi, a single B selection, single-target delivery; missing BLE, ESP32-C3, and an A→B switch."
+    },
+    {
+      "id": "D2",
+      "requirement": "Technical 30s 1080×1920: HTTPS cold connection, DNS, TLS, encrypted request/response",
+      "status": "FAIL",
+      "evidence": [
+        "examples/svg-technical-30.json: scenes logo-build/network/composite; text SIGNAL ROUTING; no HTTPS/DNS/TLS"
+      ],
+      "note": "The delivered film is an SVG-motion explainer, not the required HTTPS explainer."
+    },
+    {
+      "id": "D3",
+      "requirement": "Brand 10s 1920×1080: authored with the new Stagger + curves",
+      "status": "FAIL",
+      "evidence": [
+        "final-video-spec.json has 0 stagger tracks; letters use generator tracks",
+        "motion E2E applies Stagger then undoes it before rendering"
+      ],
+      "note": "The feature is exercised, but the delivered film/source does not contain a Studio-authored Stagger."
+    },
+    {
+      "id": "D4",
+      "requirement": "Three real MP4s: spec, full decode, audio, SHA-256, byte-identical re-render",
+      "status": "PASS",
+      "evidence": [
+        "product 450f 1920×1080, technical 900f 1080×1920, brand 300f 1920×1080",
+        "provenance.json hashes match; re-render hashes identical",
+        "decode.ok=true"
+      ]
+    },
+    {
+      "id": "D5",
+      "requirement": "MP4 matches Player/spec within disclosed tolerance",
+      "status": "FAIL",
+      "evidence": [
+        "MP4 background 3–5 RGB levels darker than the spec PNG",
+        "mean diff 9.8–10.3, 86–91% pixels >6, SSIM 0.9586–0.9824",
+        "ffprobe color_range=tv"
+      ],
+      "note": "Systematic color-range/level shift; not just H.264 noise. The review only reported SSIM and did not diagnose the shift."
+    },
+    {
+      "id": "D6",
+      "requirement": "Full normal-speed viewing and per-shot/anchor inspection",
+      "status": "BLOCKED",
+      "evidence": [
+        "no media playback in this environment; 0.5s/1s contact sheets + full-res key frames used"
+      ],
+      "note": "Aesthetic scores are still-based and provisional; not a substitute for continuous playback."
+    },
+    {
+      "id": "D7",
+      "requirement": "Mobile readability at the stated widths",
+      "status": "PASS",
+      "evidence": [
+        "product 17.6px at 844; technical 13.9px at 375; brand 17.6px at 844",
+        "review-evidence.json"
+      ]
+    },
+    {
+      "id": "D8",
+      "requirement": "Five independent scores ≥8/10 with time-coded deductions",
+      "status": "FAIL",
+      "evidence": [
+        "independent scores in this report",
+        "existing review.json scores"
+      ],
+      "note": "Independent scores: product 6/9/5/7/7; technical 8/8/4/7/4; brand 8/9/6/6/8. Only visual unity and some composition axes reach 8."
+    },
+    {
+      "id": "F1",
+      "requirement": "From blank: create → import SVG → edit → Stagger → keyframe/curve → preset → text → save/reopen → real MP4",
+      "status": "PASS",
+      "evidence": [
+        "qa-blank 25 checks",
+        "docs/studio/qa/blank-flow.json",
+        "blank-clip 30f 1080×1920 H.264",
+        "blank-workspace.png"
+      ]
+    },
+    {
+      "id": "F2",
+      "requirement": "From blank: multi-select/group/lock/duplicate/delete/layer reorder/audio/camera/mask/stroke/gradient/transition/spring",
+      "status": "PARTIAL",
+      "evidence": [
+        "editing 129 checks and svg-e2e 80 checks cover these, but not all from a blank project"
+      ],
+      "note": "Only the F1 subset was driven from a blank project; the rest is from demo projects."
+    },
+    {
+      "id": "F3",
+      "requirement": "Error paths: invalid SVG/JSON, missing asset, disk/permission/browser, cancel, retry",
+      "status": "PASS",
+      "evidence": [
+        "preflight 8 tests",
+        "studio:e2e 208 checks security/error cases",
+        "release 30 checks"
+      ],
+      "note": "Timeout remains NOT IMPLEMENTED."
+    },
+    {
+      "id": "R1",
+      "requirement": "Path traversal, SVG script/external refs, upload size, API token/origin boundaries",
+      "status": "PASS",
+      "evidence": [
+        "studio/server/security.ts",
+        "src/svg/import.ts",
+        "studio:e2e traversal/unsafe SVG checks"
+      ]
+    },
+    {
+      "id": "R2",
+      "requirement": "Release package does not leak private info or local absolute paths",
+      "status": "FAIL",
+      "evidence": [
+        "docs/studio/browser-smoke-chromium.json: C:\\\\Users\\\\<user>\\\\...",
+        "docs/studio/*summary.json: D:\\\\Project\\\\<repo>\\\\..."
+      ],
+      "note": "Machine-local paths are committed in evidence JSON; no API keys or credentials were found."
+    },
+    {
+      "id": "R3",
+      "requirement": "Dependencies locked, license reviewed",
+      "status": "PASS",
+      "evidence": [
+        "package-lock.json",
+        "THIRD_PARTY_NOTICES.md",
+        "MIT LICENSE"
+      ],
+      "note": "Remotion is under its own license, not MIT; individual use is covered per the notices."
+    },
+    {
+      "id": "R4",
+      "requirement": "Resource release / clean server shutdown",
+      "status": "FAIL",
+      "evidence": [
+        "studio/server/server.ts close() waits on server.close with no closeAllConnections/timeout",
+        "studio:e2e printed 208 PASS then hung 957s and >13min; killed"
+      ],
+      "note": "Suites pass individually; the combined command never exits."
+    },
+    {
+      "id": "R5",
+      "requirement": "Snapshot integrity and cache reclamation",
+      "status": "PARTIAL",
+      "evidence": [
+        "assetSnapshots.ts verifies marker file sizes, not hashes, after first verification",
+        "gc reports overCapBytes but does not evict referenced snapshots"
+      ],
+      "note": "Content-addressed capture is strong; post-capture tamper detection is size-only."
+    },
+    {
+      "id": "R6",
+      "requirement": "No fake data/progress/silent failures; unimplemented entry points hidden or disabled",
+      "status": "PASS",
+      "evidence": [
+        "HID panel synthetic:true + 演示界面 label",
+        "preflight BLOCKED/NEEDS_SETUP diagnostics",
+        "review.json untouched by code"
+      ]
+    },
+    {
+      "id": "A1",
+      "requirement": "Technical film composition 8+",
+      "status": "PASS",
+      "evidence": [
+        "independent score 8/10",
+        "f190/f420/f620/f860"
+      ]
+    },
+    {
+      "id": "A2",
+      "requirement": "Product film composition 8+",
+      "status": "FAIL",
+      "evidence": [
+        "independent score 6/10",
+        "f280 left keyboard crop; f360/430 HID panel over Device A"
+      ]
+    },
+    {
+      "id": "A3",
+      "requirement": "Brand film composition 8+",
+      "status": "PASS",
+      "evidence": [
+        "independent score 8/10",
+        "f240/f290"
+      ]
+    }
+  ],
+  "defects": [
+    {
+      "id": "P0-1",
+      "priority": "P0",
+      "title": "Camera tracking bounds ignore morph/trim; anchor audit is self-referential",
+      "repro": "Compile docs/studio/motion-design/technical/final-video-spec.json; compare svgWorldRect(mark) with the rendered mark at f180/190/200; shift frame 180 by +8px.",
+      "expected": "Visible subject stays within 2px of the camera anchor through the stable segment.",
+      "actual": "Visible subject centre is 74.5 / 82.5 / 88.0px below the anchor; the built-in audit reports 0.00px because both use the pre-morph bbox. The 8px control is detected as 8.0px.",
+      "impact": "The P0 tracking claim is false; camera close-ups can aim at the wrong visual centre; editor hit boxes are stale for morphing paths.",
+      "cause": "nodeLocalBounds(path) uses geometry.d; svgWorldRect and motion-audit use it; morphProgress is ignored. Group bounds use basePose(child), ignoring child x/y/scale tracks.",
+      "fix": "Compute visual bounds at the evaluated frame (morph d + trim window; child poses for groups) for camera keyframes, hit testing and the audit; add unit tests for morph/trim/group tracking.",
+      "evidence": "docs/studio/qa/anchor-independent.json; docs/studio/qa/anchor/frame-180..200.png"
+    },
+    {
+      "id": "P0-2",
+      "priority": "P0",
+      "title": "Required film subjects not delivered",
+      "repro": "Read the three final specs and captions; sample f280/f360/f430 product, f15-f860 technical, f40-f290 brand.",
+      "expected": "Product BLE→ESP32-C3→Wi-Fi→select→switch; technical HTTPS/DNS/TLS; brand authored with the new Stagger.",
+      "actual": "Product has ESP32, Wi-Fi, one B selection and no switch; technical is an SVG-motion explainer with SIGNAL ROUTING; brand has 0 stagger tracks and generator letter tracks.",
+      "impact": "The round's DoD and the professional Motion Design deliverable are not met, regardless of test counts.",
+      "cause": "Content rework was not executed; prior round explicitly deferred it.",
+      "fix": "Redo the three works to the brief, then re-render and review.",
+      "evidence": "docs/studio/motion-design/*/final-video-spec.json; review-frames; AUDIT_3 GAP table"
+    },
+    {
+      "id": "P1-1",
+      "priority": "P1",
+      "title": "MP4 color range/level shift vs Player/spec",
+      "repro": "Decode the same frame from the MP4 and the spec PNG; sample background pixels.",
+      "expected": "MP4 decodes to the authored RGB levels (background ~7,18,22).",
+      "actual": "MP4 background ~2,15,19; mean diff 9.8–10.3; 86–91% pixels >6; SSIM 0.9586–0.9824; ffprobe color_range=tv.",
+      "impact": "Every delivered film is systematically darker than the Studio Player; the review's SSIM threshold hid it.",
+      "cause": "ffmpegOverride adds -color_range tv -colorspace bt709 without a full→limited conversion; the same override is in scripts/render.ts and the queue.",
+      "fix": "Convert full RGB to limited YUV explicitly (out_range) or drop the range tag; add a decoded-level assertion to ci-render/review.",
+      "evidence": "review-evidence.json diff/ssim; docs/studio/qa/logs/.log"
+    },
+    {
+      "id": "P1-2",
+      "priority": "P1",
+      "title": "Render timeout watchdog missing",
+      "repro": "Submit a job whose render hangs; wait.",
+      "expected": "Configurable timeout with structured diagnosis and safe recovery.",
+      "actual": "Only manual cancel/aborted; no timeout, no closeAllConnections.",
+      "impact": "A stuck browser/ffmpeg can hold the queue forever.",
+      "cause": "Not implemented; renderQueue relies on Remotion's cancelSignal only.",
+      "fix": "Add per-job timeout, abort signal, diagnostic stage/log, and a retry path.",
+      "evidence": "studio/server/renderQueue.ts"
+    },
+    {
+      "id": "P1-3",
+      "priority": "P1",
+      "title": "StudioServerHandle.close can hang indefinitely",
+      "repro": "Run npm run studio:e2e on the final tree; wait after 208 PASS.",
+      "expected": "Process exits after closing the browser, server and queue.",
+      "actual": "208 checks PASS, then no exit for 957s (batch) and >13min (idle); ports closed, but handle.close unresolved.",
+      "impact": "The required full-regression command cannot complete; CI/agents hang.",
+      "cause": "close() calls server.close() without closeAllConnections()/timeout; an open keep-alive socket keeps the callback pending.",
+      "fix": "Close idle/all connections after a grace period, add a timeout, and force process exit in the test harness.",
+      "evidence": "docs/studio/qa/logs/.log; studio-e2e-idle-hung.txt"
+    },
+    {
+      "id": "P1-4",
+      "priority": "P1",
+      "title": "Review evidence overclaims and is not archived",
+      "repro": "Read review.json and AUDIT_3; search for motion-audit.json.",
+      "expected": "Claims backed by archived audit output and consistent deductions.",
+      "actual": "0px anchor is a self-referential artifact; brand 'camera follows at 1.06' has no camera; 'no audit flags' has no motion-audit.json; technical noAccidentalCrop says the band crosses #1 GROUP at f860 while composition says it does not; deductions mention tracking drift while the score rationale says 0px.",
+      "impact": "Acceptance decisions would be based on unsupported evidence.",
+      "cause": "Manual review text was not generated/validated by the audit harness.",
+      "fix": "Run and archive motion-audit per work; make scores derive from measurable checks plus explicit human notes; fix contradictions.",
+      "evidence": "docs/studio/motion-design/*/review.json; AUDIT_3"
+    },
+    {
+      "id": "P1-5",
+      "priority": "P1",
+      "title": "Product/technical composition contacts and crops",
+      "repro": "Inspect product f280/f360/f430 and technical f150/f190.",
+      "expected": "No accidental crop or layer covering status text; intentional overlaps marked.",
+      "actual": "Product keyboard left key column/border cropped at f280-f430; HID panel hides Device A's left edge/#3 at f360/430; technical #2 KEYS is clipped during the close-up; caption box touches #1 PATH at f150.",
+      "impact": "Weakens composition and hides context at the decisive beats.",
+      "cause": "Camera framing + fixed HUD/panel placement not re-checked against target boxes.",
+      "fix": "Re-layout the product stage/HID panel and the technical group cards for the close-up; or crop deliberately and record it.",
+      "evidence": "review-frames frame-280/360/430/150/190"
+    },
+    {
+      "id": "P2-1",
+      "priority": "P2",
+      "title": "Snapshot verification checks size, not hash",
+      "repro": "Overwrite a snapshotted file with same-size different bytes; ensure() still passes.",
+      "expected": "Content hash mismatch rejects the snapshot.",
+      "actual": "After the first verify, only file sizes are compared.",
+      "impact": "Same-size tamper/partial corruption can render silently.",
+      "cause": "hasSnapshot uses marker file.size, not file.hash.",
+      "fix": "Compare hashes from the marker.",
+      "evidence": "studio/server/assetSnapshots.ts:202-219"
+    },
+    {
+      "id": "P2-2",
+      "priority": "P2",
+      "title": "Asset GC cap is informational only",
+      "repro": "Keep many referenced snapshots over maxBytes.",
+      "expected": "Bounded disk usage or an operator-visible enforcement error.",
+      "actual": "gc returns overCapBytes but never evicts referenced snapshots.",
+      "impact": "Unbounded growth over many jobs.",
+      "cause": "Never-delete-referenced policy without a retention cap.",
+      "fix": "Cap history/retention or surface overCapBytes as a blocking warning.",
+      "evidence": "studio/server/assetSnapshots.ts:302-303"
+    },
+    {
+      "id": "P2-3",
+      "priority": "P2",
+      "title": "Committed evidence leaks machine-local absolute paths",
+      "repro": "git grep D:\\\\Project and C:\\\\Users.",
+      "expected": "Relative paths or redacted environment details.",
+      "actual": "browser-smoke JSON includes the user's Chromium path; summaries include D:\\\\Project\\\\<repo>.",
+      "impact": "Privacy/machine coupling in a public repo and any packed release.",
+      "cause": "Raw diagnostics written to docs.",
+      "fix": "Sanitize paths in evidence writers; keep raw logs local.",
+      "evidence": "docs/studio/browser-smoke-chromium.json; docs/studio/studio30-summary.json"
+    },
+    {
+      "id": "P2-4",
+      "priority": "P2",
+      "title": "Legacy projects open without in-Studio upgrade",
+      "repro": "openProject('examples/v02-features.json').",
+      "expected": "Migrated 0.3 spec on open/save.",
+      "actual": "spec parsed as 0.2; compileSpec migrates only for the timeline; save keeps 0.2.",
+      "impact": "Feature/version drift for legacy editing.",
+      "cause": "openProject does not call migrateSpec before returning spec.",
+      "fix": "Migrate before parse and expose the upgraded spec.",
+      "evidence": "studio/server/workspace.ts:180-214; .qa-open-legacy output"
+    },
+    {
+      "id": "P2-5",
+      "priority": "P2",
+      "title": "Minor server/editor inefficiencies",
+      "repro": "Code inspection.",
+      "expected": "Single compile per request; bounded caches.",
+      "actual": " /api/validate compiles twice; listProjects compiles every project; waveformCache is unbounded; thumbnails have no GC/timeout.",
+      "impact": "Minor latency/memory growth.",
+      "fix": "Reuse the compile result; bound caches; add thumbnail cleanup.",
+      "evidence": "studio/server/server.ts:285-290; workspace.ts:98-131/607-642"
+    }
+  ],
+  "tests": {
+    "unit": {
+      "command": "npx vitest run",
+      "result": "36 files / 284 tests PASS",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/logs/unit.log"
+    },
+    "typecheck": {
+      "command": "npx tsc --noEmit",
+      "result": "exit 0",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/logs/tsc.log"
+    },
+    "lint": {
+      "command": "npm run lint",
+      "result": "exit 0",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/logs/lint.log"
+    },
+    "format": {
+      "command": "npm run format:check",
+      "result": "exit 0 (306 tracked text files)",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/logs/format.log"
+    },
+    "svgE2E": {
+      "command": "npm run studio:svg-e2e",
+      "result": "80 checks PASS",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/logs/svg-e2e.log"
+    },
+    "svgFeature": {
+      "command": "npm run studio:svg-feature",
+      "result": "40 checks PASS",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/logs/svg-feature.log"
+    },
+    "studioE2E": {
+      "command": "npm run studio:e2e",
+      "result": "208 checks PASS then process hung (957s / >13min); editing 129 PASS standalone",
+      "status": "PARTIAL",
+      "evidence": "docs/studio/qa/logs/studio-e2e-hung.log; docs/studio/qa/logs/editing-alone.log"
+    },
+    "acceptance": {
+      "command": "npm run studio:acceptance",
+      "result": "76 checks PASS",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/logs/acceptance.log"
+    },
+    "release": {
+      "command": "npm run studio:release",
+      "result": "30 checks PASS",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/logs/release.log"
+    },
+    "ciRender": {
+      "command": "npm run studio:ci-render",
+      "result": "14 checks PASS",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/logs/ci-render.log"
+    },
+    "scrollAction": {
+      "command": "npm run studio:scroll-action",
+      "result": "8 checks PASS",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/logs/scroll-action.log"
+    },
+    "perf": {
+      "command": "npm run studio:perf",
+      "result": "12 checks PASS (open 576ms, 27.0fps, save 4ms)",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/logs/perf.log"
+    },
+    "svgPerf": {
+      "command": "npm run studio:svg-perf",
+      "result": "10 checks PASS (101 nodes/300 tracks/801 keys, seek 24ms, 26.2fps)",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/logs/svg-perf.log"
+    },
+    "motionProduct": {
+      "command": "npm run studio:motion:product",
+      "result": "60 checks PASS; MP4 byte-identical to provenance",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/logs/motion-product.log"
+    },
+    "motionTechnical": {
+      "command": "npm run studio:motion:technical",
+      "result": "59 checks PASS; MP4 byte-identical",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/logs/motion-technical.log"
+    },
+    "motionBrand": {
+      "command": "npm run studio:motion:brand",
+      "result": "58 checks PASS; MP4 byte-identical",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/logs/motion-brand.log"
+    },
+    "svgReference": {
+      "command": "npx tsx scripts/svg-pixel-reference.ts",
+      "result": "9 cases + interpolation PASS",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/logs/svg-reference.log"
+    },
+    "memory": {
+      "command": "npm run studio:memory",
+      "result": "heap +2.19MB, chrome peak 359.14MB, server RSS 237.5→160.4MB",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/logs/memory.log"
+    },
+    "blankProject": {
+      "command": "npx tsx studio/e2e/qaBlank.e2e.ts",
+      "result": "25 checks PASS; real 30f 1080×1920 H.264",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/logs/blank-project.log"
+    },
+    "cleanInstall": {
+      "command": "git worktree 2ea1a03 + npm ci + build + ci-render",
+      "result": "425 packages/28s, build 2.52s, 14 checks PASS",
+      "status": "PASS",
+      "evidence": "docs/studio/qa/clean-env/*; docs/studio/qa/clean-install-cirender.json"
+    }
+  },
+  "motion": {
+    "viewing": {
+      "status": "BLOCKED",
+      "note": "No normal-speed playback was possible; 0.5s/1s contact sheets, full-res key frames and dense stills were used. Scores are still-based and provisional."
+    },
+    "product": {
+      "scores": {
+        "composition": 6,
+        "visualUnity": 9,
+        "narrativeClarity": 5,
+        "rhythm": 7,
+        "motionSmoothness": 7
+      },
+      "existingReview": {
+        "composition": 8,
+        "visualUnity": 9,
+        "narrativeClarity": 9,
+        "rhythm": 8,
+        "motionSmoothness": 8
+      },
+      "timecodes": [
+        "f280 (9.33s): keyboard's left key column and border are outside the frame.",
+        "f360/f430 (12–14.33s): the HID panel covers Device A's left edge/#3 rank while the caption says A received nothing.",
+        "f96: signal dot starts before the Wi-Fi card finishes revealing (self-admitted).",
+        "f182–f236: target row and B selection are clear; no A→B switch occurs."
+      ],
+      "brief": "Missing BLE, ESP32-C3 and target switching."
+    },
+    "technical": {
+      "scores": {
+        "composition": 8,
+        "visualUnity": 8,
+        "narrativeClarity": 4,
+        "rhythm": 7,
+        "motionSmoothness": 4
+      },
+      "existingReview": {
+        "composition": 9,
+        "visualUnity": 8,
+        "narrativeClarity": 9,
+        "rhythm": 8,
+        "motionSmoothness": 8
+      },
+      "timecodes": [
+        "f180/190/200 (6.0/6.33/6.67s): the visible morphed mark is 74.5/82.5/88.0px below the camera anchor; the 0px claim is an artifact.",
+        "f150 (5.0s): caption box overlaps the #1 PATH card top edge; #2 KEYS is clipped by the close-up.",
+        "0–4s: the film opens with a logo draw, not a result/problem hook.",
+        "f620/860: #1 GROUP pill is clear of the lower strip in the sampled frames, but the review text contradicts itself."
+      ],
+      "brief": "Not an HTTPS film; no DNS/TCP/TLS/encrypted request/response."
+    },
+    "brand": {
+      "scores": {
+        "composition": 8,
+        "visualUnity": 9,
+        "narrativeClarity": 6,
+        "rhythm": 6,
+        "motionSmoothness": 8
+      },
+      "existingReview": {
+        "composition": 9,
+        "visualUnity": 9,
+        "narrativeClarity": 8,
+        "rhythm": 9,
+        "motionSmoothness": 8
+      },
+      "timecodes": [
+        "0–4s: one slow morph with little new information.",
+        "f150–f224: letters reveal on 6-frame steps, but the tracks come from the generator; the final spec has no Studio Stagger.",
+        "f220–f260: caption repeats the wordmark/tagline; the final hold adds no accent.",
+        "f240: caption box touches the VECTOR card's bottom radius by ~2px."
+      ],
+      "brief": "No Studio-authored Stagger; no camera action despite the review's 1.06 follow claim."
+    }
+  },
+  "archive": {
+    "report": "FINAL_ACCEPTANCE.md",
+    "matrix": "docs/studio/qa/acceptance-matrix.json",
+    "logs": "docs/studio/qa/logs/",
+    "blankFlow": [
+      "docs/studio/qa/blank-project-spec.json",
+      "docs/studio/qa/blank-workspace.png",
+      "docs/studio/qa/blank-clip.mp4",
+      "docs/studio/qa/blank-flow.json"
+    ],
+    "anchor": "docs/studio/qa/anchor-independent.json + docs/studio/qa/anchor/",
+    "cameraMetrics": "docs/studio/qa/camera-metrics.json",
+    "cleanInstall": "docs/studio/qa/clean-env/ + docs/studio/qa/clean-install-cirender.json",
+    "nativeReference": "docs/studio/svg-reference/",
+    "memory": "docs/studio/memory/",
+    "films": "docs/studio/motion-design/{product,technical,brand}/"
+  }
+}

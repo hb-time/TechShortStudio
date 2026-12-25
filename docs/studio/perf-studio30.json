@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-25T05:15:47.555Z",
+  "ranAt": "2026-12-25T07:02:18.988Z",
   "browser": "edge",
   "browserVersion": "159.0.4402.72",
   "project": {
@@ -10,37 +10,37 @@
   },
   "optimization": {
     "change": "openProject consumes server-returned timeline/diagnostics/lint/missingAssets instead of re-running schema parse + compileSpec + lintDesign + missing-asset scan",
-    "avoidedClientAnalysisMs": 2.2
+    "avoidedClientAnalysisMs": 2
   },
   "baseline": {
     "path": "examples/studio-3-0-acceptance.json",
     "frames": 450,
     "elements": 9,
-    "openMs": 1184,
-    "zoomMs": 526
+    "openMs": 953,
+    "zoomMs": 537
   },
   "large": {
-    "openMs": 582,
-    "zoomMs": 556,
-    "selectMs": 434,
-    "dragMs": 346,
+    "openMs": 576,
+    "zoomMs": 550,
+    "selectMs": 449,
+    "dragMs": 308,
     "saveMs": 4,
     "playbackFrames": 89,
-    "playbackElapsedMs": 3284,
-    "effectiveFps": 27.1
+    "playbackElapsedMs": 3297,
+    "effectiveFps": 26.99
   },
   "checks": 12,
   "checkNames": [
-    "baseline 450f open/zoom times measured (1184/526 ms)",
-    "60s / 129 element project opens (582 ms)",
-    "timeline zoom cycle stays responsive (556 ms)",
+    "baseline 450f open/zoom times measured (953/537 ms)",
+    "60s / 129 element project opens (576 ms)",
+    "timeline zoom cycle stays responsive (550 ms)",
     "large project renders at least 20 canvas boxes (60)",
     "12-element multi-select works on the large project",
-    "12-element multi-select measured (434 ms)",
+    "12-element multi-select measured (449 ms)",
     "large-project element is visible",
-    "multi-element drag measured (346 ms)",
+    "multi-element drag measured (308 ms)",
     "dirty 60s project save measured (4 ms)",
-    "3s playback advanced frames (0 → 89 in 3284 ms, ~27.1 fps)",
-    "measured effective playback fps (27.1)"
+    "3s playback advanced frames (0 → 89 in 3297 ms, ~27.0 fps)",
+    "measured effective playback fps (27.0)"
   ]
 }

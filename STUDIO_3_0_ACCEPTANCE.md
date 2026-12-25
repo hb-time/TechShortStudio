@@ -1,4 +1,7 @@
-# TechShort Studio 3.0 — Acceptance Record
+# TechShort Studio 3.0 – Acceptance Record
+
+> 历史记录（2026-12-24）。**不是当前版本的验收结论**；当前独立复验见
+> [`FINAL_ACCEPTANCE.md`](./FINAL_ACCEPTANCE.md)。本文件中的测试数量（238/273）与“全绿”结论已过期。
 
 Date: 2026-12-24 (local). Basis: the Studio 3.0 release objective. This file
 records only results that were actually executed in this repository; code
