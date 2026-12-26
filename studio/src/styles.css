@@ -286,8 +286,8 @@ details[open] > summary { color: var(--text); }
 .svg-path-handle.is-anchor { background: #8ee6c6; }
 .svg-path-handle.is-control { width: 9px; height: 9px; margin-left: -4.5px; margin-top: -4.5px; background: #ffd166; opacity: 0.9; }
 .svg-path-end { position: absolute; width: 12px; height: 12px; margin-left: -6px; margin-top: -6px; border-radius: 2px; transform: rotate(45deg); border: 1px solid #061417; pointer-events: none; z-index: 13; }
-.svg-path-end.is-start { background: #8ee6c6; }
-.svg-path-end.is-end { background: #ef476f; }
+.svg-path-end.is-start { background: #8ee6c6; pointer-events: auto; cursor: crosshair; z-index: 15; }
+.svg-path-end.is-end { background: #ef476f; pointer-events: none; }
 .svg-anchor-handle { position: absolute; width: 16px; height: 16px; margin-left: -8px; margin-top: -8px; border-radius: 50%; background: #ffffff; border: 2px solid #3aa7a0; color: #0b1418; font-size: 9px; font-weight: 700; display: flex; align-items: center; justify-content: center; pointer-events: auto; cursor: crosshair; z-index: 15; box-shadow: 0 0 0 2px rgba(0,0,0,0.35); }
 .svg-path-tangents { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9; overflow: visible; }
 .svg-path-actions { position: absolute; left: 8px; top: 8px; display: flex; gap: 4px; padding: 4px 6px; border-radius: 6px; background: rgba(6,20,23,0.86); border: 1px solid rgba(142,230,198,0.28); pointer-events: auto; z-index: 16; }

@@ -855,7 +855,27 @@ export function validateSpec(
               );
             }
           };
-          if (action.payload.path) {
+          if (action.payload.follow) {
+            const follow = action.payload.follow;
+            const targetId = follow.targetId ?? action.payload.targetId;
+            checkShot(targetId, follow.zoom, follow.nodeId);
+            if (action.payload.path) {
+              error("CAMERA_FOLLOW_PATH", `camera ${action.id} 的 follow 与 path 互斥`, { sceneId: scene.id, actionId: action.id });
+            }
+            for (const stage of follow.zoomStages) {
+              if (stage.atFrame > action.durationFrames) {
+                error(
+                  "CAMERA_FOLLOW_ZOOM",
+                  `camera ${action.id} 的 follow zoom stage ${stage.atFrame} 超出 durationFrames ${action.durationFrames}`,
+                  { sceneId: scene.id, actionId: action.id },
+                );
+              }
+            }
+            const sorted = [...follow.zoomStages].sort((a, b) => a.atFrame - b.atFrame);
+            if (sorted.some((stage, index) => index > 0 && stage.atFrame === sorted[index - 1]!.atFrame)) {
+              error("CAMERA_FOLLOW_ZOOM", `camera ${action.id} 的 follow zoom stages 不能有重复帧`, { sceneId: scene.id, actionId: action.id });
+            }
+          } else if (action.payload.path) {
             if (action.payload.pathStepFrames) {
               if (action.payload.pathStepFrames.length !== action.payload.path.length) {
                 error("CAMERA_STEPS", `camera ${action.id} 的 pathStepFrames 长度必须等于路径步数`, { sceneId: scene.id, actionId: action.id });

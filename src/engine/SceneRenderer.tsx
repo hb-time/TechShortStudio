@@ -1,13 +1,12 @@
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import type { CompiledScene, Timeline } from "../compiler/timeline";
-import { cameraAt } from "../compiler/camera";
+import { cameraViewportAt } from "../compiler/cameraFollow";
 import { contentScale } from "../theme/layout";
 import { getTheme } from "../theme/themes";
 import { Camera } from "./Camera";
 import { SceneRegistry } from "./SceneRegistry";
 import { ease } from "./easing";
 import { transitionStyle } from "./transitions";
-import { resolveCameraKeyframes } from "../svg/cameraTracking";
 
 export function SceneRenderer({
   scene,
@@ -26,8 +25,8 @@ export function SceneRenderer({
   const frame = scene.range.start + localFrame;
   const theme = getTheme(timeline.themeId);
   const scale = contentScale(timeline.width, timeline.height);
-  const viewport = cameraAt(
-    resolveCameraKeyframes(scene, timeline.width, timeline.height),
+  const viewport = cameraViewportAt(
+    scene,
     frame,
     timeline.width,
     timeline.height,

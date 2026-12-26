@@ -24,6 +24,7 @@ export interface PresetTrackOptions {
   to: number | string;
   durationFrames: number;
   bezier?: BezierPoints;
+  easing?: SvgKeyframe["easing"];
   overshoot?: number;
   staggerIndex?: number;
   staggerFrames?: number;
@@ -40,7 +41,7 @@ export function risePreset(options: PresetTrackOptions): SvgTrack {
     id: options.id,
     targetId: options.targetId,
     property: options.property,
-    keyframes: [keyframe(start, options.from, options.bezier ?? MOTION_EASE.glide), keyframe(start + options.durationFrames, options.to)],
+    keyframes: [keyframe(start, options.from, options.bezier ?? MOTION_EASE.glide, options.easing ?? "easeInOut"), keyframe(start + options.durationFrames, options.to)],
   };
 }
 

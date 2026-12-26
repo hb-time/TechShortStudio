@@ -19,6 +19,18 @@ function nodeById(nodes: SvgNode[], id: string | null): SvgNode | null {
   return null;
 }
 
+function pathNodeOptions(nodes: SvgNode[], selfId: string): { value: string; label: string }[] {
+  const options: { value: string; label: string }[] = [{ value: "", label: "(none)" }];
+  const visit = (items: SvgNode[]) => {
+    for (const node of items) {
+      if (node.type === "path" && node.id !== selfId) options.push({ value: node.id, label: node.id });
+      if (node.children.length > 0) visit(node.children);
+    }
+  };
+  visit(nodes);
+  return options;
+}
+
 const NUMERIC = new Set<SvgProperty>([
   "x", "y", "scaleX", "scaleY", "rotation", "anchorX", "anchorY", "letterSpacing", "opacity", "strokeWidth",
   "trimStart", "trimEnd", "trimOffset", "pathProgress", "morphProgress", "dashOffset", "gradientAngle",
@@ -62,15 +74,20 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
   const localFrame = Math.max(0, Math.min(scene.durationFrames - 1, s.playhead - (sceneRange?.start ?? 0)));
   const selectedNodeId = s.selection.svgNodeId ?? null;
   const selectedNode = useMemo(() => nodeById(element.nodes, selectedNodeId), [element.nodes, selectedNodeId]);
+  const morphTargetOptions = useMemo(
+    () => pathNodeOptions(element.nodes, selectedNodeId ?? ""),
+    [element.nodes, selectedNodeId],
+  );
   const selectedTrackId = s.selection.svgTrackId ?? null;
   const selectedTrack = element.tracks.find((track) => track.id === selectedTrackId) ?? null;
   const replaceRef = useRef<HTMLInputElement | null>(null);
   const [newProperty, setNewProperty] = useState<SvgProperty>("x");
   const [newValue, setNewValue] = useState("0");
-  const [staggerProperty, setStaggerProperty] = useState<"opacity" | "y" | "scaleX">("opacity");
+  const [staggerProperty, setStaggerProperty] = useState<"opacity" | "x" | "y" | "scaleX" | "scaleY" | "rotation">("opacity");
   const [staggerOrder, setStaggerOrder] = useState<"forward" | "reverse" | "center" | "outside">("forward");
   const [staggerDuration, setStaggerDuration] = useState(18);
   const [staggerGap, setStaggerGap] = useState(4);
+  const [staggerEasing, setStaggerEasing] = useState<"glide" | "snap" | "press" | "linear">("glide");
 
   useEffect(() => {
     if (!selectedNode) return;
@@ -204,6 +221,59 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
                   return null;
                 }
               })()}
+              <div className="stack svg-morph-target">
+                <div className="field-grid">
+                  <SelectField
+                    label={pick(lang, "Morph 目标节点", "Morph target node")}
+                    value={selectedNode.morph?.nodeId ?? ""}
+                    options={morphTargetOptions}
+                    testId="svg-morph-target-node"
+                    onCommit={(value) => {
+                      if (value) store.updateSvgNode(selectedNode.id, { morph: { nodeId: value, mode: selectedNode.morph?.mode ?? "resample" } });
+                      else if (selectedNode.morph?.d) store.updateSvgNode(selectedNode.id, { morph: { d: selectedNode.morph.d, mode: selectedNode.morph.mode } });
+                      else store.updateSvgNode(selectedNode.id, { morph: null });
+                    }}
+                  />
+                  <SelectField
+                    label="morph mode"
+                    value={selectedNode.morph?.mode ?? "resample"}
+                    options={[
+                      { value: "resample", label: "resample" },
+                      { value: "reject", label: "reject" },
+                    ]}
+                    onCommit={(value) => {
+                      if (!selectedNode.morph) return;
+                      store.updateSvgNode(selectedNode.id, {
+                        morph: {
+                          ...(selectedNode.morph.nodeId ? { nodeId: selectedNode.morph.nodeId } : {}),
+                          ...(selectedNode.morph.d ? { d: selectedNode.morph.d } : {}),
+                          mode: value as "resample" | "reject",
+                        },
+                      });
+                    }}
+                  />
+                </div>
+                <TextField
+                  label={pick(lang, "Morph 目标 d（内联路径）", "Morph target d (inline)")}
+                  value={selectedNode.morph?.d ?? ""}
+                  multiline
+                  testId="svg-morph-target-d"
+                  onCommit={(value) => {
+                    if (value.trim()) store.updateSvgNode(selectedNode.id, { morph: { d: value, mode: selectedNode.morph?.mode ?? "resample" } });
+                    else if (selectedNode.morph?.nodeId) store.updateSvgNode(selectedNode.id, { morph: { nodeId: selectedNode.morph.nodeId, mode: selectedNode.morph.mode } });
+                    else store.updateSvgNode(selectedNode.id, { morph: null });
+                  }}
+                />
+                <div className="row gap wrap">
+                  <button type="button" className="btn btn-tiny" data-testid="svg-morph-zero" onClick={() => store.setSvgNodeKeyframe(selectedNode.id, "morphProgress", 0)}>◆ morph 0</button>
+                  <button type="button" className="btn btn-tiny" data-testid="svg-morph-one" onClick={() => store.setSvgNodeKeyframe(selectedNode.id, "morphProgress", 1)}>◆ morph 1</button>
+                  {selectedNode.morph ? (
+                    <button type="button" className="btn btn-tiny" data-testid="svg-morph-clear" onClick={() => store.updateSvgNode(selectedNode.id, { morph: null })}>
+                      {pick(lang, "清除 morph", "Clear morph")}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
             </>
           ) : null}
           {selectedNode.pathMotion ? (
@@ -417,10 +487,13 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
             value={staggerProperty}
             options={[
               { value: "opacity", label: "opacity" },
-              { value: "y", label: "y" },
+              { value: "x", label: "x (position)" },
+              { value: "y", label: "y (position)" },
               { value: "scaleX", label: "scaleX" },
+              { value: "scaleY", label: "scaleY" },
+              { value: "rotation", label: "rotation" },
             ]}
-            onCommit={(value) => setStaggerProperty(value as "opacity" | "y" | "scaleX")}
+            onCommit={(value) => setStaggerProperty(value as "opacity" | "x" | "y" | "scaleX" | "scaleY" | "rotation")}
           />
           <SelectField
             label={pick(lang, "顺序", "Order")}
@@ -447,6 +520,17 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
             max={30}
             onCommit={(value) => setStaggerGap(value)}
           />
+          <SelectField
+            label={pick(lang, "缓动", "Easing")}
+            value={staggerEasing}
+            options={[
+              { value: "glide", label: "glide" },
+              { value: "snap", label: "snap" },
+              { value: "press", label: "press" },
+              { value: "linear", label: "linear" },
+            ]}
+            onCommit={(value) => setStaggerEasing(value as "glide" | "snap" | "press" | "linear")}
+          />
           <button
             type="button"
             className="btn btn-tiny btn-primary"
@@ -457,6 +541,7 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
                 order: staggerOrder,
                 durationFrames: staggerDuration,
                 staggerFrames: staggerGap,
+                easing: staggerEasing,
               })
             }
           >

@@ -276,11 +276,24 @@ function sampleForPath(d: string): PathSample {
   return sample;
 }
 
-export function nodePathMotion(element: SvgElement, node: SvgNode, pose: SvgNodePose): { point: Vec; tangent: number } | null {
+export function nodePathMotion(
+  element: SvgElement,
+  node: SvgNode,
+  pose: SvgNodePose,
+  frame = 0,
+): { point: Vec; tangent: number } | null {
   const motion = node.pathMotion;
   if (!motion) return null;
   let d: string | null = motion.path ?? null;
-  if (!d && motion.nodeId) d = findPathNode(element, motion.nodeId)?.geometry.d ?? null;
+  if (!d && motion.nodeId) {
+    const source = findPathNode(element, motion.nodeId);
+    if (source && motion.followMorph) {
+      const morphed = nodeMorphData(element, source, frame);
+      d = morphed?.d ?? source.geometry.d ?? null;
+    } else {
+      d = source?.geometry.d ?? null;
+    }
+  }
   if (!d) return null;
   try {
     const sample = sampleForPath(d);
@@ -349,7 +362,7 @@ export function evaluateNodePose(element: SvgElement, node: SvgNode, frame: numb
   pose.trimStart = Math.max(0, Math.min(1, pose.trimStart));
   pose.trimEnd = Math.max(0, Math.min(1, pose.trimEnd));
   if (pose.trimEnd < pose.trimStart) [pose.trimStart, pose.trimEnd] = [pose.trimEnd, pose.trimStart];
-  const motion = nodePathMotion(element, node, pose);
+  const motion = nodePathMotion(element, node, pose, playFrame);
   if (motion) {
     pose.x += motion.point.x;
     pose.y += motion.point.y;
@@ -460,6 +473,90 @@ export function nodeLocalBounds(node: SvgNode): { x: number; y: number; w: numbe
     return { x, y: (g.y ?? 0) - size, w: estimate, h: size * 1.3 };
   }
   return { x: 0, y: 0, w: 0, h: 0 };
+}
+
+export function nodeEvaluatedLocalBounds(
+  element: SvgElement,
+  node: SvgNode,
+  frame: number,
+): { x: number; y: number; w: number; h: number } {
+  if (node.type === "path" && node.geometry.d) {
+    const morphed = nodeMorphData(element, node, frame)?.d ?? node.geometry.d;
+    try {
+      const pose = evaluateNodePose(element, node, frame);
+      const trimStart = Math.max(0, Math.min(1, pose.trimStart + pose.trimOffset));
+      const trimEnd = Math.max(trimStart, Math.min(1, pose.trimEnd + pose.trimOffset));
+      if (trimStart > 0 || trimEnd < 1) {
+        const sample = samplePathData(morphed);
+        if (sample.points.length > 0 && sample.totalLength > 0) {
+          const startLength = trimStart * sample.totalLength;
+          const endLength = trimEnd * sample.totalLength;
+          const points = sample.points.filter((_point, index) => {
+            const length = sample.lengths[index] ?? 0;
+            return length >= startLength - 1e-6 && length <= endLength + 1e-6;
+          });
+          if (points.length > 0) {
+            const xs = points.map((point) => point.x);
+            const ys = points.map((point) => point.y);
+            return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+          }
+        }
+      }
+      return pathBounds(morphed);
+    } catch {
+      return nodeLocalBounds(node);
+    }
+  }
+  if (node.type === "g" && node.children.length > 0) {
+    let minX = Number.POSITIVE_INFINITY;
+    let minY = Number.POSITIVE_INFINITY;
+    let maxX = Number.NEGATIVE_INFINITY;
+    let maxY = Number.NEGATIVE_INFINITY;
+    for (const child of node.children) {
+      if (child.hidden) continue;
+      const local = nodeEvaluatedLocalBounds(element, child, frame);
+      if (local.w <= 0 && local.h <= 0) continue;
+      const matrix = localMatrix(evaluateNodePose(element, child, frame));
+      for (const corner of [
+        { x: local.x, y: local.y },
+        { x: local.x + local.w, y: local.y },
+        { x: local.x, y: local.y + local.h },
+        { x: local.x + local.w, y: local.y + local.h },
+      ]) {
+        const point = applyMatrix(matrix, corner);
+        minX = Math.min(minX, point.x);
+        minY = Math.min(minY, point.y);
+        maxX = Math.max(maxX, point.x);
+        maxY = Math.max(maxY, point.y);
+      }
+    }
+    if (Number.isFinite(minX)) return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+  }
+  return nodeLocalBounds(node);
+}
+
+/** Centre of the node as actually evaluated at this frame (morph/pathMotion/parent matrices included). */
+export function svgWorldCenter(
+  element: SvgElement,
+  nodeId: string,
+  frame: number,
+): Vec | null {
+  const found = evaluateSingleNode(element, nodeId, frame);
+  if (!found) return null;
+  const local = nodeEvaluatedLocalBounds(element, found.node, frame);
+  const corners = [
+    { x: local.x, y: local.y },
+    { x: local.x + local.w, y: local.y },
+    { x: local.x, y: local.y + local.h },
+    { x: local.x + local.w, y: local.y + local.h },
+  ].map((point) => applyMatrix(found.matrix, point));
+  const box = viewBoxToRect(element, {
+    x: Math.min(...corners.map((point) => point.x)),
+    y: Math.min(...corners.map((point) => point.y)),
+    w: Math.max(...corners.map((point) => point.x)) - Math.min(...corners.map((point) => point.x)),
+    h: Math.max(...corners.map((point) => point.y)) - Math.min(...corners.map((point) => point.y)),
+  });
+  return { x: box.x + box.w / 2, y: box.y + box.h / 2 };
 }
 
 export function nodeWorldBounds(

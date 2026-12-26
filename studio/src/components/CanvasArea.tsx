@@ -6,11 +6,11 @@ import { focusStateAt } from "../../../src/compiler/focus";
 import type { SceneElement } from "../../../src/schema/elements";
 import type { SvgElement } from "../../../src/schema/elements";
 import { svgNodeBoxes, evaluateSingleNode, viewBoxToRect, applyMatrix, gradientAt, maskAt, trackValue } from "../../../src/svg/evaluate";
-import { resolveCameraKeyframes } from "../../../src/svg/cameraTracking";
-import { cameraAt } from "../../../src/compiler/camera";
+import { cameraViewportAt } from "../../../src/compiler/cameraFollow";
 import { ease } from "../../../src/engine/easing";
 import { pointAtProgress, samplePathData } from "../../../src/svg/path";
 import { movePathPoint, pathEditPoints, pathEndpoints, insertPathAnchor, deletePathAnchor, type PathPointRef } from "../../../src/svg/pathEdit";
+import { parsePathData } from "../../../src/svg/path";
 import type { Rect } from "../../../src/schema/common";
 import { captionRect, coverSafeRect, safeAreaRect } from "../../../src/theme/layout";
 import { getTheme } from "../../../src/theme/themes";
@@ -186,14 +186,9 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
     : 1;
   const displayScale = Math.max(0.05, fit) * s.canvasZoom;
   const displayW = timeline ? timeline.width * displayScale : 0;
-  const cameraKeyframes = useMemo(
-    () => (timeline && currentScene ? resolveCameraKeyframes(currentScene, timeline.width, timeline.height) : []),
-    [timeline, currentScene],
-  );
   const cameraViewfinder = (() => {
-    if (!timeline || cameraKeyframes.length === 0) return null;
-    const localFrame = Math.max(0, s.playhead - currentScene!.range.start);
-    const viewportRect = cameraAt(cameraKeyframes, localFrame, timeline.width, timeline.height, ease);
+    if (!timeline || !currentScene) return null;
+    const viewportRect = cameraViewportAt(currentScene, s.playhead, timeline.width, timeline.height, ease);
     return {
       rect: viewportRect,
       zoom: timeline.width / Math.max(1, viewportRect.w),
@@ -400,11 +395,24 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
     return entries;
   })();
   const pathHandlePoints = selectedPathD && pathEditContext
-    ? pathEditPoints(selectedPathD).map((entry) => {
-        const mapped = applyMatrix(pathEditContext.matrix, entry.point);
-        const canvas = viewBoxToRect(pathEditContext.element, { x: mapped.x, y: mapped.y, w: 0, h: 0 });
-        return { ...entry, left: canvas.x, top: canvas.y };
-      })
+    ? (() => {
+        // A closed subpath repeats its start as the final segment endpoint, so the
+        // last "to" anchor overlaps the start anchor. Drop that duplicate so the
+        // start anchor is the one a user grabs at the shared corner.
+        const subpaths = parsePathData(selectedPathD);
+        return pathEditPoints(selectedPathD)
+          .filter((entry) => {
+            if (entry.kind !== "anchor" || entry.ref.field !== "to") return true;
+            const sub = subpaths[entry.ref.subpath];
+            if (!sub?.closed) return true;
+            return entry.ref.segment !== sub.segments.length - 1;
+          })
+          .map((entry) => {
+            const mapped = applyMatrix(pathEditContext.matrix, entry.point);
+            const canvas = viewBoxToRect(pathEditContext.element, { x: mapped.x, y: mapped.y, w: 0, h: 0 });
+            return { ...entry, left: canvas.x, top: canvas.y };
+          });
+      })()
     : [];
   const pathTangentLinks = pathHandlePoints.length > 0
     ? pathHandlePoints.flatMap((entry) => {
@@ -425,6 +433,7 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
     return {
       start: viewBoxToRect(pathEditContext.element, { x: start.x, y: start.y, w: 0, h: 0 }),
       end: viewBoxToRect(pathEditContext.element, { x: end.x, y: end.y, w: 0, h: 0 }),
+      rawStart: endpoint.start,
       closed: endpoint.closed,
     };
   })();
@@ -1156,7 +1165,12 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                   : null}
                 {selectedSvgElement && pathEndpointMarkers ? (
                   <>
-                    <div className="svg-path-end is-start" style={{ left: pathEndpointMarkers.start.x * displayScale, top: pathEndpointMarkers.start.y * displayScale }} title={pick(lang, "路径起点", "Path start")} />
+                    <div
+                      className="svg-path-end is-start"
+                      style={{ left: pathEndpointMarkers.start.x * displayScale, top: pathEndpointMarkers.start.y * displayScale }}
+                      title={pick(lang, "路径起点（拖动可移动，闭路径会保持闭合）", "Path start (draggable; closed path stays closed)")}
+                      onPointerDown={pathEditContext ? (e) => beginSvgPathDrag(e, pathEditContext.node, { subpath: 0, segment: 0, field: "start" }, pathEndpointMarkers.rawStart, pathEditContext.element) : undefined}
+                    />
                     <div className="svg-path-end is-end" style={{ left: pathEndpointMarkers.end.x * displayScale, top: pathEndpointMarkers.end.y * displayScale }} title={pick(lang, "路径终点", "Path end")} />
                   </>
                 ) : null}

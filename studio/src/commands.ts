@@ -60,7 +60,7 @@ export type EditorCommand =
         geometry?: Partial<SvgNode["geometry"]>;
         repeat?: Partial<SvgNode["repeat"]>;
         pathMotion?: SvgNode["pathMotion"];
-        morph?: SvgNode["morph"];
+        morph?: SvgNode["morph"] | null;
       };
     }
   | { type: "addSvgTrack"; sceneId: string; elementId: string; track: SvgTrack }
@@ -320,7 +320,8 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       if (command.patch.geometry) node.geometry = { ...node.geometry, ...command.patch.geometry };
       if (command.patch.repeat) node.repeat = { ...node.repeat, ...command.patch.repeat };
       if (command.patch.pathMotion !== undefined) node.pathMotion = command.patch.pathMotion;
-      if (command.patch.morph !== undefined) node.morph = command.patch.morph;
+      if (command.patch.morph === null) delete node.morph;
+      else if (command.patch.morph !== undefined) node.morph = command.patch.morph;
       return validateResult(draft, beforeCompiled, "updateSvgNode");
     }
     case "addSvgTrack": {

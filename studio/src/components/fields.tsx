@@ -134,16 +134,18 @@ export function SelectField<T extends string>({
   options,
   onCommit,
   hint,
+  testId,
 }: {
   label: string;
   value: T;
   options: { value: T; label: string }[];
   onCommit: (value: T) => void;
   hint?: string;
+  testId?: string;
 }) {
   return (
     <Field label={label} hint={hint}>
-      <select className="input select" value={value} onChange={(e) => onCommit(e.target.value as T)}>
+      <select className="input select" data-testid={testId} value={value} onChange={(e) => onCommit(e.target.value as T)}>
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}

@@ -231,11 +231,14 @@ function findSvgNode(nodes: SvgNode[], id: string): SvgNode | null {
   return null;
 }
 
-function nodeBaseValue(node: SvgNode, property: "opacity" | "y" | "scaleX"): number {
+function nodeBaseValue(node: SvgNode, property: "opacity" | "x" | "y" | "scaleX" | "scaleY" | "rotation"): number {
   const pose = basePose(node);
   if (property === "opacity") return pose.opacity;
+  if (property === "x") return pose.x;
   if (property === "y") return pose.y;
-  return pose.scaleX;
+  if (property === "scaleX") return pose.scaleX;
+  if (property === "scaleY") return pose.scaleY;
+  return pose.rotation;
 }
 
 export class StudioStore {
@@ -1195,7 +1198,7 @@ export class StudioStore {
     geometry?: Partial<SvgElement["nodes"][number]["geometry"]>;
     repeat?: Partial<SvgElement["nodes"][number]["repeat"]>;
     pathMotion?: SvgElement["nodes"][number]["pathMotion"];
-    morph?: SvgElement["nodes"][number]["morph"];
+    morph?: SvgElement["nodes"][number]["morph"] | null;
   }): void {
     const current = this.currentSvg();
     if (!current) return;
@@ -1321,10 +1324,11 @@ export class StudioStore {
   applyStagger(
     groupId: string,
     options: {
-      property: "opacity" | "y" | "scaleX";
+      property: "opacity" | "x" | "y" | "scaleX" | "scaleY" | "rotation";
       order: "forward" | "reverse" | "center" | "outside";
       durationFrames: number;
       staggerFrames: number;
+      easing?: "glide" | "snap" | "press" | "linear";
     },
   ): void {
     const current = this.currentSvg();
@@ -1339,7 +1343,7 @@ export class StudioStore {
       return;
     }
     const children = node.children;
-    const { property, order, durationFrames, staggerFrames } = options;
+    const { property, order, durationFrames, staggerFrames, easing = "glide" } = options;
     if (children.some((child) => current.element.tracks.some((track) => track.targetId === child.id && track.property === property))) {
       this.toast(
         "warn",
@@ -1378,7 +1382,16 @@ export class StudioStore {
     const used = new Set(current.element.tracks.map((track) => track.id));
     const tracks: SvgTrack[] = children.map((child, index) => {
       const base = nodeBaseValue(child, property);
-      const from = property === "y" ? base + 20 : property === "scaleX" ? base * 0.86 : 0;
+      const from =
+        property === "opacity"
+          ? 0
+          : property === "x"
+            ? base - 24
+            : property === "y"
+              ? base + 20
+              : property === "rotation"
+                ? base - 12
+                : base * 0.86;
       const delay = (rank.get(index) ?? index) * staggerFrames;
       let id = `${groupId}-stagger-${property}-${child.id}`.replace(/[^A-Za-z0-9._-]/g, "-");
       let suffix = 1;
@@ -1387,6 +1400,7 @@ export class StudioStore {
         suffix += 1;
       }
       used.add(id);
+      const bezier = easing === "linear" ? undefined : easing === "snap" ? MOTION_EASE.snap : easing === "press" ? MOTION_EASE.emphasis : MOTION_EASE.glide;
       return risePreset({
         id,
         targetId: child.id,
@@ -1395,7 +1409,8 @@ export class StudioStore {
         from,
         to: base,
         durationFrames,
-        bezier: MOTION_EASE.glide,
+        bezier,
+        easing: easing === "linear" ? "linear" : "easeInOut",
       });
     });
     this.executeCommand({ type: "addSvgTracks", sceneId: current.sceneId, elementId: current.element.id, tracks }, { silent: true });

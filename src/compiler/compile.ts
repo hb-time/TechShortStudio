@@ -7,12 +7,14 @@ import type { SceneSpec } from "../schema/scene";
 import { compileAudioEvents } from "./audio";
 import { beatFrames } from "./beats";
 import { canvasViewport, cameraZoom, splitPathDuration, viewportForTarget } from "./camera";
+import { followViewportAt } from "./cameraFollow";
 import { compileCaptions } from "./captions";
 import { compileFocus } from "./focus";
 import { parseTemplateProps } from "./templateRules";
 import type {
   CameraKeyframe,
   CompiledAction,
+  CompiledCameraFollow,
   CompiledScene,
   FrameRange,
   Timeline,
@@ -84,8 +86,9 @@ function compileCameraKeyframes(params: {
   height: number;
   actions: CompiledAction[];
   elementsById: Map<string, SceneSpec["elements"][number]>;
-}): CameraKeyframe[] {
+}): { keyframes: CameraKeyframe[]; follows: CompiledCameraFollow[] } {
   const { sceneId, start, width, height } = params;
+  const follows: CompiledCameraFollow[] = [];
   const keyframes: CameraKeyframe[] = [
     {
       id: `${sceneId}-camera-start`,
@@ -104,6 +107,58 @@ function compileCameraKeyframes(params: {
   for (const entry of cameraActions) {
     const action = entry.action;
     if (action.kind !== "camera") continue;
+    const followPayload = action.payload.follow;
+    if (followPayload) {
+      const targetId = followPayload.targetId ?? action.payload.targetId;
+      const target = targetId ? params.elementsById.get(targetId) : undefined;
+      if (target && target.type === "svg") {
+        const follow: CompiledCameraFollow = {
+          actionId: action.id,
+          sceneId,
+          start: entry.globalStart,
+          end: entry.globalEnd,
+          targetId: target.id,
+          nodeId: followPayload.nodeId,
+          mode: followPayload.mode,
+          anchorX: followPayload.anchorX,
+          anchorY: followPayload.anchorY,
+          offsetX: followPayload.offsetX,
+          offsetY: followPayload.offsetY,
+          zoom: followPayload.zoom,
+          smoothingFrames: followPayload.smoothingFrames,
+          zoomStages: [...followPayload.zoomStages].sort((a, b) => a.atFrame - b.atFrame),
+        };
+        follows.push(follow);
+        const startLocal = entry.globalStart - start;
+        const endLocal = entry.globalEnd - start;
+        const startViewport =
+          followViewportAt(target, follow, startLocal, width, height, 0) ??
+          (keyframes[keyframes.length - 1] as CameraKeyframe).viewport;
+        const endViewport =
+          followViewportAt(target, follow, endLocal, width, height, entry.globalEnd - entry.globalStart) ??
+          startViewport;
+        keyframes.push({
+          id: `${action.id}-start`,
+          sceneId,
+          actionId: action.id,
+          role: "shot-start",
+          frame: entry.globalStart,
+          viewport: startViewport,
+          easing: "linear",
+        });
+        keyframes.push({
+          id: `${action.id}-end`,
+          sceneId,
+          actionId: action.id,
+          role: "shot-end",
+          frame: entry.globalEnd,
+          viewport: endViewport,
+          easing: action.easing,
+          ...(action.easingBezier ? { easingBezier: action.easingBezier } : {}),
+        });
+      }
+      continue;
+    }
     const steps =
       action.payload.path && action.payload.path.length > 0
         ? action.payload.path.map((step) => ({
@@ -186,7 +241,7 @@ function compileCameraKeyframes(params: {
     if (last && last.frame === keyframe.frame) deduped[deduped.length - 1] = keyframe;
     else deduped.push(keyframe);
   }
-  return deduped;
+  return { keyframes: deduped, follows };
 }
 
 function buildTimeline(
@@ -266,6 +321,15 @@ function buildTimeline(
     });
 
     const templateProps = parseTemplateProps(scene, `scenes[${index}]`);
+    const cameraCompiled = compileCameraKeyframes({
+      sceneId: scene.id,
+      start: range.start,
+      end: range.end,
+      width: spec.output.width,
+      height: spec.output.height,
+      actions,
+      elementsById,
+    });
 
     scenes.push({
       id: scene.id,
@@ -287,15 +351,8 @@ function buildTimeline(
       elements: scene.elements,
       actions,
       focusRanges: focus.ranges,
-      camera: compileCameraKeyframes({
-        sceneId: scene.id,
-        start: range.start,
-        end: range.end,
-        width: spec.output.width,
-        height: spec.output.height,
-        actions,
-        elementsById,
-      }),
+      camera: cameraCompiled.keyframes,
+      cameraFollows: cameraCompiled.follows,
       props: templateProps.props,
       sourceIds: scene.sourceIds,
       narrationIds: scene.narrationIds,

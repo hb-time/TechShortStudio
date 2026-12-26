@@ -124,6 +124,31 @@ export const AudioActionSchema = z.object({
   }),
 });
 
+export const CameraFollowZoomStageSchema = z.object({
+  /** Scene-relative to the follow action start. */
+  atFrame: z.number().int().min(0).max(100_000),
+  zoom: z.number().min(1).max(3),
+  easing: EasingSchema.optional(),
+  easingBezier: BezierPointsSchema.optional(),
+});
+
+export const CameraFollowSchema = z.object({
+  targetId: IdSchema.optional(),
+  nodeId: IdSchema,
+  /** exact keeps the evaluated node on the anchor every frame; smooth filters it deterministically. */
+  mode: z.enum(["exact", "smooth"]).default("exact"),
+  /** Normalized screen-space anchor (0..1 of canvas width/height). */
+  anchorX: z.number().min(0).max(1).default(0.5),
+  anchorY: z.number().min(0).max(1).default(0.5),
+  /** World-space offset applied to the evaluated node centre. */
+  offsetX: z.number().finite().default(0),
+  offsetY: z.number().finite().default(0),
+  zoom: z.number().min(1).max(3).default(1.5),
+  /** Look-back window for smooth mode; 0 makes it exact. */
+  smoothingFrames: z.number().int().min(0).max(120).default(6),
+  zoomStages: z.array(CameraFollowZoomStageSchema).max(8).default([]),
+});
+
 export const CameraActionSchema = z.object({
   ...actionBase,
   kind: z.literal("camera"),
@@ -133,6 +158,8 @@ export const CameraActionSchema = z.object({
     preset: z.enum(["overview", "detail", "close"]).optional(),
     /** Explicit zoom wins over the preset. */
     zoom: z.number().min(1).max(3).optional(),
+    /** One continuous screen-space follow shot; mutually exclusive with path. */
+    follow: CameraFollowSchema.optional(),
     /** Sequential shots over durationFrames (path animation). */
     path: z
       .array(

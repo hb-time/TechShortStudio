@@ -121,6 +121,8 @@ export const SvgPathMotionSchema = z
     /** Inline path data, or a stable id of another path node in this element. */
     path: z.string().max(200_000).optional(),
     nodeId: IdSchema.optional(),
+    /** Follow the referenced path's current morph geometry instead of its raw d. */
+    followMorph: z.boolean().default(false),
     orient: z.boolean().default(true),
     /** Progress offset (0 = path start). */
     offset: z.number().min(0).max(1).default(0),

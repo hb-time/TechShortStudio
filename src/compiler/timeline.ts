@@ -34,6 +34,32 @@ export interface CompiledAction {
   globalEnd: number;
 }
 
+export interface CameraFollowZoomStage {
+  /** Scene-local, relative to the follow action start. */
+  atFrame: number;
+  zoom: number;
+  easing?: "linear" | "easeInOut" | "easeOut";
+  easingBezier?: import("../schema/common").BezierPoints;
+}
+
+export interface CompiledCameraFollow {
+  actionId: string;
+  sceneId: string;
+  /** Global frames, inclusive start/end for camera evaluation. */
+  start: number;
+  end: number;
+  targetId: string;
+  nodeId: string;
+  mode: "exact" | "smooth";
+  anchorX: number;
+  anchorY: number;
+  offsetX: number;
+  offsetY: number;
+  zoom: number;
+  smoothingFrames: number;
+  zoomStages: CameraFollowZoomStage[];
+}
+
 export interface CameraKeyframe {
   /** Stable editor id: scene start, or action start/end/step. */
   id: string;
@@ -73,6 +99,7 @@ export interface CompiledScene {
   actions: CompiledAction[];
   focusRanges: FocusRange[];
   camera: CameraKeyframe[];
+  cameraFollows?: CompiledCameraFollow[];
   props: Record<string, unknown>;
   sourceIds: string[];
   narrationIds: string[];

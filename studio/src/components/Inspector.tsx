@@ -6,6 +6,7 @@ import { THEME_IDS, type BezierPoints, type ThemeId } from "../../../src/schema/
 import { useStudioSelector, useStudioStore } from "../useStudio";
 import type { ElementType, SceneElement } from "../../../src/schema/elements";
 import type { Action } from "../../../src/schema/actions";
+import type { SvgNode } from "../../../src/schema/svg";
 import type { Diagnostic } from "../../../src/schema/diagnostics";
 import type { RightTab } from "../store";
 import { toSrt } from "../../../src/prepare/srt";
@@ -15,6 +16,53 @@ import { SvgInspector } from "./SvgInspector";
 
 const TONES = ["neutral", "accent", "success", "error", "warning", "muted"] as const;
 const LANGUAGE_LABELS: Record<string, string> = { zh: "中文", en: "English" };
+
+function svgNodeOptions(nodes: SvgNode[]): { value: string; label: string }[] {
+  const options: { value: string; label: string }[] = [];
+  const visit = (items: SvgNode[], depth: number) => {
+    for (const node of items) {
+      options.push({ value: node.id, label: `${"— ".repeat(depth)}${node.id} (${node.type})` });
+      if (node.children.length > 0) visit(node.children, depth + 1);
+    }
+  };
+  visit(nodes, 0);
+  return options;
+}
+
+function FollowZoomStagesEditor({
+  stages,
+  onChange,
+}: {
+  stages: { atFrame: number; zoom: number; easing?: "linear" | "easeInOut" | "easeOut" }[];
+  onChange: (next: { atFrame: number; zoom: number; easing?: "linear" | "easeInOut" | "easeOut" }[]) => void;
+}) {
+  return (
+    <div className="stack follow-stages">
+      {stages.map((stage, index) => (
+        <div className="field-grid follow-stage-row" key={`stage-${index}`}>
+          <NumberField label="stage frame" value={stage.atFrame} min={0} max={100000} onCommit={(v) => onChange(stages.map((item, i) => (i === index ? { ...item, atFrame: Math.round(v) } : item)))} />
+          <NumberField label="stage zoom" value={stage.zoom} min={1} max={3} step={0.05} onCommit={(v) => onChange(stages.map((item, i) => (i === index ? { ...item, zoom: Math.round(v * 100) / 100 } : item)))} />
+          <SelectField
+            label="stage easing"
+            value={stage.easing ?? "easeInOut"}
+            options={[
+              { value: "easeInOut", label: "easeInOut" },
+              { value: "easeOut", label: "easeOut" },
+              { value: "linear", label: "linear" },
+            ]}
+            onCommit={(v) => onChange(stages.map((item, i) => (i === index ? { ...item, easing: v as "linear" | "easeInOut" | "easeOut" } : item)))}
+          />
+          <button type="button" className="btn btn-tiny" onClick={() => onChange(stages.filter((_item, i) => i !== index))}>remove</button>
+        </div>
+      ))}
+      {stages.length < 8 ? (
+        <button type="button" className="btn btn-small" onClick={() => onChange([...stages, { atFrame: 0, zoom: 1.5, easing: "easeInOut" }])}>
+          + zoom stage
+        </button>
+      ) : null}
+    </div>
+  );
+}
 
 export function Inspector() {
   const store = useStudioStore();
@@ -794,6 +842,14 @@ function ActionEditor({
 }) {
   const nodes = (scene?.elements ?? []).filter((e) => e.type === "node");
   const [stepIndex, setStepIndex] = useState(0);
+  const follow = action.kind === "camera" ? action.payload.follow : undefined;
+  const followTargetId = action.kind === "camera" ? follow?.targetId ?? action.payload.targetId : undefined;
+  const followSvg = followTargetId ? scene?.elements.find((element) => element.id === followTargetId && element.type === "svg") : undefined;
+  const followNodeOptions = followSvg && followSvg.type === "svg" ? svgNodeOptions(followSvg.nodes) : [];
+  const defaultFollowSvg = (scene?.elements ?? []).find((element) => element.type === "svg");
+  const defaultFollowNode = defaultFollowSvg && defaultFollowSvg.type === "svg"
+    ? (defaultFollowSvg.nodes.find((node) => node.id === "pulse")?.id ?? defaultFollowSvg.nodes[0]?.id ?? "")
+    : "";
   const cameraPath = action.kind === "camera" ? action.payload.path : undefined;
   const safeStepIndex = cameraPath ? Math.min(stepIndex, cameraPath.length - 1) : 0;
   const stepOverride = action.kind === "camera" ? action.payload.pathEasing?.[safeStepIndex] : undefined;
@@ -956,6 +1012,92 @@ function ActionEditor({
           </button>
         ) : null}
         </>
+      ) : null}
+      {action.kind === "camera" ? (
+        <div className="stack follow-editor" data-testid="camera-follow-editor">
+          <CheckboxField
+            label={pick(lang, "连续跟拍（逐帧屏幕锚定）", "Continuous follow (per-frame screen anchor)")}
+            checked={Boolean(follow)}
+            onCommit={(checked) => onChange((a) => {
+              if (a.kind !== "camera") return;
+              if (!checked) {
+                delete a.payload.follow;
+                return;
+              }
+              const targetId = a.payload.follow?.targetId ?? a.payload.targetId ?? defaultFollowSvg?.id;
+              const nodeId = a.payload.follow?.nodeId ?? a.payload.nodeId ?? defaultFollowNode;
+              a.payload.follow = {
+                targetId,
+                nodeId,
+                mode: "exact",
+                anchorX: 0.3333,
+                anchorY: 0.5,
+                offsetX: 0,
+                offsetY: 0,
+                zoom: 1.6,
+                smoothingFrames: 6,
+                zoomStages: [],
+              };
+              if (targetId) a.payload.targetId = targetId;
+              if (nodeId) a.payload.nodeId = nodeId;
+            })}
+          />
+          {follow ? (
+            <>
+              <div className="field-grid">
+                <SelectField
+                  label={pick(lang, "跟拍 SVG 元素", "Follow SVG element")}
+                  value={follow.targetId ?? action.payload.targetId ?? ""}
+                  options={(scene?.elements ?? []).filter((element) => element.type === "svg").map((element) => ({ value: element.id, label: element.id }))}
+                  onCommit={(value) => onChange((a) => {
+                    if (a.kind !== "camera" || !a.payload.follow) return;
+                    a.payload.follow.targetId = value;
+                    a.payload.targetId = value;
+                  })}
+                />
+                <SelectField
+                  label={pick(lang, "跟拍节点", "Follow node")}
+                  value={follow.nodeId}
+                  options={followNodeOptions}
+                  testId="follow-node"
+                  onCommit={(value) => onChange((a) => {
+                    if (a.kind !== "camera" || !a.payload.follow) return;
+                    a.payload.follow.nodeId = value;
+                  })}
+                />
+                <SelectField
+                  label={pick(lang, "模式", "Mode")}
+                  value={follow.mode}
+                  options={[
+                    { value: "exact", label: pick(lang, "精确锁定 ≤1px", "exact lock ≤1px") },
+                    { value: "smooth", label: pick(lang, "平滑跟拍", "smooth follow") },
+                  ]}
+                  testId="follow-mode"
+                  onCommit={(value) => onChange((a) => {
+                    if (a.kind !== "camera" || !a.payload.follow) return;
+                    a.payload.follow.mode = value as "exact" | "smooth";
+                  })}
+                />
+                <NumberField label={pick(lang, "锚点 X (0–1)", "anchor X (0–1)")} value={follow.anchorX} min={0} max={1} step={0.01} testId="follow-anchor-x" onCommit={(value) => onChange((a) => { if (a.kind === "camera" && a.payload.follow) a.payload.follow.anchorX = Math.round(value * 10000) / 10000; })} />
+                <NumberField label={pick(lang, "锚点 Y (0–1)", "anchor Y (0–1)")} value={follow.anchorY} min={0} max={1} step={0.01} testId="follow-anchor-y" onCommit={(value) => onChange((a) => { if (a.kind === "camera" && a.payload.follow) a.payload.follow.anchorY = Math.round(value * 10000) / 10000; })} />
+                <NumberField label={pick(lang, "世界偏移 X", "world offset X")} value={follow.offsetX} step={1} testId="follow-offset-x" onCommit={(value) => onChange((a) => { if (a.kind === "camera" && a.payload.follow) a.payload.follow.offsetX = Math.round(value * 100) / 100; })} />
+                <NumberField label={pick(lang, "世界偏移 Y", "world offset Y")} value={follow.offsetY} step={1} testId="follow-offset-y" onCommit={(value) => onChange((a) => { if (a.kind === "camera" && a.payload.follow) a.payload.follow.offsetY = Math.round(value * 100) / 100; })} />
+                <NumberField label={pick(lang, "跟拍 zoom", "follow zoom")} value={follow.zoom} min={1} max={3} step={0.05} testId="follow-zoom" onCommit={(value) => onChange((a) => { if (a.kind === "camera" && a.payload.follow) a.payload.follow.zoom = Math.round(value * 100) / 100; })} />
+                <NumberField label={pick(lang, "平滑窗口 (帧)", "smoothing frames")} value={follow.smoothingFrames} min={0} max={120} testId="follow-smoothing" onCommit={(value) => onChange((a) => { if (a.kind === "camera" && a.payload.follow) a.payload.follow.smoothingFrames = Math.round(value); })} />
+              </div>
+              <FollowZoomStagesEditor
+                stages={(follow.zoomStages ?? []).map((stage) => ({ atFrame: stage.atFrame, zoom: stage.zoom, easing: stage.easing }))}
+                onChange={(next) => onChange((a) => {
+                  if (a.kind !== "camera" || !a.payload.follow) return;
+                  a.payload.follow.zoomStages = next;
+                })}
+              />
+              <p className="hint-text">
+                {pick(lang, "exact 每帧求值目标中心并锁定锚点；smooth 使用确定性回看滤波，因此随机 seek/反向播放在离线渲染中一致。", "exact evaluates the node centre every frame; smooth uses a deterministic look-back filter, so seek/reverse/offline agree.")}
+              </p>
+            </>
+          ) : null}
+        </div>
       ) : null}
       {action.kind === "caption" ? (
         <TextField label="text" value={action.payload.text} onCommit={(v) => onChange((a) => { if (a.kind === "caption") a.payload.text = v || "字幕"; })} multiline />

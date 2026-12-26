@@ -207,6 +207,23 @@ describe("SVG path editing", () => {
     expect(parsePathData(reversed)[0]?.segments.length).toBe(before.segments);
   });
 
+  it("keeps a closed path closed when the start anchor moves (no extra segment/gap)", () => {
+    const d = "M 0 0 L 100 0 L 100 100 L 0 100 Z";
+    const before = parsePathData(d)[0]!;
+    const start = pathEditPoints(d).find((point) => point.ref.field === "start")!;
+    const moved = movePathPoint(d, start.ref, { x: 10, y: 10 });
+    const after = parsePathData(moved)[0]!;
+    expect(after.closed).toBe(true);
+    expect(after.segments.length).toBe(before.segments.length);
+    expect(after.start).toEqual({ x: 10, y: 10 });
+    expect(after.segments.at(-1)?.to).toEqual(after.start);
+    const gap = Math.hypot(
+      (after.segments.at(-1)?.to.x ?? 0) - after.start.x,
+      (after.segments.at(-1)?.to.y ?? 0) - after.start.y,
+    );
+    expect(gap).toBeLessThan(1e-9);
+  });
+
   it("inserts and deletes anchors while keeping valid cubic geometry", () => {
     const d = "M 0 0 C 10 0 20 10 30 10 L 40 0";
     const inserted = insertPathAnchor(d, { subpath: 0, segment: 0, field: "start" });

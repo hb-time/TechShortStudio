@@ -131,6 +131,15 @@ export function validateSvgElement(element: SvgElement, sceneDuration: number, s
     if (node.pathMotion?.nodeId && !nodeById.has(node.pathMotion.nodeId)) {
       sink.error("SVG_REF", `节点 ${node.id} 的 pathMotion nodeId ${node.pathMotion.nodeId} 不存在`);
     }
+    if (node.pathMotion?.followMorph) {
+      const target = node.pathMotion.nodeId ? nodeById.get(node.pathMotion.nodeId) : undefined;
+      if (!target?.morph) {
+        sink.warn(
+          "SVG_PATH_MOTION_MORPH",
+          `节点 ${node.id} 的 pathMotion 要求跟随 morph，但目标路径没有 morph，将回退到原始路径`,
+        );
+      }
+    }
     if (node.morph?.nodeId && !nodeById.has(node.morph.nodeId)) {
       sink.error("SVG_REF", `节点 ${node.id} 的 morph nodeId ${node.morph.nodeId} 不存在`);
     }

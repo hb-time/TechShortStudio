@@ -29,6 +29,13 @@ function setAnchor(subpaths: SubPath[], subpath: number, segment: number, field:
   if (field === "start") {
     sub.start = { ...point };
     if (sub.segments[0]) sub.segments[0].from = { ...point };
+    // A closed subpath repeats the start as its final segment endpoint. Moving
+    // only sub.start leaves that endpoint behind and the next serialization
+    // opens a gap/adds a synthetic segment. Move the closing endpoint with it.
+    if (sub.closed) {
+      const closing = sub.segments[sub.segments.length - 1];
+      if (closing) closing.to = { ...point };
+    }
     return;
   }
   const current = sub.segments[segment];
