@@ -1,0 +1,259 @@
+{
+  "project": "https-first-request-2026",
+  "title": "一次 HTTPS 请求是如何完成的？",
+  "generatedAt": "2026-12-27T03:22:00+08:00",
+  "engine": {
+    "repository": "TechShort Engine",
+    "baseCommit": "f84580ba4cbb70c42e5b07318a02902849253122",
+    "baseCommitShort": "f84580b",
+    "baseCommitSubject": "Add V3 continuous camera follow and capability closure",
+    "baseCommitDate": "2026-12-26T19:13:34+08:00",
+    "note": "引擎维持在 f84580b；本任务未改 src/、studio/src/ 或渲染引擎。只改 VideoSpec 生成器、旁白/资产脚本、E2E、文档与交付资产。"
+  },
+  "projectCommit": "f9042490e30b5dc300b84bbdcdbe50f0e9a29f22",
+  "projectCommitShort": "f904249",
+  "projectCommitNote": "工程提交包含 examples/https-first-request-2026.json、scripts/make-https-film.ts、scripts/make-https-voice.ts、scripts/style-kit.ts、scripts/sapi-voice.ps1、studio/e2e/httpsFilm.e2e.ts、8 个旁白 WAV、交付文档/工程/音频/脚本；不含 final.mp4、stills、studio-operation-record.mp4 等渲染产物。本 provenance 文件作为其子提交的元数据一并交付。",
+  "renderCompatibility": {
+    "localWorkingTree": true,
+    "files": [
+      "scripts/render.ts",
+      "studio/server/renderQueue.ts"
+    ],
+    "difference": "工作树用 colorSpace: \"bt709\" 替代 f84580b 中的 ffmpegOverride（-color_range tv / -colorspace / -color_primaries / -color_trc bt709）。",
+    "impact": "只影响容器颜色标签的写入方式，不改变动画、帧数、分辨率或时序；两种写法均输出 yuv420p / tv / bt709。该差异不属于工程提交，也不改变引擎基线。"
+  },
+  "artifacts": {
+    "spec": {
+      "path": "examples/https-first-request-2026.json",
+      "bytes": 357761,
+      "sha256": "a69c41648fdd0e9ce25e44bafaac5d88986ec1d2825f996fddc44ee858d8fbe2"
+    },
+    "sourceSpec": {
+      "path": "https-delivery/source-spec.json",
+      "bytes": 357761,
+      "sha256": "a69c41648fdd0e9ce25e44bafaac5d88986ec1d2825f996fddc44ee858d8fbe2"
+    },
+    "studioProject": {
+      "path": "https-delivery/project.json",
+      "bytes": 357761,
+      "sha256": "227d1ac1fa1026809b2a319a95dfac6ac0e2db255c91a1eb8feedb8029fd49a6"
+    },
+    "film": {
+      "path": "https-delivery/final.mp4",
+      "bytes": 7870621,
+      "sha256": "1f40f7a34382d1a0f6297843804920ed0a456d276c6719fc78caebf8b7aec017",
+      "codec": "h264",
+      "width": 1080,
+      "height": 1920,
+      "fps": "30/1",
+      "frames": 1050,
+      "durationSec": 35,
+      "pixFmt": "yuv420p",
+      "colorRange": "tv",
+      "colorSpace": "bt709",
+      "audio": "aac",
+      "sampleRate": 48000,
+      "channels": 2,
+      "loudnessLufs": -15.1,
+      "truePeakDbtp": -1.2,
+      "renderWallSec": 60.57,
+      "renderJobId": "job_2d3cebe9"
+    },
+    "operationRecord": {
+      "path": "https-delivery/studio-operation-record.mp4",
+      "bytes": 1000917,
+      "sha256": "8ce2d2f03cd81fb6cf898b03b12c548ee436e9833ad56cd0cb4a3f2318d0ac0a",
+      "codec": "h264",
+      "width": 1440,
+      "height": 900,
+      "durationSec": 23.64
+    },
+    "report": {
+      "path": "https-delivery/report.json",
+      "bytes": 5823,
+      "checks": 78,
+      "pageErrors": 0
+    }
+  },
+  "audio": [
+    {
+      "id": "bgm-calm",
+      "kind": "music",
+      "path": "https-delivery/public/assets/audio/bgm-calm-120.mp3",
+      "bytes": 1081196,
+      "sha256": "e1b2b46b382d9ebe13367bdaea99feee9ccc5d916cdc8b2880635bb95dc4524c",
+      "license": "CC0-1.0",
+      "synthetic": true
+    },
+    {
+      "id": "sfx-click",
+      "kind": "sfx",
+      "path": "https-delivery/public/assets/audio/click.mp3",
+      "bytes": 1964,
+      "sha256": "0815e1252a05322f929cf357b5f0f3b4bfdb533b8516c867493e1fa0ecbba26b",
+      "license": "CC0-1.0",
+      "synthetic": true
+    },
+    {
+      "id": "sfx-send",
+      "kind": "sfx",
+      "path": "https-delivery/public/assets/audio/send.mp3",
+      "bytes": 4652,
+      "sha256": "8bbc9dd09a6e64ffb1a0d192c7b03b343677911e82a5aa59781792dff2893654",
+      "license": "CC0-1.0",
+      "synthetic": true
+    },
+    {
+      "id": "sfx-arrive",
+      "kind": "sfx",
+      "path": "https-delivery/public/assets/audio/arrive.mp3",
+      "bytes": 3884,
+      "sha256": "907621c20ee5aeabf06171d86627435797cf8c100c2ba1762f7e5b51c5eaa578",
+      "license": "CC0-1.0",
+      "synthetic": true
+    },
+    {
+      "id": "sfx-success",
+      "kind": "sfx",
+      "path": "https-delivery/public/assets/audio/success.mp3",
+      "bytes": 6188,
+      "sha256": "c2ccfce63fc50299670c396155a3a3a295ae191a022440b4e7096858694cec9f",
+      "license": "CC0-1.0",
+      "synthetic": true
+    },
+    {
+      "id": "voice-n1",
+      "kind": "voice",
+      "path": "https-delivery/public/assets/voice/https-first-request-2026-n1.wav",
+      "bytes": 105666,
+      "sha256": "1086207ee3f96b09b3b86c2df90c9e03b8677f41f4b5acee9fcbea478163f449",
+      "license": "system-voice (local use)",
+      "synthetic": true
+    },
+    {
+      "id": "voice-n2",
+      "kind": "voice",
+      "path": "https-delivery/public/assets/voice/https-first-request-2026-n2.wav",
+      "bytes": 128556,
+      "sha256": "eac7b8ba61d8767b6fe5bcd0eac465ebe0a13a745a9dfcab45454c8cfa14d540",
+      "license": "system-voice (local use)",
+      "synthetic": true
+    },
+    {
+      "id": "voice-n3",
+      "kind": "voice",
+      "path": "https-delivery/public/assets/voice/https-first-request-2026-n3.wav",
+      "bytes": 127026,
+      "sha256": "8c24266d7f8a7706c3dc110842e63a1cb30718e95fd1111f1c7863ea3fe30873",
+      "license": "system-voice (local use)",
+      "synthetic": true
+    },
+    {
+      "id": "voice-n4",
+      "kind": "voice",
+      "path": "https-delivery/public/assets/voice/https-first-request-2026-n4.wav",
+      "bytes": 141452,
+      "sha256": "93e966bf03097fb0aa09a5582bb93885d99c91e67039ff1e45fef75d1813c923",
+      "license": "system-voice (local use)",
+      "synthetic": true
+    },
+    {
+      "id": "voice-n5",
+      "kind": "voice",
+      "path": "https-delivery/public/assets/voice/https-first-request-2026-n5.wav",
+      "bytes": 145698,
+      "sha256": "cb11146e7448cc65a24325f10fb968f9bcb1fb4e039e8f55a7507b248a0ff286",
+      "license": "system-voice (local use)",
+      "synthetic": true
+    },
+    {
+      "id": "voice-n6",
+      "kind": "voice",
+      "path": "https-delivery/public/assets/voice/https-first-request-2026-n6.wav",
+      "bytes": 117896,
+      "sha256": "14a3973c45460b402603ae8ae87846c0aa7d62d6857b6f7d8ed1adb98eabba39",
+      "license": "system-voice (local use)",
+      "synthetic": true
+    },
+    {
+      "id": "voice-n7",
+      "kind": "voice",
+      "path": "https-delivery/public/assets/voice/https-first-request-2026-n7.wav",
+      "bytes": 133780,
+      "sha256": "255348aaf636bcc7bc387ebaaf3ec76d4dc2ab3fcd20f6ba14bbcd02449f3382",
+      "license": "system-voice (local use)",
+      "synthetic": true
+    },
+    {
+      "id": "voice-n8",
+      "kind": "voice",
+      "path": "https-delivery/public/assets/voice/https-first-request-2026-n8.wav",
+      "bytes": 98254,
+      "sha256": "9e03b32ce505a12419d957e345b009caa39c0671cb5cdfd2842f2cc848a5706d",
+      "license": "system-voice (local use)",
+      "synthetic": true
+    }
+  ],
+  "scripts": [
+    {
+      "path": "scripts/make-https-film.ts",
+      "bytes": 46000,
+      "sha256": "70a9b0ed36fc629f84df8e17fd75535cf5de721b6543e9cc7c3e67393b89eea1"
+    },
+    {
+      "path": "scripts/make-https-voice.ts",
+      "bytes": 3377,
+      "sha256": "88f04000d8749b10340d284b020aa12a7a7eac653567d71f58158613597022e7"
+    },
+    {
+      "path": "scripts/style-kit.ts",
+      "bytes": 7154,
+      "sha256": "26b2f91a1fb6ce632dd82ffa58da0f6a3a4647d16835f8bc4c36820bf008e0ce"
+    },
+    {
+      "path": "scripts/sapi-voice.ps1",
+      "bytes": 782,
+      "sha256": "c475d90dad209230ec49f903a1e014fe1de5a72560792335d570d170a16001fa"
+    },
+    {
+      "path": "scripts/make-bgm.mjs",
+      "bytes": 6136,
+      "sha256": "1eb578f76ec22c3fb5021e2ec7ad89b8483a82fd9bc4cf03d7fc4e07e888861d"
+    },
+    {
+      "path": "scripts/make-assets.mjs",
+      "bytes": 3242,
+      "sha256": "06ca948e6008225601bcc0cd5defad0af95ff8e9fa5665ff9c90482e086778f7"
+    },
+    {
+      "path": "studio/e2e/httpsFilm.e2e.ts",
+      "bytes": 25020,
+      "sha256": "c7b395a29dcf1506e9efc8225cc9e7c76c94f1befbe740610451efc313b052ae"
+    }
+  ],
+  "environment": {
+    "platform": "win32",
+    "node": "v24.24.0",
+    "npm": "11.12.0",
+    "remotion": "^4.0.551",
+    "chromium": "121.0.6167.57",
+    "voice": "Microsoft Huihui zh-CN (Windows SAPI, Rate 3)"
+  },
+  "reproduce": [
+    "npm ci",
+    "copy public/assets (13 audio files) into public/assets/",
+    "npx tsx scripts/validate.ts examples/https-first-request-2026.json",
+    "npx tsx scripts/make-https-film.ts (optional; regenerates spec)",
+    "npx tsx scripts/make-https-voice.ts 3 (optional; reuses Pack WAVs otherwise)",
+    "npx tsx scripts/render.ts --spec examples/https-first-request-2026.json --out out/preview.mp4 --crf 19",
+    "or open https-delivery/project.json in Studio and export from Render Center"
+  ],
+  "verification": {
+    "typecheck": "npx tsc --noEmit (0 errors)",
+    "lint": "npx eslint scripts/make-https-film.ts studio/e2e/httpsFilm.e2e.ts (0 errors)",
+    "validate": "npx tsx scripts/validate.ts examples/https-first-request-2026.json (0 errors, 4 known title warnings)",
+    "e2e": "npx tsx studio/e2e/httpsFilm.e2e.ts (78 checks, 0 page errors)",
+    "decode": "ffmpeg -v error -i final.mp4 -f null NUL (0 errors)",
+    "stills": 15
+  }
+}
