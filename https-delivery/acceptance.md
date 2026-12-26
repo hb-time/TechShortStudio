@@ -47,13 +47,13 @@
 - H.264 High、yuv420p、tv range、bt709；AAC 48kHz 立体声
 - 全片 ffmpeg 解码 0 错误
 - 响度：**−15.1 LUFS-I** / 真峰值 **−1.2 dBTP**（队列归一化）
-- 成片 SHA-256：`1f40f7a34382d1a0f6297843804920ed0a456d276c6719fc78caebf8b7aec017`
-- 大小：7,870,621 bytes；Studio 队列渲染墙钟 60.57s（job `job_2d3cebe9`）
+- 成片 SHA-256：`14ba274f0b8caecc6bd4a4932f967e37da8adcec6b4380c21e99565804adfb49`
+- 大小：7,878,323 bytes；Studio 队列渲染墙钟 60.22s（job `job_527e0749`）
 
 ## 7. 真实操作与检查
 
 - Studio 实际操作：`cam-follow-rest` 锚点 `0.47 → 0.45`；证书标题填色 `#F5B942 → #FCD98A`；保存 → 重开 → 两处编辑仍在；Render Center 导出修改后 f480；队列导出 15 张关键帧与整片。
-- E2E：**PASSED 78 checks**；两段页面会话均 0 page errors；操作录像 23.64s / H.264 1440×900。
+- E2E：**PASSED 78 checks**；两段页面会话均 0 page errors；操作录像 23.0s / H.264 1440×900；`report.json` 记录 76 项存储检查（另 2 项为渲染门禁）。
 - 工程：保存/重开后编译为 1080×1920 ·1050f；保留 2 个 follow + 1 个 TCP framing；8 个旁白资产仍在。
 
 ## 8. 音频与独立核听

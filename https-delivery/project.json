@@ -5378,7 +5378,7 @@
                   ]
                 },
                 {
-                  "frame": 44,
+                  "frame": 42,
                   "value": 0,
                   "easing": "easeInOut",
                   "easingBezier": [
@@ -5389,7 +5389,7 @@
                   ]
                 },
                 {
-                  "frame": 50,
+                  "frame": 48,
                   "value": 1,
                   "easing": "easeInOut",
                   "easingBezier": [
@@ -5783,7 +5783,7 @@
                   ]
                 },
                 {
-                  "frame": 386,
+                  "frame": 388,
                   "value": 0,
                   "easing": "easeInOut",
                   "easingBezier": [
@@ -5812,7 +5812,7 @@
                   ]
                 },
                 {
-                  "frame": 394,
+                  "frame": 386,
                   "value": 0,
                   "easing": "easeInOut",
                   "easingBezier": [
@@ -5823,7 +5823,7 @@
                   ]
                 },
                 {
-                  "frame": 404,
+                  "frame": 394,
                   "value": 1,
                   "easing": "easeInOut",
                   "easingBezier": [
@@ -6573,7 +6573,7 @@
                   ]
                 },
                 {
-                  "frame": 42,
+                  "frame": 40,
                   "value": 0,
                   "easing": "easeInOut",
                   "easingBezier": [

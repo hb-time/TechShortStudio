@@ -62,7 +62,8 @@
 2. 证书标题填色 `#F5B942 → #FCD98A`（SVG Inspector）；
 3. 保存 → 重开 → 两处编辑仍在；
 4. Render Center 导出修改后的 f480 静帧；
-5. Studio 队列导出 15 张关键帧与整片。
+5. Studio 队列导出 15 张关键帧与整片（1050f，60.22s，job `job_527e0749`）；
+6. E2E 78 checks、0 page errors；成片 SHA-256 `14ba274f…adfb49`；操作录像 23.0s。
 
 ## 音频与独立核听
 

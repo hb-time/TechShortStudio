@@ -356,14 +356,14 @@ function sceneA(): { nodes: SvgNode[]; tracks: SvgTrack[] } {
     ]),
   );
 
-  tracks.push(track("msg-http0", "focus-msg-http0", "opacity", [kf(0, 0), kf(44, 0), kfS(50, 1), kf(88, 1), kf(94, 0)]));
+  tracks.push(track("msg-http0", "focus-msg-http0", "opacity", [kf(0, 0), kf(42, 0), kfS(48, 1), kf(88, 1), kf(94, 0)]));
   tracks.push(track("msg-dns", "focus-msg-dns", "opacity", [kf(0, 0), kf(88, 0), kfS(96, 1), kf(234, 1), kf(242, 0)]));
   tracks.push(track("msg-answer-chip", "focus-answer-chip", "opacity", [kf(0, 0), kf(150, 0), kfS(156, 1), kf(234, 1), kf(242, 0)]));
   tracks.push(track("msg-answer", "focus-msg-answer", "opacity", [kf(0, 0), kf(150, 0), kfS(156, 1), kf(234, 1), kf(242, 0)]));
   tracks.push(track("msg-syn", "focus-msg-syn", "opacity", [kf(0, 0), kf(240, 0), kfS(246, 1), kf(300, 1), kf(306, 0)]));
   tracks.push(track("msg-synack", "focus-msg-synack", "opacity", [kf(0, 0), kf(306, 0), kfS(312, 1), kf(340, 1), kf(346, 0)]));
-  tracks.push(track("msg-ack", "focus-msg-ack", "opacity", [kf(0, 0), kf(346, 0), kfS(352, 1), kf(380, 1), kf(386, 0)]));
-  tracks.push(track("msg-hello", "focus-msg-hello", "opacity", [kf(0, 0), kf(394, 0), kfS(404, 1), kf(438, 1), kf(444, 0)]));
+  tracks.push(track("msg-ack", "focus-msg-ack", "opacity", [kf(0, 0), kf(346, 0), kfS(352, 1), kf(380, 1), kf(388, 0)]));
+  tracks.push(track("msg-hello", "focus-msg-hello", "opacity", [kf(0, 0), kf(386, 0), kfS(394, 1), kf(438, 1), kf(444, 0)]));
   tracks.push(track("msg-serverhello", "focus-msg-serverhello", "opacity", [kf(0, 0), kf(440, 0), kfS(446, 1), kf(498, 1), kf(504, 0)]));
   tracks.push(track("msg-finished", "focus-msg-finished", "opacity", [kf(0, 0), kf(500, 0), kfS(506, 1), kf(556, 1), kf(562, 0)]));
   tracks.push(track("msg-encrypted", "focus-msg-encrypted", "opacity", [kf(0, 0), kf(558, 0), kfS(566, 1), kf(630, 1), kf(636, 0)]));
@@ -380,7 +380,7 @@ function sceneA(): { nodes: SvgNode[]; tracks: SvgTrack[] } {
   tracks.push(track("focus-ticks-stroke", "focus-ticks", "stroke", [kf(0, D.cyan), kf(800, D.cyan), kfS(816, D.green)]));
   tracks.push(track("focus-glow-fill", "focus-glow", "fill", [kf(0, D.cyan), kf(800, D.cyan), kfS(816, D.green)]));
   tracks.push(track("focus-chip-stroke", "focus-chip", "stroke", [kf(0, D.cyan), kf(392, D.amber), kf(800, D.amber), kfS(816, D.green)]));
-  tracks.push(track("focus-chip-op", "focus-chip", "opacity", [kf(0, 0), kf(42, 0), kfS(48, 1)]));
+  tracks.push(track("focus-chip-op", "focus-chip", "opacity", [kf(0, 0), kf(40, 0), kfS(48, 1)]));
 
   tracks.push(track("hook-title-op", "hook-title", "opacity", [kf(0, 1), kf(68, 1), kf(84, 0)]));
   tracks.push(track("hook-sub-op", "hook-sub", "opacity", [kf(0, 0), kfS(8, 1), kf(68, 1), kf(84, 0)]));

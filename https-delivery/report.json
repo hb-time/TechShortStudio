@@ -1,6 +1,6 @@
 {
   "id": "https-first-request-2026",
-  "ranAt": "2026-12-26T19:19:30.173Z",
+  "ranAt": "2026-12-26T19:33:06.513Z",
   "browser": "121.0.6167.57",
   "example": "examples/https-first-request-2026.json",
   "project": "studio/projects/https-first-request-2026.json",
@@ -77,7 +77,7 @@
       "frame": 480,
       "output": "out/https-operation-export.png",
       "jobStatus": "done",
-      "wallSec": 5.35
+      "wallSec": 5.44
     }
   },
   "timeline": {
@@ -115,18 +115,18 @@
     "colorSpace": "bt709",
     "audio": "aac",
     "sampleRate": 48000,
-    "bytes": 7870621,
+    "bytes": 7878323,
     "loudness": {
       "integrated": -15.1,
       "truePeak": -1.2
     },
-    "sha256": "1f40f7a34382d1a0f6297843804920ed0a456d276c6719fc78caebf8b7aec017",
-    "renderWallSec": 60.57,
-    "renderJobId": "job_2d3cebe9"
+    "sha256": "14ba274f0b8caecc6bd4a4932f967e37da8adcec6b4380c21e99565804adfb49",
+    "renderWallSec": 60.22,
+    "renderJobId": "job_527e0749"
   },
   "record": {
     "path": "studio-operation-record.mp4",
-    "duration": 23.64
+    "duration": 23
   },
   "checks": [
     "editable HTTPS VideoSpec exists",
@@ -149,7 +149,7 @@
     "modified still export wrote a PNG",
     "Playwright wrote the Studio session video",
     "operation record is H.264 1440x900",
-    "operation record duration 23.6s",
+    "operation record duration 23.0s",
     "queue accepted still out/https-still-0.png",
     "still f0 rendered ()",
     "still f0 is 1080x1920",
