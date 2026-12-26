@@ -1,7 +1,7 @@
 {
   "project": "https-first-request-2026",
   "title": "一次 HTTPS 请求是如何完成的？",
-  "generatedAt": "2026-12-27T03:22:00+08:00",
+  "generatedAt": "2026-12-27T03:33:00+08:00",
   "engine": {
     "repository": "TechShort Engine",
     "baseCommit": "f84580ba4cbb70c42e5b07318a02902849253122",
@@ -10,8 +10,8 @@
     "baseCommitDate": "2026-12-26T19:13:34+08:00",
     "note": "引擎维持在 f84580b；本任务未改 src/、studio/src/ 或渲染引擎。只改 VideoSpec 生成器、旁白/资产脚本、E2E、文档与交付资产。"
   },
-  "projectCommit": "f9042490e30b5dc300b84bbdcdbe50f0e9a29f22",
-  "projectCommitShort": "f904249",
+  "projectCommit": "22a9c1b2b1f246ae1ac95f24f1f9fb14e5b4e342",
+  "projectCommitShort": "22a9c1b",
   "projectCommitNote": "工程提交包含 examples/https-first-request-2026.json、scripts/make-https-film.ts、scripts/make-https-voice.ts、scripts/style-kit.ts、scripts/sapi-voice.ps1、studio/e2e/httpsFilm.e2e.ts、8 个旁白 WAV、交付文档/工程/音频/脚本；不含 final.mp4、stills、studio-operation-record.mp4 等渲染产物。本 provenance 文件作为其子提交的元数据一并交付。",
   "renderCompatibility": {
     "localWorkingTree": true,
@@ -26,22 +26,22 @@
     "spec": {
       "path": "examples/https-first-request-2026.json",
       "bytes": 357761,
-      "sha256": "a69c41648fdd0e9ce25e44bafaac5d88986ec1d2825f996fddc44ee858d8fbe2"
+      "sha256": "6c133bea50bc8b7c5517af03f34f32de0d520312f7e3947cb20000d4b9582d17"
     },
     "sourceSpec": {
       "path": "https-delivery/source-spec.json",
       "bytes": 357761,
-      "sha256": "a69c41648fdd0e9ce25e44bafaac5d88986ec1d2825f996fddc44ee858d8fbe2"
+      "sha256": "6c133bea50bc8b7c5517af03f34f32de0d520312f7e3947cb20000d4b9582d17"
     },
     "studioProject": {
       "path": "https-delivery/project.json",
       "bytes": 357761,
-      "sha256": "227d1ac1fa1026809b2a319a95dfac6ac0e2db255c91a1eb8feedb8029fd49a6"
+      "sha256": "b6ac409c9bdbee66685bd511f7c180a67c8142910f656dace3f6689e62bb719b"
     },
     "film": {
       "path": "https-delivery/final.mp4",
-      "bytes": 7870621,
-      "sha256": "1f40f7a34382d1a0f6297843804920ed0a456d276c6719fc78caebf8b7aec017",
+      "bytes": 7878323,
+      "sha256": "14ba274f0b8caecc6bd4a4932f967e37da8adcec6b4380c21e99565804adfb49",
       "codec": "h264",
       "width": 1080,
       "height": 1920,
@@ -56,23 +56,24 @@
       "channels": 2,
       "loudnessLufs": -15.1,
       "truePeakDbtp": -1.2,
-      "renderWallSec": 60.57,
-      "renderJobId": "job_2d3cebe9"
+      "renderWallSec": 60.22,
+      "renderJobId": "job_527e0749"
     },
     "operationRecord": {
       "path": "https-delivery/studio-operation-record.mp4",
-      "bytes": 1000917,
-      "sha256": "8ce2d2f03cd81fb6cf898b03b12c548ee436e9833ad56cd0cb4a3f2318d0ac0a",
+      "bytes": 1065378,
+      "sha256": "fc0fdf98ac87eaf7eee0986664c27eb72054c83da97ecb46c8142b13c6cd87af",
       "codec": "h264",
       "width": 1440,
       "height": 900,
-      "durationSec": 23.64
+      "durationSec": 23
     },
     "report": {
       "path": "https-delivery/report.json",
-      "bytes": 5823,
-      "checks": 78,
-      "pageErrors": 0
+      "bytes": 5820,
+      "checks": 76,
+      "pageErrors": 0,
+      "e2eChecks": 78
     }
   },
   "audio": [
@@ -198,7 +199,7 @@
     {
       "path": "scripts/make-https-film.ts",
       "bytes": 46000,
-      "sha256": "70a9b0ed36fc629f84df8e17fd75535cf5de721b6543e9cc7c3e67393b89eea1"
+      "sha256": "80287838bbc9f0857b137bc684bb0ac58895a52fb88366ecb1c2753fda3580bc"
     },
     {
       "path": "scripts/make-https-voice.ts",
