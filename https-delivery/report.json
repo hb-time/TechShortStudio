@@ -1,0 +1,211 @@
+{
+  "id": "https-first-request-2026",
+  "ranAt": "2026-12-26T19:19:30.173Z",
+  "browser": "121.0.6167.57",
+  "example": "examples/https-first-request-2026.json",
+  "project": "studio/projects/https-first-request-2026.json",
+  "edits": {
+    "follow": {
+      "action": "cam-follow-rest",
+      "before": 0.47,
+      "after": 0.45
+    },
+    "certTitleFill": {
+      "before": "#F5B942",
+      "after": "#FCD98A"
+    },
+    "camera": {
+      "actions": [
+        "cam-follow-dns",
+        "cam-tcp",
+        "cam-follow-rest"
+      ],
+      "follows": 2
+    },
+    "narration": [
+      {
+        "id": "n1",
+        "text": "点开链接，生成请求。",
+        "startMs": 200,
+        "endMs": 2655
+      },
+      {
+        "id": "n2",
+        "text": "DNS 把域名解析成服务器地址。",
+        "startMs": 3100,
+        "endMs": 6074
+      },
+      {
+        "id": "n3",
+        "text": "三次握手，确认双方都能收发。",
+        "startMs": 8300,
+        "endMs": 11239
+      },
+      {
+        "id": "n4",
+        "text": "服务器出示证书，浏览器核对身份。",
+        "startMs": 13200,
+        "endMs": 16466
+      },
+      {
+        "id": "n5",
+        "text": "双方协商密钥，数据进入加密状态。",
+        "startMs": 17100,
+        "endMs": 20463
+      },
+      {
+        "id": "n6",
+        "text": "加密请求沿连接送达服务器。",
+        "startMs": 21400,
+        "endMs": 24132
+      },
+      {
+        "id": "n7",
+        "text": "响应原路返回，页面渲染出来。",
+        "startMs": 27400,
+        "endMs": 30493
+      },
+      {
+        "id": "n8",
+        "text": "复用连接，跳过握手。",
+        "startMs": 32200,
+        "endMs": 34487
+      }
+    ],
+    "voiceAssets": 8,
+    "export": {
+      "frame": 480,
+      "output": "out/https-operation-export.png",
+      "jobStatus": "done",
+      "wallSec": 5.35
+    }
+  },
+  "timeline": {
+    "width": 1080,
+    "height": 1920,
+    "frames": 1050,
+    "seconds": 35
+  },
+  "stills": [
+    0,
+    30,
+    145,
+    260,
+    300,
+    340,
+    380,
+    480,
+    700,
+    770,
+    800,
+    816,
+    850,
+    940,
+    1000
+  ],
+  "mp4": {
+    "path": "final.mp4",
+    "codec": "h264",
+    "width": 1080,
+    "height": 1920,
+    "fps": "30/1",
+    "frames": 1050,
+    "duration": 35,
+    "pixFmt": "yuv420p",
+    "colorSpace": "bt709",
+    "audio": "aac",
+    "sampleRate": 48000,
+    "bytes": 7870621,
+    "loudness": {
+      "integrated": -15.1,
+      "truePeak": -1.2
+    },
+    "sha256": "1f40f7a34382d1a0f6297843804920ed0a456d276c6719fc78caebf8b7aec017",
+    "renderWallSec": 60.57,
+    "renderJobId": "job_2d3cebe9"
+  },
+  "record": {
+    "path": "studio-operation-record.mp4",
+    "duration": 23.64
+  },
+  "checks": [
+    "editable HTTPS VideoSpec exists",
+    "Studio wrote the HTTPS project copy",
+    "timeline ruler is visible",
+    "playhead seeks to f480 (got f480)",
+    "follow Inspector shows the original anchor 0.47",
+    "main follow anchorX 0.45 stored",
+    "certificate title had a different fill before the edit",
+    "cert-title fill stored as #FCD98A",
+    "reopened project keeps main follow anchor 0.45",
+    "reopened project keeps cert-title fill",
+    "reopened project compiles",
+    "timeline is 1080x1920 ·1050f",
+    "two follow actions (DNS + main) remain",
+    "one TCP framing shot keeps both endpoints in frame",
+    "timeline exposes two follows plus the TCP framing action",
+    "reopened project keeps 8 voice assets",
+    "modified still export completes (ok)",
+    "modified still export wrote a PNG",
+    "Playwright wrote the Studio session video",
+    "operation record is H.264 1440x900",
+    "operation record duration 23.6s",
+    "queue accepted still out/https-still-0.png",
+    "still f0 rendered ()",
+    "still f0 is 1080x1920",
+    "queue accepted still out/https-still-30.png",
+    "still f30 rendered ()",
+    "still f30 is 1080x1920",
+    "queue accepted still out/https-still-145.png",
+    "still f145 rendered ()",
+    "still f145 is 1080x1920",
+    "queue accepted still out/https-still-260.png",
+    "still f260 rendered ()",
+    "still f260 is 1080x1920",
+    "queue accepted still out/https-still-300.png",
+    "still f300 rendered ()",
+    "still f300 is 1080x1920",
+    "queue accepted still out/https-still-340.png",
+    "still f340 rendered ()",
+    "still f340 is 1080x1920",
+    "queue accepted still out/https-still-380.png",
+    "still f380 rendered ()",
+    "still f380 is 1080x1920",
+    "queue accepted still out/https-still-480.png",
+    "still f480 rendered ()",
+    "still f480 is 1080x1920",
+    "queue accepted still out/https-still-700.png",
+    "still f700 rendered ()",
+    "still f700 is 1080x1920",
+    "queue accepted still out/https-still-770.png",
+    "still f770 rendered ()",
+    "still f770 is 1080x1920",
+    "queue accepted still out/https-still-800.png",
+    "still f800 rendered ()",
+    "still f800 is 1080x1920",
+    "queue accepted still out/https-still-816.png",
+    "still f816 rendered ()",
+    "still f816 is 1080x1920",
+    "queue accepted still out/https-still-850.png",
+    "still f850 rendered ()",
+    "still f850 is 1080x1920",
+    "queue accepted still out/https-still-940.png",
+    "still f940 rendered ()",
+    "still f940 is 1080x1920",
+    "queue accepted still out/https-still-1000.png",
+    "still f1000 rendered ()",
+    "still f1000 is 1080x1920",
+    "queue accepted video out/https-first-request-final.mp4",
+    "final MP4 rendered ()",
+    "final MP4 is H.264",
+    "final MP4 is 1080x1920",
+    "final MP4 has 1050 frames",
+    "final MP4 duration is 35s",
+    "final MP4 is yuv420p limited bt709 (yuv420p/tv/bt709)",
+    "final MP4 is 30fps",
+    "final MP4 has AAC 48kHz (aac/48000)",
+    "final MP4 decodes end-to-end"
+  ],
+  "pageErrors": [],
+  "workErrors": []
+}
