@@ -10,8 +10,8 @@
     "baseCommitDate": "2026-12-26T19:13:34+08:00",
     "note": "引擎维持在 f84580b；本任务未改 src/、studio/src/ 或渲染引擎。只改 VideoSpec 生成器、旁白/资产脚本、E2E、文档与交付资产。"
   },
-  "projectCommit": "22a9c1b2b1f246ae1ac95f24f1f9fb14e5b4e342",
-  "projectCommitShort": "22a9c1b",
+  "projectCommit": "9048f83ae1de1000de0515e79444ce21e2cb1108",
+  "projectCommitShort": "9048f83",
   "projectCommitNote": "工程提交包含 examples/https-first-request-2026.json、scripts/make-https-film.ts、scripts/make-https-voice.ts、scripts/style-kit.ts、scripts/sapi-voice.ps1、studio/e2e/httpsFilm.e2e.ts、8 个旁白 WAV、交付文档/工程/音频/脚本；不含 final.mp4、stills、studio-operation-record.mp4 等渲染产物。本 provenance 文件作为其子提交的元数据一并交付。",
   "renderCompatibility": {
     "localWorkingTree": true,
