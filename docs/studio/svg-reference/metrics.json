@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-25T07:08:50.228Z",
+  "checkedAt": "2026-12-25T10:14:51.790Z",
   "size": {
     "width": 960,
     "height": 540
@@ -13,23 +13,23 @@
     {
       "id": "group-opacity",
       "title": "group opacity 0.5",
-      "mean": 0.5833333333333334,
+      "mean": 0,
       "over8Pct": 0,
-      "max": 1
+      "max": 0
     },
     {
       "id": "visibility",
       "title": "visible=false hidden",
-      "mean": 1.1666666666666667,
+      "mean": 0,
       "over8Pct": 0,
-      "max": 2
+      "max": 0
     },
     {
       "id": "polyline",
       "title": "polyline open, no fill",
-      "mean": 0.0435,
+      "mean": 0,
       "over8Pct": 0,
-      "max": 3
+      "max": 0
     },
     {
       "id": "trim",
@@ -90,7 +90,7 @@
         0.6333
       ]
     },
-    "mean": 0.24041859567901236,
+    "mean": 0.07479166666666667,
     "over8Pct": 0.10108024691358025,
     "max": 74
   }

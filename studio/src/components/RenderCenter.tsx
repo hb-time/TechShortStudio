@@ -17,7 +17,6 @@ export function RenderCenter() {
       lang: state.lang,
       spec: state.spec,
       timeline: state.timeline,
-      playhead: state.playhead,
       selection: state.selection,
       jobs: state.jobs,
       errorCount: state.errorCount,
@@ -74,7 +73,7 @@ export function RenderCenter() {
   }, [spec?.id, timeline?.durationInFrames]);
 
   const quickRange = (seconds: number) => {
-    const start = s.inFrame ?? s.playhead;
+    const start = s.inFrame ?? store.state.playhead;
     const end = Math.min(duration, start + Math.round(seconds * (timeline?.fps ?? 30)));
     setRangeMode("range");
     setFrom(start);
@@ -191,7 +190,7 @@ export function RenderCenter() {
               <button type="button" className="btn btn-small" onClick={() => quickRange(6)} title={pick(lang, "从当前播放头渲染 6 秒", "6s from playhead")}>6s {pick(lang, "片段", "clip")}</button>
               <button type="button" className="btn btn-small" onClick={() => quickRange(10)}>10s {pick(lang, "片段", "clip")}</button>
               <button type="button" className="btn btn-small" onClick={() => { setFrom(0); setTo(duration); setRangeMode("full"); }}>{pick(lang, "重置为全片", "Reset to full")}</button>
-              <button type="button" className="btn btn-small" onClick={() => { setRangeMode("range"); setFrom(s.playhead); setTo(Math.min(duration, s.playhead + 1)); }}>{pick(lang, "当前帧", "Playhead frame")}</button>
+              <button type="button" className="btn btn-small" onClick={() => { const p = store.state.playhead; setRangeMode("range"); setFrom(p); setTo(Math.min(duration, p + 1)); }}>{pick(lang, "当前帧", "Playhead frame")}</button>
             </div>
             {rangeMode === "range" ? (
               <div className="field-grid">
@@ -237,7 +236,7 @@ export function RenderCenter() {
             <div className="field">
               <span className="field-label">{pick(lang, "快捷", "Quick")}</span>
               <div className="row gap">
-                <button type="button" className="btn btn-small" onClick={() => setFrame(s.playhead)}>{pick(lang, "用播放头帧", "Use playhead")}</button>
+                <button type="button" className="btn btn-small" onClick={() => setFrame(store.state.playhead)}>{pick(lang, "用播放头帧", "Use playhead")}</button>
                 <button type="button" className="btn btn-small" onClick={() => setFrame(s.selection.sceneId ? (timeline?.scenes.find((sc) => sc.id === s.selection.sceneId)?.range.start ?? 0) : 0)}>{pick(lang, "场景首帧", "Scene start")}</button>
               </div>
             </div>
@@ -272,7 +271,17 @@ export function RenderCenter() {
       <div className="render-jobs panel-block">
         <div className="row between">
           <h2 className="view-title">{pick(lang, "任务队列与历史", "Queue & history")}</h2>
-          <button type="button" className="btn btn-small" onClick={() => void store.refreshJobs()}>⟳ {pick(lang, "刷新", "Refresh")}</button>
+          <div className="row gap">
+            <button
+              type="button"
+              className="btn btn-small"
+              onClick={() => void store.reclaimRenderCache(true)}
+              title={pick(lang, "清理已完成/失败任务记录并回收未引用快照与缩略图缓存", "Clear finished jobs and reclaim unreferenced snapshots & thumbnail cache")}
+            >
+              {pick(lang, "清理历史与缓存", "Clear history & cache")}
+            </button>
+            <button type="button" className="btn btn-small" onClick={() => void store.refreshJobs()}>⟳ {pick(lang, "刷新", "Refresh")}</button>
+          </div>
         </div>
         {s.jobs.length === 0 ? <div className="empty">{pick(lang, "还没有渲染任务。", "No render jobs yet.")}</div> : null}
         <div className="job-list">

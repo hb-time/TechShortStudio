@@ -1,7 +1,7 @@
 {
   "checks": 76,
   "browser": "edge",
-  "version": "159.0.4402.72",
+  "version": "159.0.4402.78",
   "frames": 450,
   "still": {
     "file": "D:\\Project\\CodingMe\\techshort-engine\\out\\studio30-frame45.png",
@@ -20,7 +20,7 @@
   },
   "video": {
     "file": "D:\\Project\\CodingMe\\techshort-engine\\out\\studio30-acceptance.mp4",
-    "bytes": 620621,
+    "bytes": 623728,
     "width": 1080,
     "height": 1920,
     "fps": 30,
@@ -74,14 +74,14 @@
         "id": "resources",
         "ok": true,
         "state": "ok",
-        "detail": "资源目录存在: D:\\Project\\CodingMe\\techshort-engine\\public\\assets；内存 1.7 / 15.2 GB 可用",
+        "detail": "资源目录存在: D:\\Project\\CodingMe\\techshort-engine\\public\\assets；内存 1.8 / 15.2 GB 可用",
         "source": "public/assets + node:os"
       },
       {
         "id": "disk",
         "ok": true,
         "state": "ok",
-        "detail": "输出磁盘可用 327551 MB",
+        "detail": "输出磁盘可用 326643 MB",
         "source": "D:\\Project\\CodingMe\\techshort-engine\\studio\\exports"
       },
       {
@@ -95,11 +95,11 @@
         "id": "browser",
         "ok": true,
         "state": "ok",
-        "detail": "实际启动 159.0.4402.72（C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe）",
+        "detail": "实际启动 159.0.4402.78（C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe）",
         "source": "local browser candidate"
       }
     ],
-    "checkedAt": "2026-12-25T06:59:59.999Z"
+    "checkedAt": "2026-12-26T02:16:03.680Z"
   },
   "checksNames": [
     "project is 450 frames (15s @ 30fps) (450)",

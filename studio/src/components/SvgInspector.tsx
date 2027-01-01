@@ -88,6 +88,10 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
   const [staggerDuration, setStaggerDuration] = useState(18);
   const [staggerGap, setStaggerGap] = useState(4);
   const [staggerEasing, setStaggerEasing] = useState<"glide" | "snap" | "press" | "linear">("glide");
+  const [retimeStart, setRetimeStart] = useState(283);
+  const [retimeEnd, setRetimeEnd] = useState(401);
+  const [retimeNewEnd, setRetimeNewEnd] = useState(381);
+  const [retimeScope, setRetimeScope] = useState<"element" | "scene">("scene");
 
   useEffect(() => {
     if (!selectedNode) return;
@@ -571,6 +575,65 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
         ))}
       </div>
 
+      {element.links?.length ? (
+        <div className="svg-link-box">
+          {element.links.map((link) => (
+            <label key={link.id} className="svg-link-row" style={{ display: "flex", gap: 8, alignItems: "center", padding: "4px 0" }}>
+              <input
+                type="checkbox"
+                data-testid={`svg-link-${link.id}`}
+                checked={link.enabled}
+                onChange={(event) => store.setSvgLinkEnabled(link.id, event.target.checked)}
+              />
+              <span>{pick(lang, "联动：线端 ↔ 笔尖", "Link: path end ↔ pen")}</span>
+              <span className="muted mono">{link.events.length} keys</span>
+            </label>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="svg-link-box">
+        <strong>{pick(lang, "段落重定时", "Retime a motion segment")}</strong>
+        <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap", padding: "6px 0" }}>
+          <NumberField label={pick(lang, "段起点", "Start")} value={retimeStart} min={0} max={scene.durationFrames - 1} testId="svg-retime-start" onCommit={setRetimeStart} />
+          <NumberField label={pick(lang, "完成帧", "End")} value={retimeEnd} min={0} max={scene.durationFrames - 1} testId="svg-retime-end" onCommit={setRetimeEnd} />
+          <NumberField label={pick(lang, "新完成帧", "New end")} value={retimeNewEnd} min={0} max={scene.durationFrames - 1} testId="svg-retime-new-end" onCommit={setRetimeNewEnd} />
+          <label className="field-label" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {pick(lang, "范围", "Scope")}
+            <select
+              className="input"
+              data-testid="svg-retime-scope"
+              value={retimeScope}
+              onChange={(event) => setRetimeScope(event.target.value === "element" ? "element" : "scene")}
+            >
+              <option value="scene">{pick(lang, "整场景（所有 SVG / 相机 / 音频 / 字幕）", "Scene (all SVG, camera, audio, captions)")}</option>
+              <option value="element">{pick(lang, "仅此 SVG 元素（其它轨道不动）", "This SVG element only (other tracks untouched)")}</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            className="btn btn-tiny btn-primary"
+            data-testid="svg-retime-apply"
+            onClick={() =>
+              store.executeCommand({
+                type: "retimeSegment",
+                sceneId: scene.id,
+                elementId: element.id,
+                startFrame: retimeStart,
+                endFrame: retimeEnd,
+                newEndFrame: retimeNewEnd,
+                scope: retimeScope,
+              })
+            }
+          >
+            {pick(lang, "重定时该段", "Retime segment")}
+          </button>
+        </div>
+        <span className="hint-text">
+          {pick(lang, "整场景：段内关键帧压缩，段后所有 SVG 元素的关键帧、联动事件、相机变焦点、音频与字幕一起平移；仅此元素：只动这个 SVG，其它轨道原样保留。一次撤销整组回退。", "Scene: warps the segment and shifts every SVG element, linked event, camera zoom point, audio and caption action. Element: only this SVG moves; other tracks are left untouched. One undo reverts the whole edit.")}
+        </span>
+      </div>
+
       {selectedTrack ? (
         <div className="svg-keyframe-editor">
           <strong className="mono">{selectedTrack.id}</strong>
@@ -578,7 +641,7 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
             const numericKey = NUMERIC.has(selectedTrack.property);
             return (
               <div key={keyframe.frame} className="svg-keyframe-row" data-svg-keyframe={keyframe.frame}>
-                <NumberField label="f" value={keyframe.frame} min={0} max={scene.durationFrames - 1} onCommit={(v) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { frame: v })} />
+                <NumberField label="f" value={keyframe.frame} min={0} max={scene.durationFrames - 1} testId={`svg-key-frame-${keyframe.frame}`} onCommit={(v) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { frame: v })} />
                 <TextField label="value" value={String(keyframe.value)} testId={`svg-key-value-${keyframe.frame}`} onCommit={(v) => store.updateSvgKeyframe(selectedTrack.id, keyframe.frame, { value: parseValue(v, numericKey) })} />
                 <SelectField
                   label="easing"

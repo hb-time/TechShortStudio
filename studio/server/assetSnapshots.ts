@@ -73,8 +73,20 @@ function dirSize(dir: string): number {
 function writeAtomic(file: string, data: string): void {
   mkdirSync(dirname(file), { recursive: true });
   const temp = `${file}.tmp-${randomUUID().slice(0, 8)}`;
-  writeFileSync(temp, data, "utf8");
-  renameSync(temp, file);
+  let renamed = false;
+  try {
+    writeFileSync(temp, data, "utf8");
+    renameSync(temp, file);
+    renamed = true;
+  } finally {
+    if (!renamed) {
+      try {
+        rmSync(temp, { force: true });
+      } catch {
+        // ignore cleanup failure
+      }
+    }
+  }
 }
 
 export class AssetSnapshotStore {
@@ -85,6 +97,7 @@ export class AssetSnapshotStore {
   private readonly maxBytes: number;
   private readonly now: () => Date;
   private readonly verified = new Map<string, boolean>();
+  private readonly corrupt = new Set<string>();
 
   constructor(
     private readonly root: string,
@@ -97,6 +110,11 @@ export class AssetSnapshotStore {
     this.lockDir = resolve(this.snapshotRoot, ".locks");
     this.maxBytes = Math.max(16 * 1024 * 1024, options.maxBytes ?? 2048 * 1024 * 1024);
     this.now = options.now ?? (() => new Date());
+  }
+
+  /** Whether a previously verified snapshot is known to be corrupt. */
+  isCorrupt(version: string): boolean {
+    return this.corrupt.has(version);
   }
 
   /** Content+size fingerprint of a tree; deterministic and sorted. */
@@ -159,6 +177,7 @@ export class AssetSnapshotStore {
       renameSync(temp, target);
       this.writeManifest(manifest);
       this.verified.set(version, true);
+      this.corrupt.delete(version);
       return { version, dir: this.snapshotDir(version), created: true };
     } finally {
       release();
@@ -166,6 +185,7 @@ export class AssetSnapshotStore {
   }
 
   hasSnapshot(version: string): boolean {
+    if (this.corrupt.has(version)) return false;
     const cached = this.verified.get(version);
     if (cached !== undefined) return cached;
     const dir = this.snapshotDir(version);
@@ -239,6 +259,43 @@ export class AssetSnapshotStore {
     return files.some((file) => file.path === normalized);
   }
 
+  /**
+   * Verifies SHA-256 hashes of specific asset paths inside a frozen snapshot
+   * against the stored manifest/marker. Detects same-size corruption or tampering.
+   */
+  verifyFiles(version: string, relativePaths: string[]): { ok: boolean; mismatched: string[] } {
+    if (!this.hasSnapshot(version)) return { ok: false, mismatched: [...relativePaths] };
+    const marker = this.readMarker(version);
+    const files = marker?.files ?? this.readManifest(version)?.files;
+    if (!files) return { ok: false, mismatched: [...relativePaths] };
+    const byPath = new Map(files.map((item) => [item.path, item]));
+    const dir = this.snapshotDir(version);
+    const mismatched: string[] = [];
+    for (const rawPath of relativePaths) {
+      const normalized = rawPath.replace(/\\/g, "/");
+      const expected = byPath.get(normalized);
+      if (!expected) {
+        mismatched.push(normalized);
+        continue;
+      }
+      const absolute = resolve(dir, normalized);
+      try {
+        const bytes = readFileSync(absolute);
+        const actualHash = createHash("sha256").update(bytes).digest("hex");
+        if (bytes.length !== expected.size || actualHash !== expected.hash) {
+          mismatched.push(normalized);
+        }
+      } catch {
+        mismatched.push(normalized);
+      }
+    }
+    if (mismatched.length > 0) {
+      this.verified.set(version, false);
+      this.corrupt.add(version);
+    }
+    return { ok: mismatched.length === 0, mismatched };
+  }
+
   private readMarker(version: string): SnapshotMarker | null {
     try {
       const parsed = JSON.parse(readFileSync(resolve(this.snapshotRoot, version, ".snapshot-ok"), "utf8")) as SnapshotMarker;
@@ -287,6 +344,7 @@ export class AssetSnapshotStore {
         rmSync(absolute, { recursive: true, force: true });
         removedVersions.push(entry.name);
         this.verified.delete(entry.name);
+        this.corrupt.delete(entry.name);
       }
       if (existsSync(this.lockDir)) {
         for (const entry of readdirSync(this.lockDir)) {

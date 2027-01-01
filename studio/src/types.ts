@@ -32,6 +32,8 @@ export interface OpenProjectResult {
   timeline: import("../../src/compiler/timeline").Timeline | null;
   missingAssets: MissingAsset[];
   recovery: { spec: unknown; savedAt: string } | null;
+  originalSchemaVersion?: string;
+  needsMigration?: boolean;
 }
 
 export interface SaveResult {

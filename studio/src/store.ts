@@ -1,7 +1,7 @@
 import type { PlayerRef } from "@remotion/player";
 import { api, ApiError, mediaUrl } from "./api";
 import { applyEditorCommand, selectionAfterCommand, type EditorCommand } from "./commands";
-import { analyze, assertSpec, clampSceneDuration, defaultAction, sceneAtFrame } from "./model";
+import { analyze, assertSpec, clampSceneDuration, defaultAction, runDesignLint, sceneAtFrame } from "./model";
 import { createScene, duplicateScene, uniqueId } from "./model";
 import { analyze as recompute } from "./model";
 import { relayoutSpec } from "../../src/compiler/relayout";
@@ -107,6 +107,8 @@ export interface StudioState {
   references: Record<string, string[]>;
   projectPath: string | null;
   spec: VideoSpec | null;
+  originalSchemaVersion: string | null;
+  needsMigration: boolean;
   savedJson: string | null;
   dirty: boolean;
   timeline: Timeline | null;
@@ -248,7 +250,10 @@ export class StudioStore {
   private redoStack: string[] = [];
   private playerRef: PlayerRef | null = null;
   private recoveryTimer: number | null = null;
+  private lintTimer: number | null = null;
+  private lintSeq = 0;
   private jobTimer: number | null = null;
+  private jobEventSource: EventSource | null = null;
   private toastSeq = 0;
   private prefs: Prefs;
 
@@ -271,6 +276,8 @@ export class StudioStore {
       references: {},
       projectPath: null,
       spec: null,
+      originalSchemaVersion: null,
+      needsMigration: false,
       savedJson: null,
       dirty: false,
       timeline: null,
@@ -377,7 +384,8 @@ export class StudioStore {
       });
       const active = jobsRes.jobs.some((j) => j.status === "queued" || j.status === "running");
       this.set({ jobPolling: active });
-      if (active) this.startJobPolling();
+      this.connectRenderEvents();
+      if (active && !this.jobEventSource) this.startJobPolling();
     } catch (error) {
       this.set({ booted: true, bootError: (error as Error).message });
     }
@@ -459,12 +467,15 @@ export class StudioStore {
     const errorCount = diagnostics.filter((item) => item.severity === "error").length;
     const warningCount = diagnostics.filter((item) => item.severity === "warning").length;
     const initialTimeline = opened.timeline;
+    this.cancelLintTimer();
     this.undoStack = [];
     this.redoStack = [];
     const savedJson = JSON.stringify(spec);
     this.set({
       projectPath: opened.path,
       spec,
+      originalSchemaVersion: opened.originalSchemaVersion ?? spec.schemaVersion,
+      needsMigration: Boolean(opened.needsMigration),
       savedJson,
       dirty: false,
       timeline: initialTimeline,
@@ -603,6 +614,8 @@ export class StudioStore {
       this.set({
         projectPath: res.path,
         spec: normalized,
+        originalSchemaVersion: normalized.schemaVersion,
+        needsMigration: false,
         savedJson: JSON.stringify(normalized),
         dirty: false,
         timeline: analysis.timeline ?? this.state.timeline,
@@ -688,6 +701,30 @@ export class StudioStore {
     }
   }
 
+  private cancelLintTimer(): void {
+    this.lintSeq += 1;
+    if (this.lintTimer !== null) {
+      window.clearTimeout(this.lintTimer);
+      this.lintTimer = null;
+    }
+  }
+
+  private scheduleLint(spec: VideoSpec): void {
+    this.cancelLintTimer();
+    const seq = this.lintSeq;
+    this.lintTimer = window.setTimeout(() => {
+      this.lintTimer = null;
+      if (seq !== this.lintSeq || this.state.spec !== spec) return;
+      const lint = runDesignLint(spec);
+      const all = [...this.state.schemaDiagnostics, ...this.state.compileDiagnostics, ...lint.diagnostics];
+      this.set({
+        lint,
+        errorCount: all.filter((d) => d.severity === "error").length,
+        warningCount: all.filter((d) => d.severity === "warning").length,
+      });
+    }, 180);
+  }
+
   /** Once the spec is back in sync with the saved file, stale crash-recovery drafts must go away. */
   private clearRecoveryWhenClean(spec: VideoSpec): void {
     if (this.state.dirty) return;
@@ -731,7 +768,7 @@ export class StudioStore {
       if (this.undoStack.length > 80) this.undoStack.shift();
       this.redoStack = [];
     }
-    const analysis = analyze(spec);
+    const analysis = analyze(spec, { skipLint: true, fallbackLint: this.state.lint });
     const nextTimeline = analysis.timeline ?? this.state.timeline;
     const missing = this.missingFor(spec, this.state.assets, this.state.references);
     const savedJson = this.state.savedJson;
@@ -759,6 +796,7 @@ export class StudioStore {
       redoCount: this.redoStack.length,
       selection: { sceneId: activeSceneId, elementId, elementIds, actionId, actionIds, narrationId, musicSelected },
     });
+    this.scheduleLint(spec);
     void label;
     this.clearRecoveryWhenClean(spec);
     if (this.state.dirty) this.scheduleRecovery(spec);
@@ -1429,6 +1467,13 @@ export class StudioStore {
     const current = this.currentSvg();
     if (!current) return;
     this.executeCommand({ type: "updateSvgKeyframe", sceneId: current.sceneId, elementId: current.element.id, trackId, frame, patch }, { silent: true });
+  }
+
+  /** 可选笔画联动：开启后 trimEnd / pathProgress 成对提交，派生事件一起重算。 */
+  setSvgLinkEnabled(linkId: string, enabled: boolean): void {
+    const current = this.currentSvg();
+    if (!current) return;
+    this.executeCommand({ type: "setSvgLinkEnabled", sceneId: current.sceneId, elementId: current.element.id, linkId, enabled }, { silent: false });
   }
 
   /** One transaction/undo for edits applied to several selected keyframes. */
@@ -2258,12 +2303,49 @@ export class StudioStore {
   }
 
   // ---------- render jobs ----------
+  private stopJobPolling(): void {
+    if (this.jobTimer !== null) {
+      window.clearInterval(this.jobTimer);
+      this.jobTimer = null;
+    }
+  }
+
+  private connectRenderEvents(): void {
+    if (typeof EventSource === "undefined" || this.jobEventSource) return;
+    try {
+      const es = new EventSource(api.renderEventsUrl());
+      es.addEventListener("jobs", (event) => {
+        try {
+          const payload = JSON.parse((event as MessageEvent).data as string) as { jobs?: RenderJob[] };
+          if (!Array.isArray(payload.jobs)) return;
+          const active = payload.jobs.some((j) => j.status === "queued" || j.status === "running");
+          this.stopJobPolling();
+          this.set({ jobs: payload.jobs, jobPolling: active });
+        } catch {
+          // ignore malformed SSE payloads
+        }
+      });
+      es.onerror = () => {
+        es.close();
+        if (this.jobEventSource === es) this.jobEventSource = null;
+        const active = this.state.jobs.some((j) => j.status === "queued" || j.status === "running");
+        if (active) this.startJobPolling();
+      };
+      this.jobEventSource = es;
+    } catch {
+      this.jobEventSource = null;
+    }
+  }
+
   async refreshJobs(): Promise<void> {
     try {
       const res = await api.jobs();
       this.set({ jobs: res.jobs });
       const active = res.jobs.some((j) => j.status === "queued" || j.status === "running");
-      if (active) this.startJobPolling();
+      if (active) {
+        this.connectRenderEvents();
+        if (!this.jobEventSource) this.startJobPolling();
+      }
     } catch {
       // polling failures shouldn't spam toasts
     }
@@ -2279,8 +2361,7 @@ export class StudioStore {
           const active = res.jobs.some((j) => j.status === "queued" || j.status === "running");
           this.set({ jobs: res.jobs });
           if (!active && this.jobTimer !== null) {
-            window.clearInterval(this.jobTimer);
-            this.jobTimer = null;
+            this.stopJobPolling();
             this.set({ jobPolling: false });
           }
         })
@@ -2293,8 +2374,9 @@ export class StudioStore {
     if (!spec) return null;
     try {
       const res = await api.submitJob(spec, request);
+      this.connectRenderEvents();
       await this.refreshJobs();
-      this.startJobPolling();
+      if (!this.jobEventSource) this.startJobPolling();
       this.toast("ok", pick(this.state.lang, `渲染任务已排队：${res.job.id}`, `Render job queued: ${res.job.id}`));
       return res.job;
     } catch (error) {
@@ -2315,8 +2397,27 @@ export class StudioStore {
   async retryJob(id: string): Promise<void> {
     try {
       await api.retryJob(id);
+      this.connectRenderEvents();
       await this.refreshJobs();
-      this.startJobPolling();
+      if (!this.jobEventSource) this.startJobPolling();
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  async reclaimRenderCache(pruneHistory = false): Promise<void> {
+    try {
+      const res = await api.reclaimCache(pruneHistory);
+      this.set({ jobs: res.jobs });
+      const freedMb = ((res.gc?.removedBytes ?? 0) / 1024 / 1024).toFixed(1);
+      this.toast(
+        "ok",
+        pick(
+          this.state.lang,
+          `已清理 ${res.removedJobs} 条历史任务，回收 ${freedMb} MB 快照缓存`,
+          `Cleared ${res.removedJobs} finished jobs and reclaimed ${freedMb} MB snapshot cache`,
+        ),
+      );
     } catch (error) {
       this.fail(error);
     }

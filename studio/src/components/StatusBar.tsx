@@ -16,6 +16,8 @@ export function StatusBar() {
     lastSavedAt: state.lastSavedAt,
     projectPath: state.projectPath,
     activeScene: state.selection.sceneId,
+    originalSchemaVersion: state.originalSchemaVersion,
+    needsMigration: state.needsMigration,
   }), (a, b) => JSON.stringify(a) === JSON.stringify(b));
   const lang = s.lang;
   return (
@@ -35,6 +37,16 @@ export function StatusBar() {
       </span>
       <span className="status-item">{pick(lang, "场景", "Scene")}: {s.activeScene ?? "-"}</span>
       <span className="status-spacer" />
+      {s.needsMigration ? (
+        <button
+          type="button"
+          className="status-item status-link text-warn"
+          onClick={() => store.setRightTab("diagnostics")}
+          title={pick(lang, `当前项目为旧版 Schema (${s.originalSchemaVersion ?? "legacy"})，保存时将自动升级为最新格式`, `Legacy schema (${s.originalSchemaVersion ?? "legacy"}); saving upgrades to the latest schema`)}
+        >
+          ⚠ Schema {s.originalSchemaVersion ?? "legacy"}
+        </button>
+      ) : null}
       <button
         type="button"
         className={`status-item status-link ${s.dirty ? "is-dirty" : "is-clean"}`}

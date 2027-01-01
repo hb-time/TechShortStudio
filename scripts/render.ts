@@ -84,26 +84,10 @@ await renderMedia({
   crf,
   concurrency,
   pixelFormat: "yuv420p",
+  colorSpace: "bt709",
   frameRange: start === 0 && end === timeline.durationInFrames ? undefined : [start, end - 1],
   overwrite: true,
   ...(browserExecutable ? { browserExecutable } : {}),
-  ffmpegOverride: ({ type, args }) => {
-    if (type !== "pre-stitcher") return args;
-    const output = args[args.length - 1];
-    if (!output) return args;
-    return [
-      ...args.slice(0, -1),
-      "-color_range",
-      "tv",
-      "-colorspace",
-      "bt709",
-      "-color_primaries",
-      "bt709",
-      "-color_trc",
-      "bt709",
-      output,
-    ];
-  },
   onProgress: ({ progress }) => {
     const percent = Math.floor(progress * 10) * 10;
     if (percent > lastPercent) {

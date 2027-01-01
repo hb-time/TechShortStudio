@@ -50,7 +50,13 @@
     "studio:motion:product": "npm run studio:build && tsx studio/e2e/motionDeliverables.e2e.ts product",
     "studio:motion:technical": "npm run studio:build && tsx studio/e2e/motionDeliverables.e2e.ts technical",
     "studio:motion:brand": "npm run studio:build && tsx studio/e2e/motionDeliverables.e2e.ts brand",
-    "studio:memory": "npm run studio:build && tsx scripts/studio-memory.ts"
+    "studio:memory": "npm run studio:build && tsx scripts/studio-memory.ts",
+    "cardioid:make": "tsx scripts/make-cardioid-24s.ts && tsx scripts/make-cardioid-audio.ts",
+    "cardioid:verify": "tsx scripts/verify-cardioid.ts && tsx scripts/verify-cardioid-pixels.ts",
+    "cardioid:delivery": "npm run studio:build && tsx studio/e2e/cardioidDelivery.e2e.ts",
+    "cardioid18:make": "tsx scripts/make-cardioid-18s.ts && tsx scripts/make-cardioid-audio-18s.ts",
+    "cardioid18:verify": "tsx scripts/verify-cardioid.ts --spec examples/cardioid-18s-2026.json --out out/cardioid18/verify.json && tsx scripts/verify-cardioid-18s-pixels.ts --mp4 cardioid-18s/final.mp4 --retimed cardioid-18s/retimed-full.mp4",
+    "cardioid18:delivery": "npm run studio:build && tsx studio/e2e/cardioid18Delivery.e2e.ts"
   },
   "dependencies": {
     "@remotion/player": "^4.0.551",

@@ -11,7 +11,7 @@ import { RenderQueue, type RenderRequest } from "./renderQueue";
 import { runRenderPreflight } from "./renderPreflight";
 import { assertJsonSize, resolveInside, StudioError } from "./security";
 import {
-  audioWaveform,
+  audioWaveformAsync,
   clearRecovery,
   createProject,
   createSnapshot,
@@ -24,8 +24,8 @@ import {
   readRecovery,
   restoreSnapshot,
   saveProject,
-  saveUploadedAsset,
-  scanAssets,
+  saveUploadedAssetAsync,
+  scanAssetsAsync,
   studioPaths,
   writeRecovery,
 } from "./workspace";
@@ -174,6 +174,7 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
   const queue = options.queue ?? new RenderQueue(root, { maxConcurrent: 1 });
   let boundPort = options.port ?? 4310;
   const host = options.host ?? "127.0.0.1";
+  const sseClients = new Set<{ res: ServerResponse; cleanup: () => void }>();
   const log = (message: string) => {
     if (!options.quiet) console.log(message);
   };
@@ -186,7 +187,7 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
     // ---- API ----
     if (path.startsWith("/api/")) {
       const token = req.headers["x-techshort-studio"];
-      const queryToken = path === "/api/media/file" ? url.searchParams.get("token") : null;
+      const queryToken = path === "/api/media/file" || path === "/api/render/events" ? url.searchParams.get("token") : null;
       if (token !== apiToken && queryToken !== apiToken) {
         throw new StudioError(403, "FORBIDDEN", "缺少 Studio 请求头或令牌不符");
       }
@@ -287,8 +288,7 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
         const parsed = VideoSpecSchema.safeParse(body.spec);
         const compiled = compileSpec(body.spec);
         const lint = lintDesign(body.spec);
-        const c = compileSpec(body.spec);
-        const timeline = c.ok ? c.timeline : null;
+        const timeline = compiled.ok ? compiled.timeline : null;
         return sendJson(res, 200, {
           schemaDiagnostics: parsed.success ? [] : zodDiagnostics(parsed.error),
           compileDiagnostics: compiled.ok ? [] : compiled.diagnostics,
@@ -309,13 +309,13 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
         });
       }
       if (path === "/api/assets" && method === "GET") {
-        return sendJson(res, 200, scanAssets(root));
+        return sendJson(res, 200, await scanAssetsAsync(root));
       }
       if (path === "/api/assets/upload" && method === "POST") {
         const name = url.searchParams.get("name") ?? "";
         const overwrite = url.searchParams.get("overwrite") === "1";
         const bytes = await readBody(req, 20 * 1024 * 1024 + 1);
-        const asset = saveUploadedAsset(root, { name, bytes, overwrite });
+        const asset = await saveUploadedAssetAsync(root, { name, bytes, overwrite });
         let svgImport = null;
         if (asset.path.toLowerCase().endsWith(".svg")) {
           try {
@@ -324,12 +324,12 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
             throw new StudioError(422, "SVG_IMPORT", `SVG 可上传但无法解析为可编辑节点：${error instanceof Error ? error.message : String(error)}`);
           }
         }
-        return sendJson(res, 200, { asset, svgImport, ...scanAssets(root) });
+        return sendJson(res, 200, { asset, svgImport, ...(await scanAssetsAsync(root)) });
       }
       if (path === "/api/audio/waveform" && method === "GET") {
         const assetPath = url.searchParams.get("path") ?? "";
         const bins = Math.min(2000, Math.max(40, Number(url.searchParams.get("bins") ?? 320)));
-        return sendJson(res, 200, { peaks: audioWaveform(root, assetPath, bins) });
+        return sendJson(res, 200, { peaks: await audioWaveformAsync(root, assetPath, bins) });
       }
       if (path === "/api/media/file" && method === "GET") {
         const file = url.searchParams.get("path") ?? "";
@@ -343,6 +343,51 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
           spec = body?.spec;
         }
         return sendJson(res, 200, { preflight: await runRenderPreflight({ root, spec }) });
+      }
+      if (path === "/api/render/events" && method === "GET") {
+        res.writeHead(200, {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+          "X-Content-Type-Options": "nosniff",
+        });
+        const writeEvent = (jobs: unknown, assets: unknown) => {
+          if (res.writableEnded) return;
+          res.write(`event: jobs\ndata: ${JSON.stringify({ jobs, assets })}\n\n`);
+        };
+        writeEvent(queue.list(), queue.assetStoreStatus());
+        const unsubscribe = queue.subscribe((jobs, assets) => writeEvent(jobs, assets));
+        const heartbeat = setInterval(() => {
+          if (!res.writableEnded) res.write(": keepalive\n\n");
+        }, 15_000);
+        heartbeat.unref?.();
+        let cleaned = false;
+        const client = {
+          res,
+          cleanup: () => {
+            if (cleaned) return;
+            cleaned = true;
+            clearInterval(heartbeat);
+            unsubscribe();
+            sseClients.delete(client);
+            if (!res.writableEnded) res.end();
+          },
+        };
+        sseClients.add(client);
+        req.on("close", client.cleanup);
+        return;
+      }
+      if (path === "/api/render/cache" && method === "GET") {
+        return sendJson(res, 200, { assets: queue.assetStoreStatus() });
+      }
+      if (path === "/api/render/cache/reclaim" && method === "POST") {
+        const body = await readJson(req);
+        if (body.pruneHistory === true) {
+          const cleared = queue.clearFinishedHistory();
+          return sendJson(res, 200, { ...cleared, assets: queue.assetStoreStatus(), jobs: queue.list() });
+        }
+        const gc = queue.reclaimAssets();
+        return sendJson(res, 200, { removedJobs: 0, gc, assets: queue.assetStoreStatus(), jobs: queue.list() });
       }
       if (path === "/api/render/jobs" && method === "GET") {
         return sendJson(res, 200, { jobs: queue.list(), assets: queue.assetStoreStatus() });
@@ -469,10 +514,22 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
     ready: promise,
     close: () =>
       new Promise<void>((resolveClose) => {
-        for (const job of queue.list()) {
-          if (job.status === "running" || job.status === "queued") queue.cancel(job.id);
-        }
-        server.close(() => resolveClose());
+        queue.shutdown();
+        for (const client of [...sseClients]) client.cleanup();
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(forceTimer);
+          resolveClose();
+        };
+        const forceTimer = setTimeout(() => {
+          server.closeAllConnections?.();
+          done();
+        }, 250);
+        forceTimer.unref?.();
+        server.close(() => done());
+        server.closeIdleConnections?.();
       }),
   };
   return handle;

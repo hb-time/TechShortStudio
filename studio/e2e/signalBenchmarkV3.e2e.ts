@@ -334,10 +334,10 @@ async function main(): Promise<void> {
     const beforeD = beforeNode.geometry.d as string;
     const beforeEndpoints = pathEndpoints(beforeD);
     check(beforeEndpoints.closed && beforeEndpoints.segments === 48, `module-outer starts closed with 48 segments (${beforeEndpoints.segments})`);
-    const startMarker = page.locator(".svg-path-end.is-start").first();
+    const startMarker = page.locator(".svg-path-handle.is-anchor.is-start").first();
     await startMarker.waitFor({ state: "visible" });
     const markerBox = await startMarker.boundingBox();
-    check(Boolean(markerBox), "closed-path start marker is visible and draggable");
+    check(Boolean(markerBox), "closed-path start anchor is visible (start badge) and draggable");
     await page.mouse.move(markerBox!.x + markerBox!.width / 2, markerBox!.y + markerBox!.height / 2);
     await page.waitForTimeout(160);
     await page.mouse.down();

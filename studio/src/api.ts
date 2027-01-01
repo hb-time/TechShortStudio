@@ -96,6 +96,20 @@ export const api = {
       };
     }>("/api/render/preflight", spec === undefined ? {} : { method: "POST", body: JSON.stringify({ spec }) }),
   jobs: () => request<{ jobs: import("./types").RenderJob[] }>("/api/render/jobs"),
+  renderCache: () =>
+    request<{
+      assets: {
+        referencedVersions: string[];
+        lastGc: { removedVersions: string[]; removedBytes: number; keptBytes: number; overCapBytes: number } | null;
+      };
+    }>("/api/render/cache"),
+  reclaimCache: (pruneHistory = false) =>
+    request<{
+      removedJobs: number;
+      gc: { removedVersions: string[]; removedBytes: number; keptBytes: number; overCapBytes: number } | null;
+      jobs: import("./types").RenderJob[];
+    }>("/api/render/cache/reclaim", { method: "POST", body: JSON.stringify({ pruneHistory }) }),
+  renderEventsUrl: () => `/api/render/events?token=${encodeURIComponent(TOKEN)}`,
   cancelJob: (id: string) => request<{ job: import("./types").RenderJob }>(`/api/render/jobs/${id}/cancel`, { method: "POST", body: "{}" }),
   retryJob: (id: string) => request<{ job: import("./types").RenderJob }>(`/api/render/jobs/${id}/retry`, { method: "POST", body: "{}" }),
   thumbnails: (spec: unknown, frames: number[]) =>

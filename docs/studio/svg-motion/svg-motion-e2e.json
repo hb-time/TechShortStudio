@@ -1,6 +1,6 @@
 {
-  "ranAt": "2026-12-25T06:42:21.005Z",
-  "browser": "159.0.4402.72",
+  "ranAt": "2026-12-31T14:51:05.522Z",
+  "browser": "159.0.4402.78",
   "checks": [
     "Inspector exposes the imported path node mark",
     "selected node exposes keyframe insertion",

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export function Field({ label, hint, children, inline }: { label: string; hint?: string; children: ReactNode; inline?: boolean }) {
   return (
@@ -29,9 +29,17 @@ export function TextField({
   testId?: string;
 }) {
   const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
+  // Enter commits then blurs; without this guard the blur commits the same
+  // value again and the store records a second history transaction.
+  const committedRef = useRef(value);
+  useEffect(() => {
+    committedRef.current = value;
+    setDraft(value);
+  }, [value]);
   const commit = () => {
-    if (draft !== value) onCommit(draft);
+    if (draft === committedRef.current) return;
+    committedRef.current = draft;
+    onCommit(draft);
   };
   return (
     <Field label={label} hint={hint}>
@@ -91,7 +99,11 @@ export function NumberField({
   testId?: string;
 }) {
   const [draft, setDraft] = useState(String(value));
-  useEffect(() => setDraft(String(value)), [value]);
+  const committedRef = useRef(value);
+  useEffect(() => {
+    committedRef.current = value;
+    setDraft(String(value));
+  }, [value]);
   const commit = () => {
     const parsed = Number(draft);
     if (!Number.isFinite(parsed)) {
@@ -99,7 +111,12 @@ export function NumberField({
       return;
     }
     const clamped = Math.min(max ?? Number.MAX_SAFE_INTEGER, Math.max(min ?? -Number.MAX_SAFE_INTEGER, parsed));
-    if (clamped !== value) onCommit(clamped);
+    if (clamped === committedRef.current) {
+      setDraft(String(clamped));
+      return;
+    }
+    committedRef.current = clamped;
+    onCommit(clamped);
     setDraft(String(clamped));
   };
   return (

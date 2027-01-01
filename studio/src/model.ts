@@ -22,7 +22,18 @@ export interface Analysis {
   warningCount: number;
 }
 
-export function analyze(raw: unknown): Analysis {
+export function runDesignLint(raw: unknown): DesignLintResult {
+  try {
+    return lintDesign(raw);
+  } catch {
+    return { ok: false, diagnostics: [], contrast: [], checked: { scenes: 0, elements: 0, captions: 0 } };
+  }
+}
+
+export function analyze(
+  raw: unknown,
+  options: { skipLint?: boolean; fallbackLint?: DesignLintResult } = {},
+): Analysis {
   const parsed = VideoSpecSchema.safeParse(raw);
   const schemaDiagnostics: Diagnostic[] = parsed.success
     ? []
@@ -32,14 +43,12 @@ export function analyze(raw: unknown): Analysis {
         message: issue.message,
         path: issue.path.map(String).join(".") || "(root)",
       }));
-  const compiled = compileSpec(parsed.success ? parsed.data : raw);
+  const target = parsed.success ? parsed.data : raw;
+  const compiled = compileSpec(target);
   const compileDiagnostics = compiled.ok ? [] : compiled.diagnostics;
-  let lint: DesignLintResult;
-  try {
-    lint = lintDesign(parsed.success ? parsed.data : raw);
-  } catch {
-    lint = { ok: false, diagnostics: [], contrast: [], checked: { scenes: 0, elements: 0, captions: 0 } };
-  }
+  const lint = options.skipLint
+    ? (options.fallbackLint ?? { ok: true, diagnostics: [], contrast: [], checked: { scenes: 0, elements: 0, captions: 0 } })
+    : runDesignLint(target);
   const all = [...schemaDiagnostics, ...compileDiagnostics, ...lint.diagnostics];
   return {
     timeline: compiled.ok ? compiled.timeline : null,

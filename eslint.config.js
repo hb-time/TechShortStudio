@@ -2,7 +2,30 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["node_modules/**", "out/**", ".remotion/**", "studio/dist/**", "studio/projects/**"] },
+  {
+    ignores: [
+      "node_modules/**",
+      "out/**",
+      ".remotion/**",
+      "studio/dist/**",
+      "studio/projects/**",
+      // Local delivery bundles and one-off generation scripts are not repo source.
+      "breezekeys-20s/**",
+      "breezekeys-recut-20s/**",
+      "https-24s-delivery/**",
+      "https-24s-final/**",
+      "https-24s-segment/**",
+      "https-delivery/**",
+      "nine-dots-18s/**",
+      "precise-4l-24s/**",
+      "scripts/make-bgm-breezekeys-orchestral.mjs",
+      "scripts/make-breezekeys-20s.ts",
+      "scripts/make-https-24s-voice.ts",
+      "scripts/studio-render-breezekeys.ts",
+      "scripts/studio-render-https24.ts",
+      "scripts/studio-render-nine-dots.ts",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

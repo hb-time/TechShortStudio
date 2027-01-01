@@ -457,6 +457,76 @@ interface ContextMenuState {
   items: { label: string; danger?: boolean; run: () => void }[];
 }
 
+function TimelinePlayhead({
+  scrollRef,
+  ppf,
+}: {
+  scrollRef: React.RefObject<HTMLDivElement | null>;
+  ppf: number;
+}) {
+  const state = useStudioSelector(
+    (s) => ({
+      playhead: s.playhead,
+      playing: s.playing,
+      followPlayhead: s.followPlayhead,
+      hasTimeline: Boolean(s.timeline),
+    }),
+    shallowEqual,
+  );
+  useEffect(() => {
+    if (!state.hasTimeline || !state.playing || !state.followPlayhead) return;
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    const x = state.playhead * ppf;
+    const visible = scroller.clientWidth - LABEL_WIDTH;
+    if (x < scroller.scrollLeft + 10 || x > scroller.scrollLeft + visible - 30) {
+      scroller.scrollLeft = Math.max(0, x - visible * 0.25);
+    }
+  }, [state.playhead, state.playing, state.followPlayhead, state.hasTimeline, ppf, scrollRef]);
+  return (
+    <div
+      className="tl-playhead"
+      data-testid="tl-playhead"
+      data-frame={state.playhead}
+      style={{ left: LABEL_WIDTH + state.playhead * ppf }}
+      aria-hidden="true"
+    >
+      <span className="tl-playhead-cap" />
+      <span className="tl-playhead-line" />
+    </div>
+  );
+}
+
+function SplitCaptionButton({
+  sceneStart,
+  atFrame,
+  durationFrames,
+  lang,
+}: {
+  sceneStart: number;
+  atFrame: number;
+  durationFrames: number;
+  lang: "zh" | "en";
+}) {
+  const store = useStudioStore();
+  const canSplit = useStudioSelector((s) => {
+    const local = s.playhead - sceneStart;
+    return local > atFrame && local < atFrame + durationFrames;
+  });
+  if (!canSplit) return null;
+  return (
+    <button
+      type="button"
+      className="tool-btn text"
+      onClick={() => store.splitSelectedCaptionAtPlayhead()}
+      title={pick(lang, "在播放头切分字幕", "Split caption at playhead")}
+      data-testid="split-caption"
+    >
+      {pick(lang, "切分字幕", "Split caption")}
+    </button>
+  );
+}
+
 export function TimelineView() {
   const store = useStudioStore();
   const player = useStudioSelector((state) => ({
@@ -464,7 +534,6 @@ export function TimelineView() {
     timeline: state.timeline,
     spec: state.spec,
     selection: state.selection,
-    playhead: state.playhead,
     playing: state.playing,
     pxPerFrame: state.pxPerFrame,
     snapEnabled: state.snapEnabled,
@@ -509,17 +578,7 @@ export function TimelineView() {
 
   const totalWidth = timeline ? Math.max(200, timeline.durationInFrames * ppf) : 0;
 
-  // Auto-follow playhead during playback.
-  useEffect(() => {
-    if (!timeline || !player.playing || !player.followPlayhead) return;
-    const scroller = scrollRef.current;
-    if (!scroller) return;
-    const x = player.playhead * ppf;
-    const visible = scroller.clientWidth - LABEL_WIDTH;
-    if (x < scroller.scrollLeft + 10 || x > scroller.scrollLeft + visible - 30) {
-      scroller.scrollLeft = Math.max(0, x - visible * 0.25);
-    }
-  }, [player.playhead, player.playing, player.followPlayhead, ppf, timeline]);
+  // Playhead auto-follow is isolated inside <TimelinePlayhead /> to avoid 30fps timeline re-renders.
 
   useEffect(() => {
     const onMove = (event: PointerEvent) => {
@@ -750,7 +809,7 @@ export function TimelineView() {
     setDragging(state);
     const move = (e: PointerEvent) => {
       const rawFrames = baseDuration + Math.round((e.clientX - state.startX) / ppf);
-      const snapped = e.altKey ? rawFrames : snapGlobalFrame(rawFrames, timeline, player.playhead);
+      const snapped = e.altKey ? rawFrames : snapGlobalFrame(rawFrames, timeline, store.state.playhead);
       const next = Math.max(min, Math.min(max, Math.round(snapped)));
       const cur = dragRef.current;
       if (cur && cur.kind === "scene") {
@@ -830,19 +889,19 @@ export function TimelineView() {
       let dur = state.baseDur;
       if (mode === "move") {
         const rawGlobal = ownerStart + state.baseAt + delta;
-        const snappedGlobal = e.altKey ? rawGlobal : snapGlobalFrame(rawGlobal, timeline, player.playhead);
+        const snappedGlobal = e.altKey ? rawGlobal : snapGlobalFrame(rawGlobal, timeline, store.state.playhead);
         at = Math.round(snappedGlobal) - ownerStart;
         at = Math.max(0, Math.min(sceneDur - 1, at));
         if (at + dur > sceneDur) at = Math.max(0, sceneDur - dur);
       } else if (mode === "resize-left" || mode === "audio-trim-left") {
         const rawGlobal = ownerStart + state.baseAt + delta;
-        const snappedGlobal = e.altKey ? rawGlobal : snapGlobalFrame(rawGlobal, timeline, player.playhead);
+        const snappedGlobal = e.altKey ? rawGlobal : snapGlobalFrame(rawGlobal, timeline, store.state.playhead);
         at = Math.round(snappedGlobal) - ownerStart;
         at = Math.max(0, Math.min(state.baseAt + state.baseDur - 1, at));
         dur = state.baseAt + state.baseDur - at;
       } else {
         const rawEnd = ownerStart + state.baseAt + state.baseDur + delta;
-        const snappedEnd = e.altKey ? rawEnd : snapGlobalFrame(rawEnd, timeline, player.playhead);
+        const snappedEnd = e.altKey ? rawEnd : snapGlobalFrame(rawEnd, timeline, store.state.playhead);
         dur = Math.round(snappedEnd) - ownerStart - state.baseAt;
       }
       const candidate = { ...action, atFrame: at, durationFrames: dur } as import("../../../src/schema/actions").Action;
@@ -977,12 +1036,12 @@ export function TimelineView() {
       let dur = state.baseDur;
       if (mode === "start") {
         const rawGlobal = ownerStart + state.baseAt + delta;
-        const snapped = e.altKey ? rawGlobal : snapGlobalFrame(rawGlobal, timeline, player.playhead);
+        const snapped = e.altKey ? rawGlobal : snapGlobalFrame(rawGlobal, timeline, store.state.playhead);
         at = Math.round(snapped) - ownerStart;
         at = Math.max(0, Math.min(sceneDur - Math.max(1, state.baseDur), at));
       } else {
         const rawEnd = ownerStart + state.baseAt + state.baseDur + delta;
-        const snapped = e.altKey ? rawEnd : snapGlobalFrame(rawEnd, timeline, player.playhead);
+        const snapped = e.altKey ? rawEnd : snapGlobalFrame(rawEnd, timeline, store.state.playhead);
         dur = Math.max(1, Math.min(sceneDur - state.baseAt, Math.round(snapped) - ownerStart - state.baseAt));
       }
       const outOfBounds = at < 0 || at >= sceneDur || at + Math.max(1, dur) > sceneDur;
@@ -1317,12 +1376,6 @@ export function TimelineView() {
   const dragNarration = dragging?.kind === "narration" ? dragging : null;
   const dragMusic = dragging?.kind === "music" ? dragging : null;
   const primarySelected = player.selection.actionId ? findActionWithScene(player.selection.actionId) : null;
-  const canSplitCaption =
-    primarySelected?.action.kind === "caption" &&
-    (() => {
-      const local = player.playhead - primarySelected.sceneStart;
-      return local > primarySelected.action.atFrame && local < primarySelected.action.atFrame + primarySelected.action.durationFrames;
-    })();
   const elementsOutputHidden = Boolean(specScene?.hideElements);
   const captionsOutputHidden = !spec.captions.enabled;
   const trackDefs: { key: TrackKey; zh: string; en: string; outputHidden?: boolean; toggleOutput?: () => void; outputTestId?: string }[] = [
@@ -1382,10 +1435,13 @@ export function TimelineView() {
             <button type="button" className="tool-btn text" onClick={() => store.duplicateSelectedActions()} title={pick(lang, "复制选中关键帧/动作", "Duplicate selected actions")} data-testid="duplicate-actions">
               {pick(lang, "复制", "Duplicate")}
             </button>
-            {canSplitCaption ? (
-              <button type="button" className="tool-btn text" onClick={() => store.splitSelectedCaptionAtPlayhead()} title={pick(lang, "在播放头切分字幕", "Split caption at playhead")} data-testid="split-caption">
-                {pick(lang, "切分字幕", "Split caption")}
-              </button>
+            {primarySelected?.action.kind === "caption" ? (
+              <SplitCaptionButton
+                sceneStart={primarySelected.sceneStart}
+                atFrame={primarySelected.action.atFrame}
+                durationFrames={primarySelected.action.durationFrames}
+                lang={lang}
+              />
             ) : null}
             <button type="button" className="tool-btn text" onClick={() => store.deleteSelectedActions()} title={pick(lang, "删除选中动作", "Delete selected actions")} data-testid="delete-actions">
               {pick(lang, "删除", "Delete")}
@@ -2246,11 +2302,8 @@ export function TimelineView() {
             ))}
           </TimelineRow>
 
-          {/* Playhead */}
-          <div className="tl-playhead" data-testid="tl-playhead" data-frame={player.playhead} style={{ left: LABEL_WIDTH + player.playhead * ppf }} aria-hidden="true">
-            <span className="tl-playhead-cap" />
-            <span className="tl-playhead-line" />
-          </div>
+          {/* Playhead (isolated subscription to avoid 30fps timeline re-renders) */}
+          <TimelinePlayhead scrollRef={scrollRef} ppf={ppf} />
         </div>
       </div>
 

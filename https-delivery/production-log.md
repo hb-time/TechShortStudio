@@ -30,11 +30,11 @@
 
 ## 3. 引擎/编辑器限制（未改造）
 
-1. **follow 视口不夹紧**：`compiler/cameraFollow.ts` 的 `viewportForCenter` 不 clamp；`compiler/camera.ts` 的 `viewportForTarget` clamp。TCP 全景使用 path 镜头；与 follow 的衔接靠关键帧插值，而不是引擎级平滑。  
-2. **一条 follow 只跟一个目标**：TCP 需要同时看两端，所以用独立 framing 镜头；没有改 follow 支持多目标。  
-3. **遮罩坐标空间**：页面揭示仍在世界坐标层；0 面积遮罩用 opacity 门避免漏线。  
-4. **字幕模型**：一次只显示一条旁白/字幕；没有常驻 HUD。  
-5. **时间轴交互**：方向键优先移动选中的 action/node；ruler 点击有约 16 帧常数偏移；E2E 用点击 + 方向键微调，并在第二次 seek 前避免动作仍被选中。  
+1. **follow 视口不夹紧**：`compiler/cameraFollow.ts` 的 `viewportForCenter` 不 clamp；`compiler/camera.ts` 的 `viewportForTarget` clamp。TCP 全景使用 path 镜头；与 follow 的衔接靠关键帧插值，而不是引擎级平滑。
+2. **一条 follow 只跟一个目标**：TCP 需要同时看两端，所以用独立 framing 镜头；没有改 follow 支持多目标。
+3. **遮罩坐标空间**：页面揭示仍在世界坐标层；0 面积遮罩用 opacity 门避免漏线。
+4. **字幕模型**：一次只显示一条旁白/字幕；没有常驻 HUD。
+5. **时间轴交互**：方向键优先移动选中的 action/node；ruler 点击有约 16 帧常数偏移；E2E 用点击 + 方向键微调，并在第二次 seek 前避免动作仍被选中。
 6. **SAPI 语速**：Rate 1 时 n1/n8 超槽位；Rate 3 + 缩短 n1/n8 后全部 OK。
 
 `git status` 显示本任务未修改 `src/` 或 `studio/src/`；只新增/修改了生成、合成、E2E 脚本与 `scripts/style-kit.ts`（设计辅助，非渲染引擎）。

@@ -173,6 +173,8 @@ export function path(
       linejoin: opts.style?.linejoin,
       strokeDasharray: opts.style?.strokeDasharray,
       fillRule: opts.style?.fillRule,
+      ...(opts.style?.maskId ? { maskId: opts.style.maskId } : {}),
+      ...(opts.style?.clipPathId ? { clipPathId: opts.style.clipPathId } : {}),
     }),
     geometry: { d },
   });

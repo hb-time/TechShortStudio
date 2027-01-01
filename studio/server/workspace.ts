@@ -7,7 +7,8 @@ import type { Timeline } from "../../src/compiler/timeline";
 import { scaffoldSpec } from "../../src/prepare/scaffold";
 import { formatDiagnostics, type Diagnostic } from "../../src/schema/diagnostics";
 import { VideoSpecSchema, type VideoSpec } from "../../src/schema/spec";
-import { SUPPORTED_SCHEMA_VERSIONS } from "../../src/schema/common";
+import { SCHEMA_VERSION, SUPPORTED_SCHEMA_VERSIONS } from "../../src/schema/common";
+import { runProcessAsync, runProcessBufferAsync } from "./process";
 import { resolveInside, safeAssetName, StudioError } from "./security";
 
 export type ProjectSource = "example" | "studio";
@@ -40,6 +41,8 @@ export interface OpenProjectResult {
   source: ProjectSource;
   raw: unknown;
   spec: VideoSpec | null;
+  originalSchemaVersion?: string;
+  needsMigration?: boolean;
   schemaDiagnostics: Diagnostic[];
   diagnostics: Diagnostic[];
   lint: ReturnType<typeof lintDesign>;
@@ -95,19 +98,40 @@ function walkJson(dir: string, root: string, out: string[]): void {
   }
 }
 
+interface CachedProjectEntry {
+  mtimeMs: number;
+  size: number;
+  summary: ProjectSummary | null;
+}
+
+const projectSummaryCache = new Map<string, CachedProjectEntry>();
+
+export function clearProjectSummaryCache(): void {
+  projectSummaryCache.clear();
+}
+
 export function listProjects(root: string): ProjectSummary[] {
   const files: string[] = [];
   walkJson(resolve(root, "examples"), root, files);
   walkJson(resolve(root, "studio/projects"), root, files);
   const summaries: ProjectSummary[] = [];
   for (const rel of files.filter(isProjectJson)) {
+    const abs = resolve(root, rel);
     try {
-      const raw = JSON.parse(readFileSync(resolve(root, rel), "utf8")) as Record<string, unknown>;
-      if (!SUPPORTED_SCHEMA_VERSIONS.includes(raw.schemaVersion as (typeof SUPPORTED_SCHEMA_VERSIONS)[number])) continue;
+      const stat = statSync(abs);
+      const cached = projectSummaryCache.get(abs);
+      if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+        if (cached.summary) summaries.push(cached.summary);
+        continue;
+      }
+      const raw = JSON.parse(readFileSync(abs, "utf8")) as Record<string, unknown>;
+      if (!SUPPORTED_SCHEMA_VERSIONS.includes(raw.schemaVersion as (typeof SUPPORTED_SCHEMA_VERSIONS)[number])) {
+        projectSummaryCache.set(abs, { mtimeMs: stat.mtimeMs, size: stat.size, summary: null });
+        continue;
+      }
       const compiled = compileSpec(raw);
-      const spec = VideoSpecSchema.safeParse(raw).data;
       const output = (raw.output ?? {}) as Record<string, unknown>;
-      summaries.push({
+      const summary: ProjectSummary = {
         path: rel,
         id: typeof raw.id === "string" ? raw.id : rel,
         source: rel.startsWith("examples/") ? "example" : "studio",
@@ -120,9 +144,10 @@ export function listProjects(root: string): ProjectSummary[] {
         sceneCount: Array.isArray(raw.scenes) ? raw.scenes.length : 0,
         durationFrames: compiled.ok ? compiled.timeline.durationInFrames : 0,
         durationSec: compiled.ok ? compiled.timeline.stats.durationSec : 0,
-        mtimeMs: statSync(resolve(root, rel)).mtimeMs,
-      });
-      void spec;
+        mtimeMs: stat.mtimeMs,
+      };
+      projectSummaryCache.set(abs, { mtimeMs: stat.mtimeMs, size: stat.size, summary });
+      summaries.push(summary);
     } catch {
       // Unparseable files are skipped in the list; opening them reports the error.
     }
@@ -199,12 +224,16 @@ export function openProject(root: string, inputPath: string): OpenProjectResult 
   const diagnostics = compiled.ok ? [] : compiled.diagnostics;
   const lint = lintDesign(raw);
   const recovery = readRecovery(root, typeof (raw as { id?: unknown }).id === "string" ? (raw as { id: string }).id : undefined);
+  const originalSchemaVersion = parsed.success ? parsed.data.schemaVersion : undefined;
+  const needsMigration = parsed.success && parsed.data.schemaVersion !== SCHEMA_VERSION;
   return {
     ok: compiled.ok && parsed.success,
     path: rel,
     source: rel.startsWith("examples/") ? "example" : "studio",
     raw,
     spec: parsed.success ? parsed.data : null,
+    originalSchemaVersion,
+    needsMigration,
     schemaDiagnostics,
     diagnostics,
     lint,
@@ -461,6 +490,60 @@ export function assetKind(ext: string): AssetRecord["kind"] {
   return "other";
 }
 
+interface CachedAssetMeta {
+  mtimeMs: number;
+  size: number;
+  meta: Record<string, unknown>;
+}
+
+interface CachedProjectRefs {
+  mtimeMs: number;
+  size: number;
+  paths: string[];
+}
+
+const assetMetaCache = new Map<string, CachedAssetMeta>();
+const projectRefsCache = new Map<string, CachedProjectRefs>();
+
+export function clearAssetMetaCache(): void {
+  assetMetaCache.clear();
+  projectRefsCache.clear();
+}
+
+function parseAudioProbeJson(out: string): { durationSec: number | null; sampleRate: number | null; channels: number | null } {
+  const data = JSON.parse(out) as {
+    format?: { duration?: string };
+    streams?: { sample_rate?: string; channels?: number }[];
+  };
+  return {
+    durationSec: data.format?.duration ? Number(data.format.duration) : null,
+    sampleRate: data.streams?.[0]?.sample_rate ? Number(data.streams[0].sample_rate) : null,
+    channels: data.streams?.[0]?.channels ?? null,
+  };
+}
+
+function parseSvgMeta(file: string): Record<string, unknown> {
+  try {
+    const text = readFileSync(file, "utf8");
+    const svg = /<svg[^>]*>/i.exec(text)?.[0] ?? "";
+    const width = /width="([\d.]+)/.exec(svg)?.[1];
+    const height = /height="([\d.]+)/.exec(svg)?.[1];
+    const viewBox = /viewBox="([^"]+)"/.exec(svg)?.[1];
+    return {
+      width: width ? Number(width) : null,
+      height: height ? Number(height) : null,
+      viewBox: viewBox ?? null,
+    };
+  } catch {
+    return {};
+  }
+}
+
+function parseImageProbeJson(out: string): Record<string, unknown> {
+  const data = JSON.parse(out) as { streams?: { width?: number; height?: number }[] };
+  return { width: data.streams?.[0]?.width ?? null, height: data.streams?.[0]?.height ?? null };
+}
+
 export function probeAudioDuration(file: string): { durationSec: number | null; sampleRate: number | null; channels: number | null } {
   try {
     const out = execFileSync(
@@ -468,45 +551,52 @@ export function probeAudioDuration(file: string): { durationSec: number | null; 
       ["-v", "error", "-show_entries", "format=duration:stream=sample_rate,channels", "-of", "json", file],
       { encoding: "utf8", timeout: 15000 },
     );
-    const data = JSON.parse(out) as {
-      format?: { duration?: string };
-      streams?: { sample_rate?: string; channels?: number }[];
-    };
-    return {
-      durationSec: data.format?.duration ? Number(data.format.duration) : null,
-      sampleRate: data.streams?.[0]?.sample_rate ? Number(data.streams[0].sample_rate) : null,
-      channels: data.streams?.[0]?.channels ?? null,
-    };
+    return parseAudioProbeJson(out);
+  } catch {
+    return { durationSec: null, sampleRate: null, channels: null };
+  }
+}
+
+export async function probeAudioDurationAsync(
+  file: string,
+): Promise<{ durationSec: number | null; sampleRate: number | null; channels: number | null }> {
+  try {
+    const res = await runProcessAsync(
+      "ffprobe",
+      ["-v", "error", "-show_entries", "format=duration:stream=sample_rate,channels", "-of", "json", file],
+      { timeoutMs: 15_000 },
+    );
+    if (res.code !== 0) return { durationSec: null, sampleRate: null, channels: null };
+    return parseAudioProbeJson(res.stdout);
   } catch {
     return { durationSec: null, sampleRate: null, channels: null };
   }
 }
 
 export function probeImageMeta(file: string, ext: string): Record<string, unknown> {
-  if (ext === ".svg") {
-    try {
-      const text = readFileSync(file, "utf8");
-      const svg = /<svg[^>]*>/i.exec(text)?.[0] ?? "";
-      const width = /width="([\d.]+)/.exec(svg)?.[1];
-      const height = /height="([\d.]+)/.exec(svg)?.[1];
-      const viewBox = /viewBox="([^"]+)"/.exec(svg)?.[1];
-      return {
-        width: width ? Number(width) : null,
-        height: height ? Number(height) : null,
-        viewBox: viewBox ?? null,
-      };
-    } catch {
-      return {};
-    }
-  }
+  if (ext === ".svg") return parseSvgMeta(file);
   try {
     const out = execFileSync(
       "ffprobe",
       ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "json", file],
       { encoding: "utf8", timeout: 15000 },
     );
-    const data = JSON.parse(out) as { streams?: { width?: number; height?: number }[] };
-    return { width: data.streams?.[0]?.width ?? null, height: data.streams?.[0]?.height ?? null };
+    return parseImageProbeJson(out);
+  } catch {
+    return {};
+  }
+}
+
+export async function probeImageMetaAsync(file: string, ext: string): Promise<Record<string, unknown>> {
+  if (ext === ".svg") return parseSvgMeta(file);
+  try {
+    const res = await runProcessAsync(
+      "ffprobe",
+      ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "json", file],
+      { timeoutMs: 15_000 },
+    );
+    if (res.code !== 0) return {};
+    return parseImageProbeJson(res.stdout);
   } catch {
     return {};
   }
@@ -521,36 +611,56 @@ function walkFiles(dir: string, out: string[]): void {
   }
 }
 
-export function scanAssets(root: string): { assets: AssetRecord[]; references: Record<string, string[]> } {
-  const publicDir = resolve(root, "public");
-  const files: string[] = [];
-  walkFiles(resolve(publicDir, "assets"), files);
+function collectProjectAssetReferences(root: string): Record<string, string[]> {
   const references: Record<string, string[]> = {};
   const projects: string[] = [];
   walkJson(resolve(root, "examples"), root, projects);
   walkJson(resolve(root, "studio/projects"), root, projects);
   for (const rel of projects.filter(isProjectJson)) {
+    const abs = resolve(root, rel);
     try {
-      const raw = JSON.parse(readFileSync(resolve(root, rel), "utf8")) as { assets?: { localPath?: string }[] };
-      for (const asset of raw.assets ?? []) {
-        if (typeof asset.localPath === "string") {
-          const list = references[asset.localPath] ?? [];
-          list.push(rel);
-          references[asset.localPath] = list;
-        }
+      const stat = statSync(abs);
+      const cached = projectRefsCache.get(abs);
+      let paths: string[];
+      if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+        paths = cached.paths;
+      } else {
+        const raw = JSON.parse(readFileSync(abs, "utf8")) as { assets?: { localPath?: string }[] };
+        paths = (raw.assets ?? [])
+          .map((asset) => asset.localPath)
+          .filter((value): value is string => typeof value === "string");
+        projectRefsCache.set(abs, { mtimeMs: stat.mtimeMs, size: stat.size, paths });
+      }
+      for (const localPath of paths) {
+        const list = references[localPath] ?? [];
+        list.push(rel);
+        references[localPath] = list;
       }
     } catch {
       // skip broken projects
     }
   }
+  return references;
+}
+
+export function scanAssets(root: string): { assets: AssetRecord[]; references: Record<string, string[]> } {
+  const publicDir = resolve(root, "public");
+  const files: string[] = [];
+  walkFiles(resolve(publicDir, "assets"), files);
+  const references = collectProjectAssetReferences(root);
   const assets: AssetRecord[] = files.map((full) => {
     const rel = relative(publicDir, full).replace(/\\/g, "/");
     const ext = extname(full).toLowerCase();
     const stat = statSync(full);
     const kind = assetKind(ext);
-    let meta: Record<string, unknown> = {};
-    if (kind === "audio") meta = { ...probeAudioDuration(full) };
-    else if (kind === "image") meta = probeImageMeta(full, ext);
+    const cached = assetMetaCache.get(full);
+    let meta: Record<string, unknown>;
+    if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+      meta = cached.meta;
+    } else {
+      meta = kind === "audio" ? { ...probeAudioDuration(full) } : kind === "image" ? probeImageMeta(full, ext) : {};
+      assetMetaCache.set(full, { mtimeMs: stat.mtimeMs, size: stat.size, meta });
+    }
     return {
       path: rel,
       name: rel.split("/").pop() ?? rel,
@@ -564,10 +674,59 @@ export function scanAssets(root: string): { assets: AssetRecord[]; references: R
   return { assets: assets.sort((a, b) => a.path.localeCompare(b.path)), references };
 }
 
-export function saveUploadedAsset(
+/** Non-blocking asset library scan with mtime+size metadata caching and bounded ffprobe concurrency. */
+export async function scanAssetsAsync(
+  root: string,
+  options: { concurrency?: number } = {},
+): Promise<{ assets: AssetRecord[]; references: Record<string, string[]> }> {
+  const publicDir = resolve(root, "public");
+  const files: string[] = [];
+  walkFiles(resolve(publicDir, "assets"), files);
+  const references = collectProjectAssetReferences(root);
+  const concurrency = Math.max(1, Math.min(8, options.concurrency ?? 4));
+  const assets: AssetRecord[] = new Array(files.length);
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < files.length) {
+      const index = cursor;
+      cursor += 1;
+      const full = files[index] as string;
+      const rel = relative(publicDir, full).replace(/\\/g, "/");
+      const ext = extname(full).toLowerCase();
+      const stat = statSync(full);
+      const kind = assetKind(ext);
+      const cached = assetMetaCache.get(full);
+      let meta: Record<string, unknown>;
+      if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+        meta = cached.meta;
+      } else {
+        meta =
+          kind === "audio"
+            ? { ...(await probeAudioDurationAsync(full)) }
+            : kind === "image"
+              ? await probeImageMetaAsync(full, ext)
+              : {};
+        assetMetaCache.set(full, { mtimeMs: stat.mtimeMs, size: stat.size, meta });
+      }
+      assets[index] = {
+        path: rel,
+        name: rel.split("/").pop() ?? rel,
+        kind,
+        bytes: stat.size,
+        mtimeMs: stat.mtimeMs,
+        mime: mimeFor(ext),
+        meta,
+      };
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, files.length) }, () => worker()));
+  return { assets: assets.sort((a, b) => a.path.localeCompare(b.path)), references };
+}
+
+function writeValidatedUpload(
   root: string,
   params: { name: string; bytes: Buffer; overwrite?: boolean },
-): AssetRecord {
+): { target: string; rel: string; name: string; ext: string; kind: AssetRecord["kind"] } {
   const name = safeAssetName(params.name);
   const ext = extname(name).toLowerCase();
   if (params.bytes.length > 20 * 1024 * 1024) {
@@ -590,40 +749,70 @@ export function saveUploadedAsset(
     throw new StudioError(409, "ASSET_EXISTS", `素材已存在: ${name}（加 overwrite 才覆盖）`);
   }
   writeFileSync(target, params.bytes);
-  const rel = `assets/uploads/${name}`;
-  const kind = assetKind(ext);
+  return { target, rel: `assets/uploads/${name}`, name, ext, kind: assetKind(ext) };
+}
+
+export function saveUploadedAsset(
+  root: string,
+  params: { name: string; bytes: Buffer; overwrite?: boolean },
+): AssetRecord {
+  const { target, rel, name, ext, kind } = writeValidatedUpload(root, params);
   const meta = kind === "audio" ? { ...probeAudioDuration(target) } : kind === "image" ? probeImageMeta(target, ext) : {};
+  const stat = statSync(target);
+  assetMetaCache.set(target, { mtimeMs: stat.mtimeMs, size: stat.size, meta });
   return {
     path: rel,
     name,
     kind,
     bytes: params.bytes.length,
-    mtimeMs: statSync(target).mtimeMs,
+    mtimeMs: stat.mtimeMs,
     mime: mimeFor(ext),
     meta,
   };
 }
 
+export async function saveUploadedAssetAsync(
+  root: string,
+  params: { name: string; bytes: Buffer; overwrite?: boolean },
+): Promise<AssetRecord> {
+  const { target, rel, name, ext, kind } = writeValidatedUpload(root, params);
+  const meta =
+    kind === "audio"
+      ? { ...(await probeAudioDurationAsync(target)) }
+      : kind === "image"
+        ? await probeImageMetaAsync(target, ext)
+        : {};
+  const stat = statSync(target);
+  assetMetaCache.set(target, { mtimeMs: stat.mtimeMs, size: stat.size, meta });
+  return {
+    path: rel,
+    name,
+    kind,
+    bytes: params.bytes.length,
+    mtimeMs: stat.mtimeMs,
+    mime: mimeFor(ext),
+    meta,
+  };
+}
+
+const MAX_WAVEFORM_CACHE = 128;
 const waveformCache = new Map<string, number[]>();
 
-/** Normalized audio peaks (0..1) computed with ffmpeg; cached per file mtime. */
-export function audioWaveform(root: string, input: string, bins = 320): number[] {
-  const abs = resolveInside({
-    root,
-    input: `public/${input.replace(/^\/+/, "")}`,
-    allowedPrefixes: ["public/assets"],
-    mustExist: true,
-  });
-  const stat = statSync(abs);
-  const key = `${abs}:${stat.mtimeMs}:${bins}`;
-  const cached = waveformCache.get(key);
-  if (cached) return cached;
-  const pcm = execFileSync(
-    "ffmpeg",
-    ["-v", "error", "-i", abs, "-ac", "1", "-ar", "4000", "-f", "s16le", "-"],
-    { maxBuffer: 64 * 1024 * 1024, timeout: 30000 },
-  );
-  const samples = pcm.length / 2;
+export function clearWaveformCache(): void {
+  waveformCache.clear();
+}
+
+function cacheWaveform(key: string, peaks: number[]): void {
+  if (waveformCache.has(key)) waveformCache.delete(key);
+  waveformCache.set(key, peaks);
+  if (waveformCache.size > MAX_WAVEFORM_CACHE) {
+    const oldest = waveformCache.keys().next().value;
+    if (oldest !== undefined) waveformCache.delete(oldest);
+  }
+}
+
+function computePeaksFromPcm(pcm: Buffer, bins: number): number[] {
+  const samples = Math.floor(pcm.length / 2);
   const peaks: number[] = [];
   const step = Math.max(1, Math.floor(samples / bins));
   for (let bin = 0; bin < bins; bin += 1) {
@@ -636,8 +825,58 @@ export function audioWaveform(root: string, input: string, bins = 320): number[]
     peaks.push(Math.round(max * 100) / 100);
   }
   const maxPeak = Math.max(...peaks, 0.0001);
-  const normalized = peaks.map((value) => Math.round((value / maxPeak) * 100) / 100);
-  waveformCache.set(key, normalized);
+  return peaks.map((value) => Math.round((value / maxPeak) * 100) / 100);
+}
+
+/** Normalized audio peaks (0..1) computed with ffmpeg; cached per file mtime+size. */
+export function audioWaveform(root: string, input: string, bins = 320): number[] {
+  const abs = resolveInside({
+    root,
+    input: `public/${input.replace(/^\/+/, "")}`,
+    allowedPrefixes: ["public/assets"],
+    mustExist: true,
+  });
+  const stat = statSync(abs);
+  const key = `${abs}:${stat.mtimeMs}:${stat.size}:${bins}`;
+  const cached = waveformCache.get(key);
+  if (cached) return cached;
+  const pcm = execFileSync(
+    "ffmpeg",
+    ["-v", "error", "-i", abs, "-ac", "1", "-ar", "4000", "-f", "s16le", "-"],
+    { maxBuffer: 64 * 1024 * 1024, timeout: 30000 },
+  );
+  const normalized = computePeaksFromPcm(pcm, bins);
+  cacheWaveform(key, normalized);
+  return normalized;
+}
+
+/** Non-blocking normalized audio peaks (0..1) computed with async ffmpeg. */
+export async function audioWaveformAsync(
+  root: string,
+  input: string,
+  bins = 320,
+  options: { signal?: AbortSignal; timeoutMs?: number } = {},
+): Promise<number[]> {
+  const abs = resolveInside({
+    root,
+    input: `public/${input.replace(/^\/+/, "")}`,
+    allowedPrefixes: ["public/assets"],
+    mustExist: true,
+  });
+  const stat = statSync(abs);
+  const key = `${abs}:${stat.mtimeMs}:${stat.size}:${bins}`;
+  const cached = waveformCache.get(key);
+  if (cached) return cached;
+  const res = await runProcessBufferAsync(
+    "ffmpeg",
+    ["-v", "error", "-i", abs, "-ac", "1", "-ar", "4000", "-f", "s16le", "-"],
+    { signal: options.signal, timeoutMs: options.timeoutMs ?? 30_000, maxBufferBytes: 64 * 1024 * 1024 },
+  );
+  if (res.code !== 0) {
+    throw new StudioError(500, "WAVEFORM_FAILED", `ffmpeg 波形解码失败: ${res.stderr.trim() || `exit ${res.code}`}`);
+  }
+  const normalized = computePeaksFromPcm(res.stdout, bins);
+  cacheWaveform(key, normalized);
   return normalized;
 }
 

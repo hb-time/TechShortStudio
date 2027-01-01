@@ -271,8 +271,8 @@ async function main(): Promise<void> {
     await page.locator('[data-testid="svg-tree"]').waitFor({ state: "visible" });
     await page.locator('[data-svg-node-id="e2eCurve"]').click();
     await page.waitForTimeout(200);
-    await page.locator("[data-path-ref]").last().click({ force: true });
-    await page.locator('[data-testid="svg-delete-anchor"]').click({ force: true });
+    await page.locator("[data-path-ref]").last().click();
+    await page.locator('[data-testid="svg-delete-anchor"]').click();
     await page.waitForTimeout(250);
     spec = await readSpec();
     const deletedAnchorD = flattenNodes(spec.scenes[0].elements.find((element: any) => element.id === imported.id).nodes).find((node: any) => node.id === "e2eCurve")?.geometry.d;

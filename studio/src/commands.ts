@@ -1,13 +1,14 @@
 import type { Action } from "../../src/schema/actions";
 import type { SceneElement } from "../../src/schema/elements";
 import type { SvgElement } from "../../src/schema/elements";
-import type { SvgDefs, SvgKeyframe, SvgNode, SvgTrack } from "../../src/schema/svg";
+import type { SvgDefs, SvgKeyframe, SvgNode, SvgStrokeLink, SvgTrack } from "../../src/schema/svg";
 import type { Asset, SceneSpec } from "../../src/schema/scene";
 import { VideoSpecSchema, type VideoSpec } from "../../src/schema/spec";
 import { compileSpec } from "../../src/compiler/compile";
 import { formatDiagnostics } from "../../src/schema/diagnostics";
 import { safeAreaRect } from "../../src/theme/layout";
 import { getTheme } from "../../src/theme/themes";
+import { trackValue } from "../../src/svg/evaluate";
 
 /**
  * Pure command/patch layer for the Studio editor.
@@ -81,8 +82,20 @@ export type EditorCommand =
       elementId: string;
       updates: { trackId: string; frame: number; patch: Partial<SvgKeyframe> }[];
     }
+  | { type: "setSvgLinkEnabled"; sceneId: string; elementId: string; linkId: string; enabled: boolean }
   | { type: "deleteSvgKeyframes"; sceneId: string; elementId: string; items: { trackId: string; frame: number }[] }
   | { type: "moveSvgKeyframes"; sceneId: string; elementId: string; items: { trackId: string; frame: number }[]; deltaFrames: number }
+  | {
+      type: "retimeSegment";
+      sceneId: string;
+      elementId: string;
+      startFrame: number;
+      endFrame: number;
+      newEndFrame: number;
+      /** element = that SVG element only; scene = every SVG element, link,
+       *  action (camera zoom stages, audio, caption) in the scene. */
+      scope?: "element" | "scene";
+    }
   | { type: "duplicateSvgKeyframes"; sceneId: string; elementId: string; items: { trackId: string; frame: number }[]; offsetFrames?: number }
   | { type: "groupSvgNodes"; sceneId: string; elementId: string; nodeIds: string[] }
   | { type: "ungroupSvgNode"; sceneId: string; elementId: string; nodeId: string }
@@ -171,6 +184,217 @@ function svgKeyframeTarget(sceneId: string, elementId: string, spec: VideoSpec, 
   const track = element.tracks.find((item) => item.id === trackId);
   if (!track) return null;
   return { scene, element, track };
+}
+
+// ------------------------------------------------- stroke link (opt-in) ------
+interface StrokePair {
+  link: SvgStrokeLink;
+  trimTrack: SvgTrack;
+  penTrack: SvgTrack;
+}
+
+/** 该轨道所属、且已启用的笔画联动；未启用时返回 null（两条轨道各自独立）。 */
+function strokePairForTrack(element: SvgElement, trackId: string): StrokePair | null {
+  for (const link of element.links ?? []) {
+    if (!link.enabled) continue;
+    const trimTrack = element.tracks.find((track) => track.targetId === link.pathNodeId && track.property === "trimEnd");
+    const penTrack = element.tracks.find((track) => track.targetId === link.penNodeId && track.property === "pathProgress");
+    if (!trimTrack || !penTrack) continue;
+    if (trimTrack.id === trackId || penTrack.id === trackId) return { link, trimTrack, penTrack };
+  }
+  return null;
+}
+
+function trimProgress(element: SvgElement, pathNodeId: string, frame: number): number {
+  const value = trackValue(element, pathNodeId, "trimEnd", frame);
+  return typeof value === "number" ? value : 0;
+}
+
+/**
+ * 把登记的事件组按「触发点进度不变」整体平移：
+ * - 每组只认一个 trigger 关键帧（命中 / 交点 / 转折 / 计数切换），进度是设计时写死的弧长比例；
+ * - 触发点落到新曲线中第一个到达该进度的帧（绝不提前），二次编辑不会累积漂移；
+ * - 组内所有关键帧用同一个 delta 平移，起手/回位/闪光时长因此保持不变，不会交叉或重复；
+ * - 组与组之间的帧冲突时，整组顺延 1 帧，而不是拆开单个关键帧。
+ */
+function remapStrokeEvents(
+  element: SvgElement,
+  pair: StrokePair,
+  captured: Array<{ group: string; trackId: string; frame: number; trigger: boolean; progress: number }>,
+  oldEnd: number,
+  newEnd: number,
+  maxFrame: number,
+  actions?: Action[],
+  patchedFrames?: Map<string, number>,
+): void {
+  const groups = new Map<string, typeof captured>();
+  for (const event of captured) {
+    const list = groups.get(event.group) ?? [];
+    list.push(event);
+    groups.set(event.group, list);
+  }
+  const trigger = (entries: typeof captured) => entries.find((event) => event.trigger);
+  const ordered = [...groups.entries()].sort((left, right) => {
+    const a = trigger(left[1]);
+    const b = trigger(right[1]);
+    return (a?.progress ?? 0) - (b?.progress ?? 0) || (a?.frame ?? 0) - (b?.frame ?? 0);
+  });
+  const registered = new Set(captured.map((event) => `${event.trackId}@${event.frame}`));
+  for (const [key, frame] of patchedFrames ?? []) registered.add(`${key.split("@")[0]}@${frame}`);
+  const placed = new Map<string, Set<number>>();
+  const results: typeof captured = [];
+
+  for (const [, entries] of ordered) {
+    const point = trigger(entries);
+    if (!point) {
+      for (const event of entries) results.push({ ...event });
+      continue;
+    }
+    let newTrigger: number;
+    if (point.progress <= 1e-9) {
+      newTrigger = point.frame;
+    } else if (point.progress >= 0.9999) {
+      newTrigger = point.frame + (newEnd - oldEnd);
+    } else {
+      const scanEnd = pair.trimTrack.keyframes[pair.trimTrack.keyframes.length - 1]?.frame ?? newEnd;
+      newTrigger = scanEnd;
+      for (let frame = 0; frame <= scanEnd; frame += 1) {
+        if (trimProgress(element, pair.link.pathNodeId, frame) >= point.progress - 1e-9) {
+          newTrigger = frame;
+          break;
+        }
+      }
+    }
+    const ownByTrack = new Map<string, Set<number>>();
+    for (const event of entries) {
+      const set = ownByTrack.get(event.trackId) ?? new Set<number>();
+      set.add(event.frame);
+      ownByTrack.set(event.trackId, set);
+    }
+    const conflict = (shift: number) =>
+      entries.some((event) => {
+        const target = event.frame + shift;
+        if (target < 0 || target > maxFrame) return true;
+        if ((placed.get(event.trackId) ?? new Set<number>()).has(target)) return true;
+        const track = element.tracks.find((item) => item.id === event.trackId);
+        const clash = (track?.keyframes ?? []).find((key) => key.frame === target);
+        return Boolean(clash && !registered.has(`${event.trackId}@${clash.frame}`));
+      });
+    let shift = newTrigger - point.frame;
+    let guard = 0;
+    while (conflict(shift) && guard < 24) {
+      shift += 1;
+      guard += 1;
+    }
+    const resolved: Array<{ event: (typeof entries)[number]; track: SvgTrack; key: SvgKeyframe; target: number }> = [];
+    for (const event of entries) {
+      const track = element.tracks.find((item) => item.id === event.trackId);
+      const key =
+        track?.keyframes.find((item) => item.frame === event.frame) ??
+        track?.keyframes.find((item) => item.frame === patchedFrames?.get(`${event.trackId}@${event.frame}`));
+      if (!track || !key) {
+        results.push({ ...event });
+        continue;
+      }
+      resolved.push({ event, track, key, target: Math.min(maxFrame, Math.max(0, event.frame + shift)) });
+    }
+    for (const item of resolved) {
+      item.key.frame = item.target;
+      const set = placed.get(item.event.trackId) ?? new Set<number>();
+      set.add(item.target);
+      placed.set(item.event.trackId, set);
+      results.push({ ...item.event, frame: item.target });
+    }
+    for (const track of new Set(resolved.map((item) => item.track))) sortKeyframes(track);
+  }
+  pair.link.events = results;
+  if (actions) {
+    const arrive = results.find((event) => event.group === `${pair.link.id}-arrive` && event.trigger)?.frame;
+    const complete = results.find((event) => event.group === `${pair.link.id}-end` && event.trigger)?.frame;
+    const pourAudio = pair.link.audioActionId
+      ? actions.find((item) => item.id === pair.link.audioActionId && item.kind === "audio")
+      : undefined;
+    if (pourAudio && typeof arrive === "number" && typeof complete === "number" && complete >= arrive) {
+      pourAudio.atFrame = arrive;
+      pourAudio.durationFrames = complete - arrive + 1;
+    }
+    const completionAudio = pair.link.completionAudioActionId
+      ? actions.find((item) => item.id === pair.link.completionAudioActionId && item.kind === "audio")
+      : undefined;
+    if (completionAudio && typeof complete === "number") completionAudio.atFrame = complete;
+  }
+}
+
+/**
+ * 批量关键帧修改：先对每条笔画抓一次进度快照，再镜像写入两条轨道，最后统一重算派生事件。
+ * 一次命令 = 一次 undo；批内不会出现「中间曲线」把事件带偏。
+ */
+function applySvgKeyframeBatch(
+  element: SvgElement,
+  updates: Array<{ trackId: string; frame: number; patch: Partial<SvgKeyframe> }>,
+  maxFrame: number,
+  actions?: Action[],
+): string | null {
+  const states = new Map<string, { pair: StrokePair; captured: Array<{ group: string; trackId: string; frame: number; trigger: boolean; progress: number }>; oldEnd: number; newEnd: number }>();
+  for (const update of updates) {
+    const pair = strokePairForTrack(element, update.trackId);
+    if (!pair || states.has(pair.link.id)) continue;
+    const trimUpdate = updates.find((item) => item.trackId === pair.trimTrack.id && typeof item.patch.frame === "number");
+    const last = pair.trimTrack.keyframes[pair.trimTrack.keyframes.length - 1]?.frame ?? update.frame;
+    const movedEnd = trimUpdate && trimUpdate.frame === last ? trimUpdate.patch.frame! : last;
+    states.set(pair.link.id, {
+      pair,
+      captured: pair.link.events.map((event) => ({ ...event })),
+      oldEnd: last,
+      newEnd: movedEnd,
+    });
+  }
+  for (const update of updates) {
+    const track = element.tracks.find((item) => item.id === update.trackId);
+    if (!track) return `属性轨道 ${update.trackId} 不存在`;
+    const keyframe = track.keyframes.find((item) => item.frame === update.frame);
+    if (!keyframe) return `轨道 ${update.trackId} 在帧 ${update.frame} 没有关键帧`;
+    Object.assign(keyframe, update.patch);
+    sortKeyframes(track);
+    const pair = strokePairForTrack(element, track.id);
+    if (pair) {
+      const other = track.id === pair.trimTrack.id ? pair.penTrack : pair.trimTrack;
+      const otherKey = other.keyframes.find((item) => item.frame === update.frame);
+      if (otherKey) {
+        Object.assign(otherKey, update.patch);
+        sortKeyframes(other);
+      }
+    }
+  }
+  for (const [, state] of states) {
+    const patched = new Map<string, number>();
+    for (const update of updates) {
+      if (!state.pair.link.events.some((event) => event.trackId === update.trackId)) continue;
+      const patchedFrame = typeof update.patch.frame === "number" ? update.patch.frame : update.frame;
+      patched.set(`${update.trackId}@${update.frame}`, patchedFrame);
+      // The mirror write lands on the paired pen/trim track with the same patch.
+      const pair = strokePairForTrack(element, update.trackId);
+      const mirrored = pair ? (update.trackId === pair.trimTrack.id ? pair.penTrack : pair.trimTrack) : null;
+      if (mirrored) patched.set(`${mirrored.id}@${update.frame}`, patchedFrame);
+    }
+    remapStrokeEvents(element, state.pair, state.captured, state.oldEnd, state.newEnd, maxFrame, actions, patched);
+  }
+  return null;
+}
+
+/**
+ * 一次关键帧修改。若轨道属于启用的笔画联动：
+ * 1) 同一补丁（时间/数值/缓动）写到另一条轨道；2) 按进度重算派生事件。全部在同一命令里。
+ */
+function applySvgKeyframeUpdate(
+  element: SvgElement,
+  track: SvgTrack,
+  frame: number,
+  patch: Partial<SvgKeyframe>,
+  maxFrame: number,
+  actions?: Action[],
+): string | null {
+  return applySvgKeyframeBatch(element, [{ trackId: track.id, frame, patch }], maxFrame, actions);
 }
 
 function allActionIds(spec: VideoSpec): Set<string> {
@@ -378,22 +602,28 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
     case "updateSvgKeyframe": {
       const target = svgKeyframeTarget(command.sceneId, command.elementId, draft, command.trackId);
       if (!target) return fail("TRACK_NOT_FOUND", `属性轨道 ${command.trackId} 不存在`);
-      const keyframe = target.track.keyframes.find((item) => item.frame === command.frame);
-      if (!keyframe) return fail("KEYFRAME_NOT_FOUND", `轨道 ${command.trackId} 在帧 ${command.frame} 没有关键帧`);
-      Object.assign(keyframe, command.patch);
-      sortKeyframes(target.track);
+      const error = applySvgKeyframeUpdate(target.element, target.track, command.frame, command.patch, target.scene.durationFrames - 1, target.scene.actions);
+      if (error) return fail("KEYFRAME_NOT_FOUND", error);
       return validateResult(draft, beforeCompiled, "updateSvgKeyframe");
     }
     case "updateSvgKeyframes": {
-      for (const update of command.updates) {
-        const target = svgKeyframeTarget(command.sceneId, command.elementId, draft, update.trackId);
-        if (!target) return fail("TRACK_NOT_FOUND", `属性轨道 ${update.trackId} 不存在`);
-        const keyframe = target.track.keyframes.find((item) => item.frame === update.frame);
-        if (!keyframe) return fail("KEYFRAME_NOT_FOUND", `轨道 ${update.trackId} 在帧 ${update.frame} 没有关键帧`);
-        Object.assign(keyframe, update.patch);
-        sortKeyframes(target.track);
-      }
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const element = findSvgElement(scene, command.elementId);
+      if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      const error = applySvgKeyframeBatch(element, command.updates, scene.durationFrames - 1, scene.actions);
+      if (error) return fail("KEYFRAME_NOT_FOUND", error);
       return validateResult(draft, beforeCompiled, "updateSvgKeyframes");
+    }
+    case "setSvgLinkEnabled": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const element = findSvgElement(scene, command.elementId);
+      if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      const link = (element.links ?? []).find((item) => item.id === command.linkId);
+      if (!link) return fail("LINK_NOT_FOUND", `笔画联动 ${command.linkId} 不存在`);
+      link.enabled = command.enabled;
+      return validateResult(draft, beforeCompiled, "setSvgLinkEnabled");
     }
     case "deleteSvgKeyframes": {
       const scene = findScene(draft, command.sceneId);
@@ -413,14 +643,122 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
       const element = findSvgElement(scene, command.elementId);
       if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      const updates: Array<{ trackId: string; frame: number; patch: Partial<SvgKeyframe> }> = [];
       for (const item of command.items) {
         const track = element.tracks.find((entry) => entry.id === item.trackId);
         if (!track) continue;
         const keyframe = track.keyframes.find((entry) => entry.frame === item.frame);
-        if (keyframe) keyframe.frame = Math.max(0, Math.min(scene.durationFrames - 1, keyframe.frame + command.deltaFrames));
+        if (!keyframe) continue;
+        const next = Math.max(0, Math.min(scene.durationFrames - 1, keyframe.frame + command.deltaFrames));
+        updates.push({ trackId: item.trackId, frame: item.frame, patch: { frame: next } });
+      }
+      if (updates.length > 0) {
+        const error = applySvgKeyframeBatch(element, updates, scene.durationFrames - 1, scene.actions);
+        if (error) return fail("KEYFRAME_NOT_FOUND", error);
       }
       for (const track of element.tracks) sortKeyframes(track);
       return validateResult(draft, beforeCompiled, "moveSvgKeyframes");
+    }
+    case "retimeSegment": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const element = findSvgElement(scene, command.elementId);
+      if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      const startFrame = Math.round(command.startFrame);
+      const endFrame = Math.round(command.endFrame);
+      const newEndFrame = Math.round(command.newEndFrame);
+      if (endFrame <= startFrame + 2) return fail("BAD_SEGMENT", "段太短");
+      if (newEndFrame <= startFrame + 2) return fail("BAD_SEGMENT", "新完成帧太早");
+      if (newEndFrame === endFrame) return fail("NO_CHANGE", "完成帧没有变化");
+      if (endFrame > scene.durationFrames - 1 || newEndFrame > scene.durationFrames - 1) {
+        return fail("FRAME_OUT_OF_RANGE", "完成帧超出场景");
+      }
+      const delta = newEndFrame - endFrame;
+      const ratio = (newEndFrame - startFrame) / (endFrame - startFrame);
+      // Segment time-warp: any frame inside (start, end] is rescaled onto
+      // (start, newEnd]; everything after end moves by delta. Applied to keys,
+      // linked events, scene actions and camera zoom stages as one edit.
+      const warp = (frame: number): number => {
+        if (frame <= startFrame) return frame;
+        if (frame <= endFrame) return startFrame + Math.round((frame - startFrame) * ratio);
+        return frame + delta;
+      };
+      // Scope is explicit: "element" only retimes the selected SVG element;
+      // "scene" ripples every SVG element, link, camera zoom stage, audio and
+      // caption action. Never a silent half-move.
+      const scope = command.scope ?? "scene";
+      const targets = scope === "scene" ? scene.elements.filter((item): item is SvgElement => item.type === "svg") : [element];
+      const warpElement = (target: SvgElement): number => {
+        let keys = 0;
+        for (const track of target.tracks) {
+          const kept: typeof track.keyframes = [];
+          for (const keyframe of track.keyframes) {
+            if (keyframe.frame > startFrame && keyframe.frame <= endFrame) {
+              keyframe.frame = Math.max(startFrame + 1, warp(keyframe.frame));
+              keys += 1;
+            } else if (keyframe.frame > endFrame) {
+              keyframe.frame = keyframe.frame + delta;
+            }
+            kept.push(keyframe);
+          }
+          const byFrame = new Map<number, (typeof kept)[number]>();
+          for (const keyframe of kept) {
+            const existing = byFrame.get(keyframe.frame);
+            if (existing) {
+              // Keep the later value so the warped curve stays monotone.
+              Object.assign(existing, keyframe);
+            }
+            byFrame.set(keyframe.frame, keyframe);
+          }
+          track.keyframes = [...byFrame.values()].sort((a, b) => a.frame - b.frame);
+        }
+        for (const link of target.links ?? []) {
+          for (const event of link.events) event.frame = warp(event.frame);
+          link.events.sort((a, b) => a.frame - b.frame || a.group.localeCompare(b.group) || a.trackId.localeCompare(b.trackId));
+        }
+        return keys;
+      };
+      let movedKeys = 0;
+      for (const target of targets) movedKeys += warpElement(target);
+      if (movedKeys === 0) return fail("KEYFRAME_NOT_FOUND", "该段内没有可重定时的关键帧");
+      let movedActions = 0;
+      if (scope === "scene") {
+        for (const action of scene.actions) {
+          const oldStart = action.atFrame;
+          const oldEnd = action.atFrame + Math.max(0, action.durationFrames);
+          const newStart = warp(oldStart);
+          const newEnd = warp(oldEnd);
+          const changed = newStart !== oldStart || newEnd !== oldEnd;
+          if (changed) movedActions += 1;
+          action.atFrame = newStart;
+          action.durationFrames = Math.max(0, newEnd - newStart);
+          if (action.kind === "camera") {
+            const follow = action.payload.follow;
+            if (follow) {
+              follow.zoomStages = (follow.zoomStages ?? []).map((stage) => {
+                const absolute = oldStart + stage.atFrame;
+                return { ...stage, atFrame: warp(absolute) - newStart };
+              });
+            }
+          }
+        }
+      }
+      // A later completion pushes the tail past the old scene end: grow the
+      // scene instead of clamping the finale.
+      let maxFrame = 0;
+      for (const target of targets) {
+        for (const track of target.tracks) for (const keyframe of track.keyframes) maxFrame = Math.max(maxFrame, keyframe.frame);
+        for (const link of target.links ?? []) for (const event of link.events) maxFrame = Math.max(maxFrame, event.frame);
+      }
+      if (scope === "scene") {
+        for (const action of scene.actions) maxFrame = Math.max(maxFrame, action.atFrame + Math.max(0, action.durationFrames - 1));
+      }
+      if (maxFrame > scene.durationFrames - 1) scene.durationFrames = maxFrame + 1;
+      return validateResult(
+        draft,
+        beforeCompiled,
+        `retimeSegment f${startFrame}–f${endFrame} → f${startFrame}–f${newEndFrame} · scope=${scope} · ${movedKeys} keys / ${targets.length} SVG · ${movedActions} actions`,
+      );
     }
     case "duplicateSvgKeyframes": {
       const scene = findScene(draft, command.sceneId);

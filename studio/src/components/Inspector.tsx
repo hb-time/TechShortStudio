@@ -78,7 +78,6 @@ export function Inspector() {
     lint: state.lint,
     missingAssets: state.missingAssets,
     projectPath: state.projectPath,
-    playhead: state.playhead,
     editorLocked: state.editorLocked,
     lastSavedAt: state.lastSavedAt,
   }));

@@ -1152,27 +1152,43 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                   </svg>
                 ) : null}
                 {selectedSvgElement && selectedSvgNode && pathEditContext
-                  ? pathHandlePoints.map((entry) => (
-                      <div
-                        key={`path-${entry.ref.subpath}-${entry.ref.segment}-${entry.ref.field}`}
-                        className={`svg-path-handle ${entry.kind === "anchor" ? "is-anchor" : "is-control"}`}
-                        data-path-ref={`${entry.ref.subpath}:${entry.ref.segment}:${entry.ref.field}`}
-                        style={{ left: entry.left * displayScale, top: entry.top * displayScale }}
-                        title={`${entry.kind === "anchor" ? "锚点" : "贝塞尔控制柄"} ${entry.ref.subpath}:${entry.ref.segment}:${entry.ref.field}`}
-                        onPointerDown={(e) => beginSvgPathDrag(e, pathEditContext.node, entry.ref, entry.point, pathEditContext.element)}
-                      />
-                    ))
+                  ? pathHandlePoints.map((entry) => {
+                      // The path start is a first-class anchor, not a separate marker:
+                      // at 0:0:start the two controls share one point (and one drag ref),
+                      // so the anchor carries the start badge and its pointer events.
+                      const isStart =
+                        entry.kind === "anchor" &&
+                        entry.ref.subpath === 0 &&
+                        entry.ref.segment === 0 &&
+                        entry.ref.field === "start";
+                      return (
+                        <div
+                          key={`path-${entry.ref.subpath}-${entry.ref.segment}-${entry.ref.field}`}
+                          className={`svg-path-handle ${entry.kind === "anchor" ? "is-anchor" : "is-control"}${isStart ? " is-start" : ""}`}
+                          data-path-ref={`${entry.ref.subpath}:${entry.ref.segment}:${entry.ref.field}`}
+                          style={{ left: entry.left * displayScale, top: entry.top * displayScale }}
+                          title={
+                            isStart
+                              ? pick(
+                                  lang,
+                                  "路径起点（拖动即移动起点，闭路径会保持闭合）",
+                                  "Path start (drag to move; a closed path stays closed)",
+                                )
+                              : `${entry.kind === "anchor" ? "锚点" : "贝塞尔控制柄"} ${entry.ref.subpath}:${entry.ref.segment}:${entry.ref.field}`
+                          }
+                          onPointerDown={(e) =>
+                            beginSvgPathDrag(e, pathEditContext.node, entry.ref, entry.point, pathEditContext.element)
+                          }
+                        />
+                      );
+                    })
                   : null}
                 {selectedSvgElement && pathEndpointMarkers ? (
-                  <>
-                    <div
-                      className="svg-path-end is-start"
-                      style={{ left: pathEndpointMarkers.start.x * displayScale, top: pathEndpointMarkers.start.y * displayScale }}
-                      title={pick(lang, "路径起点（拖动可移动，闭路径会保持闭合）", "Path start (draggable; closed path stays closed)")}
-                      onPointerDown={pathEditContext ? (e) => beginSvgPathDrag(e, pathEditContext.node, { subpath: 0, segment: 0, field: "start" }, pathEndpointMarkers.rawStart, pathEditContext.element) : undefined}
-                    />
-                    <div className="svg-path-end is-end" style={{ left: pathEndpointMarkers.end.x * displayScale, top: pathEndpointMarkers.end.y * displayScale }} title={pick(lang, "路径终点", "Path end")} />
-                  </>
+                  <div
+                    className="svg-path-end is-end"
+                    style={{ left: pathEndpointMarkers.end.x * displayScale, top: pathEndpointMarkers.end.y * displayScale }}
+                    title={pick(lang, "路径终点", "Path end")}
+                  />
                 ) : null}
                 {selectedSvgElement && selectedSvgNode && pathEditContext && selectedAnchorCanvas ? (
                   <div

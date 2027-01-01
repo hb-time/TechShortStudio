@@ -259,6 +259,36 @@ const DEFAULT_DEFS: SvgDefs = { gradients: [], masks: [] };
 
 export const SvgViewBoxSchema = RectSchema.default({ x: 0, y: 0, w: 1080, h: 1920 });
 
+/**
+ * 一条「笔画」的可选联动：线端（path 的 trimEnd）与笔尖（pen 的 pathProgress）
+ * 共享进度，并登记由这条笔画派生的命中/破框事件关键帧。
+ * enabled=false 时两条轨道各自独立，允许有意分离；联动只是编辑器的一种模式。
+ */
+export const SvgStrokeLinkSchema = z.object({
+  id: IdSchema,
+  pathNodeId: IdSchema,
+  penNodeId: IdSchema,
+  enabled: z.boolean().default(false),
+  /** Optional scene audio action whose start/duration follows head-arrival → tail-end. */
+  audioActionId: IdSchema.optional(),
+  /** Optional completion-only audio action (e.g. lock click) whose start follows the tail end. */
+  completionAudioActionId: IdSchema.optional(),
+  events: z
+    .array(
+      z.object({
+        group: z.string().min(1).max(80),
+        trackId: IdSchema,
+        frame: z.number().int().min(0),
+        trigger: z.boolean().default(false),
+        /** 触发点在笔画上的设计进度（路径弧长比例）。时序变化时用它重算帧，避免二次编辑累积漂移。 */
+        progress: z.number().min(0).max(1).default(0),
+      }),
+    )
+    .max(300)
+    .default([]),
+});
+export type SvgStrokeLink = z.infer<typeof SvgStrokeLinkSchema>;
+
 export const SvgElementDataSchema = {
   type: z.literal("svg"),
   /** Original local SVG asset (for provenance/replacement); nodes are editable copies. */
@@ -267,6 +297,7 @@ export const SvgElementDataSchema = {
   preserveAspectRatio: z.string().max(80).default("xMidYMid meet"),
   nodes: z.array(SvgNodeSchema).min(1).max(2000),
   tracks: z.array(SvgTrackSchema).max(1500).default([]),
+  links: z.array(SvgStrokeLinkSchema).max(20).optional(),
   defs: SvgDefsSchema.default(DEFAULT_DEFS),
 };
 export type SvgElementData = {
@@ -275,5 +306,6 @@ export type SvgElementData = {
   preserveAspectRatio: string;
   nodes: SvgNode[];
   tracks: SvgTrack[];
+  links?: SvgStrokeLink[];
   defs: SvgDefs;
 };
