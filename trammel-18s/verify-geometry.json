@@ -1,0 +1,127 @@
+{
+  "rows": [
+    {
+      "label": "|AB| = L and rod ends = A,B every frame",
+      "ok": true,
+      "detail": "worst 0.0068 px"
+    },
+    {
+      "label": "A on horizontal rail, B on vertical rail",
+      "ok": true,
+      "detail": "worst 0.0000 px"
+    },
+    {
+      "label": "pen = (1−t)A + tB on every evaluated frame",
+      "ok": true,
+      "detail": "worst 0.0038 px"
+    },
+    {
+      "label": "trail end = pen in world space while drawing",
+      "ok": true,
+      "detail": "worst 0.0164 px"
+    },
+    {
+      "label": "trail end = pen ≤2 px on the 1080 canvas",
+      "ok": true,
+      "detail": "worst 0.034 px"
+    },
+    {
+      "label": "pen clamped at t=0.5 through the circle",
+      "ok": true,
+      "detail": "x=0"
+    },
+    {
+      "label": "pen moves exactly to (t−0.5)L = 125 at the lock",
+      "ok": true,
+      "detail": "125"
+    },
+    {
+      "label": "locked position holds after the clamp",
+      "ok": true,
+      "detail": "125"
+    },
+    {
+      "label": "no circle ink before the pen starts",
+      "ok": true,
+      "detail": "f0 trim 0"
+    },
+    {
+      "label": "circle closes at f207 (360° from 45°)",
+      "ok": true,
+      "detail": "trim 1"
+    },
+    {
+      "label": "circle trim never rewinds",
+      "ok": true,
+      "detail": "monotone 0→1"
+    },
+    {
+      "label": "no ellipse ink during the pen change",
+      "ok": true,
+      "detail": "f276 0 → f277 0.000023"
+    },
+    {
+      "label": "ellipse closes at f414",
+      "ok": true,
+      "detail": "trim 1"
+    },
+    {
+      "label": "second pass starts from the pen's new position",
+      "ok": true,
+      "detail": "trim 0 at the lock"
+    },
+    {
+      "label": "circle reaches its four extrema at the nearest sampled frame",
+      "ok": true,
+      "detail": "right@f169 Δ1.37 · bottom@f27 Δ1.82 · left@f74 Δ1.09 · top@f121 Δ4.01"
+    },
+    {
+      "label": "circle path contains the exact cardinal points",
+      "ok": true,
+      "detail": "45° path sampled at 90/180/270/360"
+    },
+    {
+      "label": "ellipse reaches its four extrema at the nearest sampled frame",
+      "ok": true,
+      "detail": "right@f387 Δ1.83 · bottom@f300 Δ1.02 · left@f329 Δ2.64 · top@f358 Δ0.75"
+    },
+    {
+      "label": "ellipse path contains the exact cardinal points",
+      "ok": true,
+      "detail": "affine image at 90/180/270/360"
+    },
+    {
+      "label": "ellipse semi-axis ratio 3:1",
+      "ok": true,
+      "detail": "3L/4 ÷ L/4 = 3.000"
+    },
+    {
+      "label": "circle closure returns to its own start",
+      "ok": true,
+      "detail": "716.8,1176.8"
+    },
+    {
+      "label": "ellipse closure returns to its own start",
+      "ok": true,
+      "detail": "628.4,1265.2"
+    },
+    {
+      "label": "ellipse scale = (2(1−t), 2t) at t=0.75",
+      "ok": true,
+      "detail": "(0.5, 1.5) → axes (125, 375) = (L/4, 3L/4)"
+    },
+    {
+      "label": "second trail starts as the same circle path",
+      "ok": true,
+      "detail": "(1, 1) before the lock"
+    }
+  ],
+  "failures": [],
+  "worst": {
+    "ab": 0.0067779459405414855,
+    "rail": 0,
+    "pen": 0.003792946317708873,
+    "trailWorld": 0.016442561783913345,
+    "trailScreen": 0.03363518564203067
+  }
+}

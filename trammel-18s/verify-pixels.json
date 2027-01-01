@@ -1,0 +1,157 @@
+{
+  "mp4": "trammel-18s/final.mp4",
+  "retimed": "trammel-18s/retimed.mp4",
+  "rows": [
+    {
+      "label": "output is 554f / 1080×1920",
+      "ok": true,
+      "detail": "554 f · 1080×1920"
+    },
+    {
+      "label": "48 kHz AAC audio track",
+      "ok": true,
+      "detail": "aac 48000 Hz"
+    },
+    {
+      "label": "orange at pen f12",
+      "ok": true,
+      "detail": "439 px · centroid Δ0.02 px"
+    },
+    {
+      "label": "orange at pen f40",
+      "ok": true,
+      "detail": "309 px · centroid Δ0.83 px"
+    },
+    {
+      "label": "orange at pen f80",
+      "ok": true,
+      "detail": "132 px · centroid Δ1.27 px"
+    },
+    {
+      "label": "orange at pen f110",
+      "ok": true,
+      "detail": "133 px · centroid Δ1.02 px"
+    },
+    {
+      "label": "orange at pen f140",
+      "ok": true,
+      "detail": "123 px · centroid Δ1.77 px"
+    },
+    {
+      "label": "orange at pen f170",
+      "ok": true,
+      "detail": "98 px · centroid Δ3.25 px"
+    },
+    {
+      "label": "orange at pen f200",
+      "ok": true,
+      "detail": "99 px · centroid Δ2.31 px"
+    },
+    {
+      "label": "orange at pen f300",
+      "ok": true,
+      "detail": "130 px · centroid Δ1.59 px"
+    },
+    {
+      "label": "orange at pen f340",
+      "ok": true,
+      "detail": "129 px · centroid Δ0.54 px"
+    },
+    {
+      "label": "orange at pen f380",
+      "ok": true,
+      "detail": "165 px · centroid Δ1.45 px"
+    },
+    {
+      "label": "orange at pen f405",
+      "ok": true,
+      "detail": "97 px · centroid Δ2.66 px"
+    },
+    {
+      "label": "trim boundary f80 (trail-circle)",
+      "ok": true,
+      "detail": "trim 0.406 · inside 40 · beyond 0"
+    },
+    {
+      "label": "trim boundary f150 (trail-circle)",
+      "ok": true,
+      "detail": "trim 0.776 · inside 51 · beyond 0"
+    },
+    {
+      "label": "trim boundary f340 (trail-ellipse)",
+      "ok": true,
+      "detail": "trim 0.469 · inside 55 · beyond 0"
+    },
+    {
+      "label": "trim boundary f380 (trail-ellipse)",
+      "ok": true,
+      "detail": "trim 0.814 · inside 53 · beyond 0"
+    },
+    {
+      "label": "trail-circle closed all round f207",
+      "ok": true,
+      "detail": "8/8 rim samples orange"
+    },
+    {
+      "label": "trail-ellipse closed all round f414",
+      "ok": true,
+      "detail": "7/8 rim samples orange"
+    },
+    {
+      "label": "375px pen/trail visible at f340",
+      "ok": true,
+      "detail": "59 loose orange px in a 22px/1080 radius around the tip"
+    },
+    {
+      "label": "final tagline present",
+      "ok": true,
+      "detail": "ink in the 同一套运动 box"
+    },
+    {
+      "label": "final parameter rows present",
+      "ok": true,
+      "detail": "ink in the row box"
+    },
+    {
+      "label": "SFX rail slide start at f232",
+      "ok": true,
+      "detail": "offset 0.16 frames · corr 0.997"
+    },
+    {
+      "label": "SFX clamp lock at f256",
+      "ok": true,
+      "detail": "offset 0.16 frames · corr 0.965"
+    },
+    {
+      "label": "SFX circle close at f207",
+      "ok": true,
+      "detail": "offset 0.16 frames · corr 0.990"
+    },
+    {
+      "label": "SFX ellipse close at f414",
+      "ok": true,
+      "detail": "offset 0.16 frames · corr 0.977"
+    },
+    {
+      "label": "SFX finale lock at f458",
+      "ok": true,
+      "detail": "offset 0.16 frames · corr 0.962"
+    },
+    {
+      "label": "retimed film decodes",
+      "ok": true,
+      "detail": "554 f"
+    },
+    {
+      "label": "retimed ellipse closes at f394",
+      "ok": true,
+      "detail": "7/8 rim samples orange"
+    },
+    {
+      "label": "retimed ellipse SFX at f394",
+      "ok": true,
+      "detail": "offset 0.16 frames · corr 0.992"
+    }
+  ],
+  "failures": []
+}

@@ -1,0 +1,71 @@
+{
+  "rows": [
+    {
+      "label": "retimed |AB| = L and rod ends = A,B",
+      "ok": true,
+      "detail": "worst 0.0068 px"
+    },
+    {
+      "label": "retimed A/B stay on the two rails",
+      "ok": true,
+      "detail": "worst 0.0000 px"
+    },
+    {
+      "label": "retimed pen = (1−t)A + tB",
+      "ok": true,
+      "detail": "worst 0.0038 px"
+    },
+    {
+      "label": "retimed trail end = pen ≤2 px",
+      "ok": true,
+      "detail": "worst 0.034 px"
+    },
+    {
+      "label": "retimed ellipse closes at f394",
+      "ok": true,
+      "detail": "trim 1"
+    },
+    {
+      "label": "retimed ellipse still open at f374",
+      "ok": true,
+      "detail": "trim 0.908646"
+    },
+    {
+      "label": "scene length 554 with the engine tail",
+      "ok": true,
+      "detail": "554"
+    },
+    {
+      "label": "ellipse camera 138 → 118 f",
+      "ok": true,
+      "detail": "118"
+    },
+    {
+      "label": "finale chapter starts at the new closure",
+      "ok": true,
+      "detail": "f394 · 140 f"
+    },
+    {
+      "label": "ellipse close SFX at f394",
+      "ok": true,
+      "detail": "f394"
+    },
+    {
+      "label": "finale SFX at f438",
+      "ok": true,
+      "detail": "f438"
+    },
+    {
+      "label": "ellipse caption compresses to f312",
+      "ok": true,
+      "detail": "f312"
+    }
+  ],
+  "failures": [],
+  "worst": {
+    "ab": 0.0067779459405414855,
+    "rail": 0,
+    "pen": 0.003792946317708873,
+    "screen": 0.03363518564203067
+  }
+}

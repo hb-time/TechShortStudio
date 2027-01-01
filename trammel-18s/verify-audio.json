@@ -1,0 +1,46 @@
+{
+  "film": "final.mp4",
+  "codec": "aac",
+  "sampleRate": 48000,
+  "channels": 2,
+  "loudness": {
+    "integratedLufs": -15.1,
+    "truePeakDbtp": -2.8,
+    "lra": 3.6,
+    "source": "ffmpeg ebur128=peak=true on final.mp4"
+  },
+  "sfxEvents": [
+    {
+      "cue": "SFX rail slide start at f232",
+      "ok": true,
+      "detail": "offset 0.16 frames · corr 0.997"
+    },
+    {
+      "cue": "SFX clamp lock at f256",
+      "ok": true,
+      "detail": "offset 0.16 frames · corr 0.965"
+    },
+    {
+      "cue": "SFX circle close at f207",
+      "ok": true,
+      "detail": "offset 0.16 frames · corr 0.990"
+    },
+    {
+      "cue": "SFX ellipse close at f414",
+      "ok": true,
+      "detail": "offset 0.16 frames · corr 0.977"
+    },
+    {
+      "cue": "SFX finale lock at f458",
+      "ok": true,
+      "detail": "offset 0.16 frames · corr 0.962"
+    },
+    {
+      "cue": "retimed ellipse SFX at f394",
+      "ok": true,
+      "detail": "offset 0.16 frames · corr 0.992"
+    }
+  ],
+  "method": "high-passed (first-difference) RMS envelope, 64-sample blocks, ±5 frame search against the source MP3; +0.16 f is the AAC frame-grid constant",
+  "retimed": "trammel-close-b at f394: +0.16 f, corr 0.992"
+}
