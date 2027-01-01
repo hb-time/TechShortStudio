@@ -4,7 +4,7 @@
 
 ## 0. 当前复验（2027-01-02，修复后）
 
-基线：分支 `fix/engineering-completion-v3`，验证提交 `4273d4d`（父提交 `4db6867`；其后仅 docs 验收记录提交）；PR [`#1`](https://github.com/hb-time/TechShortStudio/pull/1)；远端 CI Run [`53199401592`](https://github.com/hb-time/TechShortStudio/actions/runs/53199401592)（12/12 jobs success）。本机环境：Ubuntu 26.04、Node `v26.15.0`、npm `11.21.3`、ffmpeg/ffprobe `7.0.2-static`、Playwright Chromium `161.0.8219.4`（Chromium 1260）；远端 CI 使用 Node 20/24 + Ubuntu + Playwright Chromium + ffmpeg。
+基线：分支 `fix/engineering-completion-v3`，验证提交 `7446b70`（父提交 `4db6867`；其后仅 docs 验收记录提交）；PR [`#1`](https://github.com/hb-time/TechShortStudio/pull/1)；远端 CI Run [`53202972131`](https://github.com/hb-time/TechShortStudio/actions/runs/53202972131)（attempt 2，12/12 jobs success）。本机环境：Ubuntu 26.04、Node `v26.15.0`、npm `11.21.3`、ffmpeg/ffprobe `7.0.2-static`、Playwright Chromium `161.0.8219.4`（Chromium 1260）；远端 CI 使用 Node 20/24 + Ubuntu + Playwright Chromium + ffmpeg。
 
 ### 0.1 修复前后对照
 
@@ -53,10 +53,10 @@
 | `npx tsx scripts/verify-trammel.ts` | PASS 23 / 0 failures | `trammel-18s/verify-geometry.json` |
 | `npx tsx scripts/verify-trammel-retimed.ts` | PASS 12 / 0 failures | `trammel-18s/verify-retimed.json` |
 | `npm run av-report -- --file trammel-18s/retimed.mp4 --spec trammel-18s/retimed-project.json` | PASS 9/9 checks；5 SFX events max |offset| 0.15f；−15.0 LUFS / −2.9 dBTP | `trammel-18s/retimed-verify-report.json` |
-| 干净 worktree 复验 | PASS（detached `4273d4d`：`npm ci` 424 packages；typecheck / lint / format / 45 files 347 tests / validate 17 / strict design lint 9 / studio:build / `studio:ci-render` 14 / `studio:web` health `3.0.0 staticReady true`；另 detached `9bd215d` 复验 `studio:e2e` 208+130） | 见 §0.5 |
-| 远端 CI（PR） | PASS — 12/12 jobs（check Node 20/24、studio-smoke、studio-render、studio-editing、studio-release、studio-feature、studio-perf、motion product/technical/brand、studio-capabilities） | https://github.com/hb-time/TechShortStudio/actions/runs/53199401592 |
+| 干净 worktree 复验 | PASS（detached `7446b70`：`npm ci` 424 packages；typecheck / lint / format / 45 files 347 tests / `studio:build` / main E2E 208；另 detached `4273d4d` 覆盖 validate 17 / strict design lint 9 / `studio:ci-render` 14 / `studio:web` health `3.0.0 staticReady true`，detached `9bd215d` 覆盖 editing 130） | 见 §0.5 |
+| 远端 CI（PR） | PASS — 12/12 jobs（check Node 20/24、studio-smoke、studio-render、studio-editing、studio-release、studio-feature、studio-perf、motion product/technical/brand、studio-capabilities；attempt 2 重跑 2 个因 GitHub runner setup apt 挂起的 jobs） | https://github.com/hb-time/TechShortStudio/actions/runs/53202972131 |
 
-> **CI 迭代记录**：首轮 PR run `53192603013` 仅 `studio-editing` 失败——Ubuntu ffprobe 下 `click.mp3` 裁后为 1 帧（8px），测试固定点击 `x=12` 落在片段外，被时间轴轨道拦截。修复为按真实 boundingBox 中心点击并增加可点击框断言（130 checks）。复跑中 `npm run studio:e2e` 在 GitHub runner 曾挂起；CI 先拆为 build+main E2E 与 editing E2E 两个各 `timeout-minutes: 12` 的步骤，随后日志定位到主 E2E 打印 `PASSED 208` 后进程仍不退出：取消任务时 `selectComposition` 未收到 Remotion `cancelSignal`，被 `raceWithAbort` 放弃的 composition 选择仍可能留下 Chromium 句柄。已在 `RenderQueue` 将 `cancelSignal` 传入 `selectComposition`（含缩略图路径）并新增取消回归测试；最终 run `53199401592` 首次 12/12 全绿，修复后验证 run 见下方表。`trammel-18s/SHA256SUMS.txt` 已按 25 个已提交文件重新生成并通过 `sha256sum -c`。
+> **CI 迭代记录**：首轮 PR run `53192603013` 仅 `studio-editing` 失败——Ubuntu ffprobe 下 `click.mp3` 裁后为 1 帧（8px），测试固定点击 `x=12` 落在片段外，被时间轴轨道拦截。修复为按真实 boundingBox 中心点击并增加可点击框断言（130 checks）。复跑中 `npm run studio:e2e` 在 GitHub runner 曾挂起；CI 先拆为 build+main E2E 与 editing E2E 两个各 `timeout-minutes: 12` 的步骤，随后日志定位到主 E2E 打印 `PASSED 208` 后进程仍不退出：取消任务时 `selectComposition` 未收到 Remotion `cancelSignal`，被 `raceWithAbort` 放弃的 composition 选择仍可能留下 Chromium 句柄。已在 `RenderQueue` 将 `cancelSignal` 传入 `selectComposition`（含缩略图路径）并新增取消回归测试；修复后验证 run `53202972131` 12/12 全绿（attempt 2 重跑 feature/product 两个 runner setup 挂起的 jobs）。`trammel-18s/SHA256SUMS.txt` 已按 25 个已提交文件重新生成并通过 `sha256sum -c`。
 
 ### 0.3 真实项目与成片验收
 
@@ -72,7 +72,7 @@
 
 ### 0.5 剩余风险与最终判定
 
-- **干净 worktree 复验**：`git worktree add --detach` 于 `/tmp/opencode/clean-final` 检出 `4273d4d`，执行 `npm ci`（424 packages）、`npm run typecheck`、`npm run lint`、`npm run format:check`、`npm test`（45 files / 347 tests）、`npm run validate`（17 examples）、`npm run lint:design:strict`（9 fixtures）、`npm run studio:build`、`npm run studio:ci-render`（14 checks）、`npm run studio:web -- --port 4397` + `GET /api/health`（带 Studio 请求头返回 `3.0.0 / staticReady true`）全部通过；另在 detached `9bd215d` 上完成 `npm ci` + typecheck/lint/format/test + `studio:e2e` 208+130 的干净复验。无未提交必要文件、无本地缓存依赖。
+- **干净 worktree 复验**：`git worktree add --detach` 于 `/tmp/opencode/clean-final2` 检出最新验证提交 `7446b70`，执行 `npm ci`（424 packages）、`npm run typecheck`、`npm run lint`、`npm run format:check`、`npm test`（45 files / 347 tests）、`npm run studio:build`、`studio/e2e/studio.e2e.ts`（208 checks）全部通过；另于 detached `4273d4d` 完成 `validate` 17 examples / strict design lint 9 fixtures / `studio:ci-render` 14 checks / `studio:web` health `3.0.0 staticReady true` 的干净复验，于 detached `9bd215d` 完成 `studio:e2e` 208+130 的干净复验。无未提交必要文件、无本地缓存依赖。
 - **工程自动验收：PASS**（上述全部自动化检查通过、远端 CI 全绿、干净 checkout 可复现）。
 - **本地桌面自动回归：PASS**（Chromium/Edge/Firefox/WebKit 引擎既有证据 + 本轮 Chromium 真实渲染回归）。
 - **正式发布验收：PARTIAL / BLOCKED**——人工 1× 连续视听评审与 Safari/iOS 真机验收未完成，**不得宣称正式发布验收全部完成**；仅可判定工程自动化与本地桌面自动回归通过。

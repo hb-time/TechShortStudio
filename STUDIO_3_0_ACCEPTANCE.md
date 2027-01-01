@@ -172,7 +172,7 @@ reproducible evidence clips are in `docs/studio/`.
 
 ## 2027-01-02 current re-verification (engineering completion round)
 
-Verification commit: `4273d4d` (PR #1); remote CI run `https://github.com/hb-time/TechShortStudio/actions/runs/53199401592` passed 12/12 jobs. This historical acceptance record's counts (238/273 tests) and release verdict were superseded by `FINAL_ACCEPTANCE.md` §0. Current tree re-verified:
+Verification commit: `7446b70` (PR #1); remote CI run `https://github.com/hb-time/TechShortStudio/actions/runs/53202972131` (attempt 2) passed 12/12 jobs. This historical acceptance record's counts (238/273 tests) and release verdict were superseded by `FINAL_ACCEPTANCE.md` §0. Current tree re-verified:
 
 - `npm run studio:acceptance` → **76 checks PASS** (450-frame project, real still + 450f H.264/AAC MP4, save/reopen, preflight READY).
 - `npm run studio:e2e` → **208 + 130 checks PASS** and exits cleanly (no hang).
