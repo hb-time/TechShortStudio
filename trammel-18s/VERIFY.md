@@ -57,7 +57,7 @@ The consistent +0.16 f is the AAC frame-grid rounding; it is under one frame for
 
 ## 3. Retimed MP4
 
-`retimed.mp4`: 554 f (the engine keeps the scene length; see `GAPS.md` B3), AAC 48 kHz.
+`retimed.mp4`: 554 f (`durationMode=keep`; the new `sync`/`trim` modes produce 534 f — see `GAPS.md` B3), AAC 48 kHz.
 
 Per-frame geometry of the retimed spec (`verify-retimed.json`, 12 checks): |AB| worst 0.0068 px, rails 0, pen 0.0038 px, trail end 0.034 px; trim 0.909 at f374, exactly 1 at f394; ellipse camera 118 f, finale 394/140, SFX 394/438, caption 312, scene 554.
 - ellipse closure at **f394**, 7/8 rim probes orange

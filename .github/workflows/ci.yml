@@ -89,7 +89,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-studio
-      - run: npm run studio:e2e
+      - name: Build Studio and run main E2E
+        timeout-minutes: 12
+        run: npm run studio:build && npx tsx studio/e2e/studio.e2e.ts
+      - name: Run Studio editing E2E
+        timeout-minutes: 12
+        run: npx tsx studio/e2e/editing.e2e.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:

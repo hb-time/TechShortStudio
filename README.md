@@ -89,9 +89,9 @@ npm run device:cover -- --file out/rest-api.mp4 --spec examples/rest-api.json --
 npm run studio:build     # 构建 studio/src → studio/dist（Vite 6）
 npm run studio:web       # 启动本地服务 http://127.0.0.1:4310（仅 localhost；dist 缺失时自动构建）
 npm run studio:web -- --port 4311   # 自定义端口
-npm run studio:e2e       # 构建 + 真实 Edge/Chromium + 真实 Remotion 渲染：Edge 208 + 129 = 337 项 E2E（约 3 分钟）
-                         # Chromium/Firefox/WebKit 各跑同一套 129 项：$env:STUDIO_E2E_BROWSER="firefox"; node node_modules/tsx/dist/cli.mjs studio/e2e/editing.e2e.ts
-npm run studio:acceptance  # 450 帧 / 15s / 130 BPM 真实验收（64 项，见 STUDIO_3_0_ACCEPTANCE.md）
+npm run studio:e2e       # 构建 + 真实 Chromium/Edge + 真实 Remotion 渲染：208 + 130 = 338 项 E2E
+                         # 切换引擎跑同套编辑闭环：STUDIO_E2E_BROWSER=firefox node node_modules/tsx/dist/cli.mjs studio/e2e/editing.e2e.ts（历史多引擎基线为 129 项，本轮 Chromium 130 项）
+npm run studio:acceptance  # 450 帧 / 15s / 130 BPM 真实验收（76 项，当前复验见 FINAL_ACCEPTANCE.md §0）
 npm run studio:smoke     # 四浏览器冒烟（默认本机 Edge；STUDIO_E2E_BROWSER=edge|chromium|firefox|webkit）
 ```
 
@@ -110,8 +110,8 @@ npm run studio:smoke     # 四浏览器冒烟（默认本机 Edge；STUDIO_E2E_B
 
 **安全与数据**：服务只监听 `127.0.0.1`；API 需要 `x-techshort-studio: techshort-studio` 请求头并校验 Origin；`/api/media/file` 额外允许 `?token=` 仅用于 `<img>/<video>/<audio>` 只读播放；文件读写用 `resolveInside` 限制在项目/媒体前缀并校验符号链接逃逸；覆盖 `examples/` 必须显式确认且先写快照。`Project = VideoSpec + UI 状态`，UI 状态不写入文件；所有渲染仍由确定性引擎完成（JSON 不执行代码）。v0.3 增量字段（`actions[].easingBezier`、音频 `sourceInFrame/sourceOutFrame/fadeInFrames/fadeOutFrames`、`scenes[].hideElements`）均为可选，旧 0.1/0.2 项目无需迁移即可加载。
 
-**完整文档**：[docs/studio.md](./docs/studio.md)（架构、API、完成矩阵、安全边界、未实现/只读清单、E2E 记录）。**Studio 3.0 验收**：[STUDIO_3_0_ACCEPTANCE.md](./STUDIO_3_0_ACCEPTANCE.md)（64 项真实验收 + 450 帧导出）。**发布就绪与 P0 证据**：[docs/studio/RELEASE_READINESS.md](./docs/studio/RELEASE_READINESS.md)。**覆盖矩阵**：[docs/studio/COVERAGE_MATRIX.md](./docs/studio/COVERAGE_MATRIX.md)。**24.8s 完整成片**：[docs/studio/svg-feature/](./docs/studio/svg-feature/)（PNG、MP4、最终 Studio VideoSpec）。 **Motion Design 专项**：[docs/studio/MOTION_DESIGN.md](./docs/studio/MOTION_DESIGN.md)（Attention/Camera/Choreography/Rhythm + 三支真实成片）。
-**证据**：`docs/studio/e2e-summary.json`（208 检查）、`editing-summary.json`（129 检查，含对齐/分布/批量复制删除/播放时编辑暂停/字幕与音效轨框选/整组时长缩放）、`editing-summary-chromium.json` / `-firefox.json` / `-webkit.json`（同套 129 项）、`01-workspace-1366.png`、`02-workspace-1920.png`、`03-storyboard-1366.png`、`04-render-center-1366.png`、`05-command-palette-1366.png`、`06-editing-1366.png`、`06-editing-chromium-1366.png` / `-firefox` / `-webkit`、`06-editing-player-frame45.png`、`07-browser-edge-1366.png`、`07-browser-chromium-1366.png`、`07-browser-firefox-1366.png`、`07-browser-webkit-1366.png`、`browser-smoke-edge.json`、`browser-smoke-chromium.json`、`browser-smoke-firefox.json`、`browser-smoke-webkit.json`、`evidence-still.png`、`evidence-clip.mp4`（1080×1920 / 30fps / 180 帧 / 6.00s / H.264+AAC / −15.1 LUFS / −1.5 dBTP）、`evidence-edit-still.png`（与 Player 同帧 45 的 1080×1920 真实渲染）、`evidence-edit-clip.mp4`（2 秒 / 60 帧 / H.264+AAC）。
+**完整文档**：[docs/studio.md](./docs/studio.md)（架构、API、完成矩阵、安全边界、未实现/只读清单、E2E 记录）。**Studio 3.0 验收**：[STUDIO_3_0_ACCEPTANCE.md](./STUDIO_3_0_ACCEPTANCE.md)（76 项真实验收 + 450 帧导出；当前复验见 FINAL_ACCEPTANCE.md §0）。**发布就绪与 P0 证据**：[docs/studio/RELEASE_READINESS.md](./docs/studio/RELEASE_READINESS.md)。**覆盖矩阵**：[docs/studio/COVERAGE_MATRIX.md](./docs/studio/COVERAGE_MATRIX.md)。**24.8s 完整成片**：[docs/studio/svg-feature/](./docs/studio/svg-feature/)（PNG、MP4、最终 Studio VideoSpec）。 **Motion Design 专项**：[docs/studio/MOTION_DESIGN.md](./docs/studio/MOTION_DESIGN.md)（Attention/Camera/Choreography/Rhythm + 三支真实成片）。
+**证据**：`docs/studio/e2e-summary.json`（208 检查）、`editing-summary-chromium.json`（130 检查，含对齐/分布/批量复制删除/播放时编辑暂停/字幕与音效轨框选/整组时长缩放）、`editing-summary.json` / `-firefox.json` / `-webkit.json`（历史引擎基线 129 项）、`01-workspace-1366.png`、`02-workspace-1920.png`、`03-storyboard-1366.png`、`04-render-center-1366.png`、`05-command-palette-1366.png`、`06-editing-1366.png`、`06-editing-chromium-1366.png` / `-firefox` / `-webkit`、`06-editing-player-frame45.png`、`07-browser-edge-1366.png`、`07-browser-chromium-1366.png`、`07-browser-firefox-1366.png`、`07-browser-webkit-1366.png`、`browser-smoke-edge.json`、`browser-smoke-chromium.json`、`browser-smoke-firefox.json`、`browser-smoke-webkit.json`、`evidence-still.png`、`evidence-clip.mp4`（1080×1920 / 30fps / 180 帧 / 6.00s / H.264+AAC / −15.1 LUFS / −1.5 dBTP）、`evidence-edit-still.png`（与 Player 同帧 45 的 1080×1920 真实渲染）、`evidence-edit-clip.mp4`（2 秒 / 60 帧 / H.264+AAC）。
 
 **如实说明的边界**：画布支持 Shift 多选/框选与批量移动、复制、删除、对齐、分布；时间轴镜头/动作/字幕/音效轨支持空白处框选（Shift 追加），选中动作可整组按 ×0.5/×0.75/×1.5/×2 缩放（跨场景、越界或与未选中动作重叠会被整条拒绝，不产生半更新）；镜头路径中间 step 可拖动改步长；narration 字幕/旁白轨可移动、裁剪、改文本，音乐轨可移动/裁剪/音量/ducking；缓动曲线按 action 配置，无逐 step 独立曲线；无音频录制/波形编辑，只有本地素材裁剪窗口；Safari 真机/iOS 触摸与音频按维护者决定暂缓验证（WebKit 引擎无头全量通过）；无账号/云/协作。所有不可用入口均禁用或隐藏，不显示假进度/假数据。运行时目录（`studio/projects/` 内容、`studio/cache/`、`studio/renders/`、`studio/snapshots/`、`studio/recovery/`、`studio/exports/`、`studio/dist/`）已加入 `.gitignore`，首次启动自动创建。
 
@@ -128,7 +128,7 @@ npm run studio:smoke     # 四浏览器冒烟（默认本机 Edge；STUDIO_E2E_B
 - **一键预览导出**：Render Center 一键生成独立预览工程（`studio/exports/previews/`）并排队渲染（指定时长、分辨率、静音、去字幕），不修改原项目；纯函数 `derivePreviewSpec`。
 - **内置音画验证报告**：`npm run av-report`、`POST /api/render/jobs/:id/verify` 与 Render Center 按钮；ffprobe 元数据、SHA-256、EBU R128 响度/真峰值、事件与解码 PCM 波形起点的偏差检测（异常定位）。
 - **兼容性**：旧 0.1/0.2/0.3 工程无需迁移；整数帧时间轴、确定性渲染、保存重载一致；中英文 UI 覆盖新面板。
-- **验证**：`npm run studio:capabilities`（真实 Chromium + 真实 Studio UI + 真实渲染队列 35 项，证据 `docs/studio/capabilities/`）；trammel-18s 参数联动/retime/引导重烘焙/预览导出/成片验证；完整回归记录见 `FINAL_ACCEPTANCE.md` 当前复验段。
+- **验证**：`npm run studio:capabilities`（真实 Chromium + 真实 Studio UI + 真实渲染队列 38 项，证据 `docs/studio/capabilities/`）；trammel-18s 参数联动/retime/引导重烘焙/预览导出/成片验证；完整回归记录见 `FINAL_ACCEPTANCE.md` 当前复验段。
 
 ## v0.2 新特性
 
@@ -198,7 +198,7 @@ npx tsx scripts/verify-trammel-pixels.ts --mp4 trammel-18s/final.mp4 --retimed t
 npx tsx scripts/verify-trammel-retimed.ts
 ```
 
-成片 `final.mp4`、`retimed.mp4`、`preview-6s.mp4`、录屏、关键帧与 `trammel-18s.zip` 按仓库惯例不提交，保留在本地交付目录；提交的是生成脚本、VideoSpec、验证 JSON、probe 与文档。
+本轮已把可播放成片 `trammel-18s/final.mp4`、`retimed.mp4`、`studio-operation-record.mp4`、`keyframes-retimed/` 与验证报告一并提交；`preview-6s.mp4`、完整 `keyframes/` 与 `trammel-18s.zip` 仍为本地生成/归档，不在当前提交。生成脚本、VideoSpec、验证 JSON、probe 与文档同样在仓库内。
 
 下面的最小例子直接使用当前 schema 0.3；0.1 文件无需修改仍可编译（编译器会规范化为 0.3）。
 

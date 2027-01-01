@@ -3,6 +3,8 @@
 > **2026-12-25 独立复验更正**：本文件第 3 节的“0px 锚点误差”是测量伪影（`motion-audit` 与相机共用未形变包围盒）。
 > 独立像素测量 f180/190/200 = 74.5/82.5/88.0px，≤2px 未达成；三支作品的题材/Stagger/MP4 色阶问题见
 > [`FINAL_ACCEPTANCE.md`](../../../FINAL_ACCEPTANCE.md) §5.3、§7、§12。本文件保留为第三轮历史记录。
+>
+> **2027-01-02 工程补齐状态**：跨组 Stagger/预览/自定义顺序、Preset 参数表单/预览、求值后包围盒（技术片锚点误差 max 2.38px，原 74.5–88px）已在 `fix/engineering-completion-v3` 实现并复验；剩余人工 1× 视听评审与 Safari/iOS 真机仍为 **BLOCKED**，详见 `FINAL_ACCEPTANCE.md` §0。
 
 基线：本地提交 `90fec27`（含 `3c2b04c`）。本轮只做“可验证的改进”，未重做三支作品的题材
 （产品 BLE/ESP32-C3、技术 HTTPS、品牌新编排仍列为 GAP，见 §6）。
