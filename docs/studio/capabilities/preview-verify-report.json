@@ -1,0 +1,253 @@
+{
+  "generatedAt": "2027-01-01T19:42:07.729Z",
+  "file": "./out/previews/trammel-18s-2026-preview-2027-01-01T19-40-30-358Z.mp4",
+  "bytes": 947620,
+  "sha256": "7016a5bda11895b63ccc147908b093eac58f4dfc7776314fa7f29b7f43ffa644",
+  "ok": true,
+  "probe": {
+    "streams": [
+      {
+        "index": 0,
+        "codec_name": "h264",
+        "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+        "profile": "High",
+        "codec_type": "video",
+        "codec_tag_string": "avc1",
+        "codec_tag": "0x31637661",
+        "width": 540,
+        "height": 960,
+        "coded_width": 540,
+        "coded_height": 960,
+        "closed_captions": 0,
+        "film_grain": 0,
+        "has_b_frames": 2,
+        "sample_aspect_ratio": "1:1",
+        "display_aspect_ratio": "9:16",
+        "pix_fmt": "yuv420p",
+        "level": 31,
+        "color_range": "tv",
+        "color_space": "bt709",
+        "color_transfer": "bt709",
+        "color_primaries": "bt709",
+        "chroma_location": "center",
+        "field_order": "progressive",
+        "refs": 1,
+        "is_avc": "true",
+        "nal_length_size": "4",
+        "id": "0x1",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/90000",
+        "start_pts": 0,
+        "start_time": "0.000000",
+        "duration_ts": 810000,
+        "duration": "9.000000",
+        "bit_rate": "639423",
+        "bits_per_raw_sample": "8",
+        "nb_frames": "270",
+        "extradata_size": 51,
+        "disposition": {
+          "default": 1,
+          "dub": 0,
+          "original": 0,
+          "comment": 0,
+          "lyrics": 0,
+          "karaoke": 0,
+          "forced": 0,
+          "hearing_impaired": 0,
+          "visual_impaired": 0,
+          "clean_effects": 0,
+          "attached_pic": 0,
+          "timed_thumbnails": 0,
+          "non_diegetic": 0,
+          "captions": 0,
+          "descriptions": 0,
+          "metadata": 0,
+          "dependent": 0,
+          "still_image": 0
+        },
+        "tags": {
+          "language": "und",
+          "handler_name": "VideoHandler",
+          "vendor_id": "[0][0][0][0]"
+        }
+      },
+      {
+        "index": 1,
+        "codec_name": "aac",
+        "codec_long_name": "AAC (Advanced Audio Coding)",
+        "profile": "LC",
+        "codec_type": "audio",
+        "codec_tag_string": "mp4a",
+        "codec_tag": "0x6134706d",
+        "sample_fmt": "fltp",
+        "sample_rate": "48000",
+        "channels": 2,
+        "channel_layout": "stereo",
+        "bits_per_sample": 0,
+        "initial_padding": 0,
+        "id": "0x2",
+        "r_frame_rate": "0/0",
+        "avg_frame_rate": "0/0",
+        "time_base": "1/48000",
+        "start_pts": 0,
+        "start_time": "0.000000",
+        "duration_ts": 432000,
+        "duration": "9.000000",
+        "bit_rate": "193110",
+        "nb_frames": "423",
+        "extradata_size": 5,
+        "disposition": {
+          "default": 1,
+          "dub": 0,
+          "original": 0,
+          "comment": 0,
+          "lyrics": 0,
+          "karaoke": 0,
+          "forced": 0,
+          "hearing_impaired": 0,
+          "visual_impaired": 0,
+          "clean_effects": 0,
+          "attached_pic": 0,
+          "timed_thumbnails": 0,
+          "non_diegetic": 0,
+          "captions": 0,
+          "descriptions": 0,
+          "metadata": 0,
+          "dependent": 0,
+          "still_image": 0
+        },
+        "tags": {
+          "language": "und",
+          "handler_name": "SoundHandler",
+          "vendor_id": "[0][0][0][0]"
+        }
+      }
+    ],
+    "format": {
+      "filename": "./out/previews/trammel-18s-2026-preview-2027-01-01T19-40-30-358Z.mp4",
+      "nb_streams": 2,
+      "nb_programs": 0,
+      "nb_stream_groups": 0,
+      "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+      "format_long_name": "QuickTime / MOV",
+      "start_time": "0.000000",
+      "duration": "9.000000",
+      "size": "947620",
+      "bit_rate": "842328",
+      "probe_score": 100,
+      "tags": {
+        "major_brand": "isom",
+        "minor_version": "512",
+        "compatible_brands": "isomiso2avc1mp41",
+        "encoder": "Lavf61.1.100",
+        "comment": "Made with Remotion 4.0.551"
+      }
+    }
+  },
+  "timeline": {
+    "width": 540,
+    "height": 960,
+    "fps": 30,
+    "durationInFrames": 270,
+    "durationSec": 9,
+    "audioEvents": 4,
+    "syncEvents": 3
+  },
+  "loudness": {
+    "integrated": -15,
+    "truePeak": -3.4
+  },
+  "loudnessCheck": {
+    "ok": true,
+    "issues": [],
+    "integrated": -15,
+    "truePeak": -3.4
+  },
+  "sync": {
+    "sampleRate": 8000,
+    "fps": 30,
+    "toleranceFrames": 1.5,
+    "searchFrames": 6,
+    "events": [
+      {
+        "id": "sfx-sfx-circle-close",
+        "kind": "sfx",
+        "expectedFrame": 207,
+        "detectedFrame": 207.15,
+        "offsetFrames": 0.15,
+        "ok": true,
+        "strength": 0.7952
+      },
+      {
+        "id": "sfx-sfx-slide",
+        "kind": "sfx",
+        "expectedFrame": 232,
+        "detectedFrame": 232.15,
+        "offsetFrames": 0.15,
+        "ok": true,
+        "strength": 0.2732
+      },
+      {
+        "id": "sfx-sfx-lock",
+        "kind": "sfx",
+        "expectedFrame": 256,
+        "detectedFrame": 255.55,
+        "offsetFrames": -0.45,
+        "ok": true,
+        "strength": 0.6035
+      }
+    ],
+    "anomalies": [],
+    "maxAbsOffsetFrames": 0.45,
+    "meanAbsOffsetFrames": 0.25,
+    "ok": true
+  },
+  "checks": [
+    {
+      "id": "probe",
+      "ok": true,
+      "detail": "2 streams"
+    },
+    {
+      "id": "video_codec",
+      "ok": true,
+      "detail": "h264 / yuv420p"
+    },
+    {
+      "id": "resolution",
+      "ok": true,
+      "detail": "540×960 expected 540×960"
+    },
+    {
+      "id": "fps",
+      "ok": true,
+      "detail": "30.000 expected 30"
+    },
+    {
+      "id": "frames",
+      "ok": true,
+      "detail": "270 frames expected 270"
+    },
+    {
+      "id": "duration",
+      "ok": true,
+      "detail": "9.000s expected 9.000s"
+    },
+    {
+      "id": "audio_stream",
+      "ok": true,
+      "detail": "aac 48000 Hz"
+    },
+    {
+      "id": "loudness",
+      "ok": true,
+      "detail": "-15.0 LUFS / -3.4 dBTP"
+    },
+    {
+      "id": "av_sync",
+      "ok": true,
+      "detail": "3 events, max |offset| 0.45f"
+    }
+  ]
+}

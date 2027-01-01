@@ -112,6 +112,13 @@ export const api = {
   renderEventsUrl: () => `/api/render/events?token=${encodeURIComponent(TOKEN)}`,
   cancelJob: (id: string) => request<{ job: import("./types").RenderJob }>(`/api/render/jobs/${id}/cancel`, { method: "POST", body: "{}" }),
   retryJob: (id: string) => request<{ job: import("./types").RenderJob }>(`/api/render/jobs/${id}/retry`, { method: "POST", body: "{}" }),
+  verifyJob: (id: string) =>
+    request<{ report: import("./types").VideoVerificationReport }>(`/api/render/jobs/${id}/verify`, { method: "POST", body: "{}" }),
+  submitPreview: (spec: unknown, options: { durationFrames?: number; width?: number; height?: number; mute?: boolean; hideCaptions?: boolean }, outputPath?: string) =>
+    request<{
+      preview: { spec: unknown; notes: string[]; durationFrames: number; projectPath: string; outputPath: string };
+      job: import("./types").RenderJob;
+    }>("/api/render/preview", { method: "POST", body: JSON.stringify({ spec, options, outputPath }) }),
   thumbnails: (spec: unknown, frames: number[]) =>
     request<{ thumbs: { frame: number; path: string; url: string }[] }>("/api/thumbnails", { method: "POST", body: JSON.stringify({ spec, frames }) }),
 };

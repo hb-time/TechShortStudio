@@ -55,6 +55,17 @@ npm run lint:design:strict -- examples/rest-api.json
 
   Override browser binaries with `STUDIO_EDGE_PATH` or
   `STUDIO_CHROMIUM_PATH` if they are not in the default locations.
+
+- Capability E2E: `npm run studio:capabilities` (cross-group stagger, preset
+  params, bindings, retime/music policy, guide rebake, standalone preview
+  export, built-in verification report). `npm run studio:memory` probes memory;
+  `npm run av-report -- --file <mp4> --spec <json>` checks probe/loudness/A/V
+  sync on a delivered MP4.
+- CI: `.github/workflows/ci.yml` runs on pull_request and push to master
+  (Node 20/24 check matrix + smoke + render + editing + release + feature +
+  perf/scroll/memory + motion product/technical/brand + capabilities);
+  `nightly.yml` reuses it daily; `release.yml` runs it on `v*` tags/manual and
+  packages evidence with SHA256SUMS.
 - If a change affects rendering output, include a still or short clip plus the
   ffprobe result in `docs/studio/` and update `docs/verification.md` with real
   numbers.

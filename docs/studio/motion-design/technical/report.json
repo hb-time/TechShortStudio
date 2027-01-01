@@ -1,7 +1,7 @@
 {
   "work": "technical",
-  "ranAt": "2026-12-25T07:06:57.998Z",
-  "browser": "121.0.6167.57",
+  "ranAt": "2027-01-01T19:46:55.876Z",
+  "browser": "161.0.8219.4",
   "checks": [
     "technical compiles",
     "technical passes design lint (3 scenes / 15 elements)",
@@ -32,7 +32,7 @@
     "queue stills are deterministic",
     "CLI still rendered ()",
     "queue and CLI decode identically",
-    "Player vs queue: 1.48% changed, mean 4.09",
+    "Player vs queue: 0.00% changed, mean 0.00",
     "job accepted: out/motion-technical-film.mp4",
     "full MP4 rendered ()",
     "full MP4 is H.264 1080×1920",
@@ -41,11 +41,11 @@
     "full MP4 has AAC 48kHz audio",
     "full MP4 loudness was measured",
     "reviewed 5 delivered frames",
-    "frame 60 matches the spec (SSIM 0.9811)",
-    "frame 190 matches the spec (SSIM 0.9823)",
-    "frame 420 matches the spec (SSIM 0.9705)",
-    "frame 620 matches the spec (SSIM 0.9748)",
-    "frame 860 matches the spec (SSIM 0.9765)",
+    "frame 60 matches the spec (SSIM 0.9910)",
+    "frame 190 matches the spec (SSIM 0.9921)",
+    "frame 420 matches the spec (SSIM 0.9876)",
+    "frame 620 matches the spec (SSIM 0.9867)",
+    "frame 860 matches the spec (SSIM 0.9873)",
     "caption renders 13.9px at 375px width",
     "human review record exists (review.json)",
     "composition scored 9 (>=8)",
@@ -79,9 +79,9 @@
     }
   },
   "playerVsQueue": {
-    "mean": 4.093157793209876,
-    "ratio": 0.014787326388888888,
-    "max": 680
+    "mean": 0,
+    "ratio": 0,
+    "max": 0
   },
   "playerVsPlayer": {
     "size": {
@@ -92,8 +92,8 @@
     "ratio": 0,
     "max": 0
   },
-  "queuePixelHash": "822211ca4d3c4b5ae7b19196eaf74c3f92551ce1cd80bd7e43de4d9dee6fda77",
-  "cliPixelHash": "822211ca4d3c4b5ae7b19196eaf74c3f92551ce1cd80bd7e43de4d9dee6fda77",
+  "queuePixelHash": "96ffcb6e08591b6a7f8b03eebbd0ae91f458ee5e785ac3d9511ec55bdb625f0d",
+  "cliPixelHash": "96ffcb6e08591b6a7f8b03eebbd0ae91f458ee5e785ac3d9511ec55bdb625f0d",
   "mp4": {
     "codec": "h264",
     "width": 1080,
@@ -141,31 +141,31 @@
       {
         "frame": 60,
         "second": 2,
-        "ssim": 0.9811,
+        "ssim": 0.991,
         "caption": "描边先画出轮廓"
       },
       {
         "frame": 190,
         "second": 6.33,
-        "ssim": 0.9823,
+        "ssim": 0.9921,
         "caption": "颜色与曲线一起收束成 Logo"
       },
       {
         "frame": 420,
         "second": 14,
-        "ssim": 0.9705,
+        "ssim": 0.9876,
         "caption": "芯片与路由器逐个响应"
       },
       {
         "frame": 620,
         "second": 20.67,
-        "ssim": 0.9748,
+        "ssim": 0.9867,
         "caption": "多层图形分组后独立运动"
       },
       {
         "frame": 860,
         "second": 28.67,
-        "ssim": 0.9765,
+        "ssim": 0.9873,
         "caption": "从路径到系统：同一份 VideoSpec 可重开继续编辑"
       }
     ],

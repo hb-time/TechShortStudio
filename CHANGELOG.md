@@ -4,6 +4,40 @@ All notable changes are listed here. Dates use the local development date.
 This file records verified behavior, not planned work; see
 [ROADMAP.md](./ROADMAP.md) for future candidates.
 
+## Unreleased — engineering completion & Studio capability closure (2027-01-02)
+
+### Added
+
+- Restored `studio/server/process.ts` (async/buffer process execution, timeout, AbortSignal, output caps, process-group cleanup) with unit tests.
+- VideoSpec optional `bindings`: root/derived numeric parameter bindings with a restricted recursive-descent expression evaluator (no eval), cycle/unknown/invalid-target diagnostics, keyframe-frame sync on move/delete/retime, and derived-target edit protection (`BOUND_TARGET`).
+- Studio Bindings panel (dependency graph, expression edit, enable/disable, unbind, add binding, diagnostics).
+- Cross-group arbitrary-node Stagger with custom drag/up-down order, non-destructive live preview/cancel, conflict detection, single Undo/Redo.
+- Editable Motion Preset parameters (duration, delay, from/to, easing, bezier, overshoot) with live preview and atomic apply.
+- Generic atomic `batch` command transaction across tracks/fields with rollback on failure and one Undo/Redo.
+- Scene retime strategies `keep` / `sync` / `trim`, multi-scene narration shift, binding-frame tracking, camera path step warping, and explicit music policies `keep` / `follow` / `trim` / `fit` plus `analyzeMusicAccentAlignment`.
+- Follow-camera guide rebaking command (`rebakeFollowGuide`) and SVG Inspector UI.
+- Standalone one-click preview export (`derivePreviewSpec`, `POST /api/render/preview`, Render Center UI): duration, resolution, mute, hide captions, independent project under `studio/exports/previews/`.
+- Built-in final-video verification report (`studio/server/avReport.ts`, `scripts/av-report.ts`, `POST /api/render/jobs/:id/verify`, Render Center job card): probe, SHA-256, loudness/true-peak checks and PCM onset-vs-event A/V sync analysis.
+- `studio:capabilities` real-browser E2E (35 checks) and `av-report` CLI.
+- CI workflows split into PR/push `ci.yml` (including studio:e2e, release, perf, svg-feature, scroll-action, memory, three motion works, capabilities), `nightly.yml`, and `release.yml`.
+
+### Fixed
+
+- Restored missing `studio/server/process.ts`; fixed 11 ESLint errors in trammel scripts; fixed all TypeScript/format/unit-test failures.
+- Evaluated SVG bounds (`nodeWorldBounds` / `svgNodeRect` / editor boxes) now include morph/trim/parent poses; motion-audit handles follow cameras via `cameraViewportAt`.
+- Chromium 161 (Playwright 1260) hangs on huge indented JSON textareas; JSON editor now uses compact inline formatting for small objects/arrays (`formatJsonForEditor`) and lazy `<details>` payloads.
+- trammel example now ships its generated CC0 audio assets and 7 parameter bindings; validation passes cleanly in a fresh clone.
+- Corrected README HTTPS frame count (1058 → 1050).
+
+### Verified
+
+- Local: `npm ci`, typecheck, lint, format, 45 test files / 346 tests, validate 17 examples, strict design lint 9 fixtures, studio:build, studio:web, studio:ci-render 14, studio:e2e 208+129, studio:acceptance 76, studio:release 30, studio:perf 12, studio:svg-perf 10, studio:svg-feature 40, studio:scroll-action 8, studio:memory, studio:capabilities 35, studio:motion:product/technical/brand, trammelDelivery; evidence under `docs/studio/`.
+
+### Known limits
+
+- Human normal-speed 1× audio-visual review and subjective listening remain BLOCKED in this headless environment; playable MP4s and checklists are provided.
+- Safari/iOS real-device verification remains BLOCKED (no device; headless WebKit is not a real-device claim).
+
 ## Unreleased — post-3.0.0 maintenance (2026-12-24)
 
 These changes are verified locally but deliberately not published as a release.

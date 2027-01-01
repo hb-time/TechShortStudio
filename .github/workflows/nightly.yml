@@ -1,0 +1,14 @@
+name: Nightly Full Regression
+
+on:
+  schedule:
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  full-regression:
+    uses: ./.github/workflows/ci.yml

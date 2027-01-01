@@ -95,6 +95,98 @@
     "maxLines": 1,
     "style": "plain"
   },
+  "bindings": [
+    {
+      "id": "penX",
+      "label": "笔尖位置 penX",
+      "target": {
+        "kind": "svgKeyframe",
+        "sceneId": "trammel",
+        "elementId": "trammel-stage",
+        "trackId": "pen-x",
+        "frame": 256
+      },
+      "enabled": true
+    },
+    {
+      "id": "penX276",
+      "label": "penX @f276",
+      "target": {
+        "kind": "svgKeyframe",
+        "sceneId": "trammel",
+        "elementId": "trammel-stage",
+        "trackId": "pen-x",
+        "frame": 276
+      },
+      "expression": "penX",
+      "enabled": true
+    },
+    {
+      "id": "penX553",
+      "label": "penX @f553",
+      "target": {
+        "kind": "svgKeyframe",
+        "sceneId": "trammel",
+        "elementId": "trammel-stage",
+        "trackId": "pen-x",
+        "frame": 553
+      },
+      "expression": "penX",
+      "enabled": true
+    },
+    {
+      "id": "scaleX256",
+      "label": "椭圆 scaleX @f256",
+      "target": {
+        "kind": "svgKeyframe",
+        "sceneId": "trammel",
+        "elementId": "trammel-stage",
+        "trackId": "ellipse-scale-x",
+        "frame": 256
+      },
+      "expression": "1 - penX / 250",
+      "enabled": true
+    },
+    {
+      "id": "scaleX553",
+      "label": "椭圆 scaleX @f553",
+      "target": {
+        "kind": "svgKeyframe",
+        "sceneId": "trammel",
+        "elementId": "trammel-stage",
+        "trackId": "ellipse-scale-x",
+        "frame": 553
+      },
+      "expression": "1 - penX / 250",
+      "enabled": true
+    },
+    {
+      "id": "scaleY256",
+      "label": "椭圆 scaleY @f256",
+      "target": {
+        "kind": "svgKeyframe",
+        "sceneId": "trammel",
+        "elementId": "trammel-stage",
+        "trackId": "ellipse-scale-y",
+        "frame": 256
+      },
+      "expression": "1 + penX / 250",
+      "enabled": true
+    },
+    {
+      "id": "scaleY553",
+      "label": "椭圆 scaleY @f553",
+      "target": {
+        "kind": "svgKeyframe",
+        "sceneId": "trammel",
+        "elementId": "trammel-stage",
+        "trackId": "ellipse-scale-y",
+        "frame": 553
+      },
+      "expression": "1 + penX / 250",
+      "enabled": true
+    }
+  ],
   "scenes": [
     {
       "id": "trammel",

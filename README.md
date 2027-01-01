@@ -50,6 +50,8 @@ npm run studio
 npm run studio:build
 npm run studio:web
 npm run studio:e2e
+npm run studio:capabilities
+npm run av-report -- --file out/rest-api.mp4 --spec examples/rest-api.json --out out/rest-api-report.json
 npm run still -- --spec examples/rest-api.json --frame 30 --out out/hook.png
 npm run render -- --spec examples/rest-api.json --out out/rest-api.mp4
 npm run qa -- --file out/rest-api.mp4 --spec examples/rest-api.json
@@ -113,6 +115,21 @@ npm run studio:smoke     # 四浏览器冒烟（默认本机 Edge；STUDIO_E2E_B
 
 **如实说明的边界**：画布支持 Shift 多选/框选与批量移动、复制、删除、对齐、分布；时间轴镜头/动作/字幕/音效轨支持空白处框选（Shift 追加），选中动作可整组按 ×0.5/×0.75/×1.5/×2 缩放（跨场景、越界或与未选中动作重叠会被整条拒绝，不产生半更新）；镜头路径中间 step 可拖动改步长；narration 字幕/旁白轨可移动、裁剪、改文本，音乐轨可移动/裁剪/音量/ducking；缓动曲线按 action 配置，无逐 step 独立曲线；无音频录制/波形编辑，只有本地素材裁剪窗口；Safari 真机/iOS 触摸与音频按维护者决定暂缓验证（WebKit 引擎无头全量通过）；无账号/云/协作。所有不可用入口均禁用或隐藏，不显示假进度/假数据。运行时目录（`studio/projects/` 内容、`studio/cache/`、`studio/renders/`、`studio/snapshots/`、`studio/recovery/`、`studio/exports/`、`studio/dist/`）已加入 `.gitignore`，首次启动自动创建。
 
+### 工程修复与 Studio 能力补齐（2027-01）
+
+- **P0 工程修复**：恢复 `studio/server/process.ts`（进程执行、二进制输出、超时、AbortSignal、最大缓冲与进程组清理）；typecheck / ESLint / format / 单元测试全部通过；全新 checkout 下 `studio:web` 可启动。
+- **Stagger**：跨组任意节点多选、自定义拖拽/上下排序、应用前实时预览与取消恢复、冲突检测、单次 Undo/Redo。
+- **Motion Presets**：可编辑时长、延迟、起止值、缓动/贝塞尔与回弹量，支持实时预览和单次事务应用。
+- **参数绑定**：VideoSpec 可选 `bindings`（根参数 / 受限算术表达式），安全递归下降求值器（无 eval）、依赖图视图、循环/失效诊断、解除绑定与联动更新；trammel 工程内置 7 条绑定，一次根参数编辑联动 7 个关键帧并一次撤销。
+- **Scene retime**：`keep`（保持原时长，仅必要时增长）/ `sync`（场景时长 ±delta）/ `trim`（裁剪至最后有效动作）三种策略；同步处理 SVG 关键帧、联动事件、相机缩放与路径步长、字幕、音效、旁白、音乐与后续场景；同步维护绑定目标帧。
+- **音乐床策略**：`keep` / `follow` / `trim` / `fit` 与重音对齐报告（`analyzeMusicAccentAlignment`）。
+- **相机引导重烘焙**：`rebakeFollowGuide` 命令 + SVG Inspector 面板，按源节点当前求值位置逐帧重生成引导节点 x/y 轨道（受缩放视口钳制），一次 Undo 可回退。
+- **通用批量事务**：`batch` 命令原子执行跨元素/跨轨道/跨字段修改，失败整批回滚，成功一次 Undo/Redo。
+- **一键预览导出**：Render Center 一键生成独立预览工程（`studio/exports/previews/`）并排队渲染（指定时长、分辨率、静音、去字幕），不修改原项目；纯函数 `derivePreviewSpec`。
+- **内置音画验证报告**：`npm run av-report`、`POST /api/render/jobs/:id/verify` 与 Render Center 按钮；ffprobe 元数据、SHA-256、EBU R128 响度/真峰值、事件与解码 PCM 波形起点的偏差检测（异常定位）。
+- **兼容性**：旧 0.1/0.2/0.3 工程无需迁移；整数帧时间轴、确定性渲染、保存重载一致；中英文 UI 覆盖新面板。
+- **验证**：`npm run studio:capabilities`（真实 Chromium + 真实 Studio UI + 真实渲染队列 35 项，证据 `docs/studio/capabilities/`）；trammel-18s 参数联动/retime/引导重烘焙/预览导出/成片验证；完整回归记录见 `FINAL_ACCEPTANCE.md` 当前复验段。
+
 ## v0.2 新特性
 
 规划与验收清单见 [docs/v0.2-plan.md](./docs/v0.2-plan.md)。
@@ -166,7 +183,7 @@ schema 0.1 的文件不需要修改即可编译（编译器自动规范化到当
 
 | 文件 | 模板 | 画布 / 主题 | 时长 / 节拍 | 内容 | 验证与交付 |
 |---|---|---|---|---|---|
-| `examples/https-first-request-2026.json` | mechanism | 1080×1920 9:16 · clean-dark | 1058 帧 / 35s · 120 BPM · 2 场景 | 一次 HTTPS 请求的时序复盘 | `https-delivery/`（工程、provenance、事实核查） |
+| `examples/https-first-request-2026.json` | mechanism | 1080×1920 9:16 · clean-dark | 1050 帧 / 35s · 120 BPM · 2 场景 | 一次 HTTPS 请求的时序复盘 | `https-delivery/`（工程、provenance、事实核查） |
 | `examples/trammel-18s-2026.json` | mechanism | 1080×1920 9:16 · clean-light | **554 帧 / 18.47s** · 130 BPM · 40 拍 · 1 场景 | 阿基米德椭圆规：同一机构先画圆、再画椭圆 | `trammel-18s/`（几何 23、像素/音效 30、重定时 12、Studio E2E 65） |
 | `examples/trammel-preview.json` | mechanism | 1080×1920 9:16 · clean-light | 180 帧 / 6.000s · 静音 | 主片派生预览：微距 → 拉远 → 两滑块 / 连杆 → 圆轨迹 | 同一 Studio 队列导出；`trammel-18s/preview-6s.mp4` |
 
@@ -358,6 +375,9 @@ techshort-engine/
 - 重排是自动流式布局，不是人工精修；关键帧需要人工检查。
 - 真机验证：`npm run device:check`（contain/默认播放）与 `npm run device:cover`（点击播放器全屏控件，cover 铺满）已在 PHK110（Android 16，19.5:9）实测；BKL-AL20（Android 10，18:9）做了 contain 验证。`device:cover` 的全屏控件坐标按 ColorOS 16 推算，其他 ROM 可用 `--fullscreen-x/--fullscreen-y` 覆盖。尚未在抖音/视频号等第三方 App 内实际预览。
 - 只支持本地 CLI / Studio，不含数据库、账号、云渲染或发布。
+- **人工 1× 连续视听评审**：本仓库的无头自动化环境只能提供抽帧、SSIM、像素/波形探针、自动解码与内置 A/V 同步报告；人工连续观看与主观听审标记为 **BLOCKED**，可播放成片与待验收清单见 `FINAL_ACCEPTANCE.md` §0.4。
+- Chromium 161（Playwright 1260）对超大 textarea 的布局回归已通过 `formatJsonForEditor`（小对象/数组紧凑内联）与延迟渲染详情规避，CI 使用同一 Chromium 版本。
+
 - 修改 `output.fps` 会改变同一份帧数对应的真实秒数；需要保持秒数时应按比例重写场景帧数。
 
 验证与真实渲染记录见 [docs/verification.md](./docs/verification.md)。
@@ -384,6 +404,7 @@ techshort-engine/
 
 ## 参与贡献与变更记录
 
+- CI 工作流：`.github/workflows/ci.yml`（PR / push master / 手动：check Node 20/24、studio-smoke、studio-render、studio-editing、studio-release、studio-feature、studio-perf、studio-motion 三片矩阵、studio-capabilities）；`nightly.yml`（每日完整回归）；`release.yml`（tag / 手动完整回归 + 证据打包与 SHA256SUMS）。
 - 开发、测试、提交规范与浏览器 E2E 运行方式见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
 - 版本变更见 [CHANGELOG.md](./CHANGELOG.md)；后续计划见 [ROADMAP.md](./ROADMAP.md)。
 - 内容/设计/工程硬性规则见 [AGENTS.md](./AGENTS.md)。

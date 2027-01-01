@@ -1,0 +1,41 @@
+name: Release Verification
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  full-regression:
+    uses: ./.github/workflows/ci.yml
+
+  package-evidence:
+    needs: full-regression
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Download regression evidence
+        uses: actions/download-artifact@v4
+        with:
+          pattern: studio-*-evidence
+          path: release-evidence/artifacts
+          merge-multiple: true
+      - name: Package docs and evidence checksums
+        run: |
+          mkdir -p release-evidence/docs
+          cp FINAL_ACCEPTANCE.md STUDIO_3_0_ACCEPTANCE.md CHANGELOG.md README.md release-evidence/docs/
+          if [ -d docs/studio ]; then cp -r docs/studio release-evidence/docs/studio; fi
+          find release-evidence -type f -print0 | sort -z | xargs -0 sha256sum > release-evidence/SHA256SUMS.txt
+          cat release-evidence/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-evidence-${{ github.sha }}
+          path: release-evidence/
+          if-no-files-found: error

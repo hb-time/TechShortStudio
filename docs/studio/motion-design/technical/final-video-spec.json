@@ -1363,6 +1363,7 @@
               },
               "pathMotion": {
                 "nodeId": "hero-path",
+                "followMorph": false,
                 "orient": false,
                 "offset": 0
               },
@@ -2665,6 +2666,7 @@
               },
               "pathMotion": {
                 "nodeId": "hero-trail",
+                "followMorph": false,
                 "orient": true,
                 "offset": 0
               },

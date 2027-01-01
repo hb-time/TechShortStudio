@@ -319,3 +319,31 @@ export function compiledActionsOfScene(timeline: Timeline | null, sceneId: strin
   if (!timeline || !sceneId) return [];
   return timeline.actions.filter((entry) => entry.sceneId === sceneId);
 }
+
+/**
+ * Human-readable JSON with small objects/arrays kept inline. Huge VideoSpecs
+ * (e.g. thousands of SVG keyframes) stay editable in a single textarea without
+ * tens of thousands of lines, which also avoids pathological textarea layout
+ * cost in recent Chromium versions.
+ */
+export function formatJsonForEditor(value: unknown, maxInlineLength = 140): string {
+  const format = (current: unknown, indent: number): string => {
+    const compact = JSON.stringify(current);
+    if (compact === undefined) return "null";
+    if (current === null || typeof current !== "object") return compact;
+    if (compact.length <= maxInlineLength) return compact;
+    const pad = "  ".repeat(indent + 1);
+    const close = "  ".repeat(indent);
+    if (Array.isArray(current)) {
+      if (current.length === 0) return "[]";
+      const items = current
+        .map((item) => JSON.stringify(item) === undefined ? null : item)
+        .map((item) => pad + format(item, indent + 1));
+      return `[\n${items.join(",\n")}\n${close}]`;
+    }
+    const entries = Object.entries(current as Record<string, unknown>).filter(([, item]) => JSON.stringify(item) !== undefined);
+    if (entries.length === 0) return "{}";
+    return `{\n${entries.map(([key, item]) => `${pad}${JSON.stringify(key)}: ${format(item, indent + 1)}`).join(",\n")}\n${close}}`;
+  };
+  return format(value, 0);
+}

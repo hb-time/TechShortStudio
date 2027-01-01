@@ -1,7 +1,7 @@
 {
-  "ranAt": "2026-12-24T12:31:26.763Z",
+  "ranAt": "2027-01-01T20:04:18.437Z",
   "browser": "chromium",
-  "browserVersion": "121.0.6167.57",
+  "browserVersion": "161.0.8219.4",
   "allowedConsoleIssues": [],
   "checks": 129,
   "checkNames": [
@@ -87,9 +87,9 @@
     "second undo removes the whole duplicate transaction",
     "two elements selected for the playback edit",
     "timeline ruler visible",
-    "playback advances the shared playhead (30 → 43)",
+    "playback advances the shared playhead (30 → 41)",
     "the edit committed while playback was running",
-    "editing pauses playback at the committed frame (43)",
+    "editing pauses playback at the committed frame (42)",
     "play button returns to the play state after the edit pause",
     "undo restores rects after the playback edit",
     "Inspector lock button locks the title element",
@@ -187,8 +187,8 @@
   "still": {
     "path": "docs/studio/evidence-edit-still.png",
     "metadata": {
-      "file": "D:\\Project\\CodingMe\\techshort-engine\\out\\studio-edit-preview.png",
-      "bytes": 118738,
+      "file": "./out/studio-edit-preview.png",
+      "bytes": 122471,
       "width": 1080,
       "height": 1920,
       "fps": null,
@@ -205,8 +205,8 @@
   "clip": {
     "path": "docs/studio/evidence-edit-clip.mp4",
     "metadata": {
-      "file": "D:\\Project\\CodingMe\\techshort-engine\\out\\studio-edit-clip.mp4",
-      "bytes": 120687,
+      "file": "./out/studio-edit-clip.mp4",
+      "bytes": 117649,
       "width": 1080,
       "height": 1920,
       "fps": 30,

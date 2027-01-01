@@ -1,0 +1,39 @@
+name: Setup Studio
+description: Install Node, ffmpeg, npm dependencies and optionally pin Playwright Chromium for Studio tests.
+
+inputs:
+  node-version:
+    description: Node.js version
+    required: false
+    default: "24"
+  install-browser:
+    description: Install and pin Playwright Chromium
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+    - name: Install dependencies
+      shell: bash
+      run: npm ci
+    - name: Install ffmpeg
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-cjk
+    - name: Install Playwright Chromium
+      if: ${{ inputs.install-browser == 'true' }}
+      shell: bash
+      run: node node_modules/playwright-core/cli.js install --with-deps chromium
+    - name: Pin Chromium for Studio, CLI, preflight and E2E
+      if: ${{ inputs.install-browser == 'true' }}
+      shell: bash
+      run: |
+        CHROME="$(node -e 'console.log(require("playwright-core").chromium.executablePath())')"
+        echo "STUDIO_CHROMIUM_PATH=$CHROME" >> "$GITHUB_ENV"
+        echo "STUDIO_BROWSER_EXECUTABLE=$CHROME" >> "$GITHUB_ENV"
+        echo "STUDIO_E2E_BROWSER=chromium" >> "$GITHUB_ENV"
+        "$CHROME" --version

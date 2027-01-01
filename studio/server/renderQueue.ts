@@ -459,6 +459,18 @@ export class RenderQueue {
     return this.jobs.find((job) => job.id === id);
   }
 
+  /** Stored spec snapshot for a job (in-memory or persisted input). */
+  getStoredSpec(id: string): unknown | undefined {
+    const stored = this.stored.get(id);
+    if (stored) return stored.spec;
+    try {
+      const raw = JSON.parse(readFileSync(resolve(this.persistDir, "specs", `${id}.json`), "utf8")) as StoredJob;
+      return raw.spec;
+    } catch {
+      return undefined;
+    }
+  }
+
   /** Validates and enqueues a render. Rejects invalid spec/request immediately. */
   submit(rawSpec: unknown, request: RenderRequest, options: { assetVersion?: string } = {}): RenderJob {
     const parsed = VideoSpecSchema.safeParse(rawSpec);

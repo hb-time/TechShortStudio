@@ -1,0 +1,121 @@
+{
+  "ranAt": "2027-01-01T19:42:08.096Z",
+  "checks": [
+    "SVG node tree is visible for trammel-stage",
+    "stagger live preview banner is shown",
+    "cross-group stagger created 2 tracks",
+    "stagger targets span two different node groups",
+    "one undo removes the whole stagger",
+    "redo restores the whole stagger",
+    "second undo restores clean stagger state",
+    "preset live preview banner is shown",
+    "preset preview does not mutate the committed spec",
+    "parameterized preset created editable scaleX/scaleY tracks",
+    "preset honors delay/duration/from/to parameters",
+    "one undo removes the parameterized preset",
+    "root penX binding is listed",
+    "dependency edge penX → scaleX256 is displayed",
+    "unbind removes the binding row",
+    "undo restores the removed binding",
+    "binding target form is available",
+    "new root binding penZero was added through the UI",
+    "undo removes the added binding",
+    "sync retime shrinks trammel scene to 534 frames",
+    "follow music policy adjusts music duration to 534",
+    "retime moved ellipse-close SFX to f394",
+    "undo restores 554-frame scene",
+    "redo re-applies the sync retime",
+    "keep retime preserves 554-frame scene",
+    "rebake regenerated guide-d keys across cam-ellipse range",
+    "preview export queued a real render job",
+    "preview job completed (done)",
+    "preview output is 540×960",
+    "preview output has 270 frames (9s)",
+    "preview keeps AAC audio for sync verification",
+    "standalone preview project was written under studio/exports/previews",
+    "preview export did not mutate the original project",
+    "verification report shows all checks PASS",
+    "verification report includes real A/V sync events",
+    "API verification report is ok",
+    "A/V sync verified 3 events (max |offset| 0.45f)",
+    "no page errors ()"
+  ],
+  "previewJob": {
+    "id": "job_7bd41a71",
+    "outputPath": "out/previews/trammel-18s-2026-preview-2027-01-01T19-40-30-358Z.mp4",
+    "metadata": {
+      "file": "./out/previews/trammel-18s-2026-preview-2027-01-01T19-40-30-358Z.mp4",
+      "bytes": 947620,
+      "width": 540,
+      "height": 960,
+      "fps": 30,
+      "durationSec": 9,
+      "nbFrames": 270,
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "sampleRate": 48000,
+      "audioChannels": 2,
+      "loudness": {
+        "integrated": -15,
+        "truePeak": -3.4
+      },
+      "kind": "video"
+    }
+  },
+  "report": {
+    "ok": true,
+    "checks": [
+      {
+        "id": "probe",
+        "ok": true,
+        "detail": "2 streams"
+      },
+      {
+        "id": "video_codec",
+        "ok": true,
+        "detail": "h264 / yuv420p"
+      },
+      {
+        "id": "resolution",
+        "ok": true,
+        "detail": "540×960 expected 540×960"
+      },
+      {
+        "id": "fps",
+        "ok": true,
+        "detail": "30.000 expected 30"
+      },
+      {
+        "id": "frames",
+        "ok": true,
+        "detail": "270 frames expected 270"
+      },
+      {
+        "id": "duration",
+        "ok": true,
+        "detail": "9.000s expected 9.000s"
+      },
+      {
+        "id": "audio_stream",
+        "ok": true,
+        "detail": "aac 48000 Hz"
+      },
+      {
+        "id": "loudness",
+        "ok": true,
+        "detail": "-15.0 LUFS / -3.4 dBTP"
+      },
+      {
+        "id": "av_sync",
+        "ok": true,
+        "detail": "3 events, max |offset| 0.45f"
+      }
+    ],
+    "sha256": "7016a5bda11895b63ccc147908b093eac58f4dfc7776314fa7f29b7f43ffa644",
+    "loudness": {
+      "integrated": -15,
+      "truePeak": -3.4
+    }
+  },
+  "projectBindingCount": 7
+}

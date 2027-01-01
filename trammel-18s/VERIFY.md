@@ -96,6 +96,16 @@ npx tsx studio/e2e/trammelRender.e2e.ts      # real queue, final 554 f
 npx tsx studio/e2e/trammelDelivery.e2e.ts    # UI clamp edit + retime + record + retimed film
 ```
 
-`npx vitest run`: **43 files / 336 tests passed** (engine suite, unchanged by this film).
+`npx vitest run`: **45 files / 346 tests passed** (repository suite, 2027-01 re-verification).
 `npx tsc --noEmit`: clean.
 `npx tsx scripts/validate.ts`: 0 errors, 0 warnings on both specs.
+
+---
+
+## 2027-01-02 engineering-completion re-verification
+
+- **Parameter linkage (bindings)**: the project ships 7 bindings (`penX` root at pen-x f256; pen-x f276/f553 and ellipse scale-x/y f256/f553 derived as `1 ± penX / 250`). One Inspector edit of `penX` 125→100 updates all 7 keys; trail-end error stays 0.005–0.015 px; axes 150×350 (7:3). One Undo restores all keys, one Redo re-applies (Studio E2E 65 checks; `editing-evidence.json` `lockEdit.undoCount = 1`).
+- **Retime strategies**: f276–414 → f394 gives **554 f** with `durationMode=keep` (20 f tail), **534 f** with `sync` and **534 f** with `trim`; camera 138→118 f, finale at 394 f, `sfx-ellipse-close` 394 f, `sfx-final` 438 f, `cap-same` 312 f; music policies `keep/follow/trim/fit` covered by `tests/musicPolicy.test.ts`; binding target frames follow moved keys (pen-x f553→f533).
+- **Follow-guide rebake**: `rebakeFollowGuide` samples evaluated pen positions across `cam-ellipse` (f276–414) into guide-d x/y tracks; one Undo restores the authored keys (`tests/followGuide.test.ts`, `studio:capabilities`).
+- **Preview export**: real Studio queue render 540×960 / 9 s / 270 f with AAC audio and captions disabled, written as an independent project under `studio/exports/previews/`; original project unchanged (`docs/studio/capabilities/`).
+- **Built-in A/V report**: `npx tsx scripts/av-report.ts --file trammel-18s/retimed.mp4 --spec trammel-18s/retimed-project.json` → 9/9 checks PASS; 5 SFX events detected by waveform correlation, max |offset| **0.15 f**; loudness **−15.0 LUFS / −2.9 dBTP**; SHA-256 `285b2ec7bee91bce2efc7098c331781b77e8fdd0435dafc06810d8fd9586595d` (`retimed-verify-report.json`).

@@ -1,5 +1,11 @@
 # TechShort Studio｜稳定版发布就绪评审（P0/P1 维护闭环）
 
+> **2027-01-02 status note**: this file records a historical round and its
+> "GO" verdict was superseded by the independent audit in
+> [`FINAL_ACCEPTANCE.md`](../../FINAL_ACCEPTANCE.md). Current engineering and
+> release verification is recorded in `FINAL_ACCEPTANCE.md` §0.
+
+
 基线：`2e77086`（已推送的 SVG Motion 曲线/实时属性版本）。本文件只记录已实际执行的命令与输出；
 未执行或无法在本机验证的项目明确写 **PARTIAL / BLOCKED**，不把文档计划当成验收结果。
 

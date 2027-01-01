@@ -120,3 +120,21 @@ export interface RenderJob {
     kind: "video" | "still";
   };
 }
+
+export interface VideoVerificationCheck {
+  id: string;
+  ok: boolean;
+  detail: string;
+}
+
+export interface VideoVerificationReport {
+  generatedAt: string;
+  file: string;
+  bytes: number;
+  sha256: string;
+  ok: boolean;
+  timeline: { width: number; height: number; fps: number; durationInFrames: number; durationSec: number; audioEvents: number; syncEvents: number };
+  loudness: { integrated: number; truePeak: number } | null;
+  checks: VideoVerificationCheck[];
+  sync: { events: { id: string; kind: string; expectedFrame: number; detectedFrame: number | null; offsetFrames: number | null; ok: boolean }[]; anomalies: { id: string; expectedFrame: number; offsetFrames: number | null }[]; ok: boolean } | null;
+}

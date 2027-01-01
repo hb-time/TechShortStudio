@@ -55,10 +55,8 @@ const C = {
 const kfL = (frame: number, value: number | string) => keyframe(frame, value, EASE.linear);
 const kfT = (frame: number, value: number | string) => keyframe(frame, value, EASE.travel);
 const kfS = (frame: number, value: number | string) => keyframe(frame, value, EASE.settle);
-const kfP = (frame: number, value: number | string) => keyframe(frame, value, EASE.press);
 
 // ------------------------------------------------------------------ schedule
-const TITLE_IN = 58;
 const REVEAL = 69;
 const CIRCLE_END = 207;
 const SLIDE_START = 232;
@@ -113,7 +111,6 @@ function tAt(frame: number): number {
   return 0.75;
 }
 const THETA: number[] = Array.from({ length: FRAMES }, (_, f) => thetaAt(f));
-const T: number[] = Array.from({ length: FRAMES }, (_, f) => tAt(f));
 
 const posA = (deg: number) => ({ x: O.x + L * Math.cos(deg), y: O.y });
 const posB = (deg: number) => ({ x: O.x, y: O.y + L * Math.sin(deg) });
@@ -304,7 +301,6 @@ const tracks: SvgTrack[] = [];
 const addTrack = (id: string, targetId: string, property: SvgTrack["property"], list: SvgKeyframe[]) => {
   tracks.push(track(id, targetId, property, list));
 };
-const hasKey = (trackId: string, frame: number) => tracks.some((item) => item.id === trackId && item.keyframes.some((key) => key.frame === frame));
 
 nodes.push(rect("bg", 0, 0, W, H, { style: { fill: C.paper } }));
 const gridLines: SvgNode[] = [];
@@ -620,6 +616,15 @@ const spec = VideoSpecSchema.parse({
   narration: [],
   music: { assetId: "bgm-trammel", volume: 0.72, duckTo: 0.72 },
   captions: { enabled: true, position: "bottom", maxLines: 1, style: "plain" },
+  bindings: [
+    { id: "penX", label: "笔尖位置 penX", target: { kind: "svgKeyframe", sceneId: "trammel", elementId: "trammel-stage", trackId: "pen-x", frame: 256 }, enabled: true },
+    { id: "penX276", label: "penX @f276", target: { kind: "svgKeyframe", sceneId: "trammel", elementId: "trammel-stage", trackId: "pen-x", frame: 276 }, expression: "penX", enabled: true },
+    { id: "penX553", label: "penX @f553", target: { kind: "svgKeyframe", sceneId: "trammel", elementId: "trammel-stage", trackId: "pen-x", frame: 553 }, expression: "penX", enabled: true },
+    { id: "scaleX256", label: "椭圆 scaleX @f256", target: { kind: "svgKeyframe", sceneId: "trammel", elementId: "trammel-stage", trackId: "ellipse-scale-x", frame: 256 }, expression: "1 - penX / 250", enabled: true },
+    { id: "scaleX553", label: "椭圆 scaleX @f553", target: { kind: "svgKeyframe", sceneId: "trammel", elementId: "trammel-stage", trackId: "ellipse-scale-x", frame: 553 }, expression: "1 - penX / 250", enabled: true },
+    { id: "scaleY256", label: "椭圆 scaleY @f256", target: { kind: "svgKeyframe", sceneId: "trammel", elementId: "trammel-stage", trackId: "ellipse-scale-y", frame: 256 }, expression: "1 + penX / 250", enabled: true },
+    { id: "scaleY553", label: "椭圆 scaleY @f553", target: { kind: "svgKeyframe", sceneId: "trammel", elementId: "trammel-stage", trackId: "ellipse-scale-y", frame: 553 }, expression: "1 + penX / 250", enabled: true },
+  ],
   scenes: [
     {
       id: "trammel",
@@ -666,6 +671,7 @@ const preview = VideoSpecSchema.parse({
   targetDurationSec: previewDuration / FPS,
   assets: [],
   music: undefined,
+  bindings: [],
   captions: { enabled: false, position: "bottom", maxLines: 1, style: "plain" },
   scenes: [
     {

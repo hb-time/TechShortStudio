@@ -2295,6 +2295,7 @@
               },
               "pathMotion": {
                 "path": "M 360 520 C 540 486 700 466 900 420 C 1050 390 1140 360 1200 340 C 1290 300 1340 400 1380 526",
+                "followMorph": false,
                 "orient": false,
                 "offset": 0
               },

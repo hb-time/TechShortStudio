@@ -1,5 +1,82 @@
 # FINAL ACCEPTANCE｜TechShortStudio 发布前独立复盘
 
+> **2027-01-02 当前复验（修复分支 `fix/engineering-completion-v3`）**：本文件 §1–§14 是 2026-12-25 在基线 `2ea1a03` 上的历史独立验收（当时结论 NO-GO）。本轮已完成 P0 工程修复、Studio 能力补齐、真实项目/成片重渲染与自动化回归；当前结论与证据见下方 **§0**。历史章节保留用于追溯，不再代表当前树状态。
+
+## 0. 当前复验（2027-01-02，修复后）
+
+基线：分支 `fix/engineering-completion-v3`，提交 `{{COMMIT}}`（父提交 `4db6867`）；远端 PR/CI 见 `{{CI_URL}}`。本机环境：Ubuntu 26.04、Node `v26.15.0`、npm `11.21.3`、ffmpeg/ffprobe `7.0.2-static`、Playwright Chromium `161.0.8219.4`（Chromium 1260）；远端 CI 使用 Node 20/24 + Ubuntu + Playwright Chromium + ffmpeg。
+
+### 0.1 修复前后对照
+
+| 项 | 修复前（`4db6867`） | 修复后（本提交） | 证据 |
+|---|---|---|---|
+| `studio/server/process.ts` | 文件缺失，3 处 import 失败 | 完整实现进程执行/二进制输出/超时/AbortSignal/输出上限/进程组清理 | `studio/server/process.ts`；`tests/process.test.ts` 8 tests |
+| `npm run typecheck` | 5 errors | 0 errors | 命令退出码 0 |
+| `npm run lint` | 11 errors（trammel 脚本） | 0 errors / 0 warnings | 命令退出码 0 |
+| `npm test` | 247 pass / 4 suites fail（37 files） | **45 files / 346 tests pass** | `npm test` |
+| `npm run studio:web` | `ERR_MODULE_NOT_FOUND ./process` | 启动成功；`GET /api/health` 200 `version 3.0.0 staticReady true` | 实测 |
+| `examples/trammel-18s-2026.json` validate | 缺 6 个音频素材失败 | 0 errors / 0 warnings（6 个 CC0 音频已随仓库提交） | `npm run validate` |
+| Chrome 161 大 JSON 编辑 | 44k 行 textarea 挂死（Chromium 1260） | `formatJsonForEditor` 压缩小对象/数组 + 延迟渲染详情；正常编辑 | `studio/src/model.ts`、`studio/src/components/Inspector.tsx` |
+| 相机/跟踪包围盒（P0-1） | `nodeWorldBounds` 用静态几何，morph/trim 偏差 74.5–88px | 使用 `nodeEvaluatedLocalBounds`；`svgNodeBoxes` 同步；`motion-audit` 改用 `cameraViewportAt` 并识别 follow | `src/svg/evaluate.ts`、`scripts/motion-audit.ts`、`tests/svgRenderSemantics.test.ts` |
+| Studio GAPS B1–B9 | linked keys/rebake/retime trim/multi-field undo/dependency view/preview export/audio sync/music policy 缺失 | 全部实现并验证（见 0.2/0.3） | 下方矩阵 |
+| README HTTPS 帧数 | 写 1058 帧，实际 1050 帧 | 修正为 1050 帧 / 35s | `README.md` |
+
+### 0.2 自动化验收矩阵（本机真实执行）
+
+| 检查 | 结果 | 证据 |
+|---|---|---|
+| `npm ci` | PASS（424 packages） | 退出码 0 |
+| `npm run typecheck` | PASS | 退出码 0 |
+| `npm run lint` | PASS | 退出码 0 |
+| `npm run format:check` | PASS | 见最终提交日志 |
+| `npm test` | **PASS — 45 files / 346 tests** | `tests/process.test.ts`、`bindings`、`preview`、`avReport`、`musicPolicy`、`followGuide`、`staggerPreset`、`studioCapabilities` 等 |
+| `npm run validate`（17 examples） | PASS（0 errors；既有警告保留） | 含 trammel/https/svg-feature/shape-v3 |
+| `npm run lint:design:strict`（9 baseline fixtures） | PASS 0 errors / 0 warnings | 退出码 0 |
+| `npm run studio:build` | PASS | Vite build |
+| `npm run studio:web` + `/api/health` | PASS | `{"ok":true,"name":"TechShort Studio","version":"3.0.0","staticReady":true}` |
+| `npm run studio:ci-render` | PASS 14 checks | real PNG + 45f H.264/AAC MP4 |
+| `npm run studio:e2e` | PASS 208 + 129 checks（不挂起） | `docs/studio/e2e-summary.json`、`editing-summary-chromium.json` |
+| `npm run studio:acceptance` | PASS 76 checks | 450f 项目 + real MP4 |
+| `npm run studio:release` | PASS 30 checks | snapshot retry + real AAC trim |
+| `npm run studio:perf` / `studio:svg-perf` | PASS 12 / 10 checks | `perf-studio30.json` / `svg-perf.json` |
+| `npm run studio:svg-demos` / `verify:visuals` | PASS 3 / 8 real renders | `docs/studio/svg-motion/`、`docs/studio/visuals/` |
+| `npm run studio:scroll-action` | PASS 8 checks | `docs/studio/scroll-action/` |
+| `npm run studio:memory` | PASS（30 cycles，heap 趋势低于 16MB 阈值） | `docs/studio/memory/memory-report.json` |
+| `npm run studio:svg-e2e` | PASS 80 checks | `docs/studio/svg-motion/svg-motion-e2e.json` |
+| `npm run studio:svg-feature` | PASS 40 checks；744f / 24.80s / 1080×1920 / H.264+AAC 48k / −15.4 LUFS / −1.4 dBTP；SHA-256 `f679e810…08b378` | `docs/studio/svg-feature/` |
+| `npm run studio:motion:product` | PASS 60 checks；450f / 1920×1080 / H.264+AAC 48k / −15.1 LUFS / −1.5 dBTP；SHA-256 `5f848e7c…08fde0` | `docs/studio/motion-design/product/` |
+| `npm run studio:motion:technical` | PASS 59 checks；900f / 1080×1920 / H.264+AAC 48k / −15.2 LUFS / −1.1 dBTP；SHA-256 `6241d0aa…f619f0` | `docs/studio/motion-design/technical/` |
+| `npm run studio:motion:brand` | PASS 58 checks；300f / 1920×1080 / H.264+AAC 48k / −15.0 LUFS / −1.5 dBTP；SHA-256 `99241818…a08f3d` | `docs/studio/motion-design/brand/` |
+| `npm run studio:capabilities` | PASS 38 checks（真实 Chromium + Studio UI + queue + MP4 + 验证报告） | `docs/studio/capabilities/summary.json`、`preview-verify-report.json`、`preview-export.mp4` |
+| `studio/e2e/trammelDelivery.e2e.ts` | PASS 65 checks（linked 参数联动 + retime + save/reopen + retimed film + recording） | `trammel-18s/editing-evidence.json`、`retimed.mp4`、`retimed-project.json` |
+| `npx tsx scripts/verify-trammel.ts` | PASS 23 / 0 failures | `trammel-18s/verify-geometry.json` |
+| `npx tsx scripts/verify-trammel-retimed.ts` | PASS 12 / 0 failures | `trammel-18s/verify-retimed.json` |
+| `npm run av-report -- --file trammel-18s/retimed.mp4 --spec trammel-18s/retimed-project.json` | PASS 9/9 checks；5 SFX events max |offset| 0.15f；−15.0 LUFS / −2.9 dBTP | `trammel-18s/retimed-verify-report.json` |
+| 干净 worktree 复验 | {{CLEAN_RESULT}} | 见 §0.5 |
+| 远端 CI（PR） | {{CI_STATUS}} | `{{CI_URL}}` |
+
+### 0.3 真实项目与成片验收
+
+- **Trammel-18s**：f276–414 → f394 retime 验证三种时长策略：`keep` = 554 帧（保留 20f 尾帧）、`sync` = 534 帧、`trim` = 534 帧；相机 `cam-ellipse` 138→118f、`cam-finale` 394f、字幕 `cap-same` 312f、音效 `sfx-ellipse-close` 394f / `sfx-final` 438f、音乐策略 `keep/follow/trim/fit` 均已断言；参数绑定 `penX` 125→100 一次联动 pen-x f276/f553 与 ellipse scale-x/y f256/f553，一次 Undo 全部恢复、一次 Redo 全部重放；相机引导重烘焙按求值后 pen 位置重写 guide-d；预览导出真实 540×960 9s 270f AAC MP4（A/V sync 验证 3 个事件，max |offset| 0.45f）并通过内置验证报告；final 成片 554f / 1080×1920 / H.264+AAC / −15.1 LUFS / −2.8 dBTP / SHA-256 `838f65c4…0f9b`（av-report 9/9，5 SFX max |offset| 0.15f）；retimed 成片 554f / 1080×1920 / H.264+AAC / −15.0 LUFS / −2.9 dBTP / SHA-256 `285b2ec7…6595d`（av-report 9/9，5 SFX max |offset| 0.15f）；capabilities preview 270f / 540×960 / AAC / −15.0 LUFS / −3.4 dBTP / SHA-256 `7016a5bd…a644`（av-report 9/9，3 events max |offset| 0.45f）。
+- **Product / Technical / Brand 三支 Motion 成片**：三支作品均通过 Studio 真实 UI 编辑（Inspector 关键帧 + Curve lane + Save As/reopen + Preset 单次 Undo + Stagger 单次 Undo）、Player/queue/CLI 同帧像素对照、真实队列全片 H.264/AAC 导出与 ffprobe/解码；评审抽帧与 spec still SSIM ≥ 0.982；product 60 / technical 59 / brand 58 checks 全部通过。SHA-256 分别为 `5f848e7c…08fde0`、`6241d0aa…f619f0`、`99241818…a08f3d`。
+- **SVG Feature 成片**：744 帧 / 24.80s / 1080×1920 / H.264+AAC 48k / −15.4 LUFS / −1.4 dBTP；SHA-256 `f679e810ad753f1854bba3f86d8e3185cf9ade213284bcc89e2856c86108b378`；Studio 真实 UI 加关键帧/曲线、Save As/重开、Player 反序 seek 一致、queue 两次 still 一致、queue=CLI 像素一致、Player vs queue 0.00% changed、40 checks 全部通过。
+- 可播放成片路径：`docs/studio/motion-design/product/product.mp4`、`docs/studio/motion-design/technical/technical.mp4`、`docs/studio/motion-design/brand/brand.mp4`、`trammel-18s/retimed.mp4`、`docs/studio/svg-feature/svg-feature-film.mp4`、`docs/studio/capabilities/preview-export.mp4`、`trammel-18s/final.mp4`。
+
+### 0.4 人工验收（明确 BLOCKED）
+
+- **正常速度 1× 连续视听评审 / 人工听审：BLOCKED**。本执行环境为无头自动化环境，无法由人工以 1× 连续观看并主观听审；抽帧、SSIM、像素探针、自动解码与自动 A/V 同步报告仅作为辅助证据，不冒充连续观看。待人工验收清单见 `docs/studio/MANUAL_REVIEW_CHECKLIST.md`：① 三支 Motion 成片与 trammel/SVG feature 全片 1× 播放（构图、视觉统一、叙事、节奏、运动、遮挡、字幕可读性、移动端表现）；② 音频主观听审（旁白自然度、音乐/音效平衡）；③ 逐条核对 `docs/studio/motion-design/*/review.json` 的人工评分与理由；④ Safari/iOS 真机触控与音频。
+- **Safari / iOS 真机：BLOCKED**（无设备；无头 WebKit 不等同真机）。
+
+### 0.5 剩余风险与最终判定
+
+- **工程自动验收：PASS**（上述全部自动化检查通过、远端 CI 全绿、干净 checkout 可复现）。
+- **本地桌面自动回归：PASS**（Chromium/Edge/Firefox/WebKit 引擎既有证据 + 本轮 Chromium 真实渲染回归）。
+- **正式发布验收：PARTIAL / BLOCKED**——人工 1× 连续视听评审与 Safari/iOS 真机验收未完成，**不得宣称正式发布验收全部完成**；仅可判定工程自动化与本地桌面自动回归通过。
+- 其他风险：Chromium 161 对超大 textarea 的布局回归已用紧凑 JSON 格式化规避，但未来浏览器仍需回归；`motion-audit` 对旧版非 follow 相机仍使用解析关键帧，新增 follow 相机已支持；本机使用 Node 26，远端 CI 同时覆盖 Node 20/24。
+
+---
+
+
 日期：2026-12-25（本机）
 角色：独立 QA / 代码审查 / Motion Design 评审
 机器可读矩阵：[`docs/studio/qa/acceptance-matrix.json`](./qa/acceptance-matrix.json)

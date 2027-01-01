@@ -8,6 +8,7 @@ import { SVG_PROPERTIES } from "../../../src/schema/svg";
 import { basePose, trackValue } from "../../../src/svg/evaluate";
 import { pathEndpoints, reversePathData } from "../../../src/svg/pathEdit";
 import type { SceneSpec } from "../../../src/schema/scene";
+import type { Action } from "../../../src/schema/actions";
 
 function nodeById(nodes: SvgNode[], id: string | null): SvgNode | null {
   if (!id) return null;
@@ -17,6 +18,19 @@ function nodeById(nodes: SvgNode[], id: string | null): SvgNode | null {
     if (nested) return nested;
   }
   return null;
+}
+
+
+function collectNodeOptions(nodes: SvgNode[]): { id: string; type: string }[] {
+  const out: { id: string; type: string }[] = [];
+  const visit = (items: SvgNode[]) => {
+    for (const node of items) {
+      out.push({ id: node.id, type: node.type });
+      if (node.children.length > 0) visit(node.children);
+    }
+  };
+  visit(nodes);
+  return out;
 }
 
 function pathNodeOptions(nodes: SvgNode[], selfId: string): { value: string; label: string }[] {
@@ -68,6 +82,7 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
     timeline: state.timeline,
     expandedSvgNodes: state.expandedSvgNodes,
     selectedSvgKeys: state.selectedSvgKeys,
+    previewLabel: state.previewLabel,
   }));
   const lang = s.lang;
   const sceneRange = s.timeline?.scenes.find((item) => item.id === scene.id)?.range;
@@ -84,14 +99,100 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
   const [newProperty, setNewProperty] = useState<SvgProperty>("x");
   const [newValue, setNewValue] = useState("0");
   const [staggerProperty, setStaggerProperty] = useState<"opacity" | "x" | "y" | "scaleX" | "scaleY" | "rotation">("opacity");
-  const [staggerOrder, setStaggerOrder] = useState<"forward" | "reverse" | "center" | "outside">("forward");
+  const [staggerOrder, setStaggerOrder] = useState<"forward" | "reverse" | "center" | "outside" | "custom">("forward");
   const [staggerDuration, setStaggerDuration] = useState(18);
   const [staggerGap, setStaggerGap] = useState(4);
   const [staggerEasing, setStaggerEasing] = useState<"glide" | "snap" | "press" | "linear">("glide");
+  const [staggerStart, setStaggerStart] = useState<number | null>(null);
+  const [staggerCustomOrder, setStaggerCustomOrder] = useState<string[]>([]);
+  const [staggerDragId, setStaggerDragId] = useState<string | null>(null);
   const [retimeStart, setRetimeStart] = useState(283);
   const [retimeEnd, setRetimeEnd] = useState(401);
   const [retimeNewEnd, setRetimeNewEnd] = useState(381);
   const [retimeScope, setRetimeScope] = useState<"element" | "scene">("scene");
+  const [retimeDurationMode, setRetimeDurationMode] = useState<"keep" | "sync" | "trim">("keep");
+  const [retimeMusicPolicy, setRetimeMusicPolicy] = useState<"keep" | "follow" | "trim" | "fit">("keep");
+  const followActions = scene.actions.filter((action): action is Extract<Action, { kind: "camera" }> => action.kind === "camera" && Boolean(action.payload.follow));
+  const [rebakeActionId, setRebakeActionId] = useState("");
+  const [rebakeSourceNodeId, setRebakeSourceNodeId] = useState("pen");
+  const [rebakeOffsetX, setRebakeOffsetX] = useState(0);
+  const [rebakeOffsetY, setRebakeOffsetY] = useState(0);
+  useEffect(() => {
+    if (followActions.length === 0) return;
+    if (!followActions.some((action) => action.id === rebakeActionId)) setRebakeActionId(followActions[0]!.id);
+  }, [followActions, rebakeActionId]);
+  useEffect(() => {
+    if (selectedNodeId) setRebakeSourceNodeId(selectedNodeId);
+  }, [selectedNodeId]);
+
+  const selectedNodeIds = useMemo(() => {
+    const ids = s.selection.svgNodeIds ?? (selectedNodeId ? [selectedNodeId] : []);
+    return ids.filter((id) => Boolean(nodeById(element.nodes, id)));
+  }, [s.selection.svgNodeIds, selectedNodeId, element.nodes]);
+  const legacyStaggerGroup = selectedNode && selectedNode.type === "g" && selectedNode.children.length > 0 && selectedNodeIds.length <= 1 ? selectedNode : null;
+  const staggerTargets = useMemo(
+    () => (legacyStaggerGroup ? legacyStaggerGroup.children.map((child) => child.id) : selectedNodeIds),
+    [legacyStaggerGroup, selectedNodeIds],
+  );
+  useEffect(() => {
+    setStaggerCustomOrder((previous) => {
+      const kept = previous.filter((id) => staggerTargets.includes(id));
+      const added = staggerTargets.filter((id) => !kept.includes(id));
+      return [...kept, ...added];
+    });
+  }, [staggerTargets]);
+  const staggerConflicts = staggerTargets.filter((id) =>
+    element.tracks.some((track) => track.targetId === id && track.property === staggerProperty && track.stopIndex === undefined),
+  );
+  const staggerOptions = () => ({
+    property: staggerProperty,
+    order: staggerOrder,
+    durationFrames: staggerDuration,
+    staggerFrames: staggerGap,
+    easing: staggerEasing,
+    startFrame: staggerStart ?? localFrame,
+  });
+  const staggerOrderedTargets = () =>
+    staggerOrder === "custom" && staggerCustomOrder.length > 0
+      ? staggerCustomOrder.filter((id) => staggerTargets.includes(id))
+      : staggerTargets;
+  const moveCustomTarget = (id: string, direction: -1 | 1) => {
+    setStaggerCustomOrder((previous) => {
+      const list = [...previous];
+      const index = list.indexOf(id);
+      const nextIndex = index + direction;
+      if (index < 0 || nextIndex < 0 || nextIndex >= list.length) return list;
+      const [item] = list.splice(index, 1);
+      if (item) list.splice(nextIndex, 0, item);
+      return list;
+    });
+  };
+  const dropCustomTarget = (targetId: string) => {
+    if (!staggerDragId || staggerDragId === targetId) return;
+    setStaggerCustomOrder((previous) => {
+      const list = previous.filter((id) => id !== staggerDragId);
+      const at = list.indexOf(targetId);
+      if (at < 0) return previous;
+      list.splice(at, 0, staggerDragId);
+      return list;
+    });
+    setStaggerDragId(null);
+  };
+  // While a stagger preview is active, parameter/order edits refresh it live.
+  useEffect(() => {
+    if (s.previewLabel !== "stagger:live" && s.previewLabel?.startsWith("stagger:") !== true) return;
+    if (staggerTargets.length === 0 || staggerConflicts.length > 0) return;
+    const ordered = staggerOrder === "custom" ? staggerOrderedTargets() : staggerTargets;
+    store.previewStagger(ordered, {
+      property: staggerProperty,
+      order: staggerOrder,
+      durationFrames: staggerDuration,
+      staggerFrames: staggerGap,
+      easing: staggerEasing,
+      startFrame: staggerStart ?? localFrame,
+      idPrefix: legacyStaggerGroup?.id ?? "selection",
+    });
+  }, [staggerProperty, staggerOrder, staggerDuration, staggerGap, staggerEasing, staggerStart, staggerCustomOrder, s.previewLabel]);
 
   useEffect(() => {
     if (!selectedNode) return;
@@ -484,8 +585,11 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
           </button>
         </div>
       ) : null}
-      {selectedNode && selectedNode.type === "g" && selectedNode.children.length >= 2 ? (
+      {staggerTargets.length > 0 ? (
         <div className="field-grid svg-stagger" data-testid="svg-stagger">
+          <strong style={{ gridColumn: "1 / -1" }}>
+            {pick(lang, `Stagger（${staggerTargets.length} 个节点，支持跨组/多选）`, `Stagger (${staggerTargets.length} nodes, cross-group/multi-select)`)}
+          </strong>
           <SelectField
             label={pick(lang, "Stagger 属性", "Stagger property")}
             value={staggerProperty}
@@ -502,27 +606,29 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
           <SelectField
             label={pick(lang, "顺序", "Order")}
             value={staggerOrder}
+            testId="svg-stagger-order"
             options={[
               { value: "forward", label: pick(lang, "顺序", "forward") },
               { value: "reverse", label: pick(lang, "反向", "reverse") },
               { value: "center", label: pick(lang, "中心向外", "center out") },
               { value: "outside", label: pick(lang, "两端向内", "edges in") },
+              { value: "custom", label: pick(lang, "自定义拖拽顺序", "custom drag order") },
             ]}
-            onCommit={(value) => setStaggerOrder(value as "forward" | "reverse" | "center" | "outside")}
+            onCommit={(value) => setStaggerOrder(value as "forward" | "reverse" | "center" | "outside" | "custom")}
           />
           <NumberField
             label={pick(lang, "时长", "Duration")}
             value={staggerDuration}
-            min={4}
-            max={90}
-            onCommit={(value) => setStaggerDuration(value)}
+            min={1}
+            max={180}
+            onCommit={(value) => setStaggerDuration(Math.round(value))}
           />
           <NumberField
             label={pick(lang, "间隔", "Gap")}
             value={staggerGap}
             min={0}
-            max={30}
-            onCommit={(value) => setStaggerGap(value)}
+            max={60}
+            onCommit={(value) => setStaggerGap(Math.round(value))}
           />
           <SelectField
             label={pick(lang, "缓动", "Easing")}
@@ -535,24 +641,77 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
             ]}
             onCommit={(value) => setStaggerEasing(value as "glide" | "snap" | "press" | "linear")}
           />
+          <NumberField
+            label={pick(lang, "起始帧", "Start frame")}
+            value={staggerStart ?? localFrame}
+            min={0}
+            max={scene.durationFrames - 1}
+            onCommit={(value) => setStaggerStart(Math.round(value))}
+          />
+          {staggerOrder === "custom" ? (
+            <div style={{ gridColumn: "1 / -1" }} data-testid="svg-stagger-custom-order">
+              <div className="muted">{pick(lang, "拖拽或上下移动节点，决定先后顺序：", "Drag or move nodes to set the custom order:")}</div>
+              {staggerOrderedTargets().map((id, index) => (
+                <div
+                  key={id}
+                  className="row gap"
+                  draggable
+                  data-testid={`stagger-order-item-${id}`}
+                  onDragStart={() => setStaggerDragId(id)}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={() => dropCustomTarget(id)}
+                  style={{ padding: "2px 0", cursor: "grab" }}
+                >
+                  <span className="mono">{index + 1}. {id}</span>
+                  <button type="button" className="btn btn-tiny" onClick={() => moveCustomTarget(id, -1)} title={pick(lang, "上移", "Move up")}>↑</button>
+                  <button type="button" className="btn btn-tiny" onClick={() => moveCustomTarget(id, 1)} title={pick(lang, "下移", "Move down")}>↓</button>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {staggerConflicts.length > 0 ? (
+            <span className="hint-text" style={{ gridColumn: "1 / -1" }} data-testid="svg-stagger-conflict">
+              {pick(lang, `冲突：${staggerConflicts.join(", ")} 已有 ${staggerProperty} 轨道，需先移除或换属性。`, `Conflict: ${staggerConflicts.join(", ")} already animate ${staggerProperty}.`)}
+            </span>
+          ) : null}
           <button
             type="button"
-            className="btn btn-tiny btn-primary"
-            data-testid="svg-apply-stagger"
-            onClick={() =>
-              store.applyStagger(selectedNode.id, {
+            className="btn btn-tiny"
+            data-testid="svg-preview-stagger"
+            disabled={staggerConflicts.length > 0}
+            onClick={() => {
+              const ordered = staggerOrder === "custom" ? staggerOrderedTargets() : staggerTargets;
+              store.previewStagger(ordered, {
                 property: staggerProperty,
                 order: staggerOrder,
                 durationFrames: staggerDuration,
                 staggerFrames: staggerGap,
                 easing: staggerEasing,
-              })
-            }
+                startFrame: staggerStart ?? localFrame,
+                idPrefix: legacyStaggerGroup?.id ?? "selection",
+              });
+            }}
           >
-            ✦ {pick(lang, `应用 stagger（${selectedNode.children.length} 子节点）`, `Apply stagger (${selectedNode.children.length} children)`)}
+            👁 {pick(lang, "实时预览", "Live preview")}
           </button>
-          <span className="hint-text">
-            {pick(lang, "生成可编辑关键帧，一次撤销整组回退。", "Emits editable keys; one undo reverts the whole group.")}
+          <button
+            type="button"
+            className="btn btn-tiny btn-primary"
+            data-testid="svg-apply-stagger"
+            disabled={staggerConflicts.length > 0}
+            onClick={() => {
+              if (legacyStaggerGroup && staggerOrder !== "custom") {
+                store.applyStagger(legacyStaggerGroup.id, staggerOptions());
+              } else {
+                const ordered = staggerOrder === "custom" ? staggerOrderedTargets() : staggerTargets;
+                store.applyStagger(ordered, staggerOptions());
+              }
+            }}
+          >
+            ✦ {pick(lang, `应用 stagger（${staggerTargets.length} 节点）`, `Apply stagger (${staggerTargets.length} nodes)`)}
+          </button>
+          <span className="hint-text" style={{ gridColumn: "1 / -1" }}>
+            {pick(lang, "生成可编辑关键帧，一次撤销整组回退；预览可随时取消，不污染工程。", "Emits editable keys; one undo reverts the whole group. Preview is non-destructive and cancellable.")}
           </span>
         </div>
       ) : null}
@@ -610,6 +769,33 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
               <option value="element">{pick(lang, "仅此 SVG 元素（其它轨道不动）", "This SVG element only (other tracks untouched)")}</option>
             </select>
           </label>
+          <label className="field-label" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {pick(lang, "场景时长策略", "Duration mode")}
+            <select
+              className="input"
+              data-testid="svg-retime-duration-mode"
+              value={retimeDurationMode}
+              onChange={(event) => setRetimeDurationMode(event.target.value as "keep" | "sync" | "trim")}
+            >
+              <option value="keep">{pick(lang, "保持原时长（内容超出时增长）", "Keep original duration (grow if needed)")}</option>
+              <option value="sync">{pick(lang, "同步调整场景时长（±delta）", "Sync scene duration (±delta)")}</option>
+              <option value="trim">{pick(lang, "裁剪至最后有效动作", "Trim to last effective frame")}</option>
+            </select>
+          </label>
+          <label className="field-label" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {pick(lang, "音乐床策略", "Music bed policy")}
+            <select
+              className="input"
+              data-testid="svg-retime-music-policy"
+              value={retimeMusicPolicy}
+              onChange={(event) => setRetimeMusicPolicy(event.target.value as "keep" | "follow" | "trim" | "fit")}
+            >
+              <option value="keep">{pick(lang, "保持原位", "Keep in place")}</option>
+              <option value="follow">{pick(lang, "随场景移动", "Follow scene")}</option>
+              <option value="trim">{pick(lang, "裁剪到片尾", "Trim to end")}</option>
+              <option value="fit">{pick(lang, "适配新时长", "Fit duration")}</option>
+            </select>
+          </label>
           <button
             type="button"
             className="btn btn-tiny btn-primary"
@@ -623,6 +809,8 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
                 endFrame: retimeEnd,
                 newEndFrame: retimeNewEnd,
                 scope: retimeScope,
+                durationMode: retimeDurationMode,
+                musicPolicy: retimeMusicPolicy,
               })
             }
           >
@@ -633,6 +821,54 @@ export function SvgInspector({ element, scene }: { element: SvgElement; scene: S
           {pick(lang, "整场景：段内关键帧压缩，段后所有 SVG 元素的关键帧、联动事件、相机变焦点、音频与字幕一起平移；仅此元素：只动这个 SVG，其它轨道原样保留。一次撤销整组回退。", "Scene: warps the segment and shifts every SVG element, linked event, camera zoom point, audio and caption action. Element: only this SVG moves; other tracks are left untouched. One undo reverts the whole edit.")}
         </span>
       </div>
+
+      {followActions.length > 0 ? (
+        <div className="svg-link-box" data-testid="svg-rebake-guide">
+          <strong>{pick(lang, "相机跟随引导关键帧重生成", "Rebake follow-camera guide keyframes")}</strong>
+          <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap", padding: "6px 0" }}>
+            <label className="field-label" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              {pick(lang, "跟随相机动作", "Follow camera action")}
+              <select className="input" data-testid="svg-rebake-action" value={rebakeActionId} onChange={(event) => setRebakeActionId(event.target.value)}>
+                {followActions.map((action) => (
+                  <option key={action.id} value={action.id}>{action.id} → {action.payload.follow?.nodeId}</option>
+                ))}
+              </select>
+            </label>
+            <label className="field-label" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              {pick(lang, "采样源节点", "Source node")}
+              <select className="input" data-testid="svg-rebake-source" value={rebakeSourceNodeId} onChange={(event) => setRebakeSourceNodeId(event.target.value)}>
+                {collectNodeOptions(element.nodes).map((node) => (
+                  <option key={node.id} value={node.id}>{node.id} ({node.type})</option>
+                ))}
+              </select>
+            </label>
+            <NumberField label="offsetX" value={rebakeOffsetX} step={1} onCommit={setRebakeOffsetX} />
+            <NumberField label="offsetY" value={rebakeOffsetY} step={1} onCommit={setRebakeOffsetY} />
+            <button
+              type="button"
+              className="btn btn-tiny btn-primary"
+              data-testid="svg-rebake-apply"
+              disabled={!rebakeActionId || !rebakeSourceNodeId}
+              onClick={() =>
+                store.executeCommand({
+                  type: "rebakeFollowGuide",
+                  sceneId: scene.id,
+                  elementId: element.id,
+                  actionId: rebakeActionId,
+                  sourceNodeId: rebakeSourceNodeId,
+                  offsetX: rebakeOffsetX,
+                  offsetY: rebakeOffsetY,
+                })
+              }
+            >
+              {pick(lang, "重生成引导关键帧", "Rebake guide keys")}
+            </button>
+          </div>
+          <span className="hint-text">
+            {pick(lang, "按源节点当前求值位置逐帧重算引导节点 x/y 轨道（受缩放视口钳制），一次撤销可回退；用于修改笔尖/参数后重新跟随。", "Re-samples the source node's evaluated position per frame into the guide node x/y tracks (clamped by zoom), one undo reverts.")}
+          </span>
+        </div>
+      ) : null}
 
       {selectedTrack ? (
         <div className="svg-keyframe-editor">

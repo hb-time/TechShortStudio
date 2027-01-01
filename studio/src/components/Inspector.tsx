@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "../api";
-import { actionHasDuration, actionLabel, actionTargetId, TEMPLATES } from "../model";
+import { actionHasDuration, actionLabel, actionTargetId, formatJsonForEditor, TEMPLATES } from "../model";
 import { pick } from "../i18n";
 import { THEME_IDS, type BezierPoints, type ThemeId } from "../../../src/schema/common";
 import { useStudioSelector, useStudioStore } from "../useStudio";
@@ -11,6 +11,8 @@ import type { Diagnostic } from "../../../src/schema/diagnostics";
 import type { RightTab } from "../store";
 import { toSrt } from "../../../src/prepare/srt";
 import { easeBezier } from "../../../src/compiler/bezier";
+import { bindingGraph } from "../../../src/compiler/bindings";
+import type { ParameterBinding } from "../../../src/schema/bindings";
 import { CheckboxField, Field, JsonField, NumberField, SelectField, TextField } from "./fields";
 import { SvgInspector } from "./SvgInspector";
 
@@ -85,6 +87,7 @@ export function Inspector() {
   const tabs: { id: RightTab; zh: string; en: string }[] = [
     { id: "props", zh: "属性", en: "Props" },
     { id: "json", zh: "JSON", en: "JSON" },
+    { id: "bindings", zh: "绑定", en: "Bindings" },
     { id: "diagnostics", zh: "诊断", en: "Diagnostics" },
   ];
   const diagnosticCount =
@@ -113,6 +116,8 @@ export function Inspector() {
           <PropsTab />
         ) : s.rightTab === "json" ? (
           <JsonTab />
+        ) : s.rightTab === "bindings" ? (
+          <BindingsTab />
         ) : (
           <DiagnosticsTab />
         )}
@@ -1365,6 +1370,16 @@ function ElementFields({
   }
 }
 
+function LazyDetails({ summary, render }: { summary: ReactNode; render: () => ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details open={open} onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}>
+      <summary>{summary}</summary>
+      {open ? render() : null}
+    </details>
+  );
+}
+
 function JsonTab() {
   const store = useStudioStore();
   const s = useStudioSelector((state) => ({
@@ -1376,10 +1391,10 @@ function JsonTab() {
     compileDiagnostics: state.compileDiagnostics,
   }));
   const lang = s.lang;
-  const [draft, setDraft] = useState(s.spec ? JSON.stringify(s.spec, null, 2) : "");
+  const [draft, setDraft] = useState(s.spec ? formatJsonForEditor(s.spec) : "");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const serialized = useMemo(() => (s.spec ? JSON.stringify(s.spec, null, 2) : ""), [s.spec]);
+  const serialized = useMemo(() => (s.spec ? formatJsonForEditor(s.spec) : ""), [s.spec]);
   useEffect(() => {
     setDraft(serialized);
     setError(null);
@@ -1414,7 +1429,7 @@ function JsonTab() {
             disabled={!dirty}
             onClick={() => {
               try {
-                setDraft(JSON.stringify(JSON.parse(draft) as unknown, null, 2));
+                setDraft(formatJsonForEditor(JSON.parse(draft) as unknown));
                 setError(null);
               } catch (e) {
                 setError(`JSON 解析失败: ${(e as Error).message}`);
@@ -1486,19 +1501,247 @@ function JsonTab() {
           {pick(lang, "导出 SRT", "Export SRT")}
         </button>
       </div>
-      <details>
-        <summary>{pick(lang, "inputProps 导出（Player / CLI 渲染入参）", "inputProps export")}</summary>
-        <pre className="code-block scroll">{JSON.stringify({ spec: s.spec }, null, 2)}</pre>
-        <button type="button" className="btn btn-small" onClick={() => void copy(JSON.stringify({ spec: s.spec }), "inputProps")}>{pick(lang, "复制 inputProps", "Copy inputProps")}</button>
-      </details>
-      <details>
-        <summary>{pick(lang, "只读编译结果 Timeline", "Compiled Timeline (read-only)")}</summary>
-        {s.timeline ? (
-          <pre className="code-block scroll">{JSON.stringify(s.timeline, null, 2)}</pre>
-        ) : (
-          <div className="muted">{pick(lang, "当前无法编译。", "Not compiling.")}</div>
+      <LazyDetails
+        summary={pick(lang, "inputProps 导出（Player / CLI 渲染入参）", "inputProps export")}
+        render={() => (
+          <>
+            <pre className="code-block scroll">{formatJsonForEditor({ spec: s.spec })}</pre>
+            <button type="button" className="btn btn-small" onClick={() => void copy(JSON.stringify({ spec: s.spec }), "inputProps")}>{pick(lang, "复制 inputProps", "Copy inputProps")}</button>
+          </>
         )}
-      </details>
+      />
+      <LazyDetails
+        summary={pick(lang, "只读编译结果 Timeline", "Compiled Timeline (read-only)")}
+        render={() =>
+          s.timeline ? (
+            <pre className="code-block scroll">{formatJsonForEditor(s.timeline)}</pre>
+          ) : (
+            <div className="muted">{pick(lang, "当前无法编译。", "Not compiling.")}</div>
+          )
+        }
+      />
+    </div>
+  );
+}
+
+function BindingRow({
+  binding,
+  targetText,
+  value,
+  deps,
+  dependents,
+  lang,
+}: {
+  binding: ParameterBinding;
+  targetText: string;
+  value: number | null | undefined;
+  deps: string[];
+  dependents: string[];
+  lang: "zh" | "en";
+}) {
+  const store = useStudioStore();
+  const [draft, setDraft] = useState(binding.expression ?? "");
+  useEffect(() => {
+    setDraft(binding.expression ?? "");
+  }, [binding.expression]);
+  const commit = () => {
+    const value = draft.trim();
+    const next = value ? value : undefined;
+    if ((binding.expression ?? undefined) === next) return;
+    store.setBinding({ ...binding, ...(next ? { expression: next } : { expression: undefined }) });
+  };
+  return (
+    <div className="panel-block" data-testid={`binding-row-${binding.id}`} style={{ padding: 8 }}>
+      <div className="row gap wrap">
+        <strong className="mono">{binding.id}</strong>
+        <span className="muted">{targetText}</span>
+        <span className="tag">= {value ?? "?"}</span>
+      </div>
+      <div className="row gap wrap">
+        <input
+          className="input mono"
+          data-testid={`binding-expr-${binding.id}`}
+          placeholder={pick(lang, "表达式（留空=根参数）", "Expression (empty = root parameter)")}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+          }}
+        />
+        <button type="button" className="btn btn-tiny" onClick={() => store.setBinding({ ...binding, enabled: binding.enabled === false })}>
+          {binding.enabled === false ? pick(lang, "启用", "Enable") : pick(lang, "禁用", "Disable")}
+        </button>
+        <button type="button" className="btn btn-tiny btn-danger" data-testid={`binding-remove-${binding.id}`} onClick={() => store.removeBinding(binding.id)}>
+          {pick(lang, "解除绑定", "Unbind")}
+        </button>
+      </div>
+      <div className="muted mono" style={{ fontSize: 12 }}>
+        {deps.length > 0 ? `← ${deps.join(", ")}` : pick(lang, "根参数（无依赖）", "root (no dependencies)")}
+        {dependents.length > 0 ? ` → ${dependents.join(", ")}` : ""}
+      </div>
+    </div>
+  );
+}
+
+function BindingsTab() {
+  const store = useStudioStore();
+  const lang = useStudioSelector((state) => state.lang);
+  const spec = useStudioSelector((state) => state.spec);
+  const selection = useStudioSelector((state) => state.selection);
+  const [bindingId, setBindingId] = useState("");
+  const [targetKind, setTargetKind] = useState<"svgKeyframe" | "svgNodeProperty" | "elementRect">("svgKeyframe");
+  const [sceneId, setSceneId] = useState(selection.sceneId ?? "");
+  const [elementId, setElementId] = useState(selection.elementId ?? "");
+  const [trackId, setTrackId] = useState("");
+  const [frame, setFrame] = useState(0);
+  const [nodeId, setNodeId] = useState(selection.svgNodeId ?? "");
+  const [nodeProperty, setNodeProperty] = useState<"x" | "y" | "scaleX" | "scaleY" | "rotation" | "anchorX" | "anchorY">("x");
+  const [rectProperty, setRectProperty] = useState<"x" | "y" | "w" | "h">("x");
+  const [expression, setExpression] = useState("");
+  useEffect(() => {
+    if (selection.sceneId) setSceneId(selection.sceneId);
+    if (selection.elementId) setElementId(selection.elementId);
+    if (selection.svgNodeId) setNodeId(selection.svgNodeId);
+  }, [selection.sceneId, selection.elementId, selection.svgNodeId]);
+  if (!spec) return null;
+  const graph = bindingGraph(spec);
+  const bindings = spec.bindings ?? [];
+  const addBinding = () => {
+    const id = bindingId.trim();
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(id)) {
+      store.toast("warn", pick(lang, "绑定 id 需以字母/下划线开头，仅含字母数字下划线（表达式变量名）。", "Binding id must be an identifier (letters/digits/underscore)."));
+      return;
+    }
+    const target: ParameterBinding["target"] =
+      targetKind === "svgKeyframe"
+        ? { kind: "svgKeyframe", sceneId: sceneId.trim(), elementId: elementId.trim(), trackId: trackId.trim(), frame: Math.max(0, Math.round(frame)) }
+        : targetKind === "svgNodeProperty"
+          ? { kind: "svgNodeProperty", sceneId: sceneId.trim(), elementId: elementId.trim(), nodeId: nodeId.trim(), property: nodeProperty }
+          : { kind: "elementRect", sceneId: sceneId.trim(), elementId: elementId.trim(), property: rectProperty };
+    const binding: ParameterBinding = {
+      id,
+      label: id,
+      target,
+      ...(expression.trim() ? { expression: expression.trim() } : {}),
+      enabled: true,
+    };
+    if (store.setBinding(binding)) {
+      setBindingId("");
+      setExpression("");
+    }
+  };
+  const targetText = (binding: ParameterBinding): string => {
+    const t = binding.target;
+    if (t.kind === "svgKeyframe") return `${t.sceneId}/${t.elementId}/${t.trackId}@f${t.frame}`;
+    if (t.kind === "svgNodeProperty") return `${t.sceneId}/${t.elementId}/${t.nodeId}.${t.property}`;
+    return `${t.sceneId}/${t.elementId}.rect.${t.property}`;
+  };
+  return (
+    <div className="stack" data-testid="bindings-panel">
+      <div className="section-title">{pick(lang, "数值参数绑定与依赖视图", "Numeric parameter bindings & dependency view")}</div>
+      <p className="hint-text">
+        {pick(lang, "根绑定（表达式留空）暴露目标当前值；派生绑定用受限算术表达式引用其它绑定 id，例如 1 - penX / 250。支持 + - * / % ^、比较、三元、min/max/clamp/round/sin/cos。", "Root bindings (empty expression) expose the target value; derived bindings use restricted arithmetic over other binding ids, e.g. 1 - penX / 250.")}
+      </p>
+      {graph.diagnostics.length > 0 ? (
+        <div className="error-box" data-testid="binding-diagnostics">
+          {graph.diagnostics.map((item, index) => (
+            <div key={`${item.code}-${index}`}><strong>{item.code}</strong> · {item.message}</div>
+          ))}
+        </div>
+      ) : null}
+      {bindings.length === 0 ? <div className="empty">{pick(lang, "还没有参数绑定。", "No parameter bindings yet.")}</div> : null}
+      {bindings.map((binding) => {
+        const node = graph.nodes.find((item) => item.id === binding.id);
+        const deps = graph.edges.filter((edge) => edge.to === binding.id).map((edge) => edge.from);
+        const dependents = graph.edges.filter((edge) => edge.from === binding.id).map((edge) => edge.to);
+        return (
+          <BindingRow
+            key={binding.id}
+            binding={binding}
+            targetText={targetText(binding)}
+            value={node?.value}
+            deps={deps}
+            dependents={dependents}
+            lang={lang}
+          />
+        );
+      })}
+      {graph.edges.length > 0 ? (
+        <div className="panel-block" data-testid="binding-graph" style={{ padding: 8 }}>
+          <strong>{pick(lang, "依赖边", "Dependency edges")}</strong>
+          <ul>
+            {graph.edges.map((edge, index) => (
+              <li key={`${edge.from}-${edge.to}-${index}`} className="mono">{edge.from} → {edge.to}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <div className="divider" />
+      <div className="section-title">{pick(lang, "新增绑定", "Add binding")}</div>
+      <div className="field-grid">
+        <label className="field">
+          <span className="field-label">{pick(lang, "绑定 id", "Binding id")}</span>
+          <input className="input mono" data-testid="binding-new-id" value={bindingId} onChange={(e) => setBindingId(e.target.value)} placeholder="penX" />
+        </label>
+        <label className="field">
+          <span className="field-label">{pick(lang, "目标类型", "Target kind")}</span>
+          <select className="input select" data-testid="binding-new-kind" value={targetKind} onChange={(e) => setTargetKind(e.target.value as typeof targetKind)}>
+            <option value="svgKeyframe">svgKeyframe</option>
+            <option value="svgNodeProperty">svgNodeProperty</option>
+            <option value="elementRect">elementRect</option>
+          </select>
+        </label>
+        <label className="field">
+          <span className="field-label">sceneId</span>
+          <input className="input mono" value={sceneId} onChange={(e) => setSceneId(e.target.value)} />
+        </label>
+        <label className="field">
+          <span className="field-label">elementId</span>
+          <input className="input mono" value={elementId} onChange={(e) => setElementId(e.target.value)} />
+        </label>
+        {targetKind === "svgKeyframe" ? (
+          <>
+            <label className="field">
+              <span className="field-label">trackId</span>
+              <input className="input mono" data-testid="binding-new-track" value={trackId} onChange={(e) => setTrackId(e.target.value)} />
+            </label>
+            <label className="field">
+              <span className="field-label">frame</span>
+              <input className="input" type="number" min={0} value={frame} onChange={(e) => setFrame(Math.max(0, Number(e.target.value) || 0))} />
+            </label>
+          </>
+        ) : null}
+        {targetKind === "svgNodeProperty" ? (
+          <>
+            <label className="field">
+              <span className="field-label">nodeId</span>
+              <input className="input mono" value={nodeId} onChange={(e) => setNodeId(e.target.value)} />
+            </label>
+            <label className="field">
+              <span className="field-label">property</span>
+              <select className="input select" value={nodeProperty} onChange={(e) => setNodeProperty(e.target.value as typeof nodeProperty)}>
+                {["x", "y", "scaleX", "scaleY", "rotation", "anchorX", "anchorY"].map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </label>
+          </>
+        ) : null}
+        {targetKind === "elementRect" ? (
+          <label className="field">
+            <span className="field-label">rect property</span>
+            <select className="input select" value={rectProperty} onChange={(e) => setRectProperty(e.target.value as typeof rectProperty)}>
+              {["x", "y", "w", "h"].map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </label>
+        ) : null}
+      </div>
+      <label className="field">
+        <span className="field-label">{pick(lang, "表达式（留空 = 根参数）", "Expression (empty = root parameter)")}</span>
+        <input className="input mono" data-testid="binding-new-expression" value={expression} onChange={(e) => setExpression(e.target.value)} placeholder="1 - penX / 250" />
+      </label>
+      <button type="button" className="btn btn-small btn-primary" data-testid="binding-add" onClick={addBinding}>
+        ＋ {pick(lang, "添加绑定", "Add binding")}
+      </button>
     </div>
   );
 }

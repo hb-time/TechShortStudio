@@ -37,7 +37,7 @@ Studio: copy `project.json` to `studio/projects/` and open the project card, or 
 - Frame-by-frame evaluator: rod endpoints equal A/B (0.0068 px), rails 0.0000, pen 0.0038, trail end 0.034 px on the 1080 canvas; closures at f207 / f414; 3:1 axes.
 - Encoded MP4 pixels: orange at the pen on 11 frames; drawn/undrawn boundary 0 px beyond; 8/8 and 7/8 rim probes at the closures; 375 px probes.
 - Audio: all five SFX at **+0.16 f** against the MP4 (high-pass envelope, corr 0.96–0.997).
-- Studio E2E: real clamp edit (t 0.75→0.70; seven fields) verified at 0.005–0.015 px and 7:3 axes; scene retime −20 f with camera/SFX/caption follow; 7 Undos/Redos; save/reopen; forward play + reverse seek (Δ0); queue stills and the retimed film; screen recording.
-- `npx vitest run`: 336 tests in 43 files pass; `npx tsc --noEmit` clean; `validate.ts` 0 errors/0 warnings on both specs.
+- Studio E2E: real linked clamp edit (t 0.75→0.70 via root `penX` binding, 7 keyframes updated in one transaction, 0.005–0.015 px trail end, 7:3 axes); one linked Undo/Redo; scene retime −20 f with camera/SFX/caption follow; save/reopen; forward play + reverse seek; queue stills and the retimed film; screen recording (65 checks).
+- Repository-wide `npm test`: 45 files / 346 tests pass; `npx tsc --noEmit` clean; `validate.ts` 0 errors/0 warnings on both specs.
 
 See `VERIFY.md` for numbers, `GAPS.md` for design decisions and Studio gaps, `STORYBOARD.md` for beats/shots/keyframes, `LICENSES.md` for assets.

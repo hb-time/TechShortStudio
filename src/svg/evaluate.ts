@@ -566,7 +566,10 @@ export function nodeWorldBounds(
 ): { x: number; y: number; w: number; h: number } | null {
   const found = evaluateSingleNode(element, nodeId, frame);
   if (!found) return null;
-  const local = nodeLocalBounds(found.node);
+  // Use the evaluated (morph/trim/parent-pose aware) local box; the static
+  // geometry box caused camera tracking and hit-testing to drift on animated
+  // nodes.
+  const local = nodeEvaluatedLocalBounds(element, found.node, frame);
   const corners = [
     { x: local.x, y: local.y },
     { x: local.x + local.w, y: local.y },
@@ -605,7 +608,7 @@ export function svgNodeBoxes(element: SvgElement, frame: number): { id: string; 
       if (node.hidden || node.style.visible === false) continue;
       const pose = evaluateNodePose(element, node, frame);
       const matrix = multiplyMatrix(parentMatrix, localMatrix(pose));
-      const local = nodeLocalBounds(node);
+      const local = nodeEvaluatedLocalBounds(element, node, frame);
       const corners = [
         { x: local.x, y: local.y },
         { x: local.x + local.w, y: local.y },
