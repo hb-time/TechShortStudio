@@ -32,6 +32,7 @@ This file records verified behavior, not planned work; see
 ### Verified
 
 - Local: `npm ci`, typecheck, lint, format, 45 test files / 346 tests, validate 17 examples, strict design lint 9 fixtures, studio:build, studio:web, studio:ci-render 14, studio:e2e 208+130, studio:acceptance 76, studio:release 30, studio:perf 12, studio:svg-perf 10, studio:svg-feature 40, studio:scroll-action 8, studio:memory, studio:capabilities 38, studio:motion:product/technical/brand, trammelDelivery; evidence under `docs/studio/`.
+- Remote PR CI: `https://github.com/hb-time/TechShortStudio/actions/runs/53199401592` — 12/12 jobs success on `4273d4d`.
 
 ### Known limits
 
