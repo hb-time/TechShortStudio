@@ -142,7 +142,7 @@ queue 两次 still 哈希一致；Player 反序 seek 的确定性见下条判据
 
 | 套件 | 结果 |
 |---|---|
-| `npm test`（vitest） | 346 passed / 45 files（2027-01 复验） |
+| `npm test`（vitest） | 347 passed / 45 files（2027-01 复验） |
 | `tsc --noEmit` / `eslint .` / `format:check` | 通过 |
 | `studio:build` | 通过 |
 | `studio:svg-e2e` | 80 checks PASSED |

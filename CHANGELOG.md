@@ -27,11 +27,12 @@ This file records verified behavior, not planned work; see
 - Evaluated SVG bounds (`nodeWorldBounds` / `svgNodeRect` / editor boxes) now include morph/trim/parent poses; motion-audit handles follow cameras via `cameraViewportAt`.
 - Chromium 161 (Playwright 1260) hangs on huge indented JSON textareas; JSON editor now uses compact inline formatting for small objects/arrays (`formatJsonForEditor`) and lazy `<details>` payloads.
 - trammel example now ships its generated CC0 audio assets and 7 parameter bindings; validation passes cleanly in a fresh clone.
+- RenderQueue now forwards `cancelSignal` into `selectComposition` (and thumbnail composition selection), preventing a cancelled render from leaving a Chromium process/event-loop handle behind; added a cancellation regression test in `tests/studioCapabilities.test.ts`.
 - Corrected README HTTPS frame count (1058 → 1050).
 
 ### Verified
 
-- Local: `npm ci`, typecheck, lint, format, 45 test files / 346 tests, validate 17 examples, strict design lint 9 fixtures, studio:build, studio:web, studio:ci-render 14, studio:e2e 208+130, studio:acceptance 76, studio:release 30, studio:perf 12, studio:svg-perf 10, studio:svg-feature 40, studio:scroll-action 8, studio:memory, studio:capabilities 38, studio:motion:product/technical/brand, trammelDelivery; evidence under `docs/studio/`.
+- Local: `npm ci`, typecheck, lint, format, 45 test files / 347 tests, validate 17 examples, strict design lint 9 fixtures, studio:build, studio:web, studio:ci-render 14, studio:e2e 208+130, studio:acceptance 76, studio:release 30, studio:perf 12, studio:svg-perf 10, studio:svg-feature 40, studio:scroll-action 8, studio:memory, studio:capabilities 38, studio:motion:product/technical/brand, trammelDelivery; evidence under `docs/studio/`.
 - Remote PR CI: `https://github.com/hb-time/TechShortStudio/actions/runs/53199401592` — 12/12 jobs success on `4273d4d`.
 
 ### Known limits

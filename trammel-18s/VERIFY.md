@@ -96,7 +96,7 @@ npx tsx studio/e2e/trammelRender.e2e.ts      # real queue, final 554 f
 npx tsx studio/e2e/trammelDelivery.e2e.ts    # UI clamp edit + retime + record + retimed film
 ```
 
-`npx vitest run`: **45 files / 346 tests passed** (repository suite, 2027-01 re-verification).
+`npx vitest run`: **45 files / 347 tests passed** (repository suite, 2027-01 re-verification).
 `npx tsc --noEmit`: clean.
 `npx tsx scripts/validate.ts`: 0 errors, 0 warnings on both specs.
 

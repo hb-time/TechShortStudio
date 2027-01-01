@@ -1,5 +1,5 @@
 {
-  "ranAt": "2027-01-01T20:02:54.062Z",
+  "ranAt": "2027-01-01T21:32:58.257Z",
   "browser": "playwright-chromium-1260",
   "checks": 208,
   "checkNames": [
@@ -142,7 +142,7 @@
     "saving over an example without explicit confirmation is refused",
     "examples/rest-api.json bytes are unchanged after refused overwrite",
     "storyboard renders one card per scene",
-    "7 real 1080×1920 thumbnails loaded via media endpoint (120ms)",
+    "7 real 1080×1920 thumbnails loaded via media endpoint (165ms)",
     "screenshot saved docs/studio/03-storyboard-1366.png",
     "storyboard Markdown preview reflects compiled scenes",
     "storyboard .md download writes real file",
@@ -263,15 +263,15 @@
     "identical": true
   },
   "frozenRender": {
-    "jobId": "job_84d24355",
+    "jobId": "job_9baba171",
     "specHash": "f4d03bb95e7f",
     "nbFrames": 180,
     "editedDuringRender": true
   },
   "cancel": {
-    "runningJob": "job_f512b267",
-    "retriedJob": "job_ee2ec4e8",
-    "queuedCancelledJob": "job_306f8805"
+    "runningJob": "job_52a55a36",
+    "retriedJob": "job_a42249dd",
+    "queuedCancelledJob": "job_fb875eae"
   },
   "snapshots": {
     "total": 2,
@@ -300,6 +300,6 @@
     "[error] Failed to load resource: the server responded with a status of 404 (Not Found)"
   ],
   "dialogs": [
-    "用快照 2027-01-01T20-01-15-893Z.json 覆盖 studio/projects/studio-e2e-rest.json 并重新打开？当前文件会先另存一份快照。"
+    "用快照 2027-01-01T21-31-20-388Z.json 覆盖 studio/projects/studio-e2e-rest.json 并重新打开？当前文件会先另存一份快照。"
   ]
 }

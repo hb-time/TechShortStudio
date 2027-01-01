@@ -263,6 +263,40 @@ describe("preview project and API isolation", () => {
     expect(opened.timeline?.durationInFrames).toBe(554);
   });
 
+  it("passes cancelSignal to selectComposition so a cancelled job releases its browser", async () => {
+    let selectStarted!: () => void;
+    const started = new Promise<void>((resolveStarted) => {
+      selectStarted = resolveStarted;
+    });
+    let cancelReceived!: () => void;
+    const cancelFired = new Promise<void>((resolveCancel) => {
+      cancelReceived = resolveCancel;
+    });
+    let sawCancelSignal = false;
+    const queue = new RenderQueue(tempRoot, {
+      hooks: {
+        ensureBundle: async () => "http://127.0.0.1:9/bundle",
+        selectComposition: async ({ cancelSignal }) => {
+          sawCancelSignal = typeof cancelSignal === "function";
+          cancelSignal?.(() => cancelReceived());
+          selectStarted();
+          await new Promise<never>(() => undefined);
+          throw new Error("unreachable");
+        },
+      },
+    });
+    const job = queue.submit(loadDemo(), { mode: "still", outputPath: "out/cancel-select.png", frame: 0 });
+    await started;
+    expect(sawCancelSignal).toBe(true);
+    queue.cancel(job.id);
+    await cancelFired;
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      if (queue.get(job.id)?.status === "cancelled") break;
+      await new Promise((resolveDelay) => setTimeout(resolveDelay, 10));
+    }
+    expect(queue.get(job.id)?.status).toBe("cancelled");
+  });
+
   it("saves an independent preview project and leaves the source untouched", async () => {
     const source = readFileSync(resolve(tempRoot, "examples/demo.json"), "utf8");
     const spec = loadDemo();
