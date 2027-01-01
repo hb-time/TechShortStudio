@@ -1,17 +1,17 @@
 {
-  "commit": "39ab7694b5188147ce9823e8bd4776b3eba47dbf",
+  "commit": "da246d8efbf595d78ae57ff37f3d2e551eab11f7",
   "dirty": false,
-  "generatedAt": "2026-12-25T05:17:25.600Z",
+  "generatedAt": "2027-01-01T20:06:30.249Z",
   "works": [
     {
       "key": "product",
       "spec": "docs/studio/motion-design/product/final-video-spec.json",
-      "specSha256": "66ae0e2f48630fc0483520368d39bedded244dc7b4fbdabc966c68acb48ba4e8",
+      "specSha256": "39cda75d6e2fff27e0f13faadaa040f49c33e935461a77dd59198a1d983349ab",
       "film": "docs/studio/motion-design/product/product.mp4",
-      "filmSha256": "d7bd61d9d677ea05a140c6892c192864329754c95f55612a48d40d7d184566af",
+      "filmSha256": "5f848e7cea4fa3f5a6df2e233ce75d6efdf32536e61da7c3c1988a7a2c08fde0",
       "reviewSha256": "c92e8f65fdf7875072deeb8a72c2eeeaf85739539cbdc9522dd098ab66299f83",
       "processSha256": "acb7b70d3057562620498ad7a05838be8d46f6c8534327e620fe7fe904668bb1",
-      "reportSha256": "c8b16e697b62a760b8a7976e752b1901f2468292b0e36ae67f21f18587ce3da8",
+      "reportSha256": "871d4e7b570b26d479eddc8810f861e1fb38abf92f9168f59f88158bdb38d7c5",
       "video": {
         "codec": "h264",
         "width": 1920,
@@ -33,12 +33,12 @@
     {
       "key": "technical",
       "spec": "docs/studio/motion-design/technical/final-video-spec.json",
-      "specSha256": "3574974949f92bd36834f2c407279681b6a12b14bea0b5f0cee52c82ce785007",
+      "specSha256": "af005b9607a6babb5b7a1fbbdb67ce38bac3c2482207fb1baf1663befe6a4240",
       "film": "docs/studio/motion-design/technical/technical.mp4",
-      "filmSha256": "a9d59db9a642a52ead3753658ca47cf2eb9507b77eea5236f928f9d7a74fa881",
+      "filmSha256": "6241d0aad3948d6e9cc73e0dc15cde315ec121c3312fefd8a28a179a55f619f0",
       "reviewSha256": "91a7e6bf5e85d07557a0f796d477f5a469cf10143a245b97be433bd7b38d68b6",
       "processSha256": "1b5bc080ea202d0cc2b01ca1780eae750b540a57d6f4f14d6f527fc53ffe59cd",
-      "reportSha256": "621e8119d36d88ae8ad0dc7c8d55b5f3818272feb7b8a28266e7b72d75c46e71",
+      "reportSha256": "f738542a9ccb7dac5aa1738acc70148b5083dadfb944e20ede5c49648c14feea",
       "video": {
         "codec": "h264",
         "width": 1080,
@@ -62,10 +62,10 @@
       "spec": "docs/studio/motion-design/brand/final-video-spec.json",
       "specSha256": "90621bc0393d7586d4e8d8923399046e9522a211d06d6ef334feb060a76315b6",
       "film": "docs/studio/motion-design/brand/brand.mp4",
-      "filmSha256": "9a8a2d85de8a9fba003460dab9b6e5394b27db4a0d260349491c679dc4dfb44d",
+      "filmSha256": "992418181d95658ac19ab483ee554f7b16dfd459512129bb579ad43aaaa08f3d",
       "reviewSha256": "d0c18b615f17e36d669c37b59cc262ea0391ef43ebdb2e44088af41fdb23c0c2",
       "processSha256": "f3b3a71e6eceb27b37d48fd01391ceee3bb1107aecb02308c2d1ba48e38b9f93",
-      "reportSha256": "dea1ad913ad54ae7b6cf7a8c042592452cd7ae539c63cbbfedaf6d1a810bc0b3",
+      "reportSha256": "b7bc61d2ac03f2f3b762c3e0119c1f4a1b35a6181ce0c4fb315611260255e9cb",
       "video": {
         "codec": "h264",
         "width": 1920,
