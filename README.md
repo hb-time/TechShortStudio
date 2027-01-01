@@ -132,7 +132,9 @@ npm run studio:smoke     # 四浏览器冒烟（默认本机 Edge；STUDIO_E2E_B
 
 设计审查规则（`src/compiler/designLint.ts`）：`COLOR_CONTRAST`（error <3.0，warning <4.5）、`TEXT_OVERLAP`（error）、`CAPTION_TOO_LONG`、`SHORT_VISIBILITY`、`NEVER_VISIBLE`、`SMALL_TEXT`（warning）。
 
-## 六个示例（v0.1 ×5 + v0.2 ×1）
+## 示例
+
+### 基础 fixtures（v0.1 ×5 + v0.2 ×1）
 
 | 文件 | schema | 模板 | 画布 | 主题 | 时长 | 音频 |
 |---|---|---|---|---|---|---|
@@ -144,7 +146,7 @@ npm run studio:smoke     # 四浏览器冒烟（默认本机 Edge；STUDIO_E2E_B
 | `examples/v02-features.json` | **0.2** | mechanism | 1920×1080 16:9 | clean-light | 294 帧 / 9.8s | 静音（plain 字幕） |
 
 `v02-features` 展示 v0.2 新特性：`annotation` 标注框 + 引线指向「网关」节点、`image` 引用本地矢量标记、`captions: { style: "plain", maxLines: 2 }`、`layout: { density: "normal" }`。
-schema 0.1 的文件不需要修改即可编译（编译器自动规范化为 0.2）。
+schema 0.1 的文件不需要修改即可编译（编译器自动规范化到当前 schema）。
 
 `examples/derived/` 是由工具生成的变体（同样的内容，不同画布或语音）：
 
@@ -159,6 +161,29 @@ schema 0.1 的文件不需要修改即可编译（编译器自动规范化为 0.
 `rest-api` 是主示例：36 秒、120 BPM、30fps，7 个场景中有一个 6 帧的显式转场重叠，所以场景时长之和是 1086，编译后正好 1080 帧。它是教学示意，服务端行为是本地 mock，不宣称所有 API 行为一致。
 
 所有演示数据（对比数值、产品界面、图表）都显式标注「演示数据 / 演示界面」。
+
+### 0.3 生产示例
+
+| 文件 | 模板 | 画布 / 主题 | 时长 / 节拍 | 内容 | 验证与交付 |
+|---|---|---|---|---|---|
+| `examples/https-first-request-2026.json` | mechanism | 1080×1920 9:16 · clean-dark | 1058 帧 / 35s · 120 BPM · 2 场景 | 一次 HTTPS 请求的时序复盘 | `https-delivery/`（工程、provenance、事实核查） |
+| `examples/trammel-18s-2026.json` | mechanism | 1080×1920 9:16 · clean-light | **554 帧 / 18.47s** · 130 BPM · 40 拍 · 1 场景 | 阿基米德椭圆规：同一机构先画圆、再画椭圆 | `trammel-18s/`（几何 23、像素/音效 30、重定时 12、Studio E2E 65） |
+| `examples/trammel-preview.json` | mechanism | 1080×1920 9:16 · clean-light | 180 帧 / 6.000s · 静音 | 主片派生预览：微距 → 拉远 → 两滑块 / 连杆 → 圆轨迹 | 同一 Studio 队列导出；`trammel-18s/preview-6s.mp4` |
+
+`trammel-18s-2026` 是 0.3 的完整 SVG 机构示例：`trammel-stage` 把导轨、滑块、连杆、笔尖、圆/椭圆轨迹拆成可编辑节点（17 个顶层节点 / 49 条属性轨道），五段真实 follow 相机、两条字幕与五个 SFX。几何上 A 始终在水平导轨、B 始终在垂直导轨、`|AB|=L=500`；笔尖 `t=0.5` 得圆、`t=0.75` 得 125×375 椭圆。椭圆轨迹是同一条圆路径的仿射缩放，不是 morph；起笔角取 45°，避免 0°/90° 时连杆与导轨重合。
+
+可直接复核：
+
+```bash
+npm run validate -- examples/trammel-18s-2026.json examples/trammel-preview.json
+npx tsx scripts/verify-trammel.ts
+npx tsx scripts/verify-trammel-pixels.ts --mp4 trammel-18s/final.mp4 --retimed trammel-18s/retimed.mp4
+npx tsx scripts/verify-trammel-retimed.ts
+```
+
+成片 `final.mp4`、`retimed.mp4`、`preview-6s.mp4`、录屏、关键帧与 `trammel-18s.zip` 按仓库惯例不提交，保留在本地交付目录；提交的是生成脚本、VideoSpec、验证 JSON、probe 与文档。
+
+最小 0.1 示例仍可直接编译（编译器会规范化到当前 schema）；0.3 的完整写法以上面的生产示例为准。
 
 ## VideoSpec 最小例子
 
@@ -224,7 +249,7 @@ techshort-engine/
     engine/                # Root、Stage、Camera、SceneRegistry、AudioMixer、调试层
     primitives/            # FocusMask、FlowPath、CodeDiff、Compare、UIAction、KineticText、DataViz …
     templates/             # mechanism / comparison / code / product / data
-  examples/                # 6 个可校验 JSON + derived/（重排与语音变体）+ captions/
+  examples/                # 基础 fixtures + 0.3 生产示例（HTTPS / trammel）+ derived/（重排与语音变体）+ captions/
   public/assets/audio/     # 由 scripts/make-assets.mjs 用 ffmpeg 合成
   public/assets/voice/     # 由 npm run voiceover 生成（不提交）
   scripts/                 # validate / still / render / qa / measure / relayout / captions / data / voiceover / assets
