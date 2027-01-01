@@ -188,7 +188,7 @@
   "still": {
     "path": "docs/studio/evidence-edit-still.png",
     "metadata": {
-      "file": "/home/lipo/projects/TechShortStudio/out/studio-edit-preview.png",
+      "file": "./out/studio-edit-preview.png",
       "bytes": 122471,
       "width": 1080,
       "height": 1920,
@@ -206,7 +206,7 @@
   "clip": {
     "path": "docs/studio/evidence-edit-clip.mp4",
     "metadata": {
-      "file": "/home/lipo/projects/TechShortStudio/out/studio-edit-clip.mp4",
+      "file": "./out/studio-edit-clip.mp4",
       "bytes": 117649,
       "width": 1080,
       "height": 1920,
