@@ -526,7 +526,14 @@ async function main(): Promise<void> {
     check(trimmedAudio.payload.sourceInFrame === 1 && trimmedAudio.payload.sourceOutFrame === newAudio.payload.sourceOutFrame, "left trim advances sourceIn without moving sourceOut");
     check(trimmedAudio.durationFrames === newAudio.durationFrames - 1, "left trim reduces timeline duration");
     await propsTab();
-    await audioClip.click({ position: { x: 12, y: 8 } });
+    const trimmedAudioBox = await audioClip.boundingBox();
+    check(Boolean(trimmedAudioBox) && trimmedAudioBox!.width > 0, "trimmed audio clip keeps a clickable box");
+    await audioClip.click({
+      position: {
+        x: Math.max(1, Math.min(trimmedAudioBox!.width - 1, trimmedAudioBox!.width / 2)),
+        y: Math.max(1, Math.min(trimmedAudioBox!.height - 1, trimmedAudioBox!.height / 2)),
+      },
+    });
     await page.waitForTimeout(250);
     const volume = page.locator('.right-panel label.field').filter({ hasText: /volume/ }).locator("input").first();
     await volume.fill("0.72");

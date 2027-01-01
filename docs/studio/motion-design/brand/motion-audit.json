@@ -1,0 +1,38 @@
+{
+  "spec": "docs/studio/motion-design/brand/final-video-spec.json",
+  "id": "motion-brand-10",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "frames": 300
+  },
+  "captionBox": {
+    "x": 100,
+    "y": 798,
+    "w": 1720,
+    "h": 150
+  },
+  "scenes": [
+    {
+      "scene": "brand-motion",
+      "range": [
+        0,
+        299
+      ],
+      "zoom": [
+        1,
+        1
+      ],
+      "maxPanPerFrame": 0,
+      "maxPanFrame": 0,
+      "maxZoomStepPct": 0,
+      "maxZoomFrame": 0,
+      "subjectOutFrames": [],
+      "captionOverlapFrames": [],
+      "anchor": null
+    }
+  ],
+  "flags": [],
+  "stills": []
+}

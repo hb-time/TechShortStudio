@@ -1,0 +1,38 @@
+{
+  "spec": "docs/studio/motion-design/product/final-video-spec.json",
+  "id": "motion-breeze-keys",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "frames": 450
+  },
+  "captionBox": {
+    "x": 100,
+    "y": 798,
+    "w": 1720,
+    "h": 150
+  },
+  "scenes": [
+    {
+      "scene": "breeze-flow",
+      "range": [
+        0,
+        449
+      ],
+      "zoom": [
+        1,
+        1.25
+      ],
+      "maxPanPerFrame": 11.1,
+      "maxPanFrame": 103,
+      "maxZoomStepPct": 0.6,
+      "maxZoomFrame": 25,
+      "subjectOutFrames": [],
+      "captionOverlapFrames": [],
+      "anchor": null
+    }
+  ],
+  "flags": [],
+  "stills": []
+}

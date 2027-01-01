@@ -18,7 +18,7 @@ This file records verified behavior, not planned work; see
 - Follow-camera guide rebaking command (`rebakeFollowGuide`) and SVG Inspector UI.
 - Standalone one-click preview export (`derivePreviewSpec`, `POST /api/render/preview`, Render Center UI): duration, resolution, mute, hide captions, independent project under `studio/exports/previews/`.
 - Built-in final-video verification report (`studio/server/avReport.ts`, `scripts/av-report.ts`, `POST /api/render/jobs/:id/verify`, Render Center job card): probe, SHA-256, loudness/true-peak checks and PCM onset-vs-event A/V sync analysis.
-- `studio:capabilities` real-browser E2E (35 checks) and `av-report` CLI.
+- `studio:capabilities` real-browser E2E (38 checks) and `av-report` CLI.
 - CI workflows split into PR/push `ci.yml` (including studio:e2e, release, perf, svg-feature, scroll-action, memory, three motion works, capabilities), `nightly.yml`, and `release.yml`.
 
 ### Fixed
@@ -31,7 +31,7 @@ This file records verified behavior, not planned work; see
 
 ### Verified
 
-- Local: `npm ci`, typecheck, lint, format, 45 test files / 346 tests, validate 17 examples, strict design lint 9 fixtures, studio:build, studio:web, studio:ci-render 14, studio:e2e 208+129, studio:acceptance 76, studio:release 30, studio:perf 12, studio:svg-perf 10, studio:svg-feature 40, studio:scroll-action 8, studio:memory, studio:capabilities 35, studio:motion:product/technical/brand, trammelDelivery; evidence under `docs/studio/`.
+- Local: `npm ci`, typecheck, lint, format, 45 test files / 346 tests, validate 17 examples, strict design lint 9 fixtures, studio:build, studio:web, studio:ci-render 14, studio:e2e 208+130, studio:acceptance 76, studio:release 30, studio:perf 12, studio:svg-perf 10, studio:svg-feature 40, studio:scroll-action 8, studio:memory, studio:capabilities 38, studio:motion:product/technical/brand, trammelDelivery; evidence under `docs/studio/`.
 
 ### Known limits
 

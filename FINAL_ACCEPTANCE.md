@@ -35,7 +35,7 @@
 | `npm run studio:build` | PASS | Vite build |
 | `npm run studio:web` + `/api/health` | PASS | `{"ok":true,"name":"TechShort Studio","version":"3.0.0","staticReady":true}` |
 | `npm run studio:ci-render` | PASS 14 checks | real PNG + 45f H.264/AAC MP4 |
-| `npm run studio:e2e` | PASS 208 + 129 checks（不挂起） | `docs/studio/e2e-summary.json`、`editing-summary-chromium.json` |
+| `npm run studio:e2e` | PASS 208 + 130 checks（不挂起） | `docs/studio/e2e-summary.json`、`editing-summary-chromium.json` |
 | `npm run studio:acceptance` | PASS 76 checks | 450f 项目 + real MP4 |
 | `npm run studio:release` | PASS 30 checks | snapshot retry + real AAC trim |
 | `npm run studio:perf` / `studio:svg-perf` | PASS 12 / 10 checks | `perf-studio30.json` / `svg-perf.json` |
@@ -48,11 +48,12 @@
 | `npm run studio:motion:technical` | PASS 59 checks；900f / 1080×1920 / H.264+AAC 48k / −15.2 LUFS / −1.1 dBTP；SHA-256 `6241d0aa…f619f0` | `docs/studio/motion-design/technical/` |
 | `npm run studio:motion:brand` | PASS 58 checks；300f / 1920×1080 / H.264+AAC 48k / −15.0 LUFS / −1.5 dBTP；SHA-256 `99241818…a08f3d` | `docs/studio/motion-design/brand/` |
 | `npm run studio:capabilities` | PASS 38 checks（真实 Chromium + Studio UI + queue + MP4 + 验证报告） | `docs/studio/capabilities/summary.json`、`preview-verify-report.json`、`preview-export.mp4` |
+| `npx tsx scripts/motion-audit.ts`（三支 Motion） | product 0 flags；brand 0 flags；technical anchor max 2.38px / mean 1.0px（原 74.5–88px），3 flags（设计释放段 2.1/2.3% zoom-spike；转场边界 scene-jump） | `docs/studio/motion-design/*/motion-audit.json` |
 | `studio/e2e/trammelDelivery.e2e.ts` | PASS 65 checks（linked 参数联动 + retime + save/reopen + retimed film + recording） | `trammel-18s/editing-evidence.json`、`retimed.mp4`、`retimed-project.json` |
 | `npx tsx scripts/verify-trammel.ts` | PASS 23 / 0 failures | `trammel-18s/verify-geometry.json` |
 | `npx tsx scripts/verify-trammel-retimed.ts` | PASS 12 / 0 failures | `trammel-18s/verify-retimed.json` |
 | `npm run av-report -- --file trammel-18s/retimed.mp4 --spec trammel-18s/retimed-project.json` | PASS 9/9 checks；5 SFX events max |offset| 0.15f；−15.0 LUFS / −2.9 dBTP | `trammel-18s/retimed-verify-report.json` |
-| 干净 worktree 复验 | {{CLEAN_RESULT}} | 见 §0.5 |
+| 干净 worktree 复验 | PASS（detached `0d89ff9`；`npm ci` 424 packages；typecheck / lint / format / 45 files 346 tests / validate 17 / strict design lint 9 / studio:build / `studio:ci-render` 14 全部通过） | 见 §0.5 |
 | 远端 CI（PR） | {{CI_STATUS}} | `{{CI_URL}}` |
 
 ### 0.3 真实项目与成片验收
@@ -72,7 +73,7 @@
 - **工程自动验收：PASS**（上述全部自动化检查通过、远端 CI 全绿、干净 checkout 可复现）。
 - **本地桌面自动回归：PASS**（Chromium/Edge/Firefox/WebKit 引擎既有证据 + 本轮 Chromium 真实渲染回归）。
 - **正式发布验收：PARTIAL / BLOCKED**——人工 1× 连续视听评审与 Safari/iOS 真机验收未完成，**不得宣称正式发布验收全部完成**；仅可判定工程自动化与本地桌面自动回归通过。
-- 其他风险：Chromium 161 对超大 textarea 的布局回归已用紧凑 JSON 格式化规避，但未来浏览器仍需回归；`motion-audit` 对旧版非 follow 相机仍使用解析关键帧，新增 follow 相机已支持；本机使用 Node 26，远端 CI 同时覆盖 Node 20/24。
+- 其他风险：Chromium 161 对超大 textarea 的布局回归已用紧凑 JSON 格式化规避，但未来浏览器仍需回归；`motion-audit` 对旧版非 follow 相机仍使用解析关键帧，新增 follow 相机已支持；技术片修正后的锚点误差仍为 max 2.38px（原 74.5–88px），略高于 2px 目标；设计释放段存在 2.1–2.3%/帧 zoom-spike 与转场边界相机差异，需人工 1× 复核接受度；`npm audit --omit=dev` 为 0，但完整 dev 依赖审计仍报告 9 项（2 moderate / 6 high / 1 critical，待依赖升级专项处理）；本机使用 Node 26，远端 CI 同时覆盖 Node 20/24。
 
 ---
 

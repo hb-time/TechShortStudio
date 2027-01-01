@@ -176,9 +176,9 @@ This historical acceptance record's counts (238/273 tests) and release verdict
 were superseded by `FINAL_ACCEPTANCE.md` §0. Current tree re-verified:
 
 - `npm run studio:acceptance` → **76 checks PASS** (450-frame project, real still + 450f H.264/AAC MP4, save/reopen, preflight READY).
-- `npm run studio:e2e` → **208 + 129 checks PASS** and exits cleanly (no hang).
+- `npm run studio:e2e` → **208 + 130 checks PASS** and exits cleanly (no hang).
 - `npm run studio:release` → **30 checks PASS**; `studio:ci-render` → **14 checks PASS**.
-- `npm run studio:capabilities` → **38 checks PASS** (real Chromium Studio UI: cross-group custom-order stagger preview/cancel/apply/undo, editable preset params, bindings panel, retime keep/sync + music policy, follow-guide rebake, one-click 540×960 8s AAC preview export, built-in verification report).
+- `npm run studio:capabilities` → **38 checks PASS** (real Chromium Studio UI: cross-group custom-order stagger preview/cancel/apply/undo, editable preset params, bindings panel, retime keep/sync + music policy, follow-guide rebake, one-click 540×960 9s (270f) AAC preview export, built-in verification report).
 - Unit tests: 45 files / 346 tests PASS; typecheck/lint/format PASS; `studio:web` health `3.0.0 staticReady true`.
 - Full evidence and before/after matrix: `FINAL_ACCEPTANCE.md` §0.
 - Manual 1× continuous audio-visual review and Safari/iOS real-device verification remain **BLOCKED**; engineering automated acceptance is PASS, formal release acceptance is PARTIAL/BLOCKED until those human/device checks are completed.

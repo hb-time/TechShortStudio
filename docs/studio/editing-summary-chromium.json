@@ -1,9 +1,9 @@
 {
-  "ranAt": "2027-01-01T20:04:18.437Z",
+  "ranAt": "2027-01-01T20:15:44.613Z",
   "browser": "chromium",
   "browserVersion": "161.0.8219.4",
   "allowedConsoleIssues": [],
-  "checks": 129,
+  "checks": 130,
   "checkNames": [
     "JSON id/topic edit marks project dirty",
     "studio-e2e-edit project file created",
@@ -57,6 +57,7 @@
     "audio left trim moved timelineStart by 1 frame (1)",
     "left trim advances sourceIn without moving sourceOut",
     "left trim reduces timeline duration",
+    "trimmed audio clip keeps a clickable box",
     "audio volume and frame fades persist to JSON",
     "audio trim never rewrites the source asset path",
     "image asset dropped onto canvas creates one image element",
@@ -87,7 +88,7 @@
     "second undo removes the whole duplicate transaction",
     "two elements selected for the playback edit",
     "timeline ruler visible",
-    "playback advances the shared playhead (30 → 41)",
+    "playback advances the shared playhead (30 → 42)",
     "the edit committed while playback was running",
     "editing pauses playback at the committed frame (42)",
     "play button returns to the play state after the edit pause",
@@ -187,7 +188,7 @@
   "still": {
     "path": "docs/studio/evidence-edit-still.png",
     "metadata": {
-      "file": "./out/studio-edit-preview.png",
+      "file": "/home/lipo/projects/TechShortStudio/out/studio-edit-preview.png",
       "bytes": 122471,
       "width": 1080,
       "height": 1920,
@@ -205,7 +206,7 @@
   "clip": {
     "path": "docs/studio/evidence-edit-clip.mp4",
     "metadata": {
-      "file": "./out/studio-edit-clip.mp4",
+      "file": "/home/lipo/projects/TechShortStudio/out/studio-edit-clip.mp4",
       "bytes": 117649,
       "width": 1080,
       "height": 1920,

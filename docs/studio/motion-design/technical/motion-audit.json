@@ -1,0 +1,183 @@
+{
+  "spec": "docs/studio/motion-design/technical/final-video-spec.json",
+  "id": "svg-technical-30",
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "frames": 900
+  },
+  "captionBox": {
+    "x": 132,
+    "y": 1470,
+    "w": 816,
+    "h": 150
+  },
+  "scenes": [
+    {
+      "scene": "logo-build",
+      "range": [
+        0,
+        299
+      ],
+      "zoom": [
+        1,
+        1.9
+      ],
+      "maxPanPerFrame": 9.5,
+      "maxPanFrame": 231,
+      "maxZoomStepPct": 2.3,
+      "maxZoomFrame": 231,
+      "subjectOutFrames": [],
+      "captionOverlapFrames": [],
+      "anchor": {
+        "frames": 20,
+        "maxPx": 2.38,
+        "p95Px": 2.38,
+        "meanPx": 1,
+        "curve": [
+          {
+            "frame": 180,
+            "errorPx": 0
+          },
+          {
+            "frame": 181,
+            "errorPx": 0.35
+          },
+          {
+            "frame": 182,
+            "errorPx": 0.75
+          },
+          {
+            "frame": 183,
+            "errorPx": 1.16
+          },
+          {
+            "frame": 184,
+            "errorPx": 1.56
+          },
+          {
+            "frame": 185,
+            "errorPx": 1.91
+          },
+          {
+            "frame": 186,
+            "errorPx": 2.19
+          },
+          {
+            "frame": 187,
+            "errorPx": 2.35
+          },
+          {
+            "frame": 188,
+            "errorPx": 2.38
+          },
+          {
+            "frame": 189,
+            "errorPx": 2.19
+          },
+          {
+            "frame": 190,
+            "errorPx": 1.52
+          },
+          {
+            "frame": 191,
+            "errorPx": 0.7
+          },
+          {
+            "frame": 192,
+            "errorPx": 0.11
+          },
+          {
+            "frame": 193,
+            "errorPx": 0.28
+          },
+          {
+            "frame": 194,
+            "errorPx": 0.5
+          },
+          {
+            "frame": 195,
+            "errorPx": 0.58
+          },
+          {
+            "frame": 196,
+            "errorPx": 0.55
+          },
+          {
+            "frame": 197,
+            "errorPx": 0.45
+          },
+          {
+            "frame": 198,
+            "errorPx": 0.3
+          },
+          {
+            "frame": 199,
+            "errorPx": 0.14
+          }
+        ]
+      }
+    },
+    {
+      "scene": "network",
+      "range": [
+        288,
+        587
+      ],
+      "zoom": [
+        1,
+        1.12
+      ],
+      "maxPanPerFrame": 5,
+      "maxPanFrame": 469,
+      "maxZoomStepPct": 0.4,
+      "maxZoomFrame": 389,
+      "subjectOutFrames": [],
+      "captionOverlapFrames": [],
+      "anchor": null
+    },
+    {
+      "scene": "composite",
+      "range": [
+        574,
+        899
+      ],
+      "zoom": [
+        1,
+        1.12
+      ],
+      "maxPanPerFrame": 7.1,
+      "maxPanFrame": 855,
+      "maxZoomStepPct": 0.5,
+      "maxZoomFrame": 855,
+      "subjectOutFrames": [],
+      "captionOverlapFrames": [],
+      "anchor": null
+    }
+  ],
+  "flags": [
+    {
+      "frame": 229,
+      "kind": "zoom-spike",
+      "detail": "zoom changes 2.1% in one frame"
+    },
+    {
+      "frame": 231,
+      "kind": "zoom-spike",
+      "detail": "zoom changes 2.3% in one frame"
+    },
+    {
+      "frame": 574,
+      "kind": "scene-jump",
+      "detail": "scene composite enters at pan Δ58/103 px, zoom Δ10.7% vs network end"
+    }
+  ],
+  "stills": [
+    "flag-0229.png",
+    "flag-0230.png",
+    "flag-0231.png",
+    "flag-0232.png",
+    "flag-0574.png"
+  ]
+}

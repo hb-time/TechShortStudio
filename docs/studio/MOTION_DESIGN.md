@@ -115,9 +115,9 @@ Player 反序 seek 的确定性判据：重复截图允许 ≤0.05 均值、最�
 
 | 作品 | Player vs queue | queue vs CLI | MP4 vs spec（SSIM） |
 |---|---|---|---|
-| 产品 | 1.11% changed, mean 3.08 | 像素完全一致 | 0.9608–0.9638 |
-| 技术 | 1.48% changed, mean 4.09 | 像素完全一致 | 0.9705–0.9837 |
-| 品牌 | 1.40% changed, mean 3.99 | 像素完全一致 | 0.9586–0.9653 |
+| 产品 | 1.11% changed, mean 3.08（历史） | 像素完全一致 | 0.9822–0.9873（2027-01 复验） |
+| 技术 | 1.48% changed, mean 4.09（历史） | 像素完全一致 | 0.9867–0.9921（2027-01 复验） |
+| 品牌 | 1.40% changed, mean 3.99（历史） | 像素完全一致 | 0.9850–0.9880（2027-01 复验） |
 
 阈值：Player `<2.5%` changed + mean `<8`；MP4 与 spec 同帧 SSIM ≥0.95。
 MP4 的原始 RGB 与 PNG 仍有约 10 的均值差，原因是 H.264 以 BT.709 limited-range yuv420 存储
@@ -128,11 +128,11 @@ queue 两次 still 哈希一致；Player 反序 seek 的确定性见下条判据
 
 | 项 | 状态 | 说明 |
 |---|---|---|
-| 技术近景跟踪漂移 | OPEN | 近景 28–40px/帧连续漂移；建议增加跟踪采样 |
-| 技术字标短暂遮挡 | OPEN | 110–180 帧形变形状经过字标区 |
-| 产品字幕/键盘圆角接触 | OPEN | f130 约 8–10px 边角接触，不覆盖文字 |
-| 独立原生 SVG 像素参考 | GAP | 仅 markup/单测级语义校验，未做独立渲染器逐像素比较 |
-| Studio stagger preset | NOT IMPLEMENTED | 预设面板只有 rise/overshoot/exit，参数固定 |
+| 技术近景跟踪漂移 | PARTIAL（2027-01） | 求值后包围盒把锚点误差从 74.5–88px 降到 max 2.38px / mean 1.0px；仍高于理想 2px 目标 0.38px，见 `technical/motion-audit.json` |
+| 技术字标短暂遮挡 | RESOLVED（2026-12-25） | 字标延迟至 f190，形变 f188 结束后出现；review.json 记录不再穿越 |
+| 产品字幕/键盘圆角接触 | ACCEPTED | f130 约 8–10px 边角接触，不覆盖文字；review.json 明确记录 |
+| 独立原生 SVG 像素参考 | PASS（历史） | `docs/studio/svg-reference/metrics.json` 已做 Chromium 原生 SVG 逐像素参照；本轮未重跑 |
+| Studio stagger preset | RESOLVED（2027-01） | 跨组/任意多选、自定义拖拽排序、实时预览/取消、冲突检测、单次 Undo/Redo；Motion Preset 参数表单与预览同步补齐 |
 | Safari/iOS 真机 | BLOCKED | 无设备；WebKit 无头不冒充 |
 | 账号/云/多租户 | N/A | 不在本地工作台目标 |
 
@@ -142,7 +142,7 @@ queue 两次 still 哈希一致；Player 反序 seek 的确定性见下条判据
 
 | 套件 | 结果 |
 |---|---|
-| `npm test`（vitest） | 280 passed（含新增 5 项渲染语义） |
+| `npm test`（vitest） | 346 passed / 45 files（2027-01 复验） |
 | `tsc --noEmit` / `eslint .` / `format:check` | 通过 |
 | `studio:build` | 通过 |
 | `studio:svg-e2e` | 80 checks PASSED |
@@ -154,9 +154,9 @@ queue 两次 still 哈希一致；Player 反序 seek 的确定性见下条判据
 | `studio:acceptance` | 76 checks PASSED |
 | `studio:perf` | 12 checks PASSED（60s/129 元素打开 592ms，播放 27.3fps，保存 3ms） |
 | `studio:svg-perf` | 10 checks PASSED（60s/101 节点打开 922ms，seek 23ms，300 轨道虚拟化，播放 26.8fps） |
-| `studio:motion:product` | 57 checks PASSED |
-| `studio:motion:technical` | 56 checks PASSED |
-| `studio:motion:brand` | 55 checks PASSED |
+| `studio:motion:product` | 60 checks PASSED（2027-01 复验，含可编辑 Preset/Stagger 单次 Undo、MP4 review SSIM） |
+| `studio:motion:technical` | 59 checks PASSED（2027-01 复验，含可编辑 Preset/Stagger 单次 Undo、MP4 review SSIM） |
+| `studio:motion:brand` | 58 checks PASSED（2027-01 复验，含可编辑 Preset/Stagger 单次 Undo、MP4 review SSIM） |
 
 第二轮修复：产品/品牌原生 16:9 重排并改为单目标 HID 叙事；技术接缝 16.7% 缩放跳变清零、近景 2.2×→1.9×；
 节点副标题全部移除；`style.visible=false`、`trimOffset`、组 opacity 渲染语义补测试。
@@ -174,8 +174,8 @@ npx tsx scripts/make-motion-works.ts
 npm run validate -- examples/motion-breeze-keys.json examples/svg-technical-30.json examples/motion-brand-10.json
 npx tsx scripts/design-lint.ts --max-warnings 0 examples/motion-breeze-keys.json examples/svg-technical-30.json examples/motion-brand-10.json
 npm run studio:motion:product      # 60 checks，含 MP4 抽帧 SSIM + review.json 校验
-npm run studio:motion:technical    # 56 checks
-npm run studio:motion:brand        # 55 checks
+npm run studio:motion:technical    # 59 checks
+npm run studio:motion:brand        # 58 checks
 npx tsx scripts/motion-review.ts   # 单独重跑评审帧抽取（使用 out/ 下的成片）
 npm test
 ```
