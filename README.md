@@ -183,13 +183,13 @@ npx tsx scripts/verify-trammel-retimed.ts
 
 成片 `final.mp4`、`retimed.mp4`、`preview-6s.mp4`、录屏、关键帧与 `trammel-18s.zip` 按仓库惯例不提交，保留在本地交付目录；提交的是生成脚本、VideoSpec、验证 JSON、probe 与文档。
 
-最小 0.1 示例仍可直接编译（编译器会规范化到当前 schema）；0.3 的完整写法以上面的生产示例为准。
+下面的最小例子直接使用当前 schema 0.3；0.1 文件无需修改仍可编译（编译器会规范化为 0.3）。
 
 ## VideoSpec 最小例子
 
 ```json
 {
-  "schemaVersion": "0.1",
+  "schemaVersion": "0.3",
   "id": "hello",
   "language": "zh-CN",
   "topic": "示例主题",
@@ -209,8 +209,8 @@ npx tsx scripts/verify-trammel-retimed.ts
       "durationFrames": 300,
       "focusIds": ["client", "server"],
       "elements": [
-        { "id": "client", "type": "node", "title": "客户端", "rect": { "x": 72, "y": 380, "w": 828, "h": 150 } },
-        { "id": "server", "type": "node", "title": "服务器", "rect": { "x": 72, "y": 660, "w": 828, "h": 150 } },
+        { "id": "client", "type": "node", "title": "客户端", "rect": { "x": 132, "y": 380, "w": 816, "h": 150 } },
+        { "id": "server", "type": "node", "title": "服务器", "rect": { "x": 132, "y": 660, "w": 816, "h": 150 } },
         { "id": "flow-main", "type": "flow", "bleed": true, "rect": { "x": 0, "y": 0, "w": 1080, "h": 1920 }, "edges": [{ "fromId": "client", "toId": "server" }] }
       ],
       "actions": []
