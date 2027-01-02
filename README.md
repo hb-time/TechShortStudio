@@ -52,6 +52,8 @@ npm run studio:web
 npm run studio:e2e
 npm run studio:capabilities
 npm run pm:acceptance    # Programatter Pack：pack/type/lint/contract/MCP/perf + 真实 PM Node + Studio E2E 242 checks
+npm run android:acceptance # 离线移动 API tests + Android APK 构建 + 25 项 APK 静态检查
+npm run android:device-e2e # 真机 Android 设备 E2E（39 checks，需已安装 APK 且设备解锁）
 npm run av-report -- --file out/rest-api.mp4 --spec examples/rest-api.json --out out/rest-api-report.json
 npm run still -- --spec examples/rest-api.json --frame 30 --out out/hook.png
 npm run render -- --spec examples/rest-api.json --out out/rest-api.mp4
@@ -141,6 +143,17 @@ Studio 现在通过真实 **PM Node**（`pm-pack/pack.yaml`，41 个 Matter = 36
 - **渲染与验证**：`studio.render`/`preview`/`jobStatus`/`waitForJob`/`cancelJob`/`verifyJob` 与 `captureFrame` 全部走真实 RenderQueue/FFmpeg；shell `video.preflight`/`validate`/`designLint`/`avReport` + `studio.listCommands` 可脱离浏览器运行；真实 MCP stdio 入口（41 工具）验证通过。
 - **验证**：`npm run pm:acceptance` = pack strict validate + typecheck/lint/format + 12 单测 + 真实 PM Node 18 contract checks（含 MCP）+ 性能基线 + 真实 PM Node/Studio/Chromium/RenderQueue E2E **242 checks**（生产流程 A REST、B Trammel、C Product/Technical/Brand、D AI/用户协作、E 审批失败/重连/磁盘冲突）。完整文档：[docs/programatter/README.md](./docs/programatter/README.md)；验收与证据：[docs/programatter/ACCEPTANCE.md](./docs/programatter/ACCEPTANCE.md)、`docs/programatter/render-evidence.json`、`docs/programatter/evidence-rest-90f.mp4`。
 - **仍为 BLOCKED**：人工 1× 连续视听评审/听审、Safari/iOS 真机验证；`captureFrame` 仅支持真实 RenderQueue 静帧（`mode=render`），Player DOM 截图返回 `CAPABILITY_UNAVAILABLE`；事件历史保存在页面内存（TTL 15min），页面刷新重置。
+
+## Android APK（TechShort Studio Mobile + PM Node AAR，2027-01）
+
+新增可离线运行的 Android APK（`com.techshort.studio`，`3.0.0-mobile.1`，debug 签名开发版）：将离线版 Studio SPA（同一套 VideoSpec 编译器 / EditorCommand / StudioStore / Player 预览 / 本地持久化）打包进 APK WebView，并集成真实官方 **`hb-pm-node` Android AAR**。
+
+- **离线 Studio**：22 个内置示例 + 素材离线打开/预览/编辑/快照/另存/恢复；WebView 内部通过 loopback 静态服务器加载（支持 Range），修改保存到 localStorage。
+- **内嵌 PM Node AAR**：在 App 进程内启动真实 `pm-node 0.1.0`（`PmNode.start`），加载 41 条核心 TechShort Pack + 13 条 Android 原生扩展（共 54 matters）；Studio 页面经真实 Web Bridge 注册 36 个 app action，13 个 Android/WebView/标注 action 由 AAR Java/JNI 执行（`PmWebViewAction`、`PmUiAction`、`PmAnnotationController`、原生审批弹窗）。
+- **AAR 修复**：基于 upstream `1da1eee` + `android/patches/hb-pm-node-web-bridge-android.patch` 重编 AAR，补齐 Android JNI 路径的 Web Bridge action/approval 回退（否则嵌入节点无法分派 Studio 的 36 个 app Matter）。
+- **验证**：`npm run android:acceptance`（4 mobile API tests + `android:apk` 构建 + 25 静态 APK 检查）；真机 `npm run android:device-e2e` **39 checks PASS**（Xiaomi 23113RKC6C / Android 16 / arm64；真实 WebView + AAR + 离线 Studio + 原生审批/标注）。
+- **边界**：APK 不含 Remotion/Chromium/FFmpeg，渲染中心如实显示 `NEEDS_SETUP`，渲染/成片验证需桌面 Studio；5 条 shell Matter 依赖桌面 Node/tsx，APK 内不可用；本地数据在 WebView localStorage，清除 App 数据会重置。
+- **文档与证据**：[`docs/mobile/ANDROID_APK.md`](./docs/mobile/ANDROID_APK.md)、`docs/mobile/evidence/`（`device-studio.png`、`device-native-approval.png`、`device-native-annotation.png`、`device-e2e.json`、`apk-check.json`）；AAR 在 `android/libs/`（MIT，`PM-NODE-LICENSE.txt`）。
 
 ## v0.2 新特性
 

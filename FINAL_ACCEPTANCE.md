@@ -138,6 +138,27 @@ npm run lint:design:strict -- <9 baseline fixtures>  # 9 files, 0 errors / 0 war
 - 未实现多标签页共享 StudioStore；通过 revision 与磁盘 hash 冲突拒绝静默覆盖。
 - Programatter 自动验收为 **PASS**；正式发布验收仍受上述人工/真机 BLOCKED 项限制，保持 **PARTIAL / BLOCKED**（与 §0.5 一致）。
 
+
+### 0.7 Android APK + PM Node AAR 复验（2027-01-02，追加）
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 离线移动 API 单测 | PASS — 4 tests（list/open/validate、save/create/duplicate/snapshot/restore/recovery、诚实渲染不可用、pg 身份/记录/磁盘 hash） | `npm run android:test` → `tests/mobileApi.test.ts` |
+| APK 构建 | PASS — `npm run android:apk`：Vite mobile SPA → 54-matter combined pack（真实 `pm-node validate --strict`）→ aapt2/javac/d8/zipalign/apksigner；产物约 27.5 MB | `android/build/techshort-studio-mobile.apk`（git-ignored 构建产物） |
+| APK 静态检查 | PASS — 25 checks：package/label/launchable、minSdk 28/targetSdk 35、INTERNET、classes.dex/resources.arsc、Studio JS + 12 audio、54 matters、AAR PmNode/PmWebViewAction/PmAnnotationController、3 ABI JNI、字体、apksigner 验签 | `npm run android:check` → `docs/mobile/evidence/apk-check.json` |
+| 真机设备 E2E | PASS — **39 checks**（Xiaomi 23113RKC6C，Android 16，arm64-v8a，debug APK）：内嵌 PM Node AAR 启动、Web Bridge 注册 36 app actions、`studio.capabilities/state`、AAR 原生 `android.deviceInfo/status`、`web.read`/`web.click`、离线 Studio 打开/plan/L1 WebView 审批/apply/undo/另存/重载重开、原生审批允许+拒绝、`app.setTitle` UI 线程、原生标注/清除、渲染 `NEEDS_SETUP`、无 console/page 错误 | `npm run android:device-e2e` → `docs/mobile/evidence/device-e2e.json`、`device-studio.png`、`device-native-approval.png`、`device-native-annotation.png` |
+| AAR 修复 | PASS — upstream `1da1eee` + `android/patches/hb-pm-node-web-bridge-android.patch` 重编 AAR；Android JNI `kind: app` 在 Web Bridge 注册 action/approval 时走 Web Bridge（Studio 36 actions），否则走原生 AAR handler（13 Android extension actions） | `android/libs/hb-pm-node-android-0.1.0.aar`（sha256 `db9771a7…f4bc0`）、`android/libs/PM-NODE-LICENSE.txt` |
+| 文档 | PASS | `docs/mobile/ANDROID_APK.md`、`android/README.md`、README/CHANGELOG/THIRD_PARTY_NOTICES |
+| 干净 checkout 构建 | PASS — detached worktree `e44011a`（代码提交）：`npm ci` + `npm run android:acceptance`（4 mobile API tests + Vite mobile build + 54-matter pack `pm-node --strict` + APK ~27.5 MB + 25 静态 checks）PASS；`npm test` 47 files / 363 tests PASS | `android/build/techshort-studio-mobile.apk`（clean worktree 产物） |
+
+#### Android 边界（如实说明）
+
+- 开发版 APK 使用 debug keystore 签名且 `debuggable=true`、WebView 调试开启；未做 release 上架签名/混淆/Play 审核配置。
+- APK 内**没有** Remotion/Chromium/FFmpeg/Node 运行时：离线版支持打开/预览/编辑/快照/保存/Programatter 编辑协作；`renderPreflight` 返回 `NEEDS_SETUP`，`submitJob/preview/thumbnails/verifyJob` 返回 `CAPABILITY_UNAVAILABLE`，不伪造成片。
+- 54 matters 中 5 条 shell Matter（`video.*` + `studio.listCommands`）依赖桌面 Node/tsx，在 APK 内调用会失败；36 Studio app Matter 经 WebView Web Bridge、13 Android native/WebView/overlay Matter 经 AAR handler 正常。
+- 数据存储于 WebView localStorage（quota 满时保留内存态）；清除 App 数据会重置工程/身份/节点 token。未实现多标签页共享 Store。
+- 真机验收仅当前 Xiaomi Android 16 arm64 设备；其他厂商 ROM/iOS 未验证；人工 1× 视听与 Safari/iOS 真机 BLOCKED 不变。
+
 ---
 
 ## 1. 验收基线
