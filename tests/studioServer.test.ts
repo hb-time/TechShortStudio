@@ -395,6 +395,23 @@ describe("studio HTTP API", () => {
       body: '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
     });
     expect(badSvg.status).toBe(400);
+    const parserRejected = await fetch(`${handle.url}/api/assets/upload?name=parser-rejected.svg`, {
+      method: "POST",
+      headers: { "x-techshort-studio": "techshort-studio", "content-type": "application/octet-stream" },
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><style>rect{fill:red}</style><rect width="10" height="10"/></svg>',
+    });
+    expect(parserRejected.status).toBe(422);
+    expect((await parserRejected.json()).error.code).toBe("SVG_IMPORT");
+    expect(existsSync(resolve(tempRoot, "public/assets/uploads/parser-rejected.svg"))).toBe(false);
+    const safeSvg = await fetch(`${handle.url}/api/assets/upload?name=upload-csp.svg`, {
+      method: "POST",
+      headers: { "x-techshort-studio": "techshort-studio", "content-type": "application/octet-stream" },
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>',
+    });
+    expect(safeSvg.status).toBe(200);
+    const servedSvg = await fetch(`${handle.url}/assets/uploads/upload-csp.svg`);
+    expect(servedSvg.status).toBe(200);
+    expect(servedSvg.headers.get("content-security-policy")).toContain("default-src 'none'");
     const badName = await fetch(`${handle.url}/api/assets/upload?name=evil.exe`, {
       method: "POST",
       headers: { "x-techshort-studio": "techshort-studio", "content-type": "application/octet-stream" },

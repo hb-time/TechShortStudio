@@ -1,10 +1,12 @@
-import { Img, staticFile } from "remotion";
+import { Img } from "remotion";
 import type { ImageElement } from "../schema";
 import type { PrimitiveProps } from "../engine/types";
+import { buildAssetUrl, useAssetBaseUrl } from "../engine/AssetBaseUrl";
 
 /** Local image asset (v0.2): deterministic via Remotion <Img>, path from assets. */
 export function ImageBlock({ element, ctx }: PrimitiveProps<ImageElement>) {
   const { theme, scale, timeline } = ctx;
+  const assetBaseUrl = useAssetBaseUrl();
   const asset = timeline.assets.find((item) => item.id === element.assetId);
   if (!asset) return null;
 
@@ -21,7 +23,7 @@ export function ImageBlock({ element, ctx }: PrimitiveProps<ImageElement>) {
       }}
     >
       <Img
-        src={staticFile(asset.localPath)}
+        src={buildAssetUrl(asset.localPath, assetBaseUrl)}
         alt={element.alt ?? asset.attribution ?? asset.id}
         style={{
           width: "100%",

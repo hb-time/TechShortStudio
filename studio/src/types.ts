@@ -134,6 +134,7 @@ export interface VideoVerificationReport {
   sha256: string;
   ok: boolean;
   timeline: { width: number; height: number; fps: number; durationInFrames: number; durationSec: number; audioEvents: number; syncEvents: number };
+  expectedOutput?: { width: number; height: number; scale: number };
   loudness: { integrated: number; truePeak: number } | null;
   checks: VideoVerificationCheck[];
   sync: { events: { id: string; kind: string; expectedFrame: number; detectedFrame: number | null; offsetFrames: number | null; ok: boolean }[]; anomalies: { id: string; expectedFrame: number; offsetFrames: number | null }[]; ok: boolean } | null;

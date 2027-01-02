@@ -18,7 +18,7 @@ interface RenderBridge {
 declare global {
   interface Window {
     TechShortRender?: RenderBridge;
-    __techshortRenderSetSpec?: (specJson: string, token: string) => void;
+    __techshortRenderSetSpec?: (specJson: string, token: string, assetBaseUrl?: string | null) => void;
     __techshortRenderSetFrame?: (frame: number, token: string) => void;
     __techshortRenderSetView?: (scale: number, translateX: number, translateY: number, token: string) => void;
     __techshortRenderResize?: () => void;
@@ -36,6 +36,7 @@ interface HarnessState {
   spec: unknown | null;
   frame: number;
   view: ViewTransform | null;
+  assetBaseUrl: string | null;
   revision: number;
 }
 
@@ -100,7 +101,7 @@ async function waitForPaint(spec: unknown | null): Promise<void> {
 }
 
 export function RenderHarness() {
-  const [state, setState] = useState<HarnessState>({ spec: null, frame: 0, view: null, revision: 0 });
+  const [state, setState] = useState<HarnessState>({ spec: null, frame: 0, view: null, assetBaseUrl: null, revision: 0 });
   const latestToken = useRef<{ spec: string | null; frame: string | null; view: string | null }>({
     spec: null,
     frame: null,
@@ -108,11 +109,18 @@ export function RenderHarness() {
   });
 
   useEffect(() => {
-    window.__techshortRenderSetSpec = (specJson: string, token: string) => {
+    window.__techshortRenderSetSpec = (specJson: string, token: string, assetBaseUrl?: string | null) => {
       latestToken.current.spec = token;
       try {
         const parsed = JSON.parse(specJson) as unknown;
-        setState((previous) => ({ ...previous, spec: parsed, frame: 0, view: null, revision: previous.revision + 1 }));
+        setState((previous) => ({
+          ...previous,
+          spec: parsed,
+          frame: 0,
+          view: null,
+          assetBaseUrl: assetBaseUrl && assetBaseUrl.length > 0 ? assetBaseUrl : null,
+          revision: previous.revision + 1,
+        }));
       } catch (error) {
         log(`spec parse failed: ${error instanceof Error ? error.message : String(error)}`);
       }
@@ -211,6 +219,7 @@ export function RenderHarness() {
     debug: false,
     useSubsetFont: false,
     disableAudio: true,
+    assetBaseUrl: state.assetBaseUrl,
   };
   return (
     <div

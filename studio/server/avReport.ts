@@ -10,6 +10,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { compileSpec } from "../../src/compiler/compile";
 import { analyzeAvSync, evaluateLoudness, type AvSyncReport, type LoudnessEvaluation } from "../../src/compiler/avReport";
+import { scaledOutputDimensions } from "../../src/compiler/renderLimits";
 import { VideoSpecSchema, type VideoSpec } from "../../src/schema/spec";
 import { measureLoudnessAsync, type LoudnessMeasurement } from "./loudness";
 import { runProcessAsync, runProcessBufferAsync } from "./process";
@@ -58,6 +59,7 @@ export interface VideoVerificationReport {
     audioEvents: number;
     syncEvents: number;
   };
+  expectedOutput?: { width: number; height: number; scale: number };
   loudness: LoudnessMeasurement | null;
   loudnessCheck: LoudnessEvaluation | null;
   sync: AvSyncReport | null;
@@ -81,7 +83,17 @@ export async function probeMediaFile(file: string): Promise<MediaProbeResult> {
   return JSON.parse(result.stdout) as MediaProbeResult;
 }
 
-export async function analyzeVideoFile(file: string, rawSpec: unknown, options: { assetRoot?: string; range?: { from: number; to: number } } = {}): Promise<VideoVerificationReport> {
+export async function analyzeVideoFile(
+  file: string,
+  rawSpec: unknown,
+  options: {
+    assetRoot?: string;
+    range?: { from: number; to: number };
+    scale?: number;
+    expectedWidth?: number;
+    expectedHeight?: number;
+  } = {},
+): Promise<VideoVerificationReport> {
   const abs = resolve(file);
   if (!existsSync(abs)) throw new Error(`文件不存在: ${abs}`);
   const parsed = VideoSpecSchema.safeParse(rawSpec);
@@ -98,6 +110,10 @@ export async function analyzeVideoFile(file: string, rawSpec: unknown, options: 
   const rangeTo = Math.max(rangeFrom + 1, Math.min(timeline.durationInFrames, Math.floor(options.range?.to ?? timeline.durationInFrames)));
   const expectedFrames = rangeTo - rangeFrom;
   const expectedDuration = expectedFrames / timeline.fps;
+  const scale = options.scale ?? 1;
+  const scaledExpected = scaledOutputDimensions(timeline.width, timeline.height, scale);
+  const expectedWidth = options.expectedWidth ?? scaledExpected.width;
+  const expectedHeight = options.expectedHeight ?? scaledExpected.height;
   const bytes = statSync(abs).size;
   const sha256 = createHash("sha256").update(readFileSync(abs)).digest("hex");
   const checks: VerificationCheck[] = [];
@@ -126,8 +142,8 @@ export async function analyzeVideoFile(file: string, rawSpec: unknown, options: 
   });
   checks.push({
     id: "resolution",
-    ok: video?.width === timeline.width && video?.height === timeline.height,
-    detail: `${video?.width ?? "?"}×${video?.height ?? "?"} expected ${timeline.width}×${timeline.height}`,
+    ok: video?.width === expectedWidth && video?.height === expectedHeight,
+    detail: `${video?.width ?? "?"}×${video?.height ?? "?"} expected ${expectedWidth}×${expectedHeight}`,
   });
   checks.push({
     id: "fps",
@@ -261,6 +277,7 @@ export async function analyzeVideoFile(file: string, rawSpec: unknown, options: 
       audioEvents: timeline.audio.length,
       syncEvents: syncEvents.length,
     },
+    expectedOutput: { width: expectedWidth, height: expectedHeight, scale },
     loudness,
     loudnessCheck,
     sync,

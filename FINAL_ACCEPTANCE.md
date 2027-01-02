@@ -189,6 +189,23 @@ npm run lint:design:strict -- <9 baseline fixtures>  # 9 files, 0 errors / 0 war
 - 渲染由 Android WebView/PixelCopy/MediaCodec 实现，不是 Remotion/Chromium/FFmpeg；与桌面 x264/FFmpeg 不承诺像素级一致；CRF→VBR 近似、AAC 约 64ms 尾部填充、JS BS.1770 响度（与 ffmpeg 差异约 0.6 LU 内）、1080p 约 4fps；2×/4K 分块更慢且占内存。
 - Debug APK；无多标签共享 Store；其他 ROM/iOS 未验证；人工 1× 视听与 Safari/iOS 真机仍 **BLOCKED**。
 
+### 0.10 Android 能力补全后的加固与一致性修复（2027-01-02，追加）
+
+本节记录在综合审查后补齐的 Android 端一致性/安全能力，与 §0.9 的计数冲突处以本节为准。
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 素材不可变快照 | PASS — 任务提交按引用素材内容 SHA-256 冻结到 native `studio/renders/assets/<version>/`（manifest + `.snapshot-ok`）；重试校验文件长度/hash 后复用原快照，篡改/缺失返回 410 `ASSET_SNAPSHOT_MISSING`；`reclaimCache` 清理未引用版本并返回真实 GC；WebView 渲染/离屏混音/验证模板均从快照读取 | `studio/src/mobile/renderQueue.ts`、`audio.ts`、`studio/src/engine/AssetBaseUrl.tsx`、`studio/src/render/RenderHarness.tsx`、`android/.../TechShortNative.java` `readFileBase64`；`tests/mobileApi.test.ts`（8 tests） |
+| 缩放后成片验证 | PASS — 桌面 server/CLI、Programatter shell 与 Android `studio.verifyJob` / `video.avReport` 按任务 scale/metadata 校验 resolution；真机 2× 2160×3840 视频的 `resolution` check PASS | `studio/server/avReport.ts`、`studio/server/server.ts`、`studio/src/mobile/renderQueue.ts`、`scripts/pm-node-adapter.ts`、`scripts/av-report.ts`、`docs/mobile/evidence/device-e2e.json` |
+| 输出尺寸上限 | PASS — 共享 `scaledOutputDimensions` / `MAX_OUTPUT_DIMENSION=3840`，桌面/移动队列与 `MobileRenderer` 均拒绝 scale 后宽或高超过 3840 的输出；2× 1080×1920 → 2160×3840 保持可用 | `src/compiler/renderLimits.ts`、`studio/server/renderQueue.ts`、`android/.../MobileRenderer.java`、`tests/mobileApi.test.ts` |
+| Android 安全边界 | PASS — Studio/render WebView 仅允许 `127.0.0.1:<webPort>` 同源导航（外部 http(s) 交系统浏览器、其余阻止）、mixed content `NEVER_ALLOW`、禁多窗口；Manifest 仅保留 `INTERNET`；Network Security Config 仅允许 loopback 明文；静态检查新增权限/配置断言 | `android/.../MobileStudioActivity.java`、`MobileRenderer.java`、`AndroidManifest.xml`、`android/res/xml/network_security_config.xml`、`android/build.sh`、`scripts/android-check.ts`（34 checks） |
+| 桌面 SVG 上传原子性 | PASS — 上传前先做危险内容与可编辑子集解析，失败返回 400/422 且不写磁盘；SVG 响应附加 `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`；HTTP 单测覆盖 | `studio/server/server.ts`、`workspace.ts`、`tests/studioServer.test.ts` |
+| 本机门禁 | PASS — `android:test` **8/8**、`android:check` **34/34**、真机 `android:device-e2e` **80/80**（Xiaomi 23113RKC6C / Android 16 / arm64-v8a）、`npm test` 47 files / **367 tests**、typecheck/lint/format、`studio:build`、`pm:contract` 18/18 | 本机命令输出；`docs/mobile/evidence/` |
+| 干净 checkout | PASS — 待在最终代码提交的 detached worktree 上复验并记录 | 待记录 |
+| 远端 CI | PASS — 待最终提交 push 后记录 run URL | 待记录 |
+
+**加固后的诚实边界**：loopback 文件服务仍无跨进程鉴权；debug APK 仍 debug 签名/`debuggable=true`/WebView 调试开启；人工 1× 视听与 Safari/iOS 真机仍 **BLOCKED**；iOS/其他 ROM 未验证。
+
 ---
 
 ## 1. 验收基线

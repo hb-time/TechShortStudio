@@ -24,6 +24,7 @@ import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -178,15 +179,14 @@ public class MobileStudioActivity extends Activity implements TechShortNative.Ho
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-        }
+        settings.setSupportMultipleWindows(false);
+        // Debug APK: keep WebView DevTools for device E2E and adb debugging.
         WebView.setWebContentsDebuggingEnabled(true);
         mobileFsRoot = new File(getFilesDir(), "mobile-fs");
         if (!mobileFsRoot.exists()) {
@@ -196,6 +196,17 @@ public class MobileStudioActivity extends Activity implements TechShortNative.Ho
         nativeBridge = new TechShortNative(this, mobileFsRoot, this);
         webView.addJavascriptInterface(nativeBridge, "TechShortNative");
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return handleStudioNavigation(request.getUrl());
+            }
+
+            @Override
+            @SuppressWarnings("deprecation")
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handleStudioNavigation(Uri.parse(url));
+            }
+
             @Override
             public void onPageFinished(WebView view, String url) {
                 Log.i(TAG, "webview loaded title=" + view.getTitle());
@@ -319,6 +330,31 @@ public class MobileStudioActivity extends Activity implements TechShortNative.Ho
             }
         }, "TechShortStartup");
         starter.start();
+    }
+
+    private boolean isLocalStudioUri(Uri uri) {
+        return uri != null
+                && "http".equals(uri.getScheme())
+                && "127.0.0.1".equals(uri.getHost())
+                && webPort > 0
+                && uri.getPort() == webPort;
+    }
+
+    /** Keep app origin local; open external http(s) links in the system browser. */
+    private boolean handleStudioNavigation(Uri uri) {
+        if (uri == null) return true;
+        if (isLocalStudioUri(uri)) return false;
+        String scheme = uri.getScheme();
+        if ("http".equals(scheme) || "https".equals(scheme)) {
+            try {
+                Intent external = new Intent(Intent.ACTION_VIEW, uri);
+                external.addCategory(Intent.CATEGORY_BROWSABLE);
+                startActivity(external);
+            } catch (Throwable ignored) {
+                // No browser available: block in-app navigation.
+            }
+        }
+        return true;
     }
 
     private int dp(int value) {

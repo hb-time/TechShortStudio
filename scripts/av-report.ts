@@ -15,12 +15,18 @@ const args = parseArgs(process.argv.slice(2));
 const file = flagString(args, "file") ?? args.positionals[0];
 const specPath = flagString(args, "spec") ?? args.positionals[1];
 const outPath = flagString(args, "out");
+const scaleRaw = flagString(args, "scale");
+const scale = scaleRaw === undefined ? 1 : Number(scaleRaw);
 if (!file || !specPath) {
-  console.error("用法：npx tsx scripts/av-report.ts --file <video.mp4> --spec <spec.json> [--out report.json]");
+  console.error("用法：npx tsx scripts/av-report.ts --file <video.mp4> --spec <spec.json> [--out report.json] [--scale 1]");
+  process.exit(2);
+}
+if (!Number.isFinite(scale) || scale <= 0 || scale > 2) {
+  console.error("--scale 必须在 (0, 2]");
   process.exit(2);
 }
 const spec = JSON.parse(readFileSync(resolve(specPath), "utf8")) as unknown;
-const report = await analyzeVideoFile(resolve(file), spec);
+const report = await analyzeVideoFile(resolve(file), spec, { scale });
 const serialized = `${JSON.stringify(report, null, 2)}\n`;
 if (outPath) {
   const abs = resolve(outPath);

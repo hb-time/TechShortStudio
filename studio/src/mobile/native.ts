@@ -227,6 +227,14 @@ export function readNamedFileBase64(path: string): string | null {
   }
 }
 
+export function readNativeBytes(path: string): Uint8Array | null {
+  const native = bridge();
+  if (!native) return fallbackFiles.get(path) ?? null;
+  const encoded = readNamedFileBase64(path);
+  if (encoded === null || encoded === "") return null;
+  return base64ToBytes(encoded);
+}
+
 export function platformInfo(): TechShortPlatformInfo | null {
   const native = bridge();
   if (!native) return null;

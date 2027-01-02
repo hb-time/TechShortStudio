@@ -407,6 +407,47 @@ async function main() {
     job2x.status === "done" && job2x.metadata?.width === 2160 && job2x.metadata?.height === 3840 && job2x.metadata?.nbFrames === 2,
     "2× scale tiled H.264 video renders 2160×3840 2 frames",
   );
+  const verify2x = await executeRaw("studio.verifyJob", { jobId: render2x.output.data.jobId });
+  const resolution2x = verify2x.output?.data?.report?.checks?.find((item) => item.id === "resolution");
+  check(
+    verify2x.ok && resolution2x?.ok === true && String(resolution2x?.detail ?? "").includes("2160×3840"),
+    "studio.verifyJob validates scaled output dimensions (2160×3840) instead of base timeline size",
+  );
+  const snapshotMarkers = adb(
+    ["shell", "run-as", PACKAGE, "find", "files/mobile-fs/studio/renders/assets", "-name", ".snapshot-ok"],
+    { allowFail: true },
+  );
+  check(
+    snapshotMarkers.split("\n").filter((line) => line.trim().endsWith(".snapshot-ok")).length >= 1,
+    "native render jobs freeze content-addressed asset snapshots under mobile-fs",
+  );
+  const snapshotManifest = adb(
+    ["shell", "run-as", PACKAGE, "find", "files/mobile-fs/studio/renders/assets", "-name", "manifest.json"],
+    { allowFail: true },
+  )
+    .split("\n")
+    .map((line) => line.trim())
+    .find((line) => line.endsWith("manifest.json"));
+  let snapshotReadOk = false;
+  if (snapshotManifest) {
+    const rel = snapshotManifest.replace(/^files\/mobile-fs\//, "");
+    const encoded = await page.evaluate(
+      (path) =>
+        window.TechShortNative && typeof window.TechShortNative.readFileBase64 === "function"
+          ? window.TechShortNative.readFileBase64(path)
+          : null,
+      rel,
+    );
+    if (typeof encoded === "string" && encoded.length > 20) {
+      try {
+        const parsed = JSON.parse(Buffer.from(encoded, "base64").toString("utf8"));
+        snapshotReadOk = Boolean(parsed && Array.isArray(parsed.files) && parsed.files.length >= 1);
+      } catch {
+        snapshotReadOk = false;
+      }
+    }
+  }
+  check(snapshotReadOk, "TechShortNative.readFileBase64 returns a valid snapshot manifest for retry verification");
 
   // 16:9 landscape still + video capture (device rotates temporarily and restores)
   await page.locator('.view-tabs [role="tab"]').filter({ hasText: /工作区|Workspace/ }).first().click();

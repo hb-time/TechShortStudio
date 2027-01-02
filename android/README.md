@@ -7,8 +7,8 @@ Quick start:
 
 ```bash
 npm ci
-npm run android:acceptance # 6 mobile API tests + APK build + 32 static checks
-npm run android:device-e2e # 77 real-device checks (requires unlocked device)
+npm run android:acceptance # 8 mobile API tests + APK build + 34 static checks
+npm run android:device-e2e # 80 real-device checks (requires unlocked device)
 ```
 
 Layout:
@@ -17,9 +17,10 @@ Layout:
 - `src/com/techshort/studio/`:
   - `MobileStudioActivity` — main WebView shell, AAR startup/actions, native approval dialog, file chooser, download/native bridges, status dialog, orientation handling
   - `LocalAssetServer` — loopback asset + `/mobile-files` file server with Range streaming
-  - `TechShortNative` / `TechShortRenderBridge` — JS bridges for private file storage (`mobile-fs`), MediaStore downloads, native render control, probe/decode
-  - `MobileRenderer` — render WebView (Thumbnail) + PixelCopy + tile stitching + MediaCodec H.264/AAC + MediaMuxer
+  - `TechShortNative` / `TechShortRenderBridge` — JS bridges for private file storage (`mobile-fs`), base64 snapshot reads, MediaStore downloads, native render control, probe/decode
+  - `MobileRenderer` — render WebView (Thumbnail, snapshot asset base URL, local-only navigation) + PixelCopy + tile stitching + MediaCodec H.264/AAC + MediaMuxer + 3840px dimension guard
   - `MobileMediaAnalyzer` — MediaExtractor probe + MediaCodec AAC→PCM decode for verification
+- `res/xml/network_security_config.xml` — loopback-only cleartext policy (`127.0.0.1`/`localhost`; base cleartext disabled)
 - `libs/` — bundled patched `hb-pm-node-android-0.1.0.aar` (MIT) + license/notes
 - `patches/` — upstream `hb-pm-node` Web Bridge Android fallback patch
 - `mobile-pack-extension.yaml` — 13 Android native/WebView/overlay matters appended to the 41 core TechShort matters (build step rewrites the 5 Node shell matters to Web Bridge app actions → 54/54 executable app matters on Android)

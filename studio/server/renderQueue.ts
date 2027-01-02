@@ -4,6 +4,7 @@ import { basename, dirname, resolve } from "node:path";
 import { bundle } from "@remotion/bundler";
 import { renderMedia, renderStill, selectComposition, makeCancelSignal } from "@remotion/renderer";
 import { compileSpec } from "../../src/compiler/compile";
+import { MAX_OUTPUT_DIMENSION, exceedsOutputLimit, scaledOutputDimensions } from "../../src/compiler/renderLimits";
 import { prepareCodeTokens } from "../../src/prepare/codeTokens";
 import { formatDiagnostics, type Diagnostic } from "../../src/schema/diagnostics";
 import { VideoSpecSchema, type VideoSpec } from "../../src/schema/spec";
@@ -510,6 +511,14 @@ export class RenderQueue {
     const scale = request.scale ?? 1;
     if (!Number.isFinite(scale) || scale <= 0 || scale > 2) {
       throw new StudioError(400, "SCALE", "scale 必须在 (0, 2]");
+    }
+    const outputDimensions = scaledOutputDimensions(timeline.width, timeline.height, scale);
+    if (exceedsOutputLimit(outputDimensions)) {
+      throw new StudioError(
+        400,
+        "OUTPUT_TOO_LARGE",
+        `scale 后输出尺寸 ${outputDimensions.width}×${outputDimensions.height} 超过上限 ${MAX_OUTPUT_DIMENSION}×${MAX_OUTPUT_DIMENSION}`,
+      );
     }
     const now = new Date().toISOString();
     const requestedVersion = options.assetVersion;

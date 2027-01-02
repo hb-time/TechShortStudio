@@ -65,6 +65,10 @@ check(/targetSdkVersion:'35'/.test(badging) && /minSdkVersion:'28'/.test(badging
 
 const permissions = run(tool("aapt2"), ["dump", "permissions", APK]);
 check(/android\.permission\.INTERNET/.test(permissions), "INTERNET permission present for loopback node/http bridge");
+check(
+  !/ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE|CHANGE_WIFI_MULTICAST_STATE/.test(permissions),
+  "manifest uses least-privilege permissions (no WiFi/network-state/multicast)",
+);
 
 const listing = run("unzip", ["-l", APK]);
 for (const entry of [
@@ -80,6 +84,7 @@ for (const entry of [
 ]) {
   check(listing.includes(entry), `APK contains ${entry}`);
 }
+check(listing.includes("res/xml/network_security_config.xml"), "APK bundles loopback-scoped network security config");
 
 const studioJs = run("unzip", ["-Z1", APK]).split("\n").filter((line) => /^assets\/studio\/assets\/mobile-.*\.js$/.test(line.trim()));
 check(studioJs.length >= 1, `bundled Studio JS present (${studioJs[0]?.trim() ?? "missing"})`);

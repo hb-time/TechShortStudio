@@ -102,6 +102,30 @@ public final class TechShortNative {
     }
 
     @JavascriptInterface
+    public String readFileBase64(String path) {
+        File target = resolveReadable(path);
+        if (target == null || !target.isFile() || target.length() > 64L * 1024 * 1024) return null;
+        try {
+            FileInputStream input = new FileInputStream(target);
+            try {
+                byte[] data = new byte[(int) target.length()];
+                int offset = 0;
+                while (offset < data.length) {
+                    int read = input.read(data, offset, data.length - offset);
+                    if (read < 0) break;
+                    offset += read;
+                }
+                byte[] exact = offset == data.length ? data : java.util.Arrays.copyOf(data, offset);
+                return Base64.encodeToString(exact, Base64.NO_WRAP);
+            } finally {
+                input.close();
+            }
+        } catch (Throwable error) {
+            return null;
+        }
+    }
+
+    @JavascriptInterface
     public boolean deleteFile(String path) {
         File target = resolveReadable(path);
         if (target == null || !target.exists()) return false;

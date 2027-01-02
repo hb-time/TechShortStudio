@@ -14,6 +14,7 @@ import { runRenderPreflight } from "./renderPreflight";
 import { checkProjectDisk, deleteRecord, ensureProjectIdentity, getProjectIdentity, getRecord, listRecords, putRecord, updateProjectIdentity } from "./programatter";
 import { assertJsonSize, resolveInside, StudioError } from "./security";
 import {
+  assertSafeSvgBytes,
   audioWaveformAsync,
   clearRecovery,
   createProject,
@@ -136,6 +137,9 @@ function serveFileWithRange(
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
   };
+  if (absPath.toLowerCase().endsWith(".svg")) {
+    headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'";
+  }
   if (range) {
     const match = /^bytes=(\d*)-(\d*)$/.exec(range);
     if (!match) {
@@ -383,15 +387,17 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
         const name = url.searchParams.get("name") ?? "";
         const overwrite = url.searchParams.get("overwrite") === "1";
         const bytes = await readBody(req, 20 * 1024 * 1024 + 1);
-        const asset = await saveUploadedAssetAsync(root, { name, bytes, overwrite });
+        // Validate SVG before writing so a rejected upload never leaves a file behind.
         let svgImport = null;
-        if (asset.path.toLowerCase().endsWith(".svg")) {
+        if (name.toLowerCase().endsWith(".svg")) {
+          assertSafeSvgBytes(bytes);
           try {
             svgImport = importedSvgElementData(bytes.toString("utf8"));
           } catch (error) {
             throw new StudioError(422, "SVG_IMPORT", `SVG 可上传但无法解析为可编辑节点：${error instanceof Error ? error.message : String(error)}`);
           }
         }
+        const asset = await saveUploadedAssetAsync(root, { name, bytes, overwrite });
         return sendJson(res, 200, { asset, svgImport, ...(await scanAssetsAsync(root)) });
       }
       if (path === "/api/audio/waveform" && method === "GET") {
@@ -543,6 +549,9 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
           const abs = resolveOutputAbsolute(root, job.request.outputPath);
           const report = await analyzeVideoFile(abs, storedSpec, {
             assetRoot: root,
+            scale: job.request.scale ?? 1,
+            ...(typeof job.metadata?.width === "number" ? { expectedWidth: job.metadata.width } : {}),
+            ...(typeof job.metadata?.height === "number" ? { expectedHeight: job.metadata.height } : {}),
             ...(job.request.mode === "video" && job.request.to !== undefined ? { range: { from: job.request.from ?? 0, to: job.request.to } } : {}),
           });
           return sendJson(res, 200, { report });

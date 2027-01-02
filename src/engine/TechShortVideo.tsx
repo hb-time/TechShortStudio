@@ -12,6 +12,7 @@ import { AudioMixer } from "./AudioMixer";
 import { DebugOverlay } from "./DebugOverlay";
 import { FontLoader } from "./FontLoader";
 import { CodeTokensContext } from "./CodeTokensContext";
+import { AssetBaseUrlContext } from "./AssetBaseUrl";
 
 export type TechShortVideoProps = {
   spec: unknown;
@@ -29,6 +30,8 @@ export type TechShortVideoProps = {
   editorSoloId?: string | null;
   /** Disable audio tags when rendering silent frames in a plain DOM (mobile still/frame capture). */
   disableAudio?: boolean;
+  /** Optional asset root URL (for example an immutable Android render asset snapshot). */
+  assetBaseUrl?: string | null;
 };
 
 export function compileOrThrow(spec: unknown): Timeline {
@@ -50,6 +53,7 @@ export function TechShortVideo({
   editorHiddenIds,
   editorSoloId = null,
   disableAudio = false,
+  assetBaseUrl = null,
 }: TechShortVideoProps) {
   const timeline = useMemo(() => compileOrThrow(spec), [spec]);
   const theme = getTheme(timeline.themeId);
@@ -57,28 +61,30 @@ export function TechShortVideo({
 
   return (
     <CodeTokensContext.Provider value={codeTokens}>
-      <Stage theme={theme}>
-        <FontLoader enabled={useSubsetFont} />
-        {timeline.scenes.map((scene) => (
-          <Sequence
-            key={scene.id}
-            from={scene.range.start}
-            durationInFrames={scene.range.end - scene.range.start}
-            name={scene.id}
-          >
-            <SceneRenderer
-              scene={scene}
-              timeline={timeline}
-              debug={debug}
-              editorHidden={editorHidden}
-              editorSoloId={editorSoloId}
-            />
-          </Sequence>
-        ))}
-        <Captions timeline={timeline} />
-        {disableAudio ? null : <AudioMixer timeline={timeline} />}
-        {debug ? <DebugOverlay timeline={timeline} /> : null}
-      </Stage>
+      <AssetBaseUrlContext.Provider value={assetBaseUrl ?? null}>
+        <Stage theme={theme}>
+          <FontLoader enabled={useSubsetFont} />
+          {timeline.scenes.map((scene) => (
+            <Sequence
+              key={scene.id}
+              from={scene.range.start}
+              durationInFrames={scene.range.end - scene.range.start}
+              name={scene.id}
+            >
+              <SceneRenderer
+                scene={scene}
+                timeline={timeline}
+                debug={debug}
+                editorHidden={editorHidden}
+                editorSoloId={editorSoloId}
+              />
+            </Sequence>
+          ))}
+          <Captions timeline={timeline} />
+          {disableAudio ? null : <AudioMixer timeline={timeline} />}
+          {debug ? <DebugOverlay timeline={timeline} /> : null}
+        </Stage>
+      </AssetBaseUrlContext.Provider>
     </CodeTokensContext.Provider>
   );
 }

@@ -723,6 +723,13 @@ export async function scanAssetsAsync(
   return { assets: assets.sort((a, b) => a.path.localeCompare(b.path)), references };
 }
 
+export function assertSafeSvgBytes(bytes: Buffer): void {
+  const text = bytes.toString("utf8");
+  if (/<script|on[a-z]+\s*=|javascript:|<foreignObject|<iframe/i.test(text)) {
+    throw new StudioError(400, "SVG_UNSAFE", "SVG 包含脚本、事件属性或外部嵌入，已拒绝");
+  }
+}
+
 function writeValidatedUpload(
   root: string,
   params: { name: string; bytes: Buffer; overwrite?: boolean },
@@ -733,10 +740,7 @@ function writeValidatedUpload(
     throw new StudioError(413, "ASSET_TOO_LARGE", "单个素材不得超过 20 MB");
   }
   if (ext === ".svg") {
-    const text = params.bytes.toString("utf8");
-    if (/<script|on[a-z]+\s*=|javascript:|<foreignObject|<iframe/i.test(text)) {
-      throw new StudioError(400, "SVG_UNSAFE", "SVG 包含脚本、事件属性或外部嵌入，已拒绝");
-    }
+    assertSafeSvgBytes(params.bytes);
   }
   const dir = resolve(studioPaths(root).publicDir, "assets/uploads");
   mkdirSync(dir, { recursive: true });

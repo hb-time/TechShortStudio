@@ -1,5 +1,5 @@
 {
-  "ranAt": "2027-01-02T09:02:14.541Z",
+  "ranAt": "2027-01-02T09:44:16.853Z",
   "device": {
     "model": "23113RKC6C",
     "manufacturer": "Xiaomi",
@@ -33,7 +33,7 @@
     "webBridgeActions": 41,
     "packMatters": 54
   },
-  "checks": 77,
+  "checks": 80,
   "checkNames": [
     "Studio WebView connected to embedded PM Node AAR with 41 app actions",
     "AAR native android.deviceInfo returns device model/API",
@@ -99,6 +99,9 @@
     "2× PNG file has real 2160×3840 IHDR dimensions",
     "2× scale native video job queued",
     "2× scale tiled H.264 video renders 2160×3840 2 frames",
+    "studio.verifyJob validates scaled output dimensions (2160×3840) instead of base timeline size",
+    "native render jobs freeze content-addressed asset snapshots under mobile-fs",
+    "TechShortNative.readFileBase64 returns a valid snapshot manifest for retry verification",
     "studio.captureFrame handles 1920×1080 landscape composition",
     "landscape still PNG served from native storage",
     "landscape 16:9 native video job queued",
