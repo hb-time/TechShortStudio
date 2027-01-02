@@ -1,5 +1,5 @@
 {
-  "ranAt": "2027-01-02T05:09:46.216Z",
+  "ranAt": "2027-01-02T08:57:18.058Z",
   "device": {
     "model": "23113RKC6C",
     "manufacturer": "Xiaomi",
@@ -11,7 +11,7 @@
       "armeabi"
     ]
   },
-  "appVersion": "3.0.0-mobile.1",
+  "appVersion": "3.0.0-mobile.2",
   "pmNode": {
     "version": "0.1.0",
     "pack": "techshort-engine@1.0.0",
@@ -30,17 +30,20 @@
       "webInput",
       "webRead"
     ],
-    "webBridgeActions": 36
+    "webBridgeActions": 41,
+    "packMatters": 54
   },
-  "checks": 39,
+  "checks": 77,
   "checkNames": [
-    "Studio WebView connected to embedded PM Node AAR with 36 app actions",
+    "Studio WebView connected to embedded PM Node AAR with 41 app actions",
     "AAR native android.deviceInfo returns device model/API",
     "AAR native android.status reports embedded node + pack",
     "AAR native action registry includes WebView/UI/annotation handlers",
     "AAR PmAnnotationController attached with z-order 10/20/30",
-    "Studio capabilities via embedded PM Node AAR (41 matters / 40 commands)",
-    "Studio service reports connected with 36 app actions",
+    "Studio capabilities via embedded PM Node AAR (54 matters / 40 commands)",
+    "Studio service reports connected with 41 app actions",
+    "all 54 Android Pack matters are available app actions (no Node shell matters)",
+    "5 desktop shell matters are rewritten to Android Web Bridge app actions",
     "studio.state executes AAR -> WebView bridge",
     "AAR PmWebViewAction web.read reads Studio WebView document",
     "web.read sees bundled offline project list",
@@ -61,6 +64,7 @@
     "studio.saveProject persists project in localStorage",
     "bundled + saved projects persist after WebView reload",
     "saved offline project reopens after reload",
+    "reopened project reports revision (2)",
     "native approval dialog shown for app.setTitle",
     "AAR PmUiAction setTitle ran on Android UI thread after native approval",
     "native header title updated in running Activity",
@@ -69,14 +73,50 @@
     "denied native action leaves header title unchanged",
     "native approval dialog shown for web.click",
     "AAR PmWebViewAction web.click executed on Studio WebView",
-    "render center honestly shows NEEDS_SETUP in APK",
+    "render center shows READY Android native renderer preflight",
+    "video.preflight executes offline and reports READY",
+    "video.validate executes offline (1080 frames rest-api)",
+    "video.validate rejects unresolved @current alias",
+    "video.designLint executes offline",
+    "studio.listCommands executes offline with schemas/pagination",
+    "studio.captureFrame renders a real 1080×1920 still",
+    "captured still is a real PNG served from native storage",
+    "7 storyboard thumbnails rendered natively to PNG and served in WebView",
+    "studio.render queues a native H.264/AAC job",
+    "native MediaCodec render produces 1080×1920 30fps 15-frame H.264 + AAC MP4",
+    "rendered MP4 is served from native storage with valid ftyp header",
+    "studio.verifyJob decodes MP4 audio and passes 9 probe/loudness/sync checks",
+    "video.avReport executes offline against job resource and stored spec",
+    "studio.preview creates standalone preview project and queues job",
+    "muted preview renders 360×640 6-frame H.264 without audio track",
+    "muted preview verification passes (resolution/frames/duration/silent audio)",
+    "video.avReport verifies preview file with preview project spec",
+    "long native render job queued for cancellation test",
+    "studio.cancelJob accepted through WebView approval",
+    "native render canceled cleanly (status=cancelled)",
+    "cancelled native render leaves no output file",
+    "studio.captureFrame scale=2 renders tiled 2160×3840 still",
+    "2× PNG file has real 2160×3840 IHDR dimensions",
+    "2× scale native video job queued",
+    "2× scale tiled H.264 video renders 2160×3840 2 frames",
+    "studio.captureFrame handles 1920×1080 landscape composition",
+    "landscape still PNG served from native storage",
+    "landscape 16:9 native video job queued",
+    "landscape H.264 video renders 1920×1080 8 frames via temporary orientation capture",
     "AAR PmAnnotationController draws native annotation overlay",
     "AAR ui.clear clears native overlay",
+    "Android document picker returned the SVG file to WebView file input",
+    "uploaded SVG persisted in native mobile-fs storage",
+    "SVG upload imported an editable SVG element into the current project",
+    "blob download anchor clicked in Android WebView",
+    "download bridge saved blob to public Download/TechShortStudio via MediaStore",
+    "uploaded asset persists across WebView reload (localStorage metadata + native file)",
     "no page/console errors in Android WebView (0)"
   ],
   "screenshots": [
     "device-studio.png",
     "device-native-approval.png",
-    "device-native-annotation.png"
+    "device-native-annotation.png",
+    "device-render-thumbnails.png"
   ]
 }

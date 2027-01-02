@@ -14,6 +14,8 @@ import { formatDiagnostics, type Diagnostic } from "../../../src/schema/diagnost
 import { SCHEMA_VERSION, SUPPORTED_SCHEMA_VERSIONS } from "../../../src/schema/common";
 import { VideoSpecSchema, type VideoSpec } from "../../../src/schema/spec";
 import { scaffoldSpec } from "../../../src/prepare/scaffold";
+import { importedSvgElementData } from "../../../src/svg/import";
+import { bytesToBase64, hasNativeBridge, nativeFileExists, platformInfo, resetNativeFallbackForTests, writeBytes } from "./native";
 import type {
   AssetRecord,
   MissingAsset,
@@ -23,21 +25,23 @@ import type {
   RenderRequest,
   SaveResult,
   SnapshotInfo,
+  SvgImportPayload,
   ValidateResult,
   VideoVerificationReport,
 } from "../types";
 import { getMobileCatalog } from "./catalog";
+import { ApiError } from "./errors";
+import { createMobileRenderQueue, handleNativeRenderEvent, setRenderAssetPathProvider } from "./renderQueue";
 
-export class ApiError extends Error {
-  constructor(
-    readonly code: string,
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-    this.name = "ApiError";
-  }
-}
+export { ApiError } from "./errors";
+
+const renderQueue = createMobileRenderQueue();
+setRenderAssetPathProvider(() => new Set(allAssets().map((asset) => asset.path)));
+renderQueue.setProjectSaver((path, spec) => {
+  localFiles[path] = { spec: clone(spec), savedAtMs: Date.now() };
+  persistFiles();
+});
+void handleNativeRenderEvent;
 
 const PREFIX = "techshort-mobile-v1:";
 const memoryStore = new Map<string, string>();
@@ -115,7 +119,12 @@ let localFiles: Record<string, MobileFile> = readJson("files", {});
 let snapshotStore: Record<string, SnapshotPayload[]> = readJson("snapshots", {});
 let recoveryStore: Record<string, { savedAt: string; spec: unknown }> = readJson("recovery", {});
 let pgState: PgState = readJson("pg", { projects: {}, records: {} });
-const uploaded = new Map<string, { record: AssetRecord; url: string }>();
+let uploadedAssets: Record<string, AssetRecord> = readJson("uploadedAssets", {});
+const uploadedUrls = new Map<string, string>();
+
+function persistUploadedAssets(): void {
+  writeJson("uploadedAssets", uploadedAssets);
+}
 
 function persistFiles(): void {
   writeJson("files", localFiles);
@@ -135,8 +144,11 @@ export function resetMobileStoreForTests(): void {
   snapshotStore = {};
   recoveryStore = {};
   pgState = { projects: {}, records: {} };
-  uploaded.clear();
+  uploadedAssets = {};
+  uploadedUrls.clear();
   memoryStore.clear();
+  resetNativeFallbackForTests();
+  renderQueue.resetForTests();
 }
 
 function slug(value: string): string {
@@ -238,8 +250,25 @@ function assetKind(ext: string): AssetRecord["kind"] {
 function allAssets(): AssetRecord[] {
   const catalog = getMobileCatalog();
   const list = catalog.assets.map((asset) => ({ ...asset, meta: { ...asset.meta } })) as AssetRecord[];
-  for (const entry of uploaded.values()) list.push(entry.record);
+  for (const record of Object.values(uploadedAssets)) list.push({ ...record, meta: { ...record.meta } });
   return list;
+}
+
+function collectAssetReferences(): Record<string, string[]> {
+  const references: Record<string, string[]> = {};
+  const paths = new Set<string>([...Object.keys(getMobileCatalog().examples), ...Object.keys(localFiles)]);
+  for (const path of paths) {
+    const entry = readProjectRaw(path);
+    if (!entry) continue;
+    const raw = entry.raw as { assets?: Array<{ localPath?: unknown }> };
+    for (const asset of raw.assets ?? []) {
+      if (typeof asset.localPath !== "string") continue;
+      const list = references[asset.localPath] ?? [];
+      list.push(path);
+      references[asset.localPath] = list;
+    }
+  }
+  return references;
 }
 
 function missingAssetsFor(spec: VideoSpec): MissingAsset[] {
@@ -477,18 +506,64 @@ function cleanExpiredRecords(collection: string): void {
   if (changed) persistPg();
 }
 
-function abortRenderUnsupported(): never {
-  throw new ApiError(
-    "CAPABILITY_UNAVAILABLE",
-    "移动离线版不包含 Remotion / Chromium / FFmpeg 渲染运行时；可编辑、预览、保存并与内嵌 PM Node 协作，正式视频渲染请使用桌面 Studio server。",
-    501,
-  );
+function base64FromBytes(bytes: Uint8Array): string {
+  return bytesToBase64(bytes);
 }
 
-function base64FromBytes(bytes: Uint8Array): string {
-  let binary = "";
-  for (let index = 0; index < bytes.length; index += 1) binary += String.fromCharCode(bytes[index] as number);
-  return typeof btoa === "function" ? btoa(binary) : "";
+function safeUploadName(raw: string): string {
+  const base = raw.replace(/\\/g, "/").split("/").pop() ?? "";
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.(png|jpg|jpeg|svg|webp|gif|mp3|wav|m4a|ogg|ttf|otf|woff2|json|srt|vtt|mp4|webm)$/i.test(base)) {
+    throw new ApiError("ASSET_NAME", `不支持的素材文件名: ${raw}`, 400);
+  }
+  return base;
+}
+
+function svgMeta(bytes: Uint8Array): Record<string, unknown> {
+  try {
+    const text = new TextDecoder().decode(bytes);
+    const svg = /<svg[^>]*>/i.exec(text)?.[0] ?? "";
+    const width = /width="([\d.]+)/.exec(svg)?.[1];
+    const height = /height="([\d.]+)/.exec(svg)?.[1];
+    const viewBox = /viewBox="([^"]+)"/.exec(svg)?.[1];
+    return {
+      ...(width ? { width: Number(width) } : {}),
+      ...(height ? { height: Number(height) } : {}),
+      ...(viewBox ? { viewBox } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+
+async function probeImageMeta(bytes: Uint8Array, mime: string): Promise<Record<string, unknown>> {
+  if (typeof createImageBitmap === "function") {
+    try {
+      const copy = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+      const bitmap = await createImageBitmap(new Blob([copy], { type: mime }));
+      const meta = { width: bitmap.width, height: bitmap.height };
+      bitmap.close?.();
+      return meta;
+    } catch {
+      // fall through
+    }
+  }
+  return {};
+}
+
+async function probeAudioMeta(bytes: Uint8Array): Promise<Record<string, unknown>> {
+  const AudioCtor = (globalThis as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext ??
+    (globalThis as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtor) return {};
+  let ctx: AudioContext | null = null;
+  try {
+    ctx = new AudioCtor();
+    const buffer = await ctx.decodeAudioData(bytes.slice().buffer);
+    return { durationSec: buffer.duration, sampleRate: buffer.sampleRate, channels: buffer.numberOfChannels };
+  } catch {
+    return {};
+  } finally {
+    if (ctx && typeof ctx.close === "function") void ctx.close();
+  }
 }
 
 export const api = {
@@ -546,6 +621,7 @@ export const api = {
     persistRecovery();
     return { ok: true as const };
   },
+  readRecovery: async (id: string) => ({ recovery: recoveryStore[slug(id)] ?? null }),
   validate: async (spec: unknown): Promise<ValidateResult> => {
     const parsed = schemaIssues(spec);
     const compiled = compileSpec(spec);
@@ -573,34 +649,71 @@ export const api = {
       missingAssets: parsed.spec && compiled.ok ? missingAssetsFor(parsed.spec) : [],
     };
   },
-  assets: async () => ({ assets: allAssets(), references: {} as Record<string, string[]> }),
+  assets: async () => ({ assets: allAssets(), references: collectAssetReferences() }),
   uploadAsset: async (name: string, file: File, overwrite = false) => {
-    const safe = name.replace(/[^A-Za-z0-9._-]+/g, "-");
-    const path = `assets/uploads/${safe}`;
-    if (uploaded.has(path) && !overwrite) throw new ApiError("ASSET_EXISTS", `素材已存在: ${path}`, 409);
+    const safe = safeUploadName(name);
+    const rel = `assets/uploads/${safe}`;
+    const fsPath = `public/${rel}`;
+    if ((uploadedAssets[rel] || nativeFileExists(fsPath)) && !overwrite) {
+      throw new ApiError("ASSET_EXISTS", `素材已存在: ${safe}（加 overwrite 才覆盖）`, 409);
+    }
     const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes.length > 20 * 1024 * 1024) throw new ApiError("ASSET_TOO_LARGE", "单个素材不得超过 20 MB", 413);
     const extIndex = safe.lastIndexOf(".");
     const ext = extIndex >= 0 ? safe.slice(extIndex) : "";
+    const extLower = ext.toLowerCase();
     const mime = file.type || assetMime(ext);
-    const blob = new Blob([bytes], { type: mime });
-    const url = typeof URL !== "undefined" && typeof URL.createObjectURL === "function" ? URL.createObjectURL(blob) : `data:${mime};base64,${base64FromBytes(bytes)}`;
+    let svgImport: SvgImportPayload | null = null;
+    if (extLower === ".svg") {
+      const text = new TextDecoder().decode(bytes);
+      if (/<script|on[a-z]+\s*=|javascript:|<foreignObject|<iframe/i.test(text)) {
+        throw new ApiError("SVG_UNSAFE", "SVG 包含脚本、事件属性或外部嵌入，已拒绝", 400);
+      }
+      try {
+        svgImport = importedSvgElementData(text);
+      } catch (error) {
+        throw new ApiError("SVG_IMPORT", `SVG 可上传但无法解析为可编辑节点：${error instanceof Error ? error.message : String(error)}`, 422);
+      }
+    }
+    const written = writeBytes(fsPath, bytes);
+    if (hasNativeBridge() && !written) throw new ApiError("IO_ERROR", `无法写入素材文件: ${rel}`, 500);
+    const kind = assetKind(ext);
+    const meta =
+      extLower === ".svg"
+        ? svgMeta(bytes)
+        : kind === "image"
+          ? await probeImageMeta(bytes, mime)
+          : kind === "audio"
+            ? await probeAudioMeta(bytes)
+            : {};
     const record: AssetRecord = {
-      path,
+      path: rel,
       name: safe,
-      kind: assetKind(ext),
+      kind,
       bytes: bytes.length,
       mtimeMs: Date.now(),
       mime,
-      meta: {},
+      meta,
     };
-    uploaded.set(path, { record, url });
-    return { asset: record, svgImport: null, assets: allAssets(), references: {} as Record<string, string[]> };
+    uploadedAssets[rel] = record;
+    persistUploadedAssets();
+    if (!hasNativeBridge() && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+      try {
+        uploadedUrls.set(rel, URL.createObjectURL(new Blob([bytes], { type: mime })));
+      } catch {
+        uploadedUrls.set(rel, `data:${mime};base64,${base64FromBytes(bytes)}`);
+      }
+    }
+    return { asset: record, svgImport, assets: allAssets(), references: collectAssetReferences() };
   },
   waveform: async (path: string, bins = 320) => {
+    const binCount = Math.min(2000, Math.max(40, Math.floor(bins) || 320));
     const url = mediaUrl(path);
     const AudioCtor = (globalThis as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext ??
       (globalThis as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtor || !url.startsWith("/") && !url.startsWith("blob:") && !url.startsWith("data:")) throw new ApiError("CAPABILITY_UNAVAILABLE", "当前环境无法解码音频波形", 501);
+    if (!AudioCtor || (!url.startsWith("/") && !url.startsWith("blob:") && !url.startsWith("data:"))) {
+      throw new ApiError("CAPABILITY_UNAVAILABLE", "当前环境无法解码音频波形", 501);
+    }
     const response = await fetch(url);
     if (!response.ok) throw new ApiError("NOT_FOUND", `无法读取音频: ${path}`, 404);
     const data = await response.arrayBuffer();
@@ -608,9 +721,9 @@ export const api = {
     try {
       const audio = await ctx.decodeAudioData(data);
       const channel = audio.getChannelData(0);
-      const peaks = new Array<number>(bins).fill(0);
-      const stride = Math.max(1, Math.floor(channel.length / bins));
-      for (let bin = 0; bin < bins; bin += 1) {
+      const peaks = new Array<number>(binCount).fill(0);
+      const stride = Math.max(1, Math.floor(channel.length / binCount));
+      for (let bin = 0; bin < binCount; bin += 1) {
         let peak = 0;
         const start = bin * stride;
         const end = Math.min(channel.length, start + stride);
@@ -618,67 +731,33 @@ export const api = {
           const value = Math.abs(channel[index] ?? 0);
           if (value > peak) peak = value;
         }
-        peaks[bin] = Math.round(peak * 1000) / 1000;
+        peaks[bin] = peak;
       }
-      return { peaks };
+      const maxPeak = Math.max(...peaks, 0.0001);
+      return { peaks: peaks.map((value) => Math.round((value / maxPeak) * 100) / 100) };
     } finally {
       if (typeof ctx.close === "function") void ctx.close();
     }
   },
-  submitJob: async (spec: unknown, request: RenderRequest): Promise<{ job: RenderJob }> => {
-    void spec;
-    void request;
-    abortRenderUnsupported();
-  },
-  renderPreflight: async (spec?: unknown) => {
-    void spec;
-    return {
-      preflight: {
-        ok: false,
-        status: "NEEDS_SETUP" as const,
-        node: "Android WebView (离线移动版)",
-        browserExecutable: null,
-        checks: [
-          {
-            id: "render-runtime",
-            ok: false,
-            state: "NEEDS_SETUP",
-            detail: "APK 内不含 Remotion/Chromium/FFmpeg 渲染运行时；可在桌面 Studio server 渲染。离线版可打开/编辑/预览/保存工程并通过内嵌 PM Node AAR 协作。",
-            source: "mobile",
-          },
-        ],
-      },
-    };
-  },
-  jobs: async () => ({ jobs: [] as RenderJob[] }),
-  renderCache: async () => ({ assets: { referencedVersions: [] as string[], lastGc: null as { removedVersions: string[]; removedBytes: number; keptBytes: number; overCapBytes: number } | null } }),
-  reclaimCache: async (pruneHistory = false) => {
-    void pruneHistory;
-    return { removedJobs: 0, gc: null, jobs: [] as RenderJob[] };
-  },
+  submitJob: async (spec: unknown, request: RenderRequest): Promise<{ job: RenderJob }> => ({ job: renderQueue.submit(spec, request) }),
+  renderPreflight: async (spec?: unknown) => renderQueue.renderPreflight(spec),
+  jobs: async () => ({ jobs: renderQueue.list() }),
+  renderCache: async () => ({ assets: { referencedVersions: renderQueue.list().map((job) => job.id), lastGc: null as { removedVersions: string[]; removedBytes: number; keptBytes: number; overCapBytes: number } | null } }),
+  reclaimCache: async (pruneHistory = false) => renderQueue.reclaimCache(pruneHistory),
   renderEventsUrl: () => "",
-  cancelJob: async (id: string): Promise<{ job: RenderJob }> => {
-    void id;
-    abortRenderUnsupported();
-  },
-  retryJob: async (id: string): Promise<{ job: RenderJob }> => {
-    void id;
-    abortRenderUnsupported();
-  },
-  verifyJob: async (id: string): Promise<{ report: VideoVerificationReport }> => {
-    void id;
-    abortRenderUnsupported();
-  },
+  cancelJob: async (id: string): Promise<{ job: RenderJob }> => ({ job: renderQueue.cancel(id) }),
+  retryJob: async (id: string): Promise<{ job: RenderJob }> => ({ job: await renderQueue.retry(id) }),
+  verifyJob: async (id: string): Promise<{ report: VideoVerificationReport }> => ({
+    report: (await renderQueue.verifyJob(id)) as unknown as VideoVerificationReport,
+  }),
+  verifyFile: async (path: string, spec: unknown, range?: { from: number; to: number }): Promise<{ report: VideoVerificationReport }> => ({
+    report: (await renderQueue.verifyFile(path, spec, range ? { range } : {})) as unknown as VideoVerificationReport,
+  }),
   submitPreview: async (
     spec: unknown,
     options: { durationFrames?: number; width?: number; height?: number; mute?: boolean; hideCaptions?: boolean },
     outputPath?: string,
-  ) => {
-    void spec;
-    void options;
-    void outputPath;
-    abortRenderUnsupported();
-  },
+  ) => renderQueue.submitPreview(spec, options, outputPath),
   pmBridgeConfig: async () => ({ enabled: false, url: "", token: "", siteId: "techshort-mobile", pollWaitMs: 15000 }),
   pgEnsureProject: async (path: string) => pgEnsureProject(path),
   pgUpdateProject: async (input: { uid: string; path?: string; revision?: number; savedRevision?: number; diskHash?: string; recomputeHash?: boolean }) => {
@@ -747,17 +826,20 @@ export const api = {
     const records = Object.entries(pgState.records[collection] ?? {}).map(([id, entry]) => ({ id, ...entry }));
     return { records };
   },
-  thumbnails: async (spec: unknown, frames: number[]) => {
-    void spec;
-    void frames;
-    throw new ApiError("CAPABILITY_UNAVAILABLE", "移动离线版不包含 Remotion 缩略图渲染；请使用桌面 Studio server。", 501);
-  },
+  thumbnails: async (spec: unknown, frames: number[]) => renderQueue.thumbnails(spec, frames),
 };
 
 export function mediaUrl(path: string): string {
   const normalized = path.replace(/\\/g, "/").replace(/^\/+/, "");
-  const uploadedEntry = uploaded.get(normalized);
-  if (uploadedEntry) return uploadedEntry.url;
+  const uploadedUrl = uploadedUrls.get(normalized);
+  if (uploadedUrl) return uploadedUrl;
   if (normalized.startsWith("assets/")) return `/${normalized.split("/").map(encodeURIComponent).join("/")}`;
+  if (normalized.startsWith("out/") || normalized.startsWith("studio/")) {
+    return `/mobile-files/${normalized.split("/").map(encodeURIComponent).join("/")}`;
+  }
   return `/__mobile_unavailable__/${normalized.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+export function mobilePlatformInfo(): ReturnType<typeof platformInfo> {
+  return platformInfo();
 }

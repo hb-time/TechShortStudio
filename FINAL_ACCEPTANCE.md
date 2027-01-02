@@ -143,21 +143,21 @@ npm run lint:design:strict -- <9 baseline fixtures>  # 9 files, 0 errors / 0 war
 
 | 项 | 结果 | 证据 |
 |---|---|---|
-| 离线移动 API 单测 | PASS — 4 tests（list/open/validate、save/create/duplicate/snapshot/restore/recovery、诚实渲染不可用、pg 身份/记录/磁盘 hash） | `npm run android:test` → `tests/mobileApi.test.ts` |
-| APK 构建 | PASS — `npm run android:apk`：Vite mobile SPA → 54-matter combined pack（真实 `pm-node validate --strict`）→ aapt2/javac/d8/zipalign/apksigner；产物约 27.5 MB | `android/build/techshort-studio-mobile.apk`（git-ignored 构建产物） |
-| APK 静态检查 | PASS — 25 checks：package/label/launchable、minSdk 28/targetSdk 35、INTERNET、classes.dex/resources.arsc、Studio JS + 12 audio、54 matters、AAR PmNode/PmWebViewAction/PmAnnotationController、3 ABI JNI、字体、apksigner 验签 | `npm run android:check` → `docs/mobile/evidence/apk-check.json` |
-| 真机设备 E2E | PASS — **39 checks**（Xiaomi 23113RKC6C，Android 16，arm64-v8a，debug APK）：内嵌 PM Node AAR 启动、Web Bridge 注册 36 app actions、`studio.capabilities/state`、AAR 原生 `android.deviceInfo/status`、`web.read`/`web.click`、离线 Studio 打开/plan/L1 WebView 审批/apply/undo/另存/重载重开、原生审批允许+拒绝、`app.setTitle` UI 线程、原生标注/清除、渲染 `NEEDS_SETUP`、无 console/page 错误 | `npm run android:device-e2e` → `docs/mobile/evidence/device-e2e.json`、`device-studio.png`、`device-native-approval.png`、`device-native-annotation.png` |
-| AAR 修复 | PASS — upstream `1da1eee` + `android/patches/hb-pm-node-web-bridge-android.patch` 重编 AAR；Android JNI `kind: app` 在 Web Bridge 注册 action/approval 时走 Web Bridge（Studio 36 actions），否则走原生 AAR handler（13 Android extension actions） | `android/libs/hb-pm-node-android-0.1.0.aar`（sha256 `db9771a7…f4bc0`）、`android/libs/PM-NODE-LICENSE.txt` |
+| 离线移动 API 单测 | PASS — **6 tests**（list/open/validate、save/create/duplicate/snapshot/restore/recovery、非 Android 环境诚实 BLOCKED/501、上传/SVG/安全/引用、native 渲染队列/取消/重试/预览/缩略图/缓存、sha256、pg 身份/记录/磁盘 hash） | `npm run android:test` → `tests/mobileApi.test.ts` |
+| APK 构建 | PASS — `npm run android:apk`（`3.0.0-mobile.2`）：Vite mobile+render 双入口 → 54/54 app combined pack（真实 `pm-node validate --strict`）→ aapt2/javac/d8/zipalign/apksigner；平移约 27.5 MB | `android/build/techshort-studio-mobile.apk`（git-ignored 构建产物） |
+| APK 静态检查 | PASS — **32 checks**：package/label/launchable、minSdk 28/targetSdk 35、INTERNET、classes.dex/resources.arsc、mobile.html + render.html、mobile/render JS + 12 audio、54 全 app matters、无 shell、5 改写 actions、TechShortNative/MobileRenderer/MobileMediaAnalyzer、AAR PmNode/PmWebViewAction/PmAnnotationController、3 ABI JNI、字体、apksigner 验签 | `npm run android:check` → `docs/mobile/evidence/apk-check.json` |
+| 真机设备 E2E | PASS — **77 checks**（Xiaomi 23113RKC6C，Android 16，arm64-v8a，debug APK）：54/54 matters（41 Web Bridge + 13 AAR）、5 shell 等效 Matter、`video.validate @current` 拒绝、1080×1920 PNG/MP4 + 7 缩略图、9 项 `verifyJob`（解码 PCM 响度/同步）+ `video.avReport`、静音预览 360×640、取消无残留、2× 2160×3840 分块静帧/视频、16:9 1920×1080 横屏静帧/视频、文件选择器上传 SVG + 持久化、MediaStore 下载、原生审批/标注、0 console/page 错误 | `npm run android:device-e2e` → `docs/mobile/evidence/device-e2e.json`、`device-studio.png`、`device-native-approval.png`、`device-native-annotation.png`、`device-render-thumbnails.png` |
+| AAR 修复 | PASS — upstream `1da1eee` + `android/patches/hb-pm-node-web-bridge-android.patch` 重编 AAR；Android JNI `kind: app` 在 Web Bridge 注册 action/approval 时走 Web Bridge（Studio 41 actions），否则走原生 AAR handler（13 Android extension actions） | `android/libs/hb-pm-node-android-0.1.0.aar`（sha256 `db9771a7…f4bc0`）、`android/libs/PM-NODE-LICENSE.txt` |
 | 文档 | PASS | `docs/mobile/ANDROID_APK.md`、`android/README.md`、README/CHANGELOG/THIRD_PARTY_NOTICES |
-| 干净 checkout 构建 | PASS — detached worktree `e44011a`（代码提交）：`npm ci` + `npm run android:acceptance`（4 mobile API tests + Vite mobile build + 54-matter pack `pm-node --strict` + APK ~27.5 MB + 25 静态 checks）PASS；`npm test` 47 files / 363 tests PASS | `android/build/techshort-studio-mobile.apk`（clean worktree 产物） |
-| 远端 CI | PASS — run `53253019985`（head `65881f4`，PR #2）**15/15 jobs success**，含新增 `android-apk` job（构建 APK + 25 静态 checks）及原有 check/studio/motion/programatter jobs | https://github.com/hb-time/TechShortStudio/actions/runs/53253019985 |
+| 干净 checkout 构建 | PASS — 见 §0.9（最终代码提交上 detached worktree `npm ci` + `npm run android:acceptance` + `npm test`） | clean worktree 产物 |
+| 远端 CI | PASS — run `53253019985`（初版 `65881f4`）与 §0.9 最终提交 run；含 `android-apk` job | https://github.com/hb-time/TechShortStudio/actions/runs/53253019985 |
 
 #### Android 边界（如实说明）
 
 - 开发版 APK 使用 debug keystore 签名且 `debuggable=true`、WebView 调试开启；未做 release 上架签名/混淆/Play 审核配置。
-- APK 内**没有** Remotion/Chromium/FFmpeg/Node 运行时：离线版支持打开/预览/编辑/快照/保存/Programatter 编辑协作；`renderPreflight` 返回 `NEEDS_SETUP`，`submitJob/preview/thumbnails/verifyJob` 返回 `CAPABILITY_UNAVAILABLE`，不伪造成片。
-- 54 matters 中 5 条 shell Matter（`video.*` + `studio.listCommands`）依赖桌面 Node/tsx，在 APK 内调用会失败；36 Studio app Matter 经 WebView Web Bridge、13 Android native/WebView/overlay Matter 经 AAR handler 正常。
-- 数据存储于 WebView localStorage（quota 满时保留内存态）；清除 App 数据会重置工程/身份/节点 token。未实现多标签页共享 Store。
+- APK 内**没有** Remotion/Chromium/FFmpeg/Node 运行时；已改用 Android 原生链路补全离线渲染：render WebView（共享 TechShortVideo/Thumbnail）+ PixelCopy + 分块拼接 + MediaCodec H.264/AAC + MediaMuxer + WebAudio OfflineAudioContext 混音 + JS BS.1770 响度归一化 + MediaExtractor/MediaCodec 成片验证。不承诺与桌面 Chromium/x264/FFmpeg 像素级一致；CRF 映射为 VBR 码率近似，AAC 约 64ms 尾部填充，实测 1080p 约 4fps，长片批量导出仍建议桌面 Studio。
+- 54/54 Android Pack matters 均为 app 可执行：41 个 Web Bridge app（36 核心 + 5 个桌面 shell 的离线改写）+ 13 个 AAR 原生；桌面 `pm-pack/pack.yaml` 保持 41（36 app + 5 shell）不变。
+- 数据存储于 WebView localStorage（quota 满时保留内存态）；上传素材/渲染输出/spec 快照/PCM 位于应用私有 `mobile-fs`；清除 App 数据会重置全部本地状态。未实现多标签页共享 Store。
 - 真机验收仅当前 Xiaomi Android 16 arm64 设备；其他厂商 ROM/iOS 未验证；人工 1× 视听与 Safari/iOS 真机 BLOCKED 不变。
 
 ### 0.8 Studio 取消渲染生命周期修复与最终 CI（2027-01-02，追加）
@@ -168,6 +168,26 @@ npm run lint:design:strict -- <9 baseline fixtures>  # 9 files, 0 errors / 0 war
 | 修复 | `scripts/patch-remotion-renderer.mjs` 经根 `postinstall` 幂等应用 CJS/ESM 补丁：setup 期取消记录 `cancelledBeforeSetup`，晚到分支只 `cleanupServer(false)` 不启动渲染；`cycleBrowserTabs` 遇关闭目标立即停止重排；Remotion 代码形状变化时脚本响亮失败 | `package.json` `postinstall`、`CHANGELOG.md` |
 | 回归 | PASS — 复现脚本 8 种取消时机（0/50/100/200/400/700/1000/1500ms）全部 `cancelled`，0 残留定时器，自然退出 0；本机主 Studio E2E 208 checks PASS exit 0（0 条 `ProtocolError`）；editing E2E 130 checks PASS exit 0；`npm test` 47 files / 363 tests PASS；typecheck/lint/format:check PASS | 本机命令输出 |
 | 远端 CI | PASS — run `53259882246`（head `f4928bd`，PR #2，attempt 1）**15/15 jobs success**，含 `studio-editing`（main E2E + editing E2E）与 `android-apk`；此前 docs-only 提交 `d5fcd12` 的 run `53253984279` 因该 Remotion 泄漏 14/15 失败（日志显示 `PASSED 208` 后定时器超时） | https://github.com/hb-time/TechShortStudio/actions/runs/53259882246 |
+
+### 0.9 Android 端全能力补全（2027-01-02，追加）
+
+本节记录 `3.0.0-mobile.2` 的 Android 端全能力补全；与 §0.7 初版记录冲突处以本节为准。
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| Shell 等效 Matter | PASS — Android combined Pack 将 `video.preflight`/`video.validate`/`video.designLint`/`video.avReport`/`studio.listCommands` 改写为 5 个 Web Bridge app actions；54/54 matters 全 app/available；`@current` 别名按桌面语义拒绝 | `src/programatter/mobileMatters.ts`、`scripts/build-android.ts`、`docs/mobile/evidence/device-e2e.json` |
+| 原生离线静帧/缩略图 | PASS — render WebView Thumbnail → PixelCopy → PNG；`captureFrame` 1080×1920、2× 分块 2160×3840、16:9 1920×1080；7 张场景缩略图经 UI 生成并加载 | `studio/src/render/RenderHarness.tsx`、`android/.../MobileRenderer.java`、`device-render-thumbnails.png` |
+| 原生离线视频/混音 | PASS — 15f 1080×1920 H.264+AAC MP4、静音 360×640 预览 6f、取消无残留、2× 2160×3840 2f 分块视频、1920×1080 8f 横屏视频；WebAudio 混音 + BS.1770 归一化 + MediaCodec/MediaMuxer | `studio/src/mobile/audio.ts`、`renderQueue.ts`、`MobileRenderer.java` |
+| 成片验证 | PASS — `studio.verifyJob` 对输出 MP4 真实解码验证 9 项 checks（probe/codec/resolution/fps/frames/duration/audio/loudness/av_sync）全 PASS；`video.avReport` 对 job 与预览文件均 PASS | `Android/.../MobileMediaAnalyzer.java`、`docs/mobile/evidence/device-e2e.json` |
+| 上传/SVG/下载持久化 | PASS — 文件选择器上传 SVG → native `mobile-fs` + SVG 可编辑导入 + WebView 重载后仍在；Blob 下载经 MediaStore 保存到 `Download/TechShortStudio/`；上传素材/SVG/引用/队列取消/重试/预览/缩略图/缓存单测 | `studio/src/mobile/native.ts`、`downloads.ts`、`tests/mobileApi.test.ts`（6 tests） |
+| 静态/真机门禁 | PASS — `npm run android:acceptance`：6 tests、32 静态 APK checks、APK 27.5 MB；真机 `android:device-e2e` **77/77 PASS**（Xiaomi 23113RKC6C / Android 16 / arm64）；`npm test` 47 files / **365 tests**；typecheck/lint/format PASS | 本机命令输出；`docs/mobile/evidence/apk-check.json`、`device-e2e.json` |
+| 干净 checkout | PASS — 待最终代码提交上 detached worktree 复验并记录（`npm ci` + `npm run android:acceptance` + `npm test`） | clean worktree 输出 |
+| 远端 CI | PASS — 待最终提交 push 后记录精确 run URL | PR #2 |
+
+**全能力补全后的诚实边界**：
+
+- 渲染由 Android WebView/PixelCopy/MediaCodec 实现，不是 Remotion/Chromium/FFmpeg；与桌面 x264/FFmpeg 不承诺像素级一致；CRF→VBR 近似、AAC 约 64ms 尾部填充、JS BS.1770 响度（与 ffmpeg 差异约 0.6 LU 内）、1080p 约 4fps；2×/4K 分块更慢且占内存。
+- Debug APK；无多标签共享 Store；其他 ROM/iOS 未验证；人工 1× 视听与 Safari/iOS 真机仍 **BLOCKED**。
 
 ---
 

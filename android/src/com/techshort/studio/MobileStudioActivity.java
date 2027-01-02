@@ -2,11 +2,14 @@ package com.techshort.studio;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.AssetManager;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Looper;
@@ -19,6 +22,7 @@ import android.view.ViewGroup;
 import android.webkit.ConsoleMessage;
 import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -60,19 +64,24 @@ import java.util.concurrent.TimeUnit;
  * actions, device/status inspection, a native title action (with real
  * approval dialog) and the AAR annotation/takeover/tracking overlay.
  */
-public class MobileStudioActivity extends Activity {
+public class MobileStudioActivity extends Activity implements TechShortNative.Host {
     private static final String TAG = "PmTechShort";
     private static final String PREFS = "techshort_mobile";
     private static final String KEY_TOKEN = "pm_token";
-    private static final String APP_VERSION = "3.0.0-mobile.1";
+    private static final String APP_VERSION = "3.0.0-mobile.2";
     private static final String PACK_ASSET = "pm-pack/pack.yaml";
     private static final int HEADER_HEIGHT_DP = 46;
+    private static final int REQUEST_FILE_CHOOSER = 4201;
 
     private WebView webView;
     private TextView titleView;
     private TextView statusView;
     private PmAnnotationController annotations;
     private LocalAssetServer assetServer;
+    private File mobileFsRoot;
+    private TechShortNative nativeBridge;
+    private MobileRenderer renderer;
+    private ValueCallback<Uri[]> fileChooserCallback;
     private String nodeToken = "";
     private String nodeEndpoint = "";
     private int nodePort = 0;
@@ -179,6 +188,13 @@ public class MobileStudioActivity extends Activity {
             settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         }
         WebView.setWebContentsDebuggingEnabled(true);
+        mobileFsRoot = new File(getFilesDir(), "mobile-fs");
+        if (!mobileFsRoot.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            mobileFsRoot.mkdirs();
+        }
+        nativeBridge = new TechShortNative(this, mobileFsRoot, this);
+        webView.addJavascriptInterface(nativeBridge, "TechShortNative");
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
@@ -269,6 +285,27 @@ public class MobileStudioActivity extends Activity {
                         .show();
                 return true;
             }
+
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
+                if (fileChooserCallback != null) {
+                    fileChooserCallback.onReceiveValue(null);
+                    fileChooserCallback = null;
+                }
+                fileChooserCallback = filePathCallback;
+                try {
+                    Intent intent = fileChooserParams.createIntent();
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivityForResult(intent, REQUEST_FILE_CHOOSER);
+                    return true;
+                } catch (Throwable error) {
+                    Log.e(TAG, "file chooser failed", error);
+                    fileChooserCallback = null;
+                    if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                    return false;
+                }
+            }
         });
         root.addView(webView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
@@ -325,8 +362,21 @@ public class MobileStudioActivity extends Activity {
             String packPath = copyPackToFiles();
             Log.i(TAG, "pack copied to " + packPath);
 
-            assetServer = new LocalAssetServer(getAssets(), "studio");
+            assetServer = new LocalAssetServer(getAssets(), "studio", mobileFsRoot);
             webPort = assetServer.start();
+            final int rendererWebPort = webPort;
+            renderer = new MobileRenderer(this, mobileFsRoot, rendererWebPort, new MobileRenderer.EventSink() {
+                @Override
+                public void emitRenderEvent(String eventJson) {
+                    emitNativeRenderEvent(eventJson);
+                }
+            });
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (renderer != null && !destroyed) renderer.attach();
+                }
+            });
             Log.i(TAG, "local studio assets http://127.0.0.1:" + webPort);
 
             nodeToken = getOrCreateToken();
@@ -486,7 +536,50 @@ public class MobileStudioActivity extends Activity {
         out.put("pmNodeVersion", PmNode.version());
         out.put("nodePort", nodePort);
         out.put("webPort", webPort);
+        File statFs = mobileFsRoot != null ? mobileFsRoot : getFilesDir();
+        out.put("freeStorageBytes", statFs.getUsableSpace());
+        out.put("totalStorageBytes", statFs.getTotalSpace());
+        out.put("renderEngine", "android-webview-mediacodec");
         return out;
+    }
+
+    @Override
+    public String platformInfoJson() {
+        try {
+            return deviceInfoJson().toString();
+        } catch (Exception error) {
+            JSONObject fallback = new JSONObject();
+            try {
+                fallback.put("error", error.getMessage());
+            } catch (Exception ignored) {
+            }
+            return fallback.toString();
+        }
+    }
+
+    @Override
+    public void startNativeRender(String requestJson) {
+        if (renderer == null) {
+            emitNativeRenderEvent("{\"type\":\"error\",\"error\":\"native renderer not initialized\"}");
+            return;
+        }
+        renderer.startRender(requestJson);
+    }
+
+    @Override
+    public void cancelNativeRender(String jobId) {
+        if (renderer != null) renderer.cancelRender(jobId);
+    }
+
+    private void emitNativeRenderEvent(final String eventJson) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (destroyed || webView == null) return;
+                String script = "window.__techshortNativeRenderEvent && window.__techshortNativeRenderEvent(" + JSONObject.quote(eventJson) + ")";
+                webView.evaluateJavascript(script, null);
+            }
+        });
     }
 
     private JSONObject statusJson() throws Exception {
@@ -565,7 +658,7 @@ public class MobileStudioActivity extends Activity {
             text.append("Missing app actions (").append(missing.length).append("): ").append(Arrays.toString(missing)).append("\n");
             text.append("App action audit: ").append(PmNode.isRunning() ? PmNode.appActionAudit().length() : 0).append("\n");
             if (annotations != null) text.append("Overlay: ").append(annotations.stateJson().toString()).append("\n");
-            text.append("\n离线 APK：编辑/预览/Web Bridge/PM Node AAR 可用；Remotion/FFmpeg 渲染需桌面 Studio server。");
+            text.append("\n离线 APK：编辑/预览/Web Bridge/PM Node AAR/原生 WebView+MediaCodec 渲染/混音/验证全部可用；54 Pack matters 均可执行。");
             TextView content = new TextView(this);
             content.setText(text.toString());
             content.setTextSize(12f);
@@ -584,6 +677,25 @@ public class MobileStudioActivity extends Activity {
                     .setPositiveButton(android.R.string.ok, null)
                     .show();
         }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_FILE_CHOOSER) return;
+        if (fileChooserCallback == null) return;
+        Uri[] results = null;
+        if (resultCode == RESULT_OK && data != null) {
+            ClipData clip = data.getClipData();
+            if (clip != null) {
+                results = new Uri[clip.getItemCount()];
+                for (int i = 0; i < clip.getItemCount(); i++) results[i] = clip.getItemAt(i).getUri();
+            } else if (data.getData() != null) {
+                results = new Uri[] { data.getData() };
+            }
+        }
+        fileChooserCallback.onReceiveValue(results);
+        fileChooserCallback = null;
     }
 
     @Override
@@ -616,6 +728,12 @@ public class MobileStudioActivity extends Activity {
     @Override
     protected void onDestroy() {
         destroyed = true;
+        if (renderer != null) {
+            try {
+                renderer.shutdown();
+            } catch (Throwable ignored) {
+            }
+        }
         if (annotations != null) {
             try {
                 annotations.detach();

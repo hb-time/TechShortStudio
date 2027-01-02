@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2027-01-02T05:12:46.596Z",
+  "generatedAt": "2027-01-02T08:58:04.741Z",
   "apk": {
     "path": "android/build/techshort-studio-mobile.apk",
-    "bytes": 28810581,
-    "sha256": "de419dd95d2d6084d8e0516d03445b373a31522775d8da4a33294a31694d4551",
+    "bytes": 28859982,
+    "sha256": "397b2f691b5f971d89df3f1d26b5a8fbf675969f5aa2ccca309105f8f60b7e1d",
     "package": "com.techshort.studio",
-    "versionName": "3.0.0-mobile.1",
+    "versionName": "3.0.0-mobile.2",
     "minSdk": 28,
     "targetSdk": 35,
     "abis": [
@@ -15,13 +15,13 @@
     ],
     "matters": 54,
     "studioJs": [
-      "assets/studio/assets/mobile-Cvo3pJ7g.js"
+      "assets/studio/assets/mobile-rGu7rXq6.js"
     ],
     "audioAssets": 12
   },
   "checks": {
-    "total": 25,
-    "passed": 25,
+    "total": 32,
+    "passed": 32,
     "failures": []
   },
   "ok": true

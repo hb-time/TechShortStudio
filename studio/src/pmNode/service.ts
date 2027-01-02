@@ -1,8 +1,11 @@
 import { applyEditorCommand, type EditorCommand } from "../commands";
 import { api } from "../api";
 import type { StudioStore } from "../store";
-import type { RenderJob, RenderRequest } from "../types";
+import type { RenderJob, RenderRequest, VideoVerificationReport } from "../types";
+import { isMobileHostMode } from "../mobile/mode";
 import { compileSpec } from "../../../src/compiler/compile";
+import { lintDesign } from "../../../src/compiler/designLint";
+import { formatDiagnostics } from "../../../src/schema/diagnostics";
 import { APP_VERSION } from "../../../src/version";
 import { VideoSpecSchema, type VideoSpec } from "../../../src/schema/spec";
 import { ProgramatterError, failureResult, successResult } from "../../../src/programatter/errors";
@@ -38,6 +41,11 @@ import {
 } from "../../../src/programatter/policy";
 import { diffSpecs, type SpecDiff } from "../../../src/programatter/diff";
 import { APP_ACTION_NAMES, MATTERS, matterForAction, type MatterMeta } from "../../../src/programatter/matters";
+import {
+  MOBILE_BRIDGE_ACTION_NAMES,
+  mobileCapabilityMatters,
+  resolveHostMatterForAction,
+} from "../../../src/programatter/mobileMatters";
 import { cancelAllApprovals, requestUiApproval, type ApprovalDecision, type ApprovalPresentation } from "./approval";
 import { updateBridgeStatus } from "./bridgeStatus";
 import { PmWebOverlay } from "./vendor/overlay.js";
@@ -661,7 +669,7 @@ export class ProgramatterService {
       const availableCommands = Object.values(COMMAND_REGISTRY)
         .filter((def) => def.supportedResources.includes(descriptor.type) || def.supportedResources.includes("any"))
         .map((def) => def.type);
-      const availableMatters = MATTERS.filter((matter) => !matter.mutates || descriptor.type !== "job").map((matter) => matter.id);
+      const availableMatters = this.hostMatters().filter((matter) => !matter.mutates || descriptor.type !== "job").map((matter) => matter.id);
       descriptor.data = {
         ...(descriptor.data ?? {}),
         availableMatters,
@@ -1197,9 +1205,10 @@ export class ProgramatterService {
         updateBridgeStatus({ state: "error", error: error?.message ?? String(error) });
       },
     });
-    for (const actionName of APP_ACTION_NAMES) {
+    const registeredActionNames = [...APP_ACTION_NAMES, ...(isMobileHostMode() ? MOBILE_BRIDGE_ACTION_NAMES : [])];
+    for (const actionName of registeredActionNames) {
       bridge.registerAction(actionName, async (args: unknown, ctx?: { job?: { job_id?: string } }) => {
-        const matter = matterForAction(actionName);
+        const matter = this.hostMatterForAction(actionName);
         if (!matter) return failureResult(new ProgramatterError("COMMAND_NOT_SUPPORTED", `未注册的 app action: ${actionName}`), undefined);
         return await this.handleAction(matter, ensureObject(args ?? {}, "args"), ctx);
       });
@@ -1274,8 +1283,16 @@ export class ProgramatterService {
     return parts.join(" · ") || "无额外参数";
   }
 
+  private hostMatters(): MatterMeta[] {
+    return isMobileHostMode() ? mobileCapabilityMatters(MATTERS) : MATTERS;
+  }
+
+  private hostMatterForAction(action: string): MatterMeta | null {
+    return resolveHostMatterForAction(action, matterForAction, isMobileHostMode());
+  }
+
   private async handleApproval(action: string, args: Record<string, unknown>, ctx?: { job?: { job_id?: string } }): Promise<boolean> {
-    const matter = matterForAction(action);
+    const matter = this.hostMatterForAction(action);
     if (!matter) return false;
     const tier = matter.tier;
     const state = this.store.getState();
@@ -1502,6 +1519,16 @@ export class ProgramatterService {
         return await this.aiTrackingState(requestId);
       case "ai.clear":
         return await this.aiClear(requestId);
+      case "video.preflight":
+        return await this.mobileVideoPreflight(args, requestId);
+      case "video.validate":
+        return await this.mobileVideoValidate(args, requestId);
+      case "video.designLint":
+        return await this.mobileVideoDesignLint(args, requestId);
+      case "video.avReport":
+        return await this.mobileVideoAvReport(args, requestId);
+      case "studio.listCommands":
+        return await this.mobileListCommands(args, requestId);
       default:
         throw new ProgramatterError("COMMAND_NOT_SUPPORTED", `未实现的 Matter: ${matter.id}`);
     }
@@ -1518,6 +1545,7 @@ export class ProgramatterService {
     } catch (error) {
       preflight = { ok: false, status: "BLOCKED", error: (error as Error).message };
     }
+    const mobile = isMobileHostMode();
     const features = [
       { id: "commands", available: true },
       { id: "resources", available: true },
@@ -1525,13 +1553,15 @@ export class ProgramatterService {
       { id: "permissions", available: true },
       { id: "aiAttention", available: true },
       { id: "events", available: true },
-      { id: "captureFrame", available: true, note: "render-still via RenderQueue; DOM player-only capture is declared unavailable" },
+      { id: "captureFrame", available: true, note: mobile ? "Android WebView Thumbnail + PixelCopy real still PNG" : "render-still via RenderQueue; DOM player-only capture is declared unavailable" },
       { id: "playerDomCapture", available: false, reason: "No browser screenshots library; use captureMode=render for exact PNG frames." },
+      { id: "androidNativeRender", available: mobile, note: mobile ? "WebView Thumbnail + PixelCopy + MediaCodec H.264/AAC + WebAudio mix + MediaExtractor/MediaCodec verification" : "Desktop host uses Remotion/Chromium/FFmpeg." },
       { id: "manualHumanReview", available: false, reason: "Subjective 1x continuous review requires a human; automation cannot claim it." },
       { id: "realDeviceSafari", available: false, reason: "No Safari/iOS device in this environment." },
     ];
     const connected = Boolean(this.bridge?.info?.().connected);
     const info = this.bridge?.info?.() ?? null;
+    const hostMatters = this.hostMatters();
     return successResult(requestId, {
       ...this.projectEnvelope(),
       data: {
@@ -1540,8 +1570,8 @@ export class ProgramatterService {
         protocol: { programatter: "pm.exec/v1", matterSchema: "matter/v1", resourceScheme: "pm://techshort/" },
         commandCount: Object.keys(COMMAND_REGISTRY).length,
         commandsResource: buildPmUri(["commands"]),
-        matters: MATTERS.map((item) => ({ id: item.id, kind: item.kind, tier: item.tier, requiresApproval: item.requiresApproval, title: item.title, available: item.kind === "shell" || connected })),
-        matterCount: MATTERS.length,
+        matters: hostMatters.map((item) => ({ id: item.id, kind: item.kind, tier: item.tier, requiresApproval: item.requiresApproval, title: item.title, available: item.kind === "shell" || connected })),
+        matterCount: hostMatters.length,
         resourceTypes: ["workspace", "project", "draft", "scene", "element", "action", "narration", "music", "binding", "svg-node", "svg-link", "svg-track", "svg-keyframe", "project-asset", "asset", "job", "file", "ui", "command", "commands", "snapshot", "revision", "transaction", "plan", "report", "preview", "session"],
         approvalPolicy: {
           L0: "read-only / observation / AI attention",
@@ -1551,13 +1581,215 @@ export class ProgramatterService {
         },
         features,
         limitations: [
-          "studio.render/preview require Studio Bridge connected; shell matters remain available without Studio.",
-          "captureFrame uses real RenderQueue still; player DOM screenshot mode unavailable.",
+          mobile
+            ? "Android host renders offline via render WebView Thumbnail + PixelCopy + MediaCodec H.264/AAC; shell matters are served by the Studio Web Bridge."
+            : "studio.render/preview require Studio Bridge connected; shell matters remain available without Studio.",
+          mobile
+            ? "captureFrame renders a real still PNG; player DOM screenshot mode remains unavailable."
+            : "captureFrame uses real RenderQueue still; player DOM screenshot mode unavailable.",
           "Manual 1x audio-visual review and Safari/iOS real-device verification remain BLOCKED.",
         ],
         renderEnvironment: preflight,
         overlay: this.overlay.state(),
         eventsLatestSeq: this.eventSeq,
+      },
+    });
+  }
+
+  private async loadMobileMatterProject(rawResource: unknown, argName = "resource"): Promise<{ path: string; projectUri: string; raw: unknown }> {
+    const resource = requireString(rawResource, argName);
+    const parsed = parsePmUri(isPmUri(resource) ? resource : this.normalizeBareResource(resource));
+    if (parsed.kind !== "project") throw new ProgramatterError("RESOURCE_TYPE_MISMATCH", "需要 project 资源 URI");
+    if (parsed.project?.mode === "current" || parsed.alias === "current-project") {
+      throw new ProgramatterError("RESOURCE_ALIAS_UNRESOLVED", "Shell adapter 无法解析 @current；请传入具体 project 资源 URI", {
+        suggestedActions: ["使用 pm://techshort/projects/examples/... 或 studio/projects/..."],
+      });
+    }
+    let targetPath: string;
+    if (parsed.project?.mode === "uid" && parsed.project.uid) {
+      const found = await api.pgLookupProject({ uid: parsed.project.uid });
+      if (!found.identity) throw new ProgramatterError("RESOURCE_NOT_FOUND", `找不到项目身份 ${parsed.project.uid}`);
+      targetPath = found.identity.path;
+    } else if (parsed.project?.path) {
+      targetPath = parsed.project.path;
+    } else {
+      throw new ProgramatterError("RESOURCE_INVALID", `无效 project URI: ${resource}`);
+    }
+    const opened = await api.open(targetPath);
+    return { path: targetPath, projectUri: buildPmUri(["projects", ...targetPath.split("/")]), raw: opened.raw };
+  }
+
+  private async mobileVideoPreflight(args: Record<string, unknown>, requestId: string): Promise<Record<string, unknown>> {
+    const resource = optionalString(args.resource, "resource");
+    let spec: unknown = undefined;
+    if (resource) {
+      const loaded = await this.loadMobileMatterProject(resource);
+      spec = loaded.raw;
+    }
+    const preflight = (await api.renderPreflight(spec)).preflight;
+    return successResult(requestId, { ok: true, status: preflight.status, preflight, data: preflight });
+  }
+
+  private async mobileVideoValidate(args: Record<string, unknown>, requestId: string): Promise<Record<string, unknown>> {
+    const loaded = await this.loadMobileMatterProject(args.resource);
+    const compiled = compileSpec(loaded.raw);
+    if (!compiled.ok) {
+      throw new ProgramatterError("VALIDATION_FAILED", formatDiagnostics(compiled.diagnostics), {
+        details: { resource: loaded.projectUri, diagnostics: compiled.diagnostics },
+      });
+    }
+    const parsedSpec = VideoSpecSchema.parse(loaded.raw) as VideoSpec;
+    const validation = await api.validate(parsedSpec);
+    if (validation.missingAssets.length > 0) {
+      throw new ProgramatterError(
+        "VALIDATION_FAILED",
+        `缺少素材: ${validation.missingAssets.map((item) => `${item.assetId}: ${item.localPath}`).join("; ")}`,
+        { details: { missingAssets: validation.missingAssets, diagnostics: compiled.diagnostics } },
+      );
+    }
+    const timeline = compiled.timeline;
+    return successResult(requestId, {
+      ok: true,
+      project: loaded.projectUri,
+      data: {
+        specId: timeline.specId,
+        template: timeline.template,
+        width: timeline.width,
+        height: timeline.height,
+        fps: timeline.fps,
+        durationInFrames: timeline.durationInFrames,
+        durationSec: timeline.durationInFrames / timeline.fps,
+        stats: timeline.stats,
+        diagnostics: compiled.diagnostics,
+        warnings: compiled.diagnostics.filter((item) => item.severity === "warning").map((item) => item.message),
+        validationPassed: true,
+      },
+    });
+  }
+
+  private async mobileVideoDesignLint(args: Record<string, unknown>, requestId: string): Promise<Record<string, unknown>> {
+    const loaded = await this.loadMobileMatterProject(args.resource);
+    const maxWarnings = optionalInt(args.maxWarnings, "maxWarnings") ?? -1;
+    const result = lintDesign(loaded.raw);
+    const errors = result.diagnostics.filter((item) => item.severity === "error").length;
+    const warnings = result.diagnostics.filter((item) => item.severity === "warning").length;
+    if (errors > 0 || (maxWarnings >= 0 && warnings > maxWarnings)) {
+      throw new ProgramatterError("VALIDATION_FAILED", `设计检查未通过：${errors} errors / ${warnings} warnings`, {
+        details: { errors, warnings, maxWarnings, diagnostics: result.diagnostics, contrast: result.contrast },
+      });
+    }
+    return successResult(requestId, {
+      ok: true,
+      project: loaded.projectUri,
+      data: { ...result, errors, warnings, maxWarnings },
+    });
+  }
+
+  private async mobileVideoAvReport(args: Record<string, unknown>, requestId: string): Promise<Record<string, unknown>> {
+    const videoResource = requireString(args.videoResource, "videoResource");
+    const specLoaded = await this.loadMobileMatterProject(args.specResource, "specResource");
+    let outputPath: string | null;
+    let jobId: string | null = null;
+    let range: { from: number; to: number } | undefined;
+    const normalized = isPmUri(videoResource) ? videoResource : this.normalizeBareResource(videoResource);
+    const parsed = parsePmUri(normalized);
+    if (parsed.kind === "job" && parsed.jobId) {
+      jobId = parsed.jobId;
+      const job = await this.findJob(jobId);
+      if (!job) throw new ProgramatterError("JOB_NOT_FOUND", `任务 ${jobId} 不存在`);
+      if (job.status !== "done") {
+        throw new ProgramatterError("JOB_NOT_FOUND", `任务 ${jobId} 状态为 ${job.status}，未完成`, { details: { status: job.status } });
+      }
+      outputPath = job.request.outputPath;
+      const jobFrom = job.request.from ?? 0;
+      const jobTo = job.request.to;
+      range = typeof jobTo === "number" && jobTo > jobFrom ? { from: jobFrom, to: jobTo } : undefined;
+    } else if (parsed.kind === "file" && parsed.filePath) {
+      outputPath = parsed.filePath;
+    } else if (!isPmUri(videoResource) && /^(out|studio\/exports)\//.test(videoResource)) {
+      outputPath = videoResource;
+    } else {
+      throw new ProgramatterError("RESOURCE_TYPE_MISMATCH", "需要 job 或 file 资源 URI");
+    }
+    if (!outputPath || (!/^(out|studio\/exports)\//.test(outputPath) && !outputPath.startsWith("out/")) || outputPath.includes("..")) {
+      throw new ProgramatterError("RESOURCE_PATH_FORBIDDEN", `视频文件不在允许输出目录: ${outputPath ?? ""}`);
+    }
+    const mobileApi = api as typeof api & {
+      verifyFile?: (path: string, spec: unknown, range?: { from: number; to: number }) => Promise<{ report: VideoVerificationReport }>;
+    };
+    let report: VideoVerificationReport;
+    if (mobileApi.verifyFile) {
+      report = (await mobileApi.verifyFile(outputPath, specLoaded.raw, range)).report;
+    } else if (jobId) {
+      report = (await api.verifyJob(jobId)).report;
+    } else {
+      throw new ProgramatterError("CAPABILITY_UNAVAILABLE", "当前宿主不支持按文件路径生成验证报告");
+    }
+    const reportResource = buildPmUri(["files", ...outputPath.split("/")]);
+    return successResult(requestId, {
+      ok: report.ok,
+      data: {
+        report,
+        reportResource,
+        videoResource,
+        checks: report.checks,
+        loudness: report.loudness,
+        sync: report.sync,
+      },
+    });
+  }
+
+  private async mobileListCommands(args: Record<string, unknown>, requestId: string): Promise<Record<string, unknown>> {
+    const category = optionalString(args.category, "category");
+    const tier = optionalString(args.tier, "tier");
+    const type = optionalString(args.type, "type");
+    const query = optionalString(args.query, "query");
+    const availability = optionalString(args.availability, "availability");
+    const boolValue = (value: unknown, fallback: boolean): boolean => {
+      if (typeof value === "boolean") return value;
+      if (typeof value === "string") {
+        if (value === "true" || value === "1" || value === "yes") return true;
+        if (value === "false" || value === "0" || value === "no") return false;
+      }
+      return fallback;
+    };
+    const includeSchema = boolValue(args.includeSchema, true);
+    const includeExamples = boolValue(args.includeExamples, true);
+    const numeric = (value: unknown, fallback: number): number => (typeof value === "number" && Number.isFinite(value) ? Math.trunc(value) : fallback);
+    const limit = Math.max(1, Math.min(500, numeric(args.limit, 100)));
+    const cursor = Math.max(0, numeric(args.cursor, 0));
+    const all = listCommandDefinitions({
+      category: category && category !== "all" ? category : undefined,
+      tier: tier && tier !== "all" ? tier : undefined,
+      type: type || undefined,
+      query: query || undefined,
+      availability: availability && availability !== "all" ? availability : undefined,
+    });
+    const slice = all.slice(cursor, cursor + limit);
+    const categories: Record<string, number> = {};
+    const tiers: Record<string, number> = { L1: 0, L2: 0 };
+    for (const item of all) {
+      categories[item.category] = (categories[item.category] ?? 0) + 1;
+      const tierValue = item.riskEvaluator(item.example);
+      tiers[tierValue] = (tiers[tierValue] ?? 0) + 1;
+    }
+    const commands = slice.map((def) => {
+      const entry = commandDescriptor(def, includeExamples);
+      if (!includeSchema) delete entry.inputSchema;
+      else entry.riskSchemaVersion = 1;
+      return entry;
+    });
+    return successResult(requestId, {
+      ok: true,
+      data: {
+        version: "1",
+        catalogResource: buildPmUri(["commands"]),
+        total: all.length,
+        count: slice.length,
+        commands,
+        categories,
+        tiers,
+        nextCursor: cursor + limit < all.length ? String(cursor + limit) : null,
       },
     });
   }

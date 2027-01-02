@@ -72,6 +72,7 @@ for (const entry of [
   "resources.arsc",
   "assets/pm-pack/pack.yaml",
   "assets/studio/mobile.html",
+  "assets/studio/render.html",
   "assets/pmnode/fonts/DejaVuSans.ttf",
   "lib/arm64-v8a/libpm_node.so",
   "lib/armeabi-v7a/libpm_node.so",
@@ -82,6 +83,8 @@ for (const entry of [
 
 const studioJs = run("unzip", ["-Z1", APK]).split("\n").filter((line) => /^assets\/studio\/assets\/mobile-.*\.js$/.test(line.trim()));
 check(studioJs.length >= 1, `bundled Studio JS present (${studioJs[0]?.trim() ?? "missing"})`);
+const renderJs = run("unzip", ["-Z1", APK]).split("\n").filter((line) => /^assets\/studio\/assets\/render-.*\.js$/.test(line.trim()));
+check(renderJs.length >= 1, `bundled render harness JS present (${renderJs[0]?.trim() ?? "missing"})`);
 const studioAssets = run("unzip", ["-Z1", APK]).split("\n").filter((line) => line.startsWith("assets/studio/assets/audio/"));
 check(studioAssets.length >= 10, `bundled audio assets present (${studioAssets.length} files)`);
 
@@ -89,11 +92,19 @@ const pack = run("unzip", ["-p", APK, "assets/pm-pack/pack.yaml"]);
 const matterCount = pack.split("\n").filter((line) => line.startsWith("- id:")).length;
 check(/apiVersion: matter\/v1/.test(pack), "bundled pack declares apiVersion matter/v1");
 check(matterCount === 54, `bundled mobile pack has 54 matters (41 core + 13 Android extension), got ${matterCount}`);
+check(!/\bkind:\s*shell\b/.test(pack), "mobile pack has no Node shell matters (all 5 rewritten to app actions)");
+check(
+  pack.includes("id: video.preflight") && pack.includes("action: videoPreflight") && pack.includes("action: studioListCommands") && pack.includes("action: videoAvReport"),
+  "bundled pack rewrites video.preflight/validate/designLint/avReport + studio.listCommands to mobile app actions",
+);
 check(pack.includes("- id: studio.applyCommands") && pack.includes("- id: android.deviceInfo") && pack.includes("- id: web.read"), "bundled pack includes Studio app matters + Android AAR extension");
 
 const classNames = run(tool("dexdump"), ["-f", "-l", "plain", APK]);
 check(classNames.includes("Lcom/techshort/studio/MobileStudioActivity;"), "APK dex contains MobileStudioActivity");
 check(classNames.includes("Lcom/techshort/studio/LocalAssetServer;"), "APK dex contains LocalAssetServer");
+check(classNames.includes("Lcom/techshort/studio/TechShortNative;"), "APK dex contains TechShortNative file/render bridge");
+check(classNames.includes("Lcom/techshort/studio/MobileRenderer;"), "APK dex contains MobileRenderer (WebView/PixelCopy/MediaCodec)");
+check(classNames.includes("Lcom/techshort/studio/MobileMediaAnalyzer;"), "APK dex contains MobileMediaAnalyzer (probe/decode verify)");
 check(classNames.includes("Lcom/programmatter/pmnode/PmNode;"), "APK dex contains PM Node AAR PmNode facade");
 check(classNames.includes("Lcom/programmatter/pmnode/PmWebViewAction;"), "APK dex contains PM Node AAR PmWebViewAction");
 check(classNames.includes("Lcom/programmatter/pmnode/PmAnnotationController;"), "APK dex contains PM Node AAR PmAnnotationController");
@@ -108,7 +119,7 @@ const report = {
     bytes: bytes.length,
     sha256,
     package: "com.techshort.studio",
-    versionName: "3.0.0-mobile.1",
+    versionName: "3.0.0-mobile.2",
     minSdk: 28,
     targetSdk: 35,
     abis: ["arm64-v8a", "armeabi-v7a", "x86_64"],

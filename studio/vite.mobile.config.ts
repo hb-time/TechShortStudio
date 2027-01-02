@@ -138,7 +138,10 @@ export default defineConfig({
     chunkSizeWarningLimit: 5000,
     target: "es2022",
     rollupOptions: {
-      input: resolve(studioDir, "mobile.html"),
+      input: {
+        mobile: resolve(studioDir, "mobile.html"),
+        render: resolve(studioDir, "render.html"),
+      },
     },
   },
 });

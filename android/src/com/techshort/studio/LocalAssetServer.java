@@ -2,9 +2,11 @@ package com.techshort.studio;
 
 import android.content.res.AssetManager;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -26,6 +28,7 @@ public final class LocalAssetServer {
 
     private final AssetManager assets;
     private final String rootAssetDir;
+    private final File mobileFsRoot;
     private ServerSocket serverSocket;
     private ExecutorService pool;
     private Thread acceptThread;
@@ -33,8 +36,13 @@ public final class LocalAssetServer {
     private int port;
 
     public LocalAssetServer(AssetManager assets, String rootAssetDir) {
+        this(assets, rootAssetDir, null);
+    }
+
+    public LocalAssetServer(AssetManager assets, String rootAssetDir, File mobileFsRoot) {
         this.assets = assets;
         this.rootAssetDir = rootAssetDir;
+        this.mobileFsRoot = mobileFsRoot;
     }
 
     public int start() throws IOException {
@@ -123,6 +131,22 @@ public final class LocalAssetServer {
                 sendText(output, 405, "Method Not Allowed", "method not allowed");
                 return;
             }
+            if (target.startsWith("/mobile-files/")) {
+                File file = resolveMobileFile(target.substring("/mobile-files/".length()));
+                if (file == null || !file.isFile()) {
+                    sendText(output, 404, "Not Found", "not found: " + target);
+                    return;
+                }
+                serveDiskFile(file, mimeFor(file.getName()), rangeHeader, output, "HEAD".equals(method));
+                return;
+            }
+            if (target.startsWith("/assets/") && mobileFsRoot != null) {
+                File uploaded = resolveMobileFile("public" + target);
+                if (uploaded != null && uploaded.isFile()) {
+                    serveDiskFile(uploaded, mimeFor(target), rangeHeader, output, "HEAD".equals(method));
+                    return;
+                }
+            }
             String assetPath = rootAssetDir + (target.startsWith("/") ? target : "/" + target);
             byte[] body;
             try {
@@ -183,6 +207,86 @@ public final class LocalAssetServer {
             } catch (IOException ignored) {
             }
         }
+    }
+
+    private File resolveMobileFile(String relative) {
+        if (mobileFsRoot == null || relative == null) return null;
+        String normalized = relative.replace('\\', '/');
+        while (normalized.startsWith("/")) normalized = normalized.substring(1);
+        if (normalized.isEmpty() || normalized.contains("..") || normalized.indexOf('\0') >= 0) return null;
+        File file = new File(mobileFsRoot, normalized);
+        try {
+            String rootCanonical = mobileFsRoot.getCanonicalPath();
+            String canonical = file.getCanonicalPath();
+            if (!canonical.startsWith(rootCanonical + File.separator)) return null;
+            return file;
+        } catch (IOException error) {
+            return null;
+        }
+    }
+
+    private static void serveDiskFile(
+            File file, String mime, String rangeHeader, OutputStream output, boolean headOnly) throws IOException {
+        long length = file.length();
+        long start = 0;
+        long end = length - 1;
+        boolean partial = false;
+        if (rangeHeader != null && rangeHeader.startsWith("bytes=") && length > 0) {
+            String spec = rangeHeader.substring("bytes=".length());
+            int comma = spec.indexOf(',');
+            if (comma >= 0) spec = spec.substring(0, comma);
+            int dash = spec.indexOf('-');
+            if (dash >= 0) {
+                String left = spec.substring(0, dash).trim();
+                String right = spec.substring(dash + 1).trim();
+                try {
+                    if (left.isEmpty()) {
+                        long suffix = Long.parseLong(right);
+                        start = Math.max(0, length - suffix);
+                        end = length - 1;
+                    } else {
+                        start = Long.parseLong(left);
+                        end = right.isEmpty() ? length - 1 : Math.min(length - 1, Long.parseLong(right));
+                    }
+                    partial = start >= 0 && start < length && end >= start;
+                    if (!partial) {
+                        start = 0;
+                        end = length - 1;
+                    }
+                } catch (NumberFormatException ignored) {
+                    partial = false;
+                }
+            }
+        }
+        long contentLength = end >= start ? end - start + 1 : 0;
+        StringBuilder headers = new StringBuilder();
+        headers.append(partial ? "HTTP/1.1 206 Partial Content\r\n" : "HTTP/1.1 200 OK\r\n");
+        headers.append("Content-Type: ").append(mime).append("\r\n");
+        headers.append("Content-Length: ").append(contentLength).append("\r\n");
+        headers.append("Accept-Ranges: bytes\r\n");
+        if (partial) {
+            headers.append("Content-Range: bytes ").append(start).append("-").append(end).append("/").append(length).append("\r\n");
+        }
+        headers.append("Cache-Control: no-cache\r\n");
+        headers.append("Connection: close\r\n\r\n");
+        output.write(headers.toString().getBytes(StandardCharsets.US_ASCII));
+        if (!headOnly && contentLength > 0) {
+            RandomAccessFile raf = new RandomAccessFile(file, "r");
+            try {
+                raf.seek(start);
+                byte[] buffer = new byte[64 * 1024];
+                long remaining = contentLength;
+                while (remaining > 0) {
+                    int read = raf.read(buffer, 0, (int) Math.min(buffer.length, remaining));
+                    if (read < 0) break;
+                    output.write(buffer, 0, read);
+                    remaining -= read;
+                }
+            } finally {
+                raf.close();
+            }
+        }
+        output.flush();
     }
 
     private byte[] readAsset(String assetPath) throws IOException {

@@ -46,16 +46,17 @@ mkdir -p "$BUILD_DIR/libs" "$BUILD_DIR/native" "$BUILD_DIR/gen" \
 
 echo "[1/8] Extracting pm-node AAR classes, native libraries and assets..."
 unzip -p "$NODE_AAR" classes.jar > "$BUILD_DIR/libs/pm-node.jar"
+unzip -l "$NODE_AAR" > "$BUILD_DIR/aar-list.txt"
 for abi in ${ANDROID_ABIS//,/ }; do
   mkdir -p "$BUILD_DIR/native/$abi"
-  if unzip -l "$NODE_AAR" | grep -q "jni/$abi/libpm_node.so"; then
+  if grep -q "jni/$abi/libpm_node.so" "$BUILD_DIR/aar-list.txt"; then
     unzip -p "$NODE_AAR" "jni/$abi/libpm_node.so" > "$BUILD_DIR/native/$abi/libpm_node.so"
   else
     echo "build: AAR has no native library for ABI $abi" >&2
     exit 1
   fi
 done
-if unzip -l "$NODE_AAR" | grep -q ' assets/'; then
+if grep -q ' assets/' "$BUILD_DIR/aar-list.txt"; then
   unzip -q "$NODE_AAR" 'assets/*' -d "$BUILD_DIR/aar-assets"
   if [ -d "$BUILD_DIR/aar-assets/assets" ]; then
     cp -R "$BUILD_DIR/aar-assets/assets/." "$BUILD_DIR/assets/"
