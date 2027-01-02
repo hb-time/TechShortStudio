@@ -11,6 +11,7 @@ import { derivePreviewSpec, type PreviewOptions } from "../../src/compiler/previ
 import { analyzeVideoFile } from "./avReport";
 import { RenderQueue, type RenderRequest } from "./renderQueue";
 import { runRenderPreflight } from "./renderPreflight";
+import { checkProjectDisk, deleteRecord, ensureProjectIdentity, getProjectIdentity, getRecord, listRecords, putRecord, updateProjectIdentity } from "./programatter";
 import { assertJsonSize, resolveInside, StudioError } from "./security";
 import {
   audioWaveformAsync,
@@ -286,6 +287,70 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
         clearRecovery(root, id);
         return sendJson(res, 200, { ok: true });
       }
+      if (path === "/api/pm-bridge/config" && method === "GET") {
+        const urlValue = process.env.PM_NODE_BRIDGE_URL ?? "";
+        return sendJson(res, 200, {
+          enabled: Boolean(urlValue),
+          url: urlValue,
+          token: process.env.PM_NODE_BRIDGE_TOKEN ?? "",
+          siteId: process.env.PM_NODE_BRIDGE_SITE_ID ?? "techshort-studio",
+          pollWaitMs: Number(process.env.PM_NODE_BRIDGE_POLL_MS ?? 15000),
+        });
+      }
+      if (path === "/api/pg/projects/ensure" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.path !== "string") throw new StudioError(400, "VALIDATION", "需要 path");
+        return sendJson(res, 200, { identity: ensureProjectIdentity(root, body.path) });
+      }
+      if (path === "/api/pg/projects/update" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.uid !== "string") throw new StudioError(400, "VALIDATION", "需要 uid");
+        return sendJson(res, 200, {
+          identity: updateProjectIdentity(root, body.uid, {
+            path: typeof body.path === "string" ? body.path : undefined,
+            revision: typeof body.revision === "number" ? body.revision : undefined,
+            savedRevision: typeof body.savedRevision === "number" ? body.savedRevision : undefined,
+            diskHash: typeof body.diskHash === "string" ? body.diskHash : undefined,
+            recomputeHash: body.recomputeHash === true,
+          }),
+        });
+      }
+      if (path === "/api/pg/projects/check" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.uid !== "string") throw new StudioError(400, "VALIDATION", "需要 uid");
+        return sendJson(res, 200, checkProjectDisk(root, body.uid));
+      }
+      if (path === "/api/pg/projects/lookup" && method === "POST") {
+        const body = await readJson(req);
+        return sendJson(res, 200, {
+          identity: getProjectIdentity(root, {
+            uid: typeof body.uid === "string" ? body.uid : undefined,
+            path: typeof body.path === "string" ? body.path : undefined,
+          }),
+        });
+      }
+      if (path === "/api/pg/records/get" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.collection !== "string" || typeof body.id !== "string") throw new StudioError(400, "VALIDATION", "需要 collection 与 id");
+        return sendJson(res, 200, { record: getRecord(root, body.collection, body.id) });
+      }
+      if (path === "/api/pg/records/put" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.collection !== "string" || typeof body.id !== "string") throw new StudioError(400, "VALIDATION", "需要 collection 与 id");
+        putRecord(root, body.collection, body.id, body.value, typeof body.ttlMs === "number" ? body.ttlMs : undefined);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (path === "/api/pg/records/delete" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.collection !== "string" || typeof body.id !== "string") throw new StudioError(400, "VALIDATION", "需要 collection 与 id");
+        deleteRecord(root, body.collection, body.id);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (path === "/api/pg/records/list" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.collection !== "string") throw new StudioError(400, "VALIDATION", "需要 collection");
+        return sendJson(res, 200, { records: listRecords(root, body.collection) });
+      }
       if (path === "/api/validate" && method === "POST") {
         const body = await readJson(req);
         const parsed = VideoSpecSchema.safeParse(body.spec);
@@ -476,7 +541,10 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
           const storedSpec = queue.getStoredSpec(id);
           if (storedSpec === undefined) throw new StudioError(410, "JOB_SPEC_GONE", "该任务的历史输入已不存在");
           const abs = resolveOutputAbsolute(root, job.request.outputPath);
-          const report = await analyzeVideoFile(abs, storedSpec, { assetRoot: root });
+          const report = await analyzeVideoFile(abs, storedSpec, {
+            assetRoot: root,
+            ...(job.request.mode === "video" && job.request.to !== undefined ? { range: { from: job.request.from ?? 0, to: job.request.to } } : {}),
+          });
           return sendJson(res, 200, { report });
         }
       }

@@ -1,7 +1,8 @@
 # Third-party notices
 
-This repository contains original code and locally generated demo assets. It
-does not vendor or redistribute third-party source code, fonts, or media.
+This repository contains original code, locally generated demo assets, and one
+bundled third-party executable (`tools/pm-node/`, MIT) used to run the
+Programatter Pack. It does not vendor third-party source code, fonts, or media.
 
 ## npm dependencies
 
@@ -23,6 +24,15 @@ writing:
 `typescript-eslint` and `@eslint/js` keep their own upstream licenses; consult
 their package metadata. This table is a pointer, not a replacement for the
 license texts shipped with each package.
+
+## Bundled PM Node binary
+
+`tools/pm-node/pm-node-linux-x64.bin` is a stripped Linux x64 release binary of
+`hb-pm-node` 0.1.0 (upstream commit `1da1eee`), licensed **MIT**; the license
+text is included at `tools/pm-node/LICENSE`. It is used by the Programatter
+Pack tests and local runs; `PM_NODE_BIN` can point at another official build.
+The Programatter web client protocol code under `studio/src/pmNode/vendor/`
+is an adapted copy of the official PM Node web SDK/overlay client (MIT).
 
 ## Audio
 

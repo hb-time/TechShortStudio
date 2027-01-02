@@ -86,6 +86,58 @@
 机器可读矩阵：[`docs/studio/qa/acceptance-matrix.json`](./qa/acceptance-matrix.json)
 本报告不复用此前的自评、测试数量或功能说明作为当前结论；所有 PASS 都要求能在本仓库当前树上复现。
 
+
+### 0.6 Programatter Pack 复验（2027-01-02，追加）
+
+在 §0 工程修复与 Studio 能力补齐之后，本轮追加完整 **Programatter Pack** 集成。所有写入仍走统一 `VideoSpec` / `EditorCommand` / `StudioStore` / `RenderQueue`，不维护第二套 AI 时间轴或工程副本；AI 标注只存在于 DOM 覆盖层。
+
+| 项 | 本机实际结果 | 证据 |
+|---|---|---|
+| Pack strict validate | PASS — `pm-pack/pack.yaml` 41 matters（36 app / 5 shell） | `npm run pm:check` → `pack 'techshort-engine' v1.0.0 ok` |
+| 命令注册表 | PASS — 40 个 `EditorCommand` 类型均有 Zod 严格 Schema/示例/资源字段/动态风险；全部示例在真实 fixture 上执行成功 | `npm run pm:test` → **12 tests PASS**；`tests/programatter.test.ts` |
+| 真实 PM Node 契约 + MCP | PASS — **18 checks**：validate/list/describe/listCommands/video.validate/video.preflight(READY)/video.designLint + 真实 `pm-node mcp` stdio initialize/tools/list/tools/call | `npm run pm:contract` → `docs/programatter/contract.json` |
+| 性能基线 | PASS — 4 项预算：validate x1000 avg 0.02ms、listResources depth2/limit200 avg 1.2ms、describe avg 0.03ms、diff 60s/129el avg 1.2ms | `npm run pm:perf` → `docs/programatter/perf.json` |
+| 真实 PM Node + Studio + Chromium + RenderQueue E2E | PASS — **242 checks**；含发现/资源分页/别名/错误码、L1/L2 审批与拒绝、会话记忆作用域、真实键盘用户编辑与 stale plan、审批期间用户 Ctrl+Z 触发 `binding_changed`、10 命令原子回滚、保存/另存/重开、快照/替换/恢复、`captureFrame`、events、Flow A–E | `npm run pm:e2e` → `docs/programatter/e2e-summary.json`、5 张 `e2e-*.png` |
+| Flow A REST 真实渲染 | PASS — 90f 1080×1920 H.264+AAC MP4，SHA-256 `2caa8f31381c146dabcbb440d53302a2ac9811323131f82046e053c36c7e29c0`（149074 bytes）；`studio.verifyJob` 内置报告通过（含 A/V sync） | `docs/programatter/render-evidence.json`、`docs/programatter/evidence-rest-90f.mp4` |
+| Flow B Trammel | PASS — SVG node/track/keyframe 资源、`moveSvgKeyframes` 后旧帧 URI `RESOURCE_STALE`、keyframe+caption 原子 batch + 单次 Undo、90f 360×640 真实 preview 由 shell `video.avReport` 验证、`cancelJob` 清理半成品 | `docs/programatter/e2e-summary.json`（evidence.preview） |
+| Flow C Product/Technical/Brand | PASS — 三支 Motion 工程逐一打开，`applyStagger`/`applyMotionPreset` 生成普通 SVG 轨道，真实 RenderQueue still 480×270 / 270×480 / 480×270，单次 Undo 移除轨道 | `docs/programatter/e2e-summary.json`（evidence.flows.motion） |
+| Flow D AI/用户协作 | PASS — L1 session grant 仅相同页面会话+project UID+argsHash 复用，换路径重新审批；L2 不显示/不接受记忆；真实键盘 ArrowRight 用户编辑；用户编辑后旧 plan 返回 `REVISION_CONFLICT`；审批弹窗期间真实 Ctrl+Z 导致 `approval_denied` + `binding_changed` 且无孤儿提交/无 session grant | `studio/e2e/pmNodePack.e2e.ts` [13] |
+| Flow E 审批失败/重连/磁盘冲突 | PASS — 待审批动作遇 PM Node 被杀自动取消（health watch fail-closed），重启后自动重连，身份/快照/事务持久化，事件 `studio.disconnected`/`studio.connected` 与 `sinceSeq` 续接、seq 单调；`reclaimCache` L2 逐次审批；外部磁盘修改返回 `DISK_VERSION_CONFLICT` 且不覆盖文件；页面刷新清空内存 session grant | `studio/e2e/pmNodePack.e2e.ts` [16] |
+| 完整单测/验证/构建 | PASS — 46 files / **359 tests**；validate 18 examples；strict design lint 9 fixtures 0/0；typecheck/lint/format；`studio:build` | 本机命令输出 |
+| 干净 checkout 复验 | PASS — detached clean worktree：`npm ci`；`npm run pm:acceptance`（pack strict + typecheck/lint/format + 12 tests + 18 contract incl. MCP + 4 perf budgets + **242 E2E**，冷缓存）PASS；`npm test` **46 files / 359 tests** PASS；validate 18 examples exit 0；strict design lint 9 fixtures 0/0 | 见下方干净 checkout 记录 |
+| 远端 CI | PG_REMOTE_CI | GitHub Actions |
+
+#### 实现要点与修复
+
+- `pm-pack/pack.yaml`（41 Matter）+ `scripts/pm-node-adapter.ts`（shell 只读 5 Matter）+ 官方 `hb-pm-node` 0.1.0 Linux x64 二进制（MIT，`tools/pm-node/`，可由 `PM_NODE_BIN` 覆盖）；真实 MCP stdio 入口 41 工具。
+- `src/programatter/`：errors、resources（27 资源类型、稳定 UID/路径 URI、别名、分页、路径安全、revision-scoped 关键帧）、commands（40 类型 + `applyMotionPreset`/`applyStagger` 接入真实 `EditorCommand` 引擎）、policy（L0/L1/L2、session grant、审批绑定漂移检测）、diff、matters。
+- `studio/src/pmNode/`：vendored Web Bridge/Overlay 协议客户端（MIT）、`ProgramatterService` 全部 app Matter 处理器、审批队列/弹窗（来源/Matter/资源/revision/输出路径/可撤销性/风险/Diff 计数）、AI 注意力覆盖层与 TopBar 暂停/清除控制、idempotency/revision/plan/transaction/report/snapshot 持久化、render/preview/cancel/verify/captureFrame、事件与重连语义。
+- 安全修复：session grant 绑定 project UID + argsHash 且只在审批绑定有效后写入；审批弹窗等待期间健康探测 PM Node，节点失联时取消待审批并 fail-closed，避免孤儿写入；审批期间真实用户编辑 → `binding_changed` 拒绝。
+- 干净 checkout 首次冷缓存渲染暴露 `studio.captureFrame` pack `timeout_ms: 30000` 小于其默认 120s 等待：已在 `pm-pack/pack.yaml` 提升到 180000 并重新从冷缓存通过完整 `pm:acceptance`（242 E2E）。
+- `studio/server/avReport.ts` 支持片段渲染范围校验（`studio.verifyJob` 对 90f 片段按请求 from/to 校验，不再误用全片帧数）；`vitest.config.ts` testTimeout 15s 避免并行重测试抖动。
+- 文档：`docs/programatter/` 13 份文档、contract/perf/e2e/render 证据与 90f 可播放样本；CI 新增 `programatter-contract` / `programatter-e2e`（PR/push/nightly/release 复用）。
+
+#### 干净 checkout 记录
+
+`git worktree add --detach /tmp/opencode/clean-programatter 43a9d24`（与最终提交代码一致；验证期间仅另含下方 `pack.yaml` timeout 修复与验收文档）→ `npm ci` → 清空 `studio/cache`、`studio/renders`、`studio/programatter` 后执行：
+
+```text
+npm run pm:acceptance   # pack 41 matters; typecheck/lint/format PASS; 12 tests; 18 contract incl. MCP; 4 perf budgets; pm:e2e PASSED 242 checks (冷缓存)
+npm test                # Test Files 46 passed (46) / Tests 359 passed (359)
+npm run validate -- <18 examples>   # exit 0 (既有 SVG_MORPH_RESAMPLE / NODE_TITLE_OVERFLOW 警告保留)
+npm run lint:design:strict -- <9 baseline fixtures>  # 9 files, 0 errors / 0 warnings
+```
+
+#### 边界（如实说明）
+
+- **BLOCKED**：人工正常速度 1× 连续视听评审/主观听审（无头环境不能替代真人）；提供 `docs/programatter/evidence-rest-90f.mp4` 与既有成片/`docs/studio/MANUAL_REVIEW_CHECKLIST.md`，仍待人工复核。
+- **BLOCKED**：Safari/iOS 真机验证（无设备；headless WebKit 不等同真机）。
+- `captureFrame` 仅支持真实 RenderQueue 静帧（`mode=render`）；Player DOM 截图模式返回 `CAPABILITY_UNAVAILABLE`，未伪造。
+- 事件历史保存在 Studio 页面内存（TTL 15min，最多 1000 条）；刷新/服务重启重置事件流，但工程身份/plan/transaction/report/snapshot/idempotency 持久化在 `studio/programatter/state.json`（运行时忽略）。
+- PM Node Web Bridge 按顺序处理 app job：审批弹窗打开期间其他 app Matter 排队；shell 只读 Matter 可独立运行。
+- 未实现多标签页共享 StudioStore；通过 revision 与磁盘 hash 冲突拒绝静默覆盖。
+- Programatter 自动验收为 **PASS**；正式发布验收仍受上述人工/真机 BLOCKED 项限制，保持 **PARTIAL / BLOCKED**（与 §0.5 一致）。
+
 ---
 
 ## 1. 验收基线

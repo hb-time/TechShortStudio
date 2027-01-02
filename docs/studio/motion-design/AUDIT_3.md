@@ -114,3 +114,13 @@
   内存趋势均有可复现证据；全量回归见 `docs/studio/MOTION_DESIGN.md` §8 与本轮日志。
 - **本轮 DoD：NO-GO** — 三支成片题材未按本轮要求重做，Stagger 预览/跨组、超时与曲线批量复核仍缺。
 - **远端发布 / 专业 Motion Design 能力：NO-GO** — 无远端 CI 证据，题材与编排能力仍有上述 GAP。
+
+
+---
+
+> 2027-01-02 Programatter addendum: the three motion works (product /
+> technical / brand) are also verified through the real PM Node + Studio bridge
+> flow C — `applyStagger`/`applyMotionPreset` generate ordinary editable SVG
+> tracks, real RenderQueue stills (480×270 / 270×480 / 480×270) are produced,
+> and single Undo removes the generated tracks. Evidence:
+> `docs/programatter/e2e-summary.json` and `docs/programatter/ACCEPTANCE.md`.

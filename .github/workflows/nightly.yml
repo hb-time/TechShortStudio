@@ -11,4 +11,22 @@ permissions:
 
 jobs:
   full-regression:
+    # Reuses ci.yml which includes programatter-contract (real PM Node pack,
+    # MCP and perf) and programatter-e2e (real PM Node + Studio + Chromium +
+    # RenderQueue + ffmpeg/ffprobe production flows).
     uses: ./.github/workflows/ci.yml
+
+  programatter-nightly-evidence:
+    needs: full-regression
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: studio-programatter*-evidence
+          path: nightly-evidence
+          merge-multiple: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightly-programatter-evidence
+          path: nightly-evidence/
+          if-no-files-found: error

@@ -11,17 +11,46 @@ import { StatusBar } from "./components/StatusBar";
 import { StoryboardView } from "./components/StoryboardView";
 import { TimelineView } from "./components/TimelineView";
 import { TopBar, type DialogKind } from "./components/TopBar";
+import { PmBridgeLayer } from "./pmNode/PmBridgeUi";
+import { setPmService } from "./pmNode/instance";
+import { ProgramatterService } from "./pmNode/service";
 import { isTypingTarget, pick } from "./i18n";
 import { StudioStore } from "./store";
 import { shallowEqual, StudioProvider, useStudioSelector, useStudioStore } from "./useStudio";
 
 export function App() {
   const storeRef = useRef<StudioStore | null>(null);
+  const serviceRef = useRef<ProgramatterService | null>(null);
   if (!storeRef.current) storeRef.current = new StudioStore();
   const store = storeRef.current;
+  if (!serviceRef.current) {
+    serviceRef.current = new ProgramatterService(store);
+    setPmService(serviceRef.current);
+  }
+  useEffect(() => {
+    const service = serviceRef.current;
+    if (!service) return;
+    const params = new URLSearchParams(window.location.search);
+    const explicitUrl = params.get("pmNode") ?? undefined;
+    void service.connectFromConfig(
+      explicitUrl
+        ? {
+            url: explicitUrl,
+            token: params.get("pmToken") ?? undefined,
+            siteId: params.get("pmSiteId") ?? "techshort-studio",
+            pollWaitMs: Number(params.get("pmPollWaitMs") ?? 15000),
+          }
+        : undefined,
+    );
+    return () => {
+      setPmService(null);
+      service.dispose();
+    };
+  }, []);
   return (
     <StudioProvider store={store}>
       <Shell />
+      <PmBridgeLayer />
     </StudioProvider>
   );
 }

@@ -119,6 +119,42 @@ export const api = {
       preview: { spec: unknown; notes: string[]; durationFrames: number; projectPath: string; outputPath: string };
       job: import("./types").RenderJob;
     }>("/api/render/preview", { method: "POST", body: JSON.stringify({ spec, options, outputPath }) }),
+  pmBridgeConfig: () =>
+    request<{ enabled: boolean; url: string; token: string; siteId: string; pollWaitMs: number }>("/api/pm-bridge/config"),
+  pgEnsureProject: (path: string) =>
+    request<{ identity: { uid: string; path: string; revision: number; savedRevision: number; diskHash: string | null; createdAt: string; updatedAt: string } }>(
+      "/api/pg/projects/ensure",
+      { method: "POST", body: JSON.stringify({ path }) },
+    ),
+  pgUpdateProject: (input: { uid: string; path?: string; revision?: number; savedRevision?: number; diskHash?: string; recomputeHash?: boolean }) =>
+    request<{ identity: { uid: string; path: string; revision: number; savedRevision: number; diskHash: string | null; createdAt: string; updatedAt: string } }>(
+      "/api/pg/projects/update",
+      { method: "POST", body: JSON.stringify(input) },
+    ),
+  pgCheckProjectDisk: (uid: string) =>
+    request<{ identity: { uid: string; path: string; revision: number; savedRevision: number; diskHash: string | null }; exists: boolean; currentHash: string | null }>(
+      "/api/pg/projects/check",
+      { method: "POST", body: JSON.stringify({ uid }) },
+    ),
+  pgLookupProject: (input: { uid?: string; path?: string }) =>
+    request<{ identity: { uid: string; path: string; revision: number; savedRevision: number; diskHash: string | null; createdAt: string; updatedAt: string } | null }>(
+      "/api/pg/projects/lookup",
+      { method: "POST", body: JSON.stringify(input) },
+    ),
+  pgGetRecord: (collection: string, id: string) =>
+    request<{ record: { value: unknown; updatedAtMs: number; expiresAtMs?: number } | null }>("/api/pg/records/get", {
+      method: "POST",
+      body: JSON.stringify({ collection, id }),
+    }),
+  pgPutRecord: (collection: string, id: string, value: unknown, ttlMs?: number) =>
+    request<{ ok: true }>("/api/pg/records/put", { method: "POST", body: JSON.stringify({ collection, id, value, ttlMs }) }),
+  pgDeleteRecord: (collection: string, id: string) =>
+    request<{ ok: true }>("/api/pg/records/delete", { method: "POST", body: JSON.stringify({ collection, id }) }),
+  pgListRecords: (collection: string) =>
+    request<{ records: { id: string; value: unknown; updatedAtMs: number; expiresAtMs?: number }[] }>("/api/pg/records/list", {
+      method: "POST",
+      body: JSON.stringify({ collection }),
+    }),
   thumbnails: (spec: unknown, frames: number[]) =>
     request<{ thumbs: { frame: number; path: string; url: string }[] }>("/api/thumbnails", { method: "POST", body: JSON.stringify({ spec, frames }) }),
 };

@@ -181,3 +181,24 @@ Verification commit: `7446b70` (PR #1); remote CI run `https://github.com/hb-tim
 - Unit tests: 45 files / 347 tests PASS; typecheck/lint/format PASS; `studio:web` health `3.0.0 staticReady true`.
 - Full evidence and before/after matrix: `FINAL_ACCEPTANCE.md` §0.
 - Manual 1× continuous audio-visual review and Safari/iOS real-device verification remain **BLOCKED**; engineering automated acceptance is PASS, formal release acceptance is PARTIAL/BLOCKED until those human/device checks are completed.
+
+
+---
+
+## Programatter Pack addendum (2027-01-02)
+
+The historical 3.0 acceptance above is unchanged. The Programatter Pack
+integration adds a controlled AI/PM Node interface on top of the same
+VideoSpec / EditorCommand / StudioStore / RenderQueue engine:
+
+- **PASS (automated)**: pack strict validate 41 matters; real PM Node contract
+  18 checks incl. MCP stdio; 12 Programatter unit tests; real PM Node + Studio
+  UI + Chromium + RenderQueue E2E **242 checks** covering production flows A–E
+  (REST, Trammel, Product/Technical/Brand, AI/user collaboration, approval
+  failure/reconnect/disk conflict); generated 90f MP4 evidence verified by
+  built-in `studio.verifyJob`; shell `video.avReport` verified a real 90f
+  preview.
+- **BLOCKED**: manual normal-speed 1× audio-visual/subjective review and
+  Safari/iOS real-device checks (unchanged).
+- Details, evidence and commands: [`docs/programatter/ACCEPTANCE.md`](./docs/programatter/ACCEPTANCE.md)
+  and [`FINAL_ACCEPTANCE.md`](./FINAL_ACCEPTANCE.md) §0.6.

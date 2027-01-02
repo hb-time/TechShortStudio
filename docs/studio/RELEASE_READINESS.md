@@ -3,7 +3,10 @@
 > **2027-01-02 status note**: this file records a historical round and its
 > "GO" verdict was superseded by the independent audit in
 > [`FINAL_ACCEPTANCE.md`](../../FINAL_ACCEPTANCE.md). Current engineering and
-> release verification is recorded in `FINAL_ACCEPTANCE.md` §0.
+> release verification is recorded in `FINAL_ACCEPTANCE.md` §0. Programatter
+> Pack automation (PM Node / MCP / Studio bridge / 242-check E2E) is recorded
+> in `FINAL_ACCEPTANCE.md` §0.6 and
+> [`docs/programatter/ACCEPTANCE.md`](../programatter/ACCEPTANCE.md).
 
 
 基线：`2e77086`（已推送的 SVG Motion 曲线/实时属性版本）。本文件只记录已实际执行的命令与输出；

@@ -1,0 +1,1159 @@
+apiVersion: matter/v1
+name: techshort-engine
+version: 1.0.0
+description: 'TechShort Studio Programatter Pack: discover, plan, approve, edit, render and verify technical videos with pm://
+  resources and AI attention overlay.'
+defaults:
+  timeout_ms: 30000
+matters:
+- id: video.preflight
+  kind: shell
+  title: 渲染环境预检
+  description: 检查 ffmpeg/ffprobe、Chromium、磁盘、内存与可选工程素材。
+  params:
+    resource:
+      type: string
+      description: 可选 project 资源 URI，用于检查素材
+      default: ''
+  run:
+  - node_modules/.bin/tsx
+  - scripts/pm-node-adapter.ts
+  - video.preflight
+  - --resource
+  - $input.resource
+  cwd: ..
+  output: json
+  timeout_ms: 120000
+  success_codes:
+  - 0
+  tags:
+  - level:L0
+  - read-only
+- id: video.validate
+  kind: shell
+  title: 校验 VideoSpec
+  description: 编译校验工程、统计与诊断。
+  params:
+    resource:
+      type: string
+      description: project 资源 URI 或相对项目路径
+      required: true
+  run:
+  - node_modules/.bin/tsx
+  - scripts/pm-node-adapter.ts
+  - video.validate
+  - --resource
+  - $input.resource
+  cwd: ..
+  output: json
+  timeout_ms: 60000
+  success_codes:
+  - 0
+  tags:
+  - level:L0
+  - read-only
+- id: video.designLint
+  kind: shell
+  title: 设计检查
+  description: 执行对比度、重叠、字幕、安全区等设计规则检查。
+  params:
+    resource:
+      type: string
+      description: project 资源 URI 或相对项目路径
+      required: true
+    maxWarnings:
+      type: integer
+      description: 允许的最大 warning 数量，-1 表示不限
+      default: -1
+  run:
+  - node_modules/.bin/tsx
+  - scripts/pm-node-adapter.ts
+  - video.designLint
+  - --resource
+  - $input.resource
+  - --maxWarnings
+  - $input.maxWarnings
+  cwd: ..
+  output: json
+  timeout_ms: 60000
+  success_codes:
+  - 0
+  tags:
+  - level:L0
+  - read-only
+- id: video.avReport
+  kind: shell
+  title: 成片音画验证
+  description: 对视频/任务资源执行 probe、响度、真峰值和事件同步分析。
+  params:
+    videoResource:
+      type: string
+      description: job 或 file 资源 URI / 输出路径
+      required: true
+    specResource:
+      type: string
+      description: project 资源 URI / 路径
+      required: true
+  run:
+  - node_modules/.bin/tsx
+  - scripts/pm-node-adapter.ts
+  - video.avReport
+  - --videoResource
+  - $input.videoResource
+  - --specResource
+  - $input.specResource
+  cwd: ..
+  output: json
+  timeout_ms: 180000
+  success_codes:
+  - 0
+  tags:
+  - level:L0
+  - read-only
+- id: studio.listCommands
+  kind: shell
+  title: 列出 EditorCommand
+  description: 从统一 Command Registry 返回全部命令、Schema、示例、资源字段和权限等级。
+  params:
+    category:
+      type: string
+      description: 过滤类别，all 表示全部
+      default: all
+    tier:
+      type: string
+      description: 过滤等级 L1/L2/all
+      default: all
+    type:
+      type: string
+      description: 按命令类型过滤
+      default: ''
+    query:
+      type: string
+      description: 全文搜索
+      default: ''
+    includeSchema:
+      type: boolean
+      description: 是否返回 JSON Schema
+      default: true
+    includeExamples:
+      type: boolean
+      description: 是否返回可执行示例
+      default: true
+    availability:
+      type: string
+      description: 可用性过滤
+      default: all
+    limit:
+      type: integer
+      description: 分页大小
+      default: 100
+    cursor:
+      type: string
+      description: 分页 cursor
+      default: ''
+  run:
+  - node_modules/.bin/tsx
+  - scripts/pm-node-adapter.ts
+  - studio.listCommands
+  - --category
+  - $input.category
+  - --tier
+  - $input.tier
+  - --type
+  - $input.type
+  - --query
+  - $input.query
+  - --includeSchema
+  - $input.includeSchema
+  - --includeExamples
+  - $input.includeExamples
+  - --availability
+  - $input.availability
+  - --limit
+  - $input.limit
+  - --cursor
+  - $input.cursor
+  cwd: ..
+  output: json
+  timeout_ms: 60000
+  success_codes:
+  - 0
+  tags:
+  - level:L0
+  - read-only
+- id: studio.capabilities
+  kind: app
+  action: studioCapabilities
+  title: Studio 能力发现
+  description: 返回 Pack/Studio/协议版本、Matter、命令、资源类型、特性、限制、连接与渲染环境能力。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval
+- id: studio.state
+  kind: app
+  action: studioState
+  title: 当前 Studio 状态
+  description: 返回当前项目资源、revision、dirty、选择、playhead、诊断和任务摘要。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval
+- id: studio.getDiagnostics
+  kind: app
+  action: studioGetDiagnostics
+  title: 读取诊断
+  description: 返回 schema/compile/design lint 诊断与缺失素材。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval
+- id: studio.inspectTimeline
+  kind: app
+  action: studioInspectTimeline
+  title: 检查时间轴
+  description: 返回场景区间、时长、动作/字幕/音频统计和资源链接。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval
+- id: studio.listTransactions
+  kind: app
+  action: studioListTransactions
+  title: 列出事务
+  description: 列出已记录事务、revision、撤销状态与资源。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval
+- id: studio.listSnapshots
+  kind: app
+  action: studioListSnapshots
+  title: 列出快照
+  description: 列出当前项目快照资源。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval
+- id: studio.diff
+  kind: app
+  action: studioDiff
+  title: 比较工程差异
+  description: 比较当前工程与指定 revision/spec/计划的结构化差异。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    transaction:
+      type: string
+      description: 事务资源 URI
+    planId:
+      type: string
+      description: 计划 ID
+    before:
+      type: object
+      description: 前置 VideoSpec
+    after:
+      type: object
+      description: 目标 VideoSpec
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval
+- id: studio.listResources
+  kind: app
+  action: studioListResources
+  title: 枚举资源
+  description: 按 root/kind/depth/limit/cursor 列出 pm:// 资源树。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    root:
+      type: string
+      description: 根资源 URI，默认 workspace
+    kind:
+      type: string
+      description: 资源类型过滤，all 表示全部
+    depth:
+      type: integer
+      description: 遍历深度 0..4
+      default: 2
+    limit:
+      type: integer
+      description: 分页大小 1..500
+      default: 200
+    includeData:
+      type: boolean
+      description: 是否包含摘要数据
+      default: false
+    cursor:
+      type: string
+      description: 分页 cursor
+    category:
+      type: string
+      description: commands root 类别过滤
+    query:
+      type: string
+      description: commands root 搜索词
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval
+- id: studio.describeResource
+  kind: app
+  action: studioDescribeResource
+  title: 描述资源
+  description: 解析 pm:// URI 并返回 canonical URI、父子关系、revision、可操作 Matter/命令与限制。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 请求 ID
+    resource:
+      type: string
+      description: pm://techshort 资源 URI
+      required: true
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval
+- id: studio.openProject
+  kind: app
+  action: studioOpenProject
+  title: 打开工程
+  description: 按 pm:// project 资源打开工程到 Studio（需要审批）。
+  risk: write
+  requires_approval: true
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    idempotencyKey:
+      type: string
+      description: 幂等键；相同键+相同参数返回原结果，不同参数返回 IDEMPOTENCY_CONFLICT
+    resource:
+      type: string
+      required: true
+      description: project 资源 URI
+  timeout_ms: 30000
+  tags:
+  - level:L1
+  - requires-approval
+- id: studio.createProject
+  kind: app
+  action: studioCreateProject
+  title: 创建工程
+  description: 在 studio/projects 创建并打开新工程（需要审批）。
+  risk: write
+  requires_approval: true
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    idempotencyKey:
+      type: string
+      description: 幂等键；相同键+相同参数返回原结果，不同参数返回 IDEMPOTENCY_CONFLICT
+    id:
+      type: string
+      required: true
+      description: 工程 id
+    template:
+      type: string
+      required: true
+      description: 模板
+      enum:
+      - mechanism
+      - comparison
+      - code
+      - product
+      - data
+    topic:
+      type: string
+      description: 主题
+    themeId:
+      type: string
+      description: 主题 ID
+      enum:
+      - clean-light
+      - clean-dark
+      - warm-paper
+  timeout_ms: 30000
+  tags:
+  - level:L1
+  - requires-approval
+- id: studio.saveProject
+  kind: app
+  action: studioSaveProject
+  title: 保存工程
+  description: 保存当前或另存到 studio/projects；检查外部磁盘变更与 revision。
+  risk: write
+  requires_approval: true
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    idempotencyKey:
+      type: string
+      description: 幂等键；相同键+相同参数返回原结果，不同参数返回 IDEMPOTENCY_CONFLICT
+    project:
+      type: string
+      description: project 资源 URI（可选）
+    path:
+      type: string
+      description: 另存为路径 studio/projects/<id>.json
+    expectedRevision:
+      type: integer
+      description: 期望 revision
+  timeout_ms: 30000
+  tags:
+  - level:L1
+  - requires-approval
+- id: studio.createSnapshot
+  kind: app
+  action: studioCreateSnapshot
+  title: 创建快照
+  description: 为当前工程创建快照并返回 snapshot 资源。
+  risk: write
+  requires_approval: true
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    idempotencyKey:
+      type: string
+      description: 幂等键；相同键+相同参数返回原结果，不同参数返回 IDEMPOTENCY_CONFLICT
+    expectedRevision:
+      type: integer
+      description: 期望 revision
+  timeout_ms: 30000
+  tags:
+  - level:L1
+  - requires-approval
+- id: studio.planCommands
+  kind: app
+  action: studioPlanCommands
+  title: 规划命令/预览 Diff
+  description: 在临时 Draft 中完整验证命令并生成 planId、Diff、风险等级与过期时间，不修改正式工程。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    project:
+      type: string
+      description: project 资源 URI
+    commands:
+      type: array
+      required: true
+      description: EditorCommand 列表
+    expectedRevision:
+      type: integer
+      description: 期望 revision
+    label:
+      type: string
+      description: 计划标签
+    allowHighRisk:
+      type: boolean
+      description: 是否允许规划 L2 命令
+      default: false
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval
+- id: studio.applyCommands
+  kind: app
+  action: studioApplyCommands
+  title: 原子应用普通命令
+  description: 原子执行 L1 命令/plan，单次 Undo、一次 revision 递增，返回 transaction 资源。
+  risk: write
+  requires_approval: true
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    idempotencyKey:
+      type: string
+      description: 幂等键；相同键+相同参数返回原结果，不同参数返回 IDEMPOTENCY_CONFLICT
+    project:
+      type: string
+      description: project 资源 URI
+    planId:
+      type: string
+      description: studio.planCommands 返回的 planId
+    commands:
+      type: array
+      description: EditorCommand 列表；与 planId 二选一
+    expectedRevision:
+      type: integer
+      description: 期望 revision
+    label:
+      type: string
+      description: 事务标签
+  timeout_ms: 120000
+  tags:
+  - level:L1
+  - requires-approval
+- id: studio.applyHighRiskCommands
+  kind: app
+  action: studioApplyHighRiskCommands
+  title: 原子应用高风险命令
+  description: L2：执行删除/替换/retime 等高风险命令或包含高风险子命令的 batch，逐次审批。
+  risk: high
+  requires_approval: true
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    idempotencyKey:
+      type: string
+      description: 幂等键；相同键+相同参数返回原结果，不同参数返回 IDEMPOTENCY_CONFLICT
+    project:
+      type: string
+      description: project 资源 URI
+    planId:
+      type: string
+      description: studio.planCommands 返回的 planId
+    commands:
+      type: array
+      description: EditorCommand 列表
+    expectedRevision:
+      type: integer
+      description: 期望 revision
+    label:
+      type: string
+      description: 事务标签
+  timeout_ms: 120000
+  tags:
+  - level:L2
+  - requires-approval
+- id: studio.undo
+  kind: app
+  action: studioUndo
+  title: 撤销
+  description: 按 expectedRevision/transactionId 安全检查后撤销并产生新 revision。
+  risk: write
+  requires_approval: true
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    idempotencyKey:
+      type: string
+      description: 幂等键；相同键+相同参数返回原结果，不同参数返回 IDEMPOTENCY_CONFLICT
+    transaction:
+      type: string
+      description: 可选 transaction 资源 URI；仅当该事务仍是最新时允许定向撤销
+    expectedRevision:
+      type: integer
+      description: 期望 revision
+  timeout_ms: 30000
+  tags:
+  - level:L1
+  - requires-approval
+- id: studio.redo
+  kind: app
+  action: studioRedo
+  title: 重做
+  description: 按 expectedRevision 安全检查后重做并产生新 revision。
+  risk: write
+  requires_approval: true
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    idempotencyKey:
+      type: string
+      description: 幂等键；相同键+相同参数返回原结果，不同参数返回 IDEMPOTENCY_CONFLICT
+    expectedRevision:
+      type: integer
+      description: 期望 revision
+  timeout_ms: 30000
+  tags:
+  - level:L1
+  - requires-approval
+- id: studio.seek
+  kind: app
+  action: studioSeek
+  title: 跳转播放头
+  description: 移动播放头并切到指定视图，界面实时更新。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    frame:
+      type: integer
+      required: true
+      description: 目标帧
+    view:
+      type: string
+      description: 视图
+      enum:
+      - workspace
+      - storyboard
+      - timeline
+      - render
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval
+- id: studio.select
+  kind: app
+  action: studioSelect
+  title: 选择资源
+  description: 通过资源 URI 选中场景/元素/动作/SVG 节点/关键帧/绑定，界面实时高亮。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    resource:
+      type: string
+      description: 资源 URI
+    sceneId:
+      type: string
+      description: 场景 ID
+    elementId:
+      type: string
+      description: 元素 ID
+    actionId:
+      type: string
+      description: 动作 ID
+    svgNodeId:
+      type: string
+      description: SVG 节点 ID
+    view:
+      type: string
+      description: 视图
+    rightTab:
+      type: string
+      description: Inspector tab
+    leftTab:
+      type: string
+      description: 左面板 tab
+    seek:
+      type: boolean
+      description: 选择场景时是否跳到场景起始帧
+      default: false
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval
+- id: studio.captureFrame
+  kind: app
+  action: studioCaptureFrame
+  title: 捕获真实画面
+  description: 按当前/指定 revision 捕获真实静帧（RenderQueue 渲染，明确 captureMode），返回文件资源与诊断。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    mode:
+      type: string
+      description: 捕获模式
+      default: render
+      enum:
+      - render
+    frame:
+      type: integer
+      description: 帧号
+    scene:
+      type: string
+      description: 场景资源 URI 或 sceneId（未指定 frame 时取场景首帧）
+    revision:
+      type: integer
+      description: 期望 revision
+    width:
+      type: integer
+      description: 目标宽度
+    scale:
+      type: number
+      description: 缩放倍率
+    showSafe:
+      type: boolean
+      description: 请求安全区覆盖（render-still 不支持 DOM 覆盖，会在 warnings 声明）
+      default: false
+    showAnnotations:
+      type: boolean
+      description: 请求 AI 标注（仅 DOM overlay，渲染静帧不包含）
+      default: false
+    timeoutMs:
+      type: integer
+      description: 等待超时
+      default: 120000
+  timeout_ms: 180000
+  tags:
+  - level:L0
+  - no-approval
+- id: studio.getEvents
+  kind: app
+  action: studioGetEvents
+  title: 读取事件
+  description: 按 sinceSeq/type 过滤、分页读取 Studio/事务/渲染/审批事件。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    sinceSeq:
+      type: integer
+      description: 起始事件序号（不含）
+      default: 0
+    types:
+      type: any
+      description: 事件类型数组或字符串过滤
+    limit:
+      type: integer
+      description: 条数
+      default: 100
+    cursor:
+      type: string
+      description: 分页 cursor
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval
+- id: studio.render
+  kind: app
+  action: studioRender
+  title: 提交渲染
+  description: 通过真实 RenderQueue 提交 still/video 任务，绑定 revision/素材快照，界面实时反馈。
+  risk: write
+  requires_approval: true
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    idempotencyKey:
+      type: string
+      description: 幂等键；相同键+相同参数返回原结果，不同参数返回 IDEMPOTENCY_CONFLICT
+    project:
+      type: string
+      description: project 资源 URI
+    request:
+      type: object
+      required: true
+      description: RenderRequest：mode/outputPath/from/to/frame/crf/concurrency/scale/loudnorm
+    expectedRevision:
+      type: integer
+      description: 期望 revision
+  timeout_ms: 60000
+  tags:
+  - level:L1
+  - requires-approval
+- id: studio.preview
+  kind: app
+  action: studioPreview
+  title: 生成预览
+  description: 生成独立预览工程并提交渲染（时长/分辨率/静音/去字幕）。
+  risk: write
+  requires_approval: true
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    idempotencyKey:
+      type: string
+      description: 幂等键；相同键+相同参数返回原结果，不同参数返回 IDEMPOTENCY_CONFLICT
+    project:
+      type: string
+      description: project 资源 URI
+    options:
+      type: object
+      description: PreviewOptions：durationFrames/width/height/mute/hideCaptions
+    expectedRevision:
+      type: integer
+      description: 期望 revision
+  timeout_ms: 60000
+  tags:
+  - level:L1
+  - requires-approval
+- id: studio.jobStatus
+  kind: app
+  action: studioJobStatus
+  title: 查询渲染任务
+  description: 返回 job 资源状态、进度、元数据、输出与报告链接。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    resource:
+      type: string
+      description: job 资源 URI
+    jobId:
+      type: string
+      description: 任务 ID（与 resource 二选一）
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval
+- id: studio.waitForJob
+  kind: app
+  action: studioWaitForJob
+  title: 等待渲染任务
+  description: 等待 job 结束/取消，支持 timeoutMs 和非阻塞查询。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    resource:
+      type: string
+      description: job 资源 URI
+    jobId:
+      type: string
+      description: 任务 ID
+    timeoutMs:
+      type: integer
+      description: 等待超时毫秒
+      default: 30000
+  timeout_ms: 185000
+  tags:
+  - level:L0
+  - no-approval
+- id: studio.cancelJob
+  kind: app
+  action: studioCancelJob
+  title: 取消渲染任务
+  description: 取消任务并清理半成品，界面实时更新。
+  risk: write
+  requires_approval: true
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    idempotencyKey:
+      type: string
+      description: 幂等键；相同键+相同参数返回原结果，不同参数返回 IDEMPOTENCY_CONFLICT
+    resource:
+      type: string
+      description: job 资源 URI
+    jobId:
+      type: string
+      description: 任务 ID
+  timeout_ms: 30000
+  tags:
+  - level:L1
+  - requires-approval
+- id: studio.verifyJob
+  kind: app
+  action: studioVerifyJob
+  title: 验证成片
+  description: 对已完成视频任务执行内置探针/响度/音画同步报告并保存 report 资源。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    resource:
+      type: string
+      description: job 资源 URI
+    jobId:
+      type: string
+      description: 任务 ID
+  timeout_ms: 180000
+  tags:
+  - level:L0
+  - no-approval
+- id: studio.replaceSpec
+  kind: app
+  action: studioReplaceSpec
+  title: 替换完整 Spec
+  description: L2：校验并替换当前工程完整 VideoSpec。
+  risk: high
+  requires_approval: true
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    idempotencyKey:
+      type: string
+      description: 幂等键；相同键+相同参数返回原结果，不同参数返回 IDEMPOTENCY_CONFLICT
+    project:
+      type: string
+      description: project 资源 URI
+    spec:
+      type: object
+      required: true
+      description: 完整 VideoSpec
+    expectedRevision:
+      type: integer
+      description: 期望 revision
+  timeout_ms: 120000
+  tags:
+  - level:L2
+  - requires-approval
+- id: studio.restoreSnapshot
+  kind: app
+  action: studioRestoreSnapshot
+  title: 恢复快照
+  description: L2：恢复历史快照并覆盖当前项目文件。
+  risk: high
+  requires_approval: true
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    idempotencyKey:
+      type: string
+      description: 幂等键；相同键+相同参数返回原结果，不同参数返回 IDEMPOTENCY_CONFLICT
+    resource:
+      type: string
+      description: snapshot 资源 URI
+    file:
+      type: string
+      description: 快照文件名
+    expectedRevision:
+      type: integer
+      description: 期望 revision
+  timeout_ms: 60000
+  tags:
+  - level:L2
+  - requires-approval
+- id: studio.reclaimCache
+  kind: app
+  action: studioReclaimCache
+  title: 清理缓存历史
+  description: L2：清理未引用素材快照和可选历史任务。
+  risk: high
+  requires_approval: true
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    idempotencyKey:
+      type: string
+      description: 幂等键；相同键+相同参数返回原结果，不同参数返回 IDEMPOTENCY_CONFLICT
+    pruneHistory:
+      type: boolean
+      description: 是否同时裁剪历史任务
+      default: false
+  timeout_ms: 60000
+  tags:
+  - level:L2
+  - requires-approval
+- id: ai.focus
+  kind: app
+  action: aiFocus
+  title: AI 注意力定位
+  description: 将 AI focus 框定位到资源 URI 或 UI target，非阻塞。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    resource:
+      type: string
+      description: 资源 URI
+    selector:
+      type: string
+      description: CSS 选择器（回退）
+    target:
+      type: string
+      description: UI target 或 selector
+    label:
+      type: string
+      description: 标签
+    detail:
+      type: string
+      description: 说明
+    reveal:
+      type: boolean
+      description: 必要时切换视图/滚动定位
+      default: true
+    ttlMs:
+      type: integer
+      description: 自动清除毫秒
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval
+- id: ai.annotate
+  kind: app
+  action: aiAnnotate
+  title: AI 标注
+  description: 在资源/UI target 上绘制高亮、矩形、箭头、文字、步骤编号与状态卡。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    resource:
+      type: string
+      description: 单个目标资源 URI
+    selector:
+      type: string
+      description: 目标选择器
+    target:
+      type: string
+      description: UI target
+    label:
+      type: string
+      description: 标签
+    detail:
+      type: string
+      description: 说明
+    targets:
+      type: array
+      description: 多个标注目标 {resource/selector/target,kind,label,detail,color}
+    annotations:
+      type: array
+      description: 原始 overlay annotations 数组
+    annotation:
+      type: object
+      description: 单条原始 overlay annotation
+    status:
+      type: string
+      description: 状态卡标题
+    subtitle:
+      type: string
+      description: 状态卡副标题
+    hint:
+      type: string
+      description: takeover 提示
+    mode:
+      type: string
+      description: 绘制模式
+      enum:
+      - append
+      - clear
+      - replace
+      - stack
+    clear:
+      type: boolean
+      description: 绘制前清屏
+      default: false
+    ttlMs:
+      type: integer
+      description: TTL 毫秒
+    takeover:
+      type: boolean
+      description: 是否开启遮罩接管
+      default: false
+    reveal:
+      type: boolean
+      description: 必要时切换视图/滚动定位
+      default: true
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval
+- id: ai.tracking
+  kind: app
+  action: aiTracking
+  title: AI 跟踪模式
+  description: 开启/关闭跟踪和 dwell/transition/pulse 配置；可在 Studio UI 暂停。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+    enabled:
+      type: boolean
+      description: 是否启用
+      default: true
+    clearFocus:
+      type: boolean
+      description: 清除当前 focus
+      default: false
+    dwellMs:
+      type: integer
+      description: 停留毫秒
+    transitionMs:
+      type: integer
+      description: 过渡毫秒
+    pulseMs:
+      type: integer
+      description: 脉冲毫秒
+    maxQueue:
+      type: integer
+      description: 最大队列
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval
+- id: ai.trackingState
+  kind: app
+  action: aiTrackingState
+  title: AI 跟踪状态
+  description: 返回 overlay focus、annotation、tracking 状态与 z-order。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval
+- id: ai.clear
+  kind: app
+  action: aiClear
+  title: 清除 AI 标注
+  description: 清除所有 AI 标注、focus 与 takeover 状态。
+  risk: read
+  requires_approval: false
+  params:
+    requestId:
+      type: string
+      description: 调用方请求 ID（可同时用于幂等键）
+  timeout_ms: 30000
+  tags:
+  - level:L0
+  - no-approval

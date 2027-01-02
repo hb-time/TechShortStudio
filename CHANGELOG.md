@@ -30,10 +30,24 @@ This file records verified behavior, not planned work; see
 - RenderQueue now forwards `cancelSignal` into `selectComposition` (and thumbnail composition selection), preventing a cancelled render from leaving a Chromium process/event-loop handle behind; added a cancellation regression test in `tests/studioCapabilities.test.ts`.
 - Corrected README HTTPS frame count (1058 → 1050).
 
+### Programatter Pack integration (2027-01-02)
+
+- Added real PM Node Pack `pm-pack/pack.yaml` (41 matters: 36 app + 5 shell), shell adapter `scripts/pm-node-adapter.ts`, and bundled official `pm-node` 0.1.0 binary with MIT license (`tools/pm-node/`), overridable via `PM_NODE_BIN`.
+- Added unified 40-command Programatter registry (`src/programatter/commands.ts`, Zod schemas, executable examples, resource fields, dynamic risk tiers, JSON Schema export) and extended the `EditorCommand` union with `applyMotionPreset` / `applyStagger`.
+- Added `pm://techshort/` resource model (`src/programatter/resources.ts`): 27 resource types, canonical stable UID + path URIs, `@current`/`@active`/`@selected` aliases, project pagination, revision-scoped SVG keyframes, path/security validation and structured error codes.
+- Added trusted policy/approval (`src/programatter/policy.ts`, `src/diff.ts`), Studio approval modal (source, matter, resources, revision, output path, undoability, risk, diff/counts, L1 session grant scoped to page session + project UID + argsHash; L2 never remembered), plan/diff/atomic batch transactions, revisions, stale-plan and disk-conflict detection, persistent idempotency with TTL, snapshots, reports and events.
+- Added browser-side `ProgramatterService` + vendored PM Web Bridge/Overlay client (`studio/src/pmNode/`): all 41 Matter handlers, real EditorCommand/StudioStore mutations, RenderQueue still/video/preview/cancel/verify + `captureFrame`, AI attention overlay isolation (never enters VideoSpec/Undo/render), pending-approval health watch fail-closed on PM Node disconnect, and automatic Web Bridge reconnect.
+- Added persistent Studio server state/records API (`studio/server/programatter.ts`, `/api/pg/*`, `/api/pm-bridge/config`).
+- Added tests/scripts: `pm:build`, `pm:check`, `pm:test` (12 tests), `pm:contract` (18 checks incl. real MCP stdio), `pm:resources`, `pm:transactions`, `pm:permissions`, `pm:perf`, `pm:e2e`, `pm:render`, `pm:acceptance`. Real E2E (`studio/e2e/pmNodePack.e2e.ts`) passes **242 checks** across production flows A–E (REST, Trammel, Product/Technical/Brand, AI/user collaboration, approval failure/reconnect/disk conflict) with screenshots + render/preview/motion evidence.
+- Added 13 docs under `docs/programatter/` and CI jobs `programatter-contract` / `programatter-e2e`; nightly packages Programatter evidence and release bundles `docs/programatter`.
+- Debug fix: `avReport` supports range verification for partial renders (used by `studio.verifyJob` for clip renders); `vitest` timeout raised to 15s to avoid heavy shared-suite flakiness.
+
 ### Verified
 
-- Local: `npm ci`, typecheck, lint, format, 45 test files / 347 tests, validate 17 examples, strict design lint 9 fixtures, studio:build, studio:web, studio:ci-render 14, studio:e2e 208+130, studio:acceptance 76, studio:release 30, studio:perf 12, studio:svg-perf 10, studio:svg-feature 40, studio:scroll-action 8, studio:memory, studio:capabilities 38, studio:motion:product/technical/brand, trammelDelivery; evidence under `docs/studio/`.
-- Remote PR CI: `https://github.com/hb-time/TechShortStudio/actions/runs/53202972131` — 12/12 jobs success on `7446b70` (attempt 2 reran two setup-hung jobs).
+- Programatter local gates: `npm run pm:check`, `npm run pm:test` (12/12), `npm run pm:contract` (18/18 incl. MCP), `npm run pm:perf` (4 budgets), `npm run pm:e2e` (**242 checks**, render 90f 1080×1920 H.264+AAC verify PASS; preview 90f 360×640 shell avReport PASS; 3 Motion stills + tracks PASS; reconnect/disk-conflict PASS).
+- Local full regression: typecheck, lint, format:check, **46 test files / 359 tests**, validate 18 examples, strict design lint 9 fixtures, studio:build, studio:web, studio:ci-render 14, studio:e2e 208+130 (此轮重跑 Chromium 208+130 PASS；3 分钟超时下分开运行 editing), studio:acceptance 76, studio:release 30, studio:perf 12, studio:svg-perf 10, studio:svg-feature 40, studio:scroll-action 8, studio:memory, studio:capabilities 38, studio:motion:product/technical/brand, trammelDelivery; evidence under `docs/studio/` and `docs/programatter/`.
+- Clean checkout: detached worktree `npm ci` + cold-cache `npm run pm:acceptance` PASS (242 E2E), full `npm test` 359 PASS, validate 18 examples, strict design lint 9 fixtures; clean run exposed/fixed captureFrame pack timeout 30s→180s.
+- Remote PR CI (baseline before Programatter): `https://github.com/hb-time/TechShortStudio/actions/runs/53202972131` — 12/12 jobs success on `7446b70`; Programatter commit CI result recorded in `FINAL_ACCEPTANCE.md` §0.6.
 
 ### Known limits
 

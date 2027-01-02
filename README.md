@@ -51,6 +51,7 @@ npm run studio:build
 npm run studio:web
 npm run studio:e2e
 npm run studio:capabilities
+npm run pm:acceptance    # Programatter Pack：pack/type/lint/contract/MCP/perf + 真实 PM Node + Studio E2E 242 checks
 npm run av-report -- --file out/rest-api.mp4 --spec examples/rest-api.json --out out/rest-api-report.json
 npm run still -- --spec examples/rest-api.json --frame 30 --out out/hook.png
 npm run render -- --spec examples/rest-api.json --out out/rest-api.mp4
@@ -129,6 +130,17 @@ npm run studio:smoke     # 四浏览器冒烟（默认本机 Edge；STUDIO_E2E_B
 - **内置音画验证报告**：`npm run av-report`、`POST /api/render/jobs/:id/verify` 与 Render Center 按钮；ffprobe 元数据、SHA-256、EBU R128 响度/真峰值、事件与解码 PCM 波形起点的偏差检测（异常定位）。
 - **兼容性**：旧 0.1/0.2/0.3 工程无需迁移；整数帧时间轴、确定性渲染、保存重载一致；中英文 UI 覆盖新面板。
 - **验证**：`npm run studio:capabilities`（真实 Chromium + 真实 Studio UI + 真实渲染队列 38 项，证据 `docs/studio/capabilities/`）；trammel-18s 参数联动/retime/引导重烘焙/预览导出/成片验证；完整回归记录见 `FINAL_ACCEPTANCE.md` 当前复验段。
+
+## Programatter Pack（PM Node 受控 AI 协作，2027-01）
+
+Studio 现在通过真实 **PM Node**（`pm-pack/pack.yaml`，41 个 Matter = 36 app + 5 shell）和 `pm://techshort/` 资源向 AI Agent 暴露受控接口：发现能力/命令/Schema/示例、读取与描述资源、生成 Plan/Diff、在 Studio UI 中审批（L0/L1/L2，L2 逐次审批不可记忆）、原子提交、Undo/Redo、真实渲染队列/成片验证、读取事件、AI 注意力标注与 `captureFrame`。所有写入仍走统一 `EditorCommand` → `StudioStore`/`VideoSpec`，不维护第二套时间轴；AI 标注只存在于 DOM `PmWebOverlay` 覆盖层，不进入 VideoSpec/Undo/渲染。
+
+- **统一命令注册表**：40 个 `EditorCommand` 类型（含 `applyMotionPreset`/`applyStagger`）均有 Zod 严格 Schema、可执行示例、资源字段与动态风险计算；单元测试在真实 fixture 上逐一执行全部示例。
+- **资源系统**：`pm://techshort/` 覆盖 workspace/project/scene/element/action/narration/music/binding/svg-node/svg-link/svg-track/svg-keyframe/project-asset/asset/job/file/ui/command/commands/snapshot/revision/transaction/plan/report/preview/session，支持稳定工程 UID、`@current`/`@active`/`@selected` 别名、分页与安全路径校验。
+- **可信权限与事务**：L1 审批弹窗展示来源/Matter/资源/Revision/输出路径/可撤销性/风险/Diff；可选会话记忆绑定当前页面会话 + 工程 UID + 规范化参数；L2 永不记忆；审批期间真实用户编辑触发 `binding_changed` 并使审批失效；PM Node 断开时健康探测自动取消待审批、fail-closed；Plan 冻结 revision/资源/参数，冲突返回 `REVISION_CONFLICT`，外部磁盘修改返回 `DISK_VERSION_CONFLICT`，幂等键持久化/TTL。
+- **渲染与验证**：`studio.render`/`preview`/`jobStatus`/`waitForJob`/`cancelJob`/`verifyJob` 与 `captureFrame` 全部走真实 RenderQueue/FFmpeg；shell `video.preflight`/`validate`/`designLint`/`avReport` + `studio.listCommands` 可脱离浏览器运行；真实 MCP stdio 入口（41 工具）验证通过。
+- **验证**：`npm run pm:acceptance` = pack strict validate + typecheck/lint/format + 12 单测 + 真实 PM Node 18 contract checks（含 MCP）+ 性能基线 + 真实 PM Node/Studio/Chromium/RenderQueue E2E **242 checks**（生产流程 A REST、B Trammel、C Product/Technical/Brand、D AI/用户协作、E 审批失败/重连/磁盘冲突）。完整文档：[docs/programatter/README.md](./docs/programatter/README.md)；验收与证据：[docs/programatter/ACCEPTANCE.md](./docs/programatter/ACCEPTANCE.md)、`docs/programatter/render-evidence.json`、`docs/programatter/evidence-rest-90f.mp4`。
+- **仍为 BLOCKED**：人工 1× 连续视听评审/听审、Safari/iOS 真机验证；`captureFrame` 仅支持真实 RenderQueue 静帧（`mode=render`），Player DOM 截图返回 `CAPABILITY_UNAVAILABLE`；事件历史保存在页面内存（TTL 15min），页面刷新重置。
 
 ## v0.2 新特性
 
@@ -404,7 +416,7 @@ techshort-engine/
 
 ## 参与贡献与变更记录
 
-- CI 工作流：`.github/workflows/ci.yml`（PR / push master / 手动：check Node 20/24、studio-smoke、studio-render、studio-editing、studio-release、studio-feature、studio-perf、studio-motion 三片矩阵、studio-capabilities）；`nightly.yml`（每日完整回归）；`release.yml`（tag / 手动完整回归 + 证据打包与 SHA256SUMS）。
+- CI 工作流：`.github/workflows/ci.yml`（PR / push master / 手动：check Node 20/24、studio-smoke、studio-render、studio-editing、studio-release、studio-feature、studio-perf、studio-motion 三片矩阵、studio-capabilities、**programatter-contract / programatter-e2e**）；`nightly.yml`（每日完整回归 + Programatter 证据包）；`release.yml`（tag / 手动完整回归 + 含 Programatter 的证据打包与 SHA256SUMS）。
 - 开发、测试、提交规范与浏览器 E2E 运行方式见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
 - 版本变更见 [CHANGELOG.md](./CHANGELOG.md)；后续计划见 [ROADMAP.md](./ROADMAP.md)。
 - 内容/设计/工程硬性规则见 [AGENTS.md](./AGENTS.md)。

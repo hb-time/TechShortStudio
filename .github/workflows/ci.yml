@@ -38,7 +38,7 @@ jobs:
           examples/svg-demo-c-composite.json examples/svg-stress-100.json
           examples/https-first-request-2026.json examples/trammel-18s-2026.json
           examples/trammel-preview.json examples/svg-feature-film.json
-          examples/shape-of-a-signal-v3.json
+          examples/shape-of-a-signal-v3.json examples/programatter-fixture.json
       - name: Strict design lint on baseline fixtures
         run: >-
           npm run lint:design:strict --
@@ -177,6 +177,41 @@ jobs:
           name: studio-motion-${{ matrix.work }}-evidence
           path: |
             docs/studio/motion-design/${{ matrix.work }}/
+          if-no-files-found: warn
+
+  programatter-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-studio
+        with:
+          install-browser: "false"
+      - run: npm run pm:test
+      - run: npm run pm:contract
+      - run: npm run pm:perf
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-programatter-contract-evidence
+          path: |
+            docs/programatter/contract.json
+            docs/programatter/perf.json
+          if-no-files-found: warn
+
+  programatter-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-studio
+      - run: npm run pm:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-programatter-evidence
+          path: |
+            docs/programatter/
           if-no-files-found: warn
 
   studio-capabilities:

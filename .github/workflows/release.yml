@@ -32,6 +32,7 @@ jobs:
           mkdir -p release-evidence/docs
           cp FINAL_ACCEPTANCE.md STUDIO_3_0_ACCEPTANCE.md CHANGELOG.md README.md release-evidence/docs/
           if [ -d docs/studio ]; then cp -r docs/studio release-evidence/docs/studio; fi
+          if [ -d docs/programatter ]; then cp -r docs/programatter release-evidence/docs/programatter; fi
           find release-evidence -type f -print0 | sort -z | xargs -0 sha256sum > release-evidence/SHA256SUMS.txt
           cat release-evidence/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4

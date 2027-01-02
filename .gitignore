@@ -19,5 +19,6 @@ studio/renders/
 studio/recovery/
 studio/snapshots/
 studio/exports/
+studio/programatter/
 studio/projects/*
 !studio/projects/.gitkeep

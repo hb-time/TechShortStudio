@@ -13,6 +13,8 @@ import { expressionReferences, resolveBindings } from "../../src/compiler/bindin
 import type { ParameterBinding } from "../../src/schema/bindings";
 import { applyMusicPolicy, type MusicPolicy } from "../../src/compiler/musicPolicy";
 import { sampleFollowGuide } from "../../src/compiler/followGuide";
+import { MOTION_PRESET_PROFILES, buildMotionPresetTracks, type MotionPresetKind, type MotionPresetOptions } from "../../src/motion/presetParams";
+import { buildStaggerTracks, type StaggerEasing, type StaggerOrder, type StaggerProperty } from "../../src/motion/stagger";
 
 /**
  * Pure command/patch layer for the Studio editor.
@@ -130,6 +132,31 @@ export type EditorCommand =
       viewBox: { x: number; y: number; w: number; h: number };
       nodes: SvgNode[];
       defs: SvgDefs;
+    }
+  | {
+      type: "applyMotionPreset";
+      sceneId: string;
+      elementId: string;
+      kind: MotionPresetKind;
+      nodeId: string;
+      options?: Partial<Omit<MotionPresetOptions, "sceneDurationFrames">>;
+    }
+  | {
+      type: "applyStagger";
+      sceneId: string;
+      elementId: string;
+      nodeIds: string[];
+      options: {
+        property: StaggerProperty;
+        order: StaggerOrder;
+        durationFrames: number;
+        staggerFrames: number;
+        easing?: StaggerEasing;
+        startFrame?: number;
+        from?: number;
+        to?: number;
+        idPrefix?: string;
+      };
     };
 
 export type CommandResult =
@@ -1617,6 +1644,46 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       Object.assign(scene, command.patch);
       const result = validateResult(draft, beforeCompiled, "updateScene");
       return result.ok ? { ...result, message: `更新场景 ${scene.id}` } : result;
+    }
+    case "applyMotionPreset": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const element = findSvgElement(scene, command.elementId);
+      if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      if (!findSvgNode(element.nodes, command.nodeId)) return fail("NODE_NOT_FOUND", `SVG 节点 ${command.nodeId} 不存在`);
+      const profile = MOTION_PRESET_PROFILES[command.kind];
+      if (!profile) return fail("PRESET_NOT_FOUND", `未知运动预设: ${String(command.kind)}`);
+      const blocked = profile.tracks.find((entry) => element.tracks.some((track) => track.targetId === command.nodeId && track.property === entry.property && track.stopIndex === undefined));
+      if (blocked) return fail("TRACK_EXISTS", `${command.nodeId} 已有 ${blocked.property} 轨道，不能应用会覆盖它的预设`);
+      const used = new Set(element.tracks.map((track) => track.id));
+      const built = buildMotionPresetTracks(command.kind, command.nodeId, { ...(command.options ?? {}), startFrame: command.options?.startFrame ?? 0, sceneDurationFrames: scene.durationFrames }, used);
+      if (!built.ok) return fail(built.code, built.error);
+      for (const track of built.tracks) {
+        element.tracks.push(track);
+        sortKeyframes(track);
+      }
+      return validateResult(draft, beforeCompiled, `applyMotionPreset ${command.kind}`);
+    }
+    case "applyStagger": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const element = findSvgElement(scene, command.elementId);
+      if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      const built = buildStaggerTracks(element, command.nodeIds, {
+        ...command.options,
+        startFrame: command.options.startFrame ?? 0,
+        sceneDurationFrames: scene.durationFrames,
+        idPrefix: command.options.idPrefix ?? "stagger",
+      });
+      if (!built.ok) return fail(built.code, built.error);
+      for (const track of built.tracks) {
+        if (element.tracks.some((existing) => existing.id === track.id)) return fail("DUPLICATE_TRACK", `轨道 ${track.id} 已存在`);
+      }
+      for (const track of built.tracks) {
+        element.tracks.push(track);
+        sortKeyframes(track);
+      }
+      return validateResult(draft, beforeCompiled, `applyStagger(${built.tracks.length})`);
     }
     default: {
       const exhaustive: never = command;

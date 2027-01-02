@@ -81,7 +81,7 @@ export async function probeMediaFile(file: string): Promise<MediaProbeResult> {
   return JSON.parse(result.stdout) as MediaProbeResult;
 }
 
-export async function analyzeVideoFile(file: string, rawSpec: unknown, options: { assetRoot?: string } = {}): Promise<VideoVerificationReport> {
+export async function analyzeVideoFile(file: string, rawSpec: unknown, options: { assetRoot?: string; range?: { from: number; to: number } } = {}): Promise<VideoVerificationReport> {
   const abs = resolve(file);
   if (!existsSync(abs)) throw new Error(`文件不存在: ${abs}`);
   const parsed = VideoSpecSchema.safeParse(rawSpec);
@@ -94,6 +94,10 @@ export async function analyzeVideoFile(file: string, rawSpec: unknown, options: 
     throw new Error(`spec 无法编译: ${compiled.diagnostics.map((item) => item.message).join("; ")}`);
   }
   const timeline = compiled.timeline;
+  const rangeFrom = Math.max(0, Math.min(timeline.durationInFrames - 1, Math.floor(options.range?.from ?? 0)));
+  const rangeTo = Math.max(rangeFrom + 1, Math.min(timeline.durationInFrames, Math.floor(options.range?.to ?? timeline.durationInFrames)));
+  const expectedFrames = rangeTo - rangeFrom;
+  const expectedDuration = expectedFrames / timeline.fps;
   const bytes = statSync(abs).size;
   const sha256 = createHash("sha256").update(readFileSync(abs)).digest("hex");
   const checks: VerificationCheck[] = [];
@@ -132,15 +136,16 @@ export async function analyzeVideoFile(file: string, rawSpec: unknown, options: 
   });
   checks.push({
     id: "frames",
-    ok: nbFrames === timeline.durationInFrames,
-    detail: `${nbFrames ?? "?"} frames expected ${timeline.durationInFrames}`,
+    ok: nbFrames === expectedFrames,
+    detail: `${nbFrames ?? "?"} frames expected ${expectedFrames}`,
   });
   checks.push({
     id: "duration",
-    ok: durationSec !== null && Math.abs(durationSec - timeline.durationInFrames / timeline.fps) <= 0.08,
-    detail: `${durationSec?.toFixed(3) ?? "?"}s expected ${(timeline.durationInFrames / timeline.fps).toFixed(3)}s`,
+    ok: durationSec !== null && Math.abs(durationSec - expectedDuration) <= 0.08,
+    detail: `${durationSec?.toFixed(3) ?? "?"}s expected ${expectedDuration.toFixed(3)}s`,
   });
-  const expectedAudio = timeline.audio.length > 0;
+  const rangedAudio = timeline.audio.filter((event) => event.range.start < rangeTo && event.range.end > rangeFrom);
+  const expectedAudio = rangedAudio.length > 0;
   checks.push({
     id: "audio_stream",
     ok: expectedAudio ? Boolean(audio) : true,
@@ -164,12 +169,12 @@ export async function analyzeVideoFile(file: string, rawSpec: unknown, options: 
   }
 
   const syncEvents = timeline.audio
-    .filter((event) => event.kind === "sfx" || event.kind === "voice")
+    .filter((event) => (event.kind === "sfx" || event.kind === "voice") && event.range.start < rangeTo && event.range.end > rangeFrom)
     .map((event) => ({
       id: event.id,
       kind: event.kind,
-      frame: event.range.start,
-      durationFrames: Math.max(1, event.range.end - event.range.start),
+      frame: event.range.start - rangeFrom,
+      durationFrames: Math.max(1, Math.min(event.range.end, rangeTo) - Math.max(event.range.start, rangeFrom)),
       assetId: event.assetId,
     }));
   let sync: AvSyncReport | null = null;

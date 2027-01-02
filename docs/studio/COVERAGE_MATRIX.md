@@ -3,7 +3,10 @@
 > **2027-01-02 status note**: this file records a historical round and its
 > "GO" verdict was superseded by the independent audit in
 > [`FINAL_ACCEPTANCE.md`](../../FINAL_ACCEPTANCE.md). Current engineering and
-> release verification is recorded in `FINAL_ACCEPTANCE.md` §0.
+> release verification is recorded in `FINAL_ACCEPTANCE.md` §0. The
+> Programatter Pack (PM Node, 41 matters, 40 EditorCommands, 242-check real
+> E2E) is recorded in `FINAL_ACCEPTANCE.md` §0.6 and
+> [`docs/programatter/ACCEPTANCE.md`](../programatter/ACCEPTANCE.md).
 
 
 状态图例：**PASS** = 有实际测试/真实渲染证据；**PARTIAL** = 有实现或验证但缺一项（原因写明）；
