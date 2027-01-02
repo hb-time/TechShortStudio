@@ -201,7 +201,7 @@ npm run lint:design:strict -- <9 baseline fixtures>  # 9 files, 0 errors / 0 war
 | Android 安全边界 | PASS — Studio/render WebView 仅允许 `127.0.0.1:<webPort>` 同源导航（外部 http(s) 交系统浏览器、其余阻止）、mixed content `NEVER_ALLOW`、禁多窗口；Manifest 仅保留 `INTERNET`；Network Security Config 仅允许 loopback 明文；静态检查新增权限/配置断言 | `android/.../MobileStudioActivity.java`、`MobileRenderer.java`、`AndroidManifest.xml`、`android/res/xml/network_security_config.xml`、`android/build.sh`、`scripts/android-check.ts`（34 checks） |
 | 桌面 SVG 上传原子性 | PASS — 上传前先做危险内容与可编辑子集解析，失败返回 400/422 且不写磁盘；SVG 响应附加 `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`；HTTP 单测覆盖 | `studio/server/server.ts`、`workspace.ts`、`tests/studioServer.test.ts` |
 | 本机门禁 | PASS — `android:test` **8/8**、`android:check` **34/34**、真机 `android:device-e2e` **80/80**（Xiaomi 23113RKC6C / Android 16 / arm64-v8a）、`npm test` 47 files / **367 tests**、typecheck/lint/format、`studio:build`、`pm:contract` 18/18 | 本机命令输出；`docs/mobile/evidence/` |
-| 干净 checkout | PASS — 待在最终代码提交的 detached worktree 上复验并记录 | 待记录 |
+| 干净 checkout | PASS — detached worktree `/tmp/opencode/clean-android-hardening` @ `115277a`：`npm ci` PASS；`npm run android:acceptance` PASS（**8 mobile API tests** + Vite mobile/render build + 54/54 app pack strict validate + APK 28,876,447 bytes / sha256 `8a70f33d…f66ad1d` + **34 static checks**）；`npm test` 47 files / **367 tests** PASS；在该 clean-built APK 上真机 `android:device-e2e` **80/80 PASS**（evidence 已更新） | clean worktree 命令输出；`docs/mobile/evidence/apk-check.json`、`device-e2e.json` |
 | 远端 CI | PASS — 待最终提交 push 后记录 run URL | 待记录 |
 
 **加固后的诚实边界**：loopback 文件服务仍无跨进程鉴权；debug APK 仍 debug 签名/`debuggable=true`/WebView 调试开启；人工 1× 视听与 Safari/iOS 真机仍 **BLOCKED**；iOS/其他 ROM 未验证。
