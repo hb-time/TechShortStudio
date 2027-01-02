@@ -181,8 +181,8 @@ npm run lint:design:strict -- <9 baseline fixtures>  # 9 files, 0 errors / 0 war
 | 成片验证 | PASS — `studio.verifyJob` 对输出 MP4 真实解码验证 9 项 checks（probe/codec/resolution/fps/frames/duration/audio/loudness/av_sync）全 PASS；`video.avReport` 对 job 与预览文件均 PASS | `Android/.../MobileMediaAnalyzer.java`、`docs/mobile/evidence/device-e2e.json` |
 | 上传/SVG/下载持久化 | PASS — 文件选择器上传 SVG → native `mobile-fs` + SVG 可编辑导入 + WebView 重载后仍在；Blob 下载经 MediaStore 保存到 `Download/TechShortStudio/`；上传素材/SVG/引用/队列取消/重试/预览/缩略图/缓存单测 | `studio/src/mobile/native.ts`、`downloads.ts`、`tests/mobileApi.test.ts`（6 tests） |
 | 静态/真机门禁 | PASS — `npm run android:acceptance`：6 tests、32 静态 APK checks、APK 27.5 MB；真机 `android:device-e2e` **77/77 PASS**（Xiaomi 23113RKC6C / Android 16 / arm64）；`npm test` 47 files / **365 tests**；typecheck/lint/format PASS | 本机命令输出；`docs/mobile/evidence/apk-check.json`、`device-e2e.json` |
-| 干净 checkout | PASS — 待最终代码提交上 detached worktree 复验并记录（`npm ci` + `npm run android:acceptance` + `npm test`） | clean worktree 输出 |
-| 远端 CI | PASS — 待最终提交 push 后记录精确 run URL | PR #2 |
+| 干净 checkout | PASS — detached worktree `/tmp/opencode/clean-android-cap` @ `b78de18`：`npm ci` PASS；`npm run android:acceptance` PASS（6 mobile API tests + Vite mobile/render build + 54/54 app pack strict validate + APK 27.5 MB + 32 静态 checks）；`npm test` 47 files / **365 tests** PASS；在该 clean-built APK 上真机 `android:device-e2e` **77/77 PASS**（evidence 已更新，`docs/mobile/evidence/apk-check.json` sha256 为 clean APK `e8e3810d…`，bytes 28,859,982） | clean worktree 命令输出、`docs/mobile/evidence/` |
+| 远端 CI | PASS — run `53275612478`（head `b78de18`，PR #2，attempt 1）**15/15 jobs success**，含 `android-apk`（`npm run android:acceptance`，APK + 32 checks）与全部 check/studio-editing/render/motion/programatter jobs | https://github.com/hb-time/TechShortStudio/actions/runs/53275612478 |
 
 **全能力补全后的诚实边界**：
 
