@@ -160,5 +160,5 @@ cp dist/hb-pm-node-android-0.1.0-web-bridge.aar /path/to/TechShortStudio/android
 - `npm run android:device-e2e`：**80 checks PASS**（见上；`docs/mobile/evidence/device-e2e.json`）。
 - 本地全量：`npm test` 47 files / **367 tests** PASS；typecheck/lint/format PASS；`npm run android:acceptance` PASS。
 - 干净 checkout：detached worktree @ `115277a` 运行 `npm ci` + `npm run android:acceptance`（8 tests + APK 28,876,447 bytes / sha256 `8a70f33d…` + 34 checks）与 `npm test`（367 tests）全部 PASS；clean-built APK 真机 E2E **80/80 PASS**。
-- CI：`.github/workflows/ci.yml` 的 `android-apk` job 运行 `npm run android:acceptance` 并上传 APK 与 `apk-check.json`；历史提交 `b78de18` 的 PR #2 CI run `53275612478` 为 **15/15 jobs success**（含 `android-apk`）；本轮 hardening 提交的 CI 结果见 `FINAL_ACCEPTANCE.md` / `CHANGELOG.md`。
+- CI：`.github/workflows/ci.yml` 的 `android-apk` job 运行 `npm run android:acceptance` 并上传 APK 与 `apk-check.json`；历史提交 `b78de18` 的 PR #2 CI run `53275612478` 为 **15/15 jobs success**（含 `android-apk`）；本轮 hardening 提交 `ddfa9b1` 的 PR #3 CI run `53280774591` 为 **15/15 jobs success**（含 `android-apk`）。
 - WebView 调试已开启（`WebView.setWebContentsDebuggingEnabled(true)`），生产发布前应关闭。

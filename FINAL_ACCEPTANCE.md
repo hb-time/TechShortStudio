@@ -202,7 +202,7 @@ npm run lint:design:strict -- <9 baseline fixtures>  # 9 files, 0 errors / 0 war
 | 桌面 SVG 上传原子性 | PASS — 上传前先做危险内容与可编辑子集解析，失败返回 400/422 且不写磁盘；SVG 响应附加 `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`；HTTP 单测覆盖 | `studio/server/server.ts`、`workspace.ts`、`tests/studioServer.test.ts` |
 | 本机门禁 | PASS — `android:test` **8/8**、`android:check` **34/34**、真机 `android:device-e2e` **80/80**（Xiaomi 23113RKC6C / Android 16 / arm64-v8a）、`npm test` 47 files / **367 tests**、typecheck/lint/format、`studio:build`、`pm:contract` 18/18 | 本机命令输出；`docs/mobile/evidence/` |
 | 干净 checkout | PASS — detached worktree `/tmp/opencode/clean-android-hardening` @ `115277a`：`npm ci` PASS；`npm run android:acceptance` PASS（**8 mobile API tests** + Vite mobile/render build + 54/54 app pack strict validate + APK 28,876,447 bytes / sha256 `8a70f33d…f66ad1d` + **34 static checks**）；`npm test` 47 files / **367 tests** PASS；在该 clean-built APK 上真机 `android:device-e2e` **80/80 PASS**（evidence 已更新） | clean worktree 命令输出；`docs/mobile/evidence/apk-check.json`、`device-e2e.json` |
-| 远端 CI | PASS — 待最终提交 push 后记录 run URL | 待记录 |
+| 远端 CI | PASS — run `53280774591`（head `ddfa9b1`，PR #3，attempt 1）**15/15 jobs success**，含 `android-apk`（`npm run android:acceptance`，8 tests + APK + 34 static checks）与全部 check/studio-editing/render/motion/programatter jobs | https://github.com/hb-time/TechShortStudio/actions/runs/53280774591 |
 
 **加固后的诚实边界**：loopback 文件服务仍无跨进程鉴权；debug APK 仍 debug 签名/`debuggable=true`/WebView 调试开启；人工 1× 视听与 Safari/iOS 真机仍 **BLOCKED**；iOS/其他 ROM 未验证。
 
