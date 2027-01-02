@@ -13,8 +13,8 @@
 | 真实 PM Node + Studio 闭环 | `npm run pm:e2e` → **242 checks**，含发现/资源分页与别名/错误码、L1/L2 审批与拒绝、会话记忆、真实用户键盘编辑与 stale plan、审批期间用户编辑导致 binding_changed、多命令原子回滚、保存/另存/重开/稳定 UID、快照/替换/恢复、captureFrame、events、10 命令批处理、Flow A REST、Flow B Trammel、Flow C Product/Technical/Brand、Flow D 协作、Flow E 断线重连/磁盘冲突/全 Matter 覆盖 | PASS |
 | 真实渲染成片验证 | Flow A `studio.render` → `waitForJob` → `studio.verifyJob` 对 90f 1080×1920 H.264+AAC MP4 生成 report（A/V sync 通过）；Flow B `studio.preview` 90f 360×640 由真实 shell `video.avReport` 验证；Flow C 三支 Motion 真实 RenderQueue still | PASS |
 | 真实渲染证据 | `docs/programatter/render-evidence.json`、`docs/programatter/evidence-rest-90f.mp4`（149 KB, SHA-256 `2caa8f31…e29c0`）、`e2e-05-render-verified.png` | PASS |
-| 远端 CI Programatter job | `.github/workflows/ci.yml` → `programatter-contract` / `programatter-e2e`（artifact 供 release/nightly 复用） | 见 FINAL_ACCEPTANCE.md 当前 CI URL |
-| 干净 checkout | `npm ci` + build + `pm:acceptance` + 真实 E2E | 见 FINAL_ACCEPTANCE.md §0.6 |
+| 远端 CI Programatter job | `.github/workflows/ci.yml` → `programatter-contract` / `programatter-e2e`（artifact 供 release/nightly 复用） | PASS — run `53243498410` 14/14 jobs success（head `eb31495`） |
+| 干净 checkout | `npm ci` + `pm:acceptance`（冷缓存 242 E2E）+ `npm test` 359 + validate 18 + strict lint 9 | PASS — 见 FINAL_ACCEPTANCE.md §0.6 |
 
 ## 证据文件
 

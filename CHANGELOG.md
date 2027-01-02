@@ -47,7 +47,7 @@ This file records verified behavior, not planned work; see
 - Programatter local gates: `npm run pm:check`, `npm run pm:test` (12/12), `npm run pm:contract` (18/18 incl. MCP), `npm run pm:perf` (4 budgets), `npm run pm:e2e` (**242 checks**, render 90f 1080×1920 H.264+AAC verify PASS; preview 90f 360×640 shell avReport PASS; 3 Motion stills + tracks PASS; reconnect/disk-conflict PASS).
 - Local full regression: typecheck, lint, format:check, **46 test files / 359 tests**, validate 18 examples, strict design lint 9 fixtures, studio:build, studio:web, studio:ci-render 14, studio:e2e 208+130 (此轮重跑 Chromium 208+130 PASS；3 分钟超时下分开运行 editing), studio:acceptance 76, studio:release 30, studio:perf 12, studio:svg-perf 10, studio:svg-feature 40, studio:scroll-action 8, studio:memory, studio:capabilities 38, studio:motion:product/technical/brand, trammelDelivery; evidence under `docs/studio/` and `docs/programatter/`.
 - Clean checkout: detached worktree `npm ci` + cold-cache `npm run pm:acceptance` PASS (242 E2E), full `npm test` 359 PASS, validate 18 examples, strict design lint 9 fixtures; clean run exposed/fixed captureFrame pack timeout 30s→180s.
-- Remote PR CI (baseline before Programatter): `https://github.com/hb-time/TechShortStudio/actions/runs/53202972131` — 12/12 jobs success on `7446b70`; Programatter commit CI result recorded in `FINAL_ACCEPTANCE.md` §0.6.
+- Remote PR CI (Programatter commit `eb31495`): `https://github.com/hb-time/TechShortStudio/actions/runs/53243498410` — **14/14 jobs success**, including `programatter-contract` and `programatter-e2e` (plus all existing check/studio/motion jobs). Baseline prior run: `53202972131` 12/12 on `7446b70`.
 
 ### Known limits
 

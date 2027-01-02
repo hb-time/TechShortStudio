@@ -89,7 +89,7 @@
 
 ### 0.6 Programatter Pack 复验（2027-01-02，追加）
 
-在 §0 工程修复与 Studio 能力补齐之后，本轮追加完整 **Programatter Pack** 集成。所有写入仍走统一 `VideoSpec` / `EditorCommand` / `StudioStore` / `RenderQueue`，不维护第二套 AI 时间轴或工程副本；AI 标注只存在于 DOM 覆盖层。
+在 §0 工程修复与 Studio 能力补齐之后，本轮追加完整 **Programatter Pack** 集成（验证代码提交 `eb31495d9e70fd1497a8305b33436e9f5b3ba52e`；其后仅验收文档提交）。所有写入仍走统一 `VideoSpec` / `EditorCommand` / `StudioStore` / `RenderQueue`，不维护第二套 AI 时间轴或工程副本；AI 标注只存在于 DOM 覆盖层。
 
 | 项 | 本机实际结果 | 证据 |
 |---|---|---|
@@ -105,7 +105,7 @@
 | Flow E 审批失败/重连/磁盘冲突 | PASS — 待审批动作遇 PM Node 被杀自动取消（health watch fail-closed），重启后自动重连，身份/快照/事务持久化，事件 `studio.disconnected`/`studio.connected` 与 `sinceSeq` 续接、seq 单调；`reclaimCache` L2 逐次审批；外部磁盘修改返回 `DISK_VERSION_CONFLICT` 且不覆盖文件；页面刷新清空内存 session grant | `studio/e2e/pmNodePack.e2e.ts` [16] |
 | 完整单测/验证/构建 | PASS — 46 files / **359 tests**；validate 18 examples；strict design lint 9 fixtures 0/0；typecheck/lint/format；`studio:build` | 本机命令输出 |
 | 干净 checkout 复验 | PASS — detached clean worktree：`npm ci`；`npm run pm:acceptance`（pack strict + typecheck/lint/format + 12 tests + 18 contract incl. MCP + 4 perf budgets + **242 E2E**，冷缓存）PASS；`npm test` **46 files / 359 tests** PASS；validate 18 examples exit 0；strict design lint 9 fixtures 0/0 | 见下方干净 checkout 记录 |
-| 远端 CI | PG_REMOTE_CI | GitHub Actions |
+| 远端 CI | PASS — run `53243498410`（head `eb31495d9e70fd1497a8305b33436e9f5b3ba52e`）**14/14 jobs success**，含 `programatter-contract` / `programatter-e2e` 与全部既有 Studio/motion/render jobs | https://github.com/hb-time/TechShortStudio/actions/runs/53243498410 |
 
 #### 实现要点与修复
 
