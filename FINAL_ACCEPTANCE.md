@@ -160,6 +160,15 @@ npm run lint:design:strict -- <9 baseline fixtures>  # 9 files, 0 errors / 0 war
 - 数据存储于 WebView localStorage（quota 满时保留内存态）；清除 App 数据会重置工程/身份/节点 token。未实现多标签页共享 Store。
 - 真机验收仅当前 Xiaomi Android 16 arm64 设备；其他厂商 ROM/iOS 未验证；人工 1× 视听与 Safari/iOS 真机 BLOCKED 不变。
 
+### 0.8 Studio 取消渲染生命周期修复与最终 CI（2027-01-02，追加）
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 根因 | `@remotion/renderer` 4.0.551 的 `internalRenderFramesRaw` 在 setup 期被 `cancelSignal` 取消时，`Promise.race` 已 reject，但晚到的 setup 分支仍启动 `innerRenderFrames` 与 `cycleBrowserTabs()`；该 200ms 定时器从未被 stop，浏览器关闭后持续报 `Protocol error (...): Target closed` 或空转，Node 进程无法退出，导致 `studio-editing` CI 在 `PASSED 208` 后挂到 12 分钟超时 | 取消复现脚本（pinned Chromium 1260） |
+| 修复 | `scripts/patch-remotion-renderer.mjs` 经根 `postinstall` 幂等应用 CJS/ESM 补丁：setup 期取消记录 `cancelledBeforeSetup`，晚到分支只 `cleanupServer(false)` 不启动渲染；`cycleBrowserTabs` 遇关闭目标立即停止重排；Remotion 代码形状变化时脚本响亮失败 | `package.json` `postinstall`、`CHANGELOG.md` |
+| 回归 | PASS — 复现脚本 8 种取消时机（0/50/100/200/400/700/1000/1500ms）全部 `cancelled`，0 残留定时器，自然退出 0；本机主 Studio E2E 208 checks PASS exit 0（0 条 `ProtocolError`）；editing E2E 130 checks PASS exit 0；`npm test` 47 files / 363 tests PASS；typecheck/lint/format:check PASS | 本机命令输出 |
+| 远端 CI | PASS — run `53259882246`（head `f4928bd`，PR #2，attempt 1）**15/15 jobs success**，含 `studio-editing`（main E2E + editing E2E）与 `android-apk`；此前 docs-only 提交 `d5fcd12` 的 run `53253984279` 因该 Remotion 泄漏 14/15 失败（日志显示 `PASSED 208` 后定时器超时） | https://github.com/hb-time/TechShortStudio/actions/runs/53259882246 |
+
 ---
 
 ## 1. 验收基线
