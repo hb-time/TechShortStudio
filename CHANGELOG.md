@@ -28,6 +28,7 @@ This file records verified behavior, not planned work; see
 - Chromium 161 (Playwright 1260) hangs on huge indented JSON textareas; JSON editor now uses compact inline formatting for small objects/arrays (`formatJsonForEditor`) and lazy `<details>` payloads.
 - trammel example now ships its generated CC0 audio assets and 7 parameter bindings; validation passes cleanly in a fresh clone.
 - RenderQueue now forwards `cancelSignal` into `selectComposition` (and thumbnail composition selection), preventing a cancelled render from leaving a Chromium process/event-loop handle behind; added a cancellation regression test in `tests/studioCapabilities.test.ts`.
+- Fixed `studio-editing` CI hangs after cancelled renders: `scripts/patch-remotion-renderer.mjs` (run via root `postinstall`) patches `@remotion/renderer` 4.0.551 so an early `cancelSignal` cannot start a late render/tab-cycling timer after setup was aborted and the browser closed. Previously the leaked 200ms timer printed `ProtocolError ... Target closed` forever after `PASSED 208`. Verified with a pinned-Chromium cancel-during-setup repro (no remaining timers, clean process exit) and the full main Studio E2E.
 - Corrected README HTTPS frame count (1058 → 1050).
 
 ### Programatter Pack integration (2027-01-02)
