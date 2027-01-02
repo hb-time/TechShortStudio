@@ -13,12 +13,14 @@ import { compileSpec } from "../../../src/compiler/compile";
 import { analyzeAvSync, evaluateLoudness } from "../../../src/compiler/avReport";
 import type { Timeline } from "../../../src/compiler/timeline";
 import { derivePreviewSpec } from "../../../src/compiler/preview";
+import { MAX_OUTPUT_DIMENSION, exceedsOutputLimit, scaledOutputDimensions } from "../../../src/compiler/renderLimits";
 import { formatDiagnostics } from "../../../src/schema/diagnostics";
 import { VideoSpecSchema, type VideoSpec } from "../../../src/schema/spec";
 import type { RenderJob, RenderRequest } from "../types";
 import { measureLoudness, prepareMobileAudio, type MobileAudioInfo } from "./audio";
 import { ApiError } from "./errors";
 import {
+  appendBytes,
   decodeNativeAudioToPcm,
   deleteFile,
   hasNativeBridge,
@@ -29,6 +31,7 @@ import {
   platformInfo,
   probeNativeMedia,
   readFallbackBytes,
+  readNativeBytes,
   writeBytes,
 } from "./native";
 import { sha256Hex } from "./sha256";
@@ -38,6 +41,185 @@ const memoryStore = new Map<string, string>();
 const fallbackSpecs = new Map<string, string>();
 const jobSpecs = new Map<string, unknown>();
 const MAX_HISTORY = 40;
+const SNAPSHOT_ROOT = "studio/renders/assets";
+const SNAPSHOT_MANIFEST = "manifest.json";
+const SNAPSHOT_MARKER = ".snapshot-ok";
+const SNAPSHOT_CHUNK_BYTES = 512 * 1024;
+const SNAPSHOT_MAX_BYTES = 512 * 1024 * 1024;
+
+interface SnapshotFileRecord {
+  path: string;
+  bytes: number;
+  sha256: string;
+}
+
+interface SnapshotManifest {
+  version: string;
+  createdAt: string;
+  files: SnapshotFileRecord[];
+}
+
+type AssetBytesLoader = (localPath: string) => Promise<Uint8Array | null>;
+
+const assetBytesCache = new Map<string, Uint8Array>();
+let assetBytesLoader: AssetBytesLoader = defaultAssetBytesLoader;
+
+async function defaultAssetBytesLoader(localPath: string): Promise<Uint8Array | null> {
+  const normalized = localPath.replace(/\\/g, "/").replace(/^\/+/, "");
+  if (!normalized.startsWith("assets/") || normalized.includes("..") || normalized.includes("\0")) return null;
+  try {
+    const url = `/${normalized.split("/").map(encodeURIComponent).join("/")}`;
+    const response = await fetch(url, { cache: "no-store" });
+    if (!response.ok) return null;
+    return new Uint8Array(await response.arrayBuffer());
+  } catch {
+    return null;
+  }
+}
+
+export function setRenderAssetBytesLoader(loader: AssetBytesLoader | null): void {
+  assetBytesLoader = loader ?? defaultAssetBytesLoader;
+  assetBytesCache.clear();
+}
+
+export function invalidateRenderAssetCache(): void {
+  assetBytesCache.clear();
+}
+
+function snapshotBase(version: string): string {
+  return `${SNAPSHOT_ROOT}/${version}`;
+}
+
+function assetBaseUrlForVersion(version: string): string {
+  return `/mobile-files/${snapshotBase(version)}/public`;
+}
+
+function normalizeAssetPath(localPath: string): string {
+  return localPath.replace(/\\/g, "/").replace(/^\/+/, "");
+}
+
+async function loadAssetBytes(localPath: string): Promise<Uint8Array | null> {
+  const cached = assetBytesCache.get(localPath);
+  if (cached) return cached;
+  const loaded = await assetBytesLoader(localPath);
+  if (!loaded) return null;
+  const copy = new Uint8Array(loaded);
+  assetBytesCache.set(localPath, copy);
+  return copy;
+}
+
+function writeSnapshotFile(path: string, bytes: Uint8Array): boolean {
+  for (let offset = 0; offset < bytes.length || offset === 0; offset += SNAPSHOT_CHUNK_BYTES) {
+    const chunk = bytes.subarray(offset, Math.min(bytes.length, offset + SNAPSHOT_CHUNK_BYTES));
+    const ok = offset === 0 ? writeBytes(path, chunk) : appendBytes(path, chunk);
+    if (!ok) return false;
+    if (bytes.length === 0) break;
+  }
+  return true;
+}
+
+function parseSnapshotManifest(bytes: Uint8Array | null): SnapshotManifest | null {
+  if (!bytes) return null;
+  try {
+    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+    if (!parsed || typeof parsed !== "object") return null;
+    const record = parsed as Partial<SnapshotManifest>;
+    if (typeof record.version !== "string" || !Array.isArray(record.files)) return null;
+    for (const file of record.files) {
+      if (
+        !file ||
+        typeof file.path !== "string" ||
+        !file.path.startsWith("assets/") ||
+        file.path.includes("..") ||
+        typeof file.bytes !== "number" ||
+        typeof file.sha256 !== "string"
+      ) {
+        return null;
+      }
+    }
+    return { version: record.version, createdAt: String(record.createdAt ?? ""), files: record.files };
+  } catch {
+    return null;
+  }
+}
+
+async function verifyAssetSnapshot(version: string): Promise<{ ok: boolean; reason?: string; manifest?: SnapshotManifest }> {
+  if (!/^[a-f0-9]{16}$/.test(version)) return { ok: false, reason: "invalid version" };
+  const base = snapshotBase(version);
+  if (!nativeFileExists(`${base}/${SNAPSHOT_MARKER}`)) return { ok: false, reason: "missing marker" };
+  const manifest = parseSnapshotManifest(readNativeBytes(`${base}/${SNAPSHOT_MANIFEST}`));
+  if (!manifest || manifest.version !== version) return { ok: false, reason: "missing or invalid manifest" };
+  for (const file of manifest.files) {
+    const bytes = readNativeBytes(`${base}/public/${file.path}`);
+    if (!bytes) return { ok: false, reason: `missing file ${file.path}` };
+    if (bytes.length !== file.bytes) return { ok: false, reason: `size mismatch ${file.path}` };
+    if (sha256Hex(bytes) !== file.sha256) return { ok: false, reason: `hash mismatch ${file.path}` };
+  }
+  return { ok: true, manifest };
+}
+
+async function createAssetSnapshot(spec: VideoSpec): Promise<string> {
+  const paths = [...new Set(spec.assets.map((asset) => normalizeAssetPath(asset.localPath)))].sort();
+  const loaded: Array<{ path: string; bytes: Uint8Array }> = [];
+  let totalBytes = 0;
+  for (const path of paths) {
+    if (!path.startsWith("assets/") || path.includes("..") || path.includes("\0")) {
+      throw new ApiError("ASSET_PATH", `素材路径非法: ${path}`, 400);
+    }
+    const bytes = await loadAssetBytes(path);
+    if (!bytes) {
+      throw new ApiError("ASSET_SNAPSHOT_FAILED", `无法读取素材内容用于冻结快照: public/${path}`, 422);
+    }
+    totalBytes += bytes.length;
+    if (totalBytes > SNAPSHOT_MAX_BYTES) {
+      throw new ApiError("ASSET_SNAPSHOT_TOO_LARGE", `本次渲染引用的素材超过快照上限 ${Math.round(SNAPSHOT_MAX_BYTES / 1024 / 1024)}MB`, 413);
+    }
+    loaded.push({ path, bytes });
+  }
+  const records: SnapshotFileRecord[] = loaded.map((item) => ({
+    path: item.path,
+    bytes: item.bytes.length,
+    sha256: sha256Hex(item.bytes),
+  }));
+  const manifestText = records.map((item) => `${item.path}\0${item.bytes}\0${item.sha256}`).join("\n");
+  const version = sha256Hex(new TextEncoder().encode(manifestText)).slice(0, 16);
+  const base = snapshotBase(version);
+  const marker = `${base}/${SNAPSHOT_MARKER}`;
+  const manifestPath = `${base}/${SNAPSHOT_MANIFEST}`;
+  if (!nativeFileExists(marker) || !nativeFileExists(manifestPath)) {
+    for (const existing of listNativeFiles(base)) deleteFile(existing);
+    for (let index = 0; index < loaded.length; index += 1) {
+      const item = loaded[index] as { path: string; bytes: Uint8Array };
+      if (!writeSnapshotFile(`${base}/public/${item.path}`, item.bytes)) {
+        throw new ApiError("IO_ERROR", `无法写入素材快照: ${item.path}`, 500);
+      }
+    }
+    const manifest: SnapshotManifest = { version, createdAt: nowIso(), files: records };
+    if (!writeBytes(manifestPath, new TextEncoder().encode(JSON.stringify(manifest)))) {
+      throw new ApiError("IO_ERROR", "无法写入素材快照 manifest", 500);
+    }
+    if (!writeBytes(marker, new TextEncoder().encode(version))) {
+      throw new ApiError("IO_ERROR", "无法写入素材快照标记", 500);
+    }
+  }
+  return version;
+}
+
+function snapshotVersionFromPath(path: string): string | null {
+  if (!path.startsWith(`${SNAPSHOT_ROOT}/`)) return null;
+  const rest = path.slice(SNAPSHOT_ROOT.length + 1);
+  const version = rest.split("/")[0] ?? "";
+  return /^[a-f0-9]{16}$/.test(version) ? version : null;
+}
+
+function listSnapshotVersions(): string[] {
+  const versions = new Set<string>();
+  for (const path of listNativeFiles(SNAPSHOT_ROOT)) {
+    const version = snapshotVersionFromPath(path);
+    if (version) versions.add(version);
+  }
+  return [...versions].sort();
+}
 
 function storageGet(key: string): string | null {
   try {
@@ -82,6 +264,8 @@ const nativeWaiters = new Map<string, { resolve: (event: NativeRenderEvent) => v
 const cancelledJobs = new Set<string>();
 const directJobs = new Set<string>();
 let nativeMutex: Promise<void> = Promise.resolve();
+type AssetGcStatus = { removedVersions: string[]; removedBytes: number; keptBytes: number; overCapBytes: number };
+let lastGc: AssetGcStatus | null = null;
 
 interface NativeRenderEvent {
   type: "done" | "error" | "cancelled" | "progress";
@@ -339,6 +523,11 @@ export function createMobileRenderQueue() {
     try {
       job.status = "running";
       job.startedAt = nowIso();
+      if (!job.assetVersion) {
+        throw new ApiError("ASSET_SNAPSHOT_MISSING", "该任务缺少素材快照，无法渲染；请重新提交渲染", 410);
+      }
+      const assetVersion = job.assetVersion;
+      const assetBaseUrl = assetBaseUrlForVersion(assetVersion);
       setJobStage(job, "compiling", 0.03, "校验 spec 并编译 Timeline");
       const parsed = VideoSpecSchema.safeParse(rawSpec);
       if (!parsed.success) throw new ApiError("SCHEMA_INVALID", "输入 spec 未通过 schema 校验", 422);
@@ -346,15 +535,14 @@ export function createMobileRenderQueue() {
       const compiled = compileSpec(spec);
       if (!compiled.ok) throw new Error(`编译失败：\n${formatDiagnostics(compiled.diagnostics)}`);
       const timeline = compiled.timeline;
-      const missing = missingAssetPaths(spec);
-      if (missing.length > 0) throw new ApiError("MISSING_ASSETS", missing.map((item) => `${item.assetId}: public/${item.localPath}`).join("\n"), 422);
       job.logs.push(`编译通过：${timeline.durationInFrames} 帧 / ${timeline.stats.durationSec.toFixed(2)}s · ${timeline.audio.length} 音频事件`);
 
       if (job.request.mode === "still") {
         const frame = job.request.frame ?? 0;
         const scale = job.request.scale ?? 1;
-        const width = Math.max(1, Math.round(timeline.width * scale));
-        const height = Math.max(1, Math.round(timeline.height * scale));
+        const scaled = scaledOutputDimensions(timeline.width, timeline.height, scale);
+        const width = scaled.width;
+        const height = scaled.height;
         setJobStage(job, "rendering", 0.35, `原生 WebView 渲染单帧 ${frame} · ${width}×${height}`);
         const event = await invokeNative({
           jobId: job.id,
@@ -365,6 +553,7 @@ export function createMobileRenderQueue() {
           height,
           timelineWidth: timeline.width,
           timelineHeight: timeline.height,
+          assetBaseUrl,
           outputPath,
         });
         job.metadata = {
@@ -388,7 +577,7 @@ export function createMobileRenderQueue() {
         return;
       }
 
-      await runVideoJob(job, spec, timeline);
+      await runVideoJob(job, spec, timeline, assetBaseUrl);
     } catch (error) {
       const cancelled = cancelledJobs.delete(job.id) || (error instanceof ApiError && error.code === "RENDER_CANCELLED");
       if (outputPath) deleteFile(outputPath);
@@ -408,14 +597,13 @@ export function createMobileRenderQueue() {
     }
   }
 
-  async function runVideoJob(job: RenderJob, spec: VideoSpec, timeline: Timeline): Promise<void> {
+  async function runVideoJob(job: RenderJob, spec: VideoSpec, timeline: Timeline, assetBaseUrl: string): Promise<void> {
     const from = job.request.from ?? 0;
     const to = job.request.to ?? timeline.durationInFrames;
     const scale = job.request.scale ?? 1;
     const rawWidth = Math.max(2, Math.round(timeline.width * scale));
     const rawHeight = Math.max(2, Math.round(timeline.height * scale));
-    const width = rawWidth % 2 === 0 ? rawWidth : rawWidth - 1;
-    const height = rawHeight % 2 === 0 ? rawHeight : rawHeight - 1;
+    const { width, height } = scaledOutputDimensions(timeline.width, timeline.height, scale, true);
     if (width !== rawWidth || height !== rawHeight) {
       job.logs.push(`H.264 要求偶数尺寸：${rawWidth}×${rawHeight} → ${width}×${height}`);
     }
@@ -431,7 +619,7 @@ export function createMobileRenderQueue() {
     try {
       if (timeline.audio.some((event) => event.range.start < to && event.range.end > from)) {
         setJobStage(job, "rendering", 0.06, "WebAudio 离线混音 + BS.1770 响度归一化");
-        audioInfo = await prepareMobileAudio(timeline, { from, to }, { loudnorm: job.request.loudnorm !== false, pcmPath });
+        audioInfo = await prepareMobileAudio(timeline, { from, to }, { loudnorm: job.request.loudnorm !== false, pcmPath, assetBaseUrl });
         if (audioInfo.hasAudio && audioInfo.loudness) {
           job.logs.push(
             `原生音频混音：${audioInfo.frames} samples @ ${audioInfo.sampleRate}Hz · ${audioInfo.loudness.integrated.toFixed(1)} LUFS / ${audioInfo.loudness.truePeak.toFixed(1)} dBTP`,
@@ -456,6 +644,7 @@ export function createMobileRenderQueue() {
           outputPath: job.request.outputPath,
           timelineWidth: timeline.width,
           timelineHeight: timeline.height,
+          assetBaseUrl,
           audio: audioInfo.hasAudio
             ? {
                 pcmPath: audioInfo.pcmPath,
@@ -537,6 +726,14 @@ export function createMobileRenderQueue() {
     if (!Number.isFinite(crf) || crf < 0 || crf > 51) throw new ApiError("CRF", "crf 必须在 0–51", 400);
     const scale = request.scale ?? 1;
     if (!Number.isFinite(scale) || scale <= 0 || scale > 2) throw new ApiError("SCALE", "scale 必须在 (0, 2]", 400);
+    const outputDimensions = scaledOutputDimensions(timeline.width, timeline.height, scale, mode === "video");
+    if (exceedsOutputLimit(outputDimensions)) {
+      throw new ApiError(
+        "OUTPUT_TOO_LARGE",
+        `scale 后输出尺寸 ${outputDimensions.width}×${outputDimensions.height} 超过上限 ${MAX_OUTPUT_DIMENSION}×${MAX_OUTPUT_DIMENSION}`,
+        400,
+      );
+    }
     if (!hasNativeBridge()) {
       throw new ApiError("CAPABILITY_UNAVAILABLE", "当前环境没有 Android 原生渲染桥（TechShortNative）", 501);
     }
@@ -547,11 +744,28 @@ export function createMobileRenderQueue() {
     return { spec, timeline, outputPath };
   }
 
-  function submit(rawSpec: unknown, request: RenderRequest): RenderJob {
+  async function submit(rawSpec: unknown, request: RenderRequest, options: { assetVersion?: string } = {}): Promise<RenderJob> {
     const { spec, timeline, outputPath } = validateCommon(rawSpec, request);
     const mode = request.mode === "still" ? "still" : "video";
     const from = request.from ?? 0;
     const to = request.to ?? timeline.durationInFrames;
+    let assetVersion: string;
+    let snapshotLog: string;
+    if (options.assetVersion) {
+      const verified = await verifyAssetSnapshot(options.assetVersion);
+      if (!verified.ok) {
+        throw new ApiError(
+          "ASSET_SNAPSHOT_MISSING",
+          `原素材快照 ${options.assetVersion} 不可用（${verified.reason ?? "unknown"}）；请重新提交渲染`,
+          410,
+        );
+      }
+      assetVersion = options.assetVersion;
+      snapshotLog = `素材快照 ${assetVersion}（沿用历史提交快照）`;
+    } else {
+      assetVersion = await createAssetSnapshot(spec);
+      snapshotLog = `素材快照 ${assetVersion}（冻结 ${spec.assets.length} 项素材）`;
+    }
     const job: RenderJob = {
       id: newJobId(),
       status: "queued",
@@ -570,9 +784,11 @@ export function createMobileRenderQueue() {
       },
       specId: spec.id,
       specHash: specHash(spec),
+      assetVersion,
       createdAt: nowIso(),
       logs: [
         `已提交：${mode === "still" ? `still 帧 ${request.frame ?? 0}` : `${from}–${to} 帧`} → ${outputPath}`,
+        snapshotLog,
         "Android 原生渲染：WebView Thumbnail + PixelCopy + MediaCodec/MediaMuxer",
       ],
     };
@@ -584,11 +800,11 @@ export function createMobileRenderQueue() {
     return jobView(job);
   }
 
-  function submitPreview(
+  async function submitPreview(
     rawSpec: unknown,
     options: { durationFrames?: number; width?: number; height?: number; mute?: boolean; hideCaptions?: boolean },
     outputPath?: string,
-  ): { preview: { spec: VideoSpec; notes: string[]; durationFrames: number; projectPath: string; outputPath: string }; job: RenderJob } {
+  ): Promise<{ preview: { spec: VideoSpec; notes: string[]; durationFrames: number; projectPath: string; outputPath: string }; job: RenderJob }> {
     const parsed = VideoSpecSchema.safeParse(rawSpec);
     if (!parsed.success) throw new ApiError("SCHEMA_INVALID", "spec 未通过 schema 校验", 422);
     const derived = derivePreviewSpec(parsed.data, {
@@ -603,7 +819,7 @@ export function createMobileRenderQueue() {
     const projectPath = `studio/exports/previews/${derived.spec.id}-${stamp}.json`;
     saveLocalProject(projectPath, derived.spec);
     const resolvedOutput = outputPath && outputPath.trim().length > 0 ? outputPath.trim() : `out/previews/${derived.spec.id}-${stamp}.mp4`;
-    const job = submit(derived.spec, {
+    const job = await submit(derived.spec, {
       mode: "video",
       outputPath: resolvedOutput,
       from: 0,
@@ -642,7 +858,9 @@ export function createMobileRenderQueue() {
       throw new ApiError("FRAMES", "frames 需要 1–12 个有效整数帧", 400);
     }
     if (!hasNativeBridge()) throw new ApiError("CAPABILITY_UNAVAILABLE", "当前环境没有 Android 原生渲染桥（TechShortNative）", 501);
-    const hash = specHash(spec);
+    const assetVersion = await createAssetSnapshot(spec);
+    const assetBaseUrl = assetBaseUrlForVersion(assetVersion);
+    const hash = `${specHash(spec)}-${assetVersion.slice(0, 8)}`;
     const thumbs: { frame: number; path: string; url: string }[] = [];
     for (const frame of frames) {
       const rel = `studio/cache/thumbs/${spec.id}-${hash}-${frame}.png`;
@@ -658,6 +876,7 @@ export function createMobileRenderQueue() {
             height: timeline.height,
             timelineWidth: timeline.width,
             timelineHeight: timeline.height,
+            assetBaseUrl,
             outputPath: rel,
           },
           { direct: true },
@@ -696,9 +915,12 @@ export function createMobileRenderQueue() {
   async function retry(id: string): Promise<RenderJob> {
     const old = jobs.find((item) => item.id === id);
     if (!old) throw new ApiError("JOB_NOT_FOUND", `任务不存在: ${id}`, 404);
+    if (!old.assetVersion) {
+      throw new ApiError("ASSET_SNAPSHOT_MISSING", "该历史任务没有素材快照，无法重试；请重新提交渲染", 410);
+    }
     const spec = await loadSpecSnapshot(id);
     if (spec === undefined) throw new ApiError("JOB_SPEC_GONE", "该任务的历史输入已不存在，无法重试；请重新提交渲染", 410);
-    return submit(spec, { ...old.request, outputPath: old.request.outputPath });
+    return submit(spec, { ...old.request, outputPath: old.request.outputPath }, { assetVersion: old.assetVersion });
   }
 
   function list(): RenderJob[] {
@@ -713,7 +935,14 @@ export function createMobileRenderQueue() {
     return job ? jobView(job) : undefined;
   }
 
-  function reclaimCache(pruneHistory: boolean): { removedJobs: number; gc: { removedVersions: string[]; removedBytes: number; keptBytes: number; overCapBytes: number }; jobs: RenderJob[] } {
+  function renderCache(): { referencedVersions: string[]; lastGc: AssetGcStatus | null } {
+    const referencedVersions = [
+      ...new Set(jobs.map((job) => job.assetVersion).filter((version): version is string => Boolean(version))),
+    ];
+    return { referencedVersions, lastGc };
+  }
+
+  function reclaimCache(pruneHistory: boolean): { removedJobs: number; gc: AssetGcStatus; jobs: RenderJob[] } {
     let removedJobs = 0;
     let removedBytes = 0;
     if (pruneHistory) {
@@ -734,10 +963,36 @@ export function createMobileRenderQueue() {
       const size = nativeFileSize(path);
       if (deleteFile(path)) removedBytes += size;
     }
+    const referenced = new Set(jobs.map((job) => job.assetVersion).filter((version): version is string => Boolean(version)));
+    const removedVersions: string[] = [];
+    let keptBytes = 0;
+    for (const version of listSnapshotVersions()) {
+      const versionFiles = listNativeFiles(`${SNAPSHOT_ROOT}/${version}`);
+      let versionBytes = 0;
+      for (const path of versionFiles) versionBytes += nativeFileSize(path);
+      if (referenced.has(version)) {
+        keptBytes += versionBytes;
+        continue;
+      }
+      let deletedBytes = 0;
+      for (const path of versionFiles) {
+        const size = nativeFileSize(path);
+        if (deleteFile(path)) deletedBytes += size;
+      }
+      removedVersions.push(version);
+      removedBytes += deletedBytes;
+    }
+    const gc: AssetGcStatus = {
+      removedVersions,
+      removedBytes,
+      keptBytes,
+      overCapBytes: Math.max(0, keptBytes - SNAPSHOT_MAX_BYTES),
+    };
+    lastGc = gc;
     persistJobs();
     return {
       removedJobs,
-      gc: { removedVersions: [], removedBytes, keptBytes: 0, overCapBytes: 0 },
+      gc,
       jobs: list(),
     };
   }
@@ -813,7 +1068,14 @@ export function createMobileRenderQueue() {
   async function verifyFile(
     outputPath: string,
     rawSpec: unknown,
-    options: { range?: { from: number; to: number }; jobId?: string } = {},
+    options: {
+      range?: { from: number; to: number };
+      jobId?: string;
+      assetVersion?: string;
+      scale?: number;
+      expectedWidth?: number;
+      expectedHeight?: number;
+    } = {},
   ): Promise<Record<string, unknown>> {
     const parsed = VideoSpecSchema.safeParse(rawSpec);
     if (!parsed.success) throw new ApiError("SCHEMA_INVALID", `spec 未通过 schema 校验: ${parsed.error.issues.map((i) => i.message).join("; ")}`, 422);
@@ -825,6 +1087,10 @@ export function createMobileRenderQueue() {
     const rangeTo = Math.max(rangeFrom + 1, Math.min(timeline.durationInFrames, Math.floor(options.range?.to ?? timeline.durationInFrames)));
     const expectedFrames = rangeTo - rangeFrom;
     const expectedDuration = expectedFrames / timeline.fps;
+    const scaledExpected = scaledOutputDimensions(timeline.width, timeline.height, options.scale ?? 1, true);
+    const expectedWidth = options.expectedWidth ?? scaledExpected.width;
+    const expectedHeight = options.expectedHeight ?? scaledExpected.height;
+    const templateBaseUrl = options.assetVersion ? assetBaseUrlForVersion(options.assetVersion) : null;
     let fileBytes: Uint8Array;
     try {
       const res = await fetch(`/mobile-files/${outputPath.split("/").map(encodeURIComponent).join("/")}`, { cache: "no-store" });
@@ -855,8 +1121,8 @@ export function createMobileRenderQueue() {
     });
     checks.push({
       id: "resolution",
-      ok: video?.width === timeline.width && video?.height === timeline.height,
-      detail: `${video?.width ?? "?"}×${video?.height ?? "?"} expected ${timeline.width}×${timeline.height}`,
+      ok: video?.width === expectedWidth && video?.height === expectedHeight,
+      detail: `${video?.width ?? "?"}×${video?.height ?? "?"} expected ${expectedWidth}×${expectedHeight}`,
     });
     checks.push({
       id: "fps",
@@ -949,7 +1215,7 @@ export function createMobileRenderQueue() {
           let templatePcm: Int16Array | undefined;
           if (asset) {
             try {
-              const templateChannels = await decodeAssetForTemplate(asset.localPath);
+              const templateChannels = await decodeAssetForTemplate(asset.localPath, templateBaseUrl);
               if (templateChannels && templateChannels[0] && templateChannels[0].length > 0) {
                 const mono8k = downmixMono8k(templateChannels, templateChannels[0].length, templateChannels.sampleRate);
                 const maxSamples = Math.max(16, Math.floor((event.durationFrames / timeline.fps) * 8000));
@@ -995,6 +1261,7 @@ export function createMobileRenderQueue() {
         audioEvents: timeline.audio.length,
         syncEvents: syncEvents.length,
       },
+      expectedOutput: { width: expectedWidth, height: expectedHeight, scale: options.scale ?? 1 },
       checks,
     };
   }
@@ -1009,7 +1276,14 @@ export function createMobileRenderQueue() {
     if (spec === undefined) throw new ApiError("JOB_SPEC_GONE", "该任务的历史输入已不存在", 410);
     const from = job.request.from ?? 0;
     const to = job.request.to;
-    return verifyFile(job.request.outputPath, spec, { range: { from, to: to ?? Number.MAX_SAFE_INTEGER }, jobId: id });
+    return verifyFile(job.request.outputPath, spec, {
+      range: { from, to: to ?? Number.MAX_SAFE_INTEGER },
+      jobId: id,
+      assetVersion: job.assetVersion,
+      scale: job.request.scale ?? 1,
+      ...(typeof job.metadata?.width === "number" ? { expectedWidth: job.metadata.width } : {}),
+      ...(typeof job.metadata?.height === "number" ? { expectedHeight: job.metadata.height } : {}),
+    });
   }
 
   function resetForTests(): void {
@@ -1023,6 +1297,8 @@ export function createMobileRenderQueue() {
     directJobs.clear();
     nativeMutex = Promise.resolve();
     memoryStore.clear();
+    lastGc = null;
+    assetBytesCache.clear();
   }
 
   return {
@@ -1033,6 +1309,7 @@ export function createMobileRenderQueue() {
     retry,
     list,
     get,
+    renderCache,
     reclaimCache,
     renderPreflight,
     verifyJob,
@@ -1090,15 +1367,21 @@ function downmixMono8k(channels: Float32Array[], length: number, sampleRate: num
   return output;
 }
 
-async function decodeAssetForTemplate(localPath: string): Promise<(Float32Array[] & { sampleRate: number }) | null> {
+async function decodeAssetForTemplate(
+  localPath: string,
+  assetBaseUrl?: string | null,
+): Promise<(Float32Array[] & { sampleRate: number }) | null> {
   const OfflineCtor =
     (globalThis as { OfflineAudioContext?: typeof OfflineAudioContext; webkitOfflineAudioContext?: typeof OfflineAudioContext }).OfflineAudioContext ??
     (globalThis as { webkitOfflineAudioContext?: typeof OfflineAudioContext }).webkitOfflineAudioContext;
   if (!OfflineCtor) return null;
   const normalized = localPath.replace(/\\/g, "/").replace(/^\/+/, "");
-  const url = normalized.startsWith("assets/")
-    ? `/${normalized.split("/").map(encodeURIComponent).join("/")}`
-    : `/mobile-files/${normalized.split("/").map(encodeURIComponent).join("/")}`;
+  const encoded = normalized.split("/").map(encodeURIComponent).join("/");
+  const url = assetBaseUrl
+    ? `${assetBaseUrl.replace(/\/+$/, "")}/${encoded}`
+    : normalized.startsWith("assets/")
+      ? `/${encoded}`
+      : `/mobile-files/${encoded}`;
   const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) return null;
   const bytes = await res.arrayBuffer();

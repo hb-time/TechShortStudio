@@ -5,8 +5,10 @@
  * AAR. Project files, snapshots, recovery drafts and Programatter records live
  * in localStorage (with an in-memory fallback), while VideoSpec validation,
  * compilation and design lint run in the WebView with the shared TypeScript
- * engine. Remotion/Chromium/FFmpeg rendering is intentionally not emulated:
- * render endpoints report CAPABILITY_UNAVAILABLE / NEEDS_SETUP.
+ * engine. Rendering runs through the Android native host (WebView Thumbnail +
+ * PixelCopy + MediaCodec/MediaMuxer + WebAudio mixing), with content-addressed
+ * asset snapshots, offline verification and honest BLOCKED status when no
+ * native bridge exists.
  */
 import { compileSpec } from "../../../src/compiler/compile";
 import { lintDesign, type DesignLintResult } from "../../../src/compiler/designLint";
@@ -31,7 +33,7 @@ import type {
 } from "../types";
 import { getMobileCatalog } from "./catalog";
 import { ApiError } from "./errors";
-import { createMobileRenderQueue, handleNativeRenderEvent, setRenderAssetPathProvider } from "./renderQueue";
+import { createMobileRenderQueue, handleNativeRenderEvent, invalidateRenderAssetCache, setRenderAssetPathProvider } from "./renderQueue";
 
 export { ApiError } from "./errors";
 
@@ -697,6 +699,7 @@ export const api = {
     };
     uploadedAssets[rel] = record;
     persistUploadedAssets();
+    invalidateRenderAssetCache();
     if (!hasNativeBridge() && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
       try {
         uploadedUrls.set(rel, URL.createObjectURL(new Blob([bytes], { type: mime })));
@@ -739,10 +742,10 @@ export const api = {
       if (typeof ctx.close === "function") void ctx.close();
     }
   },
-  submitJob: async (spec: unknown, request: RenderRequest): Promise<{ job: RenderJob }> => ({ job: renderQueue.submit(spec, request) }),
+  submitJob: async (spec: unknown, request: RenderRequest): Promise<{ job: RenderJob }> => ({ job: await renderQueue.submit(spec, request) }),
   renderPreflight: async (spec?: unknown) => renderQueue.renderPreflight(spec),
   jobs: async () => ({ jobs: renderQueue.list() }),
-  renderCache: async () => ({ assets: { referencedVersions: renderQueue.list().map((job) => job.id), lastGc: null as { removedVersions: string[]; removedBytes: number; keptBytes: number; overCapBytes: number } | null } }),
+  renderCache: async () => ({ assets: renderQueue.renderCache() }),
   reclaimCache: async (pruneHistory = false) => renderQueue.reclaimCache(pruneHistory),
   renderEventsUrl: () => "",
   cancelJob: async (id: string): Promise<{ job: RenderJob }> => ({ job: renderQueue.cancel(id) }),

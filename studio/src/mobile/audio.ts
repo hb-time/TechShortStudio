@@ -143,15 +143,13 @@ export function normalizeLoudness(
   return measurement;
 }
 
-function assetUrl(localPath: string): string {
+function assetUrl(localPath: string, assetBaseUrl?: string | null): string {
   const normalized = localPath.replace(/\\/g, "/").replace(/^\/+/, "");
-  if (normalized.startsWith("assets/")) {
-    return `/${normalized.split("/").map(encodeURIComponent).join("/")}`;
-  }
-  if (normalized.startsWith("out/") || normalized.startsWith("studio/")) {
-    return `/mobile-files/${normalized.split("/").map(encodeURIComponent).join("/")}`;
-  }
-  return `/${normalized.split("/").map(encodeURIComponent).join("/")}`;
+  const encoded = normalized.split("/").map(encodeURIComponent).join("/");
+  if (assetBaseUrl) return `${assetBaseUrl.replace(/\/+$/, "")}/${encoded}`;
+  if (normalized.startsWith("assets/")) return `/${encoded}`;
+  if (normalized.startsWith("out/") || normalized.startsWith("studio/")) return `/mobile-files/${encoded}`;
+  return `/${encoded}`;
 }
 
 async function decodeAsset(decoder: BaseAudioContext, url: string, cache: Map<string, AudioBuffer>): Promise<AudioBuffer> {
@@ -177,7 +175,7 @@ async function decodeAsset(decoder: BaseAudioContext, url: string, cache: Map<st
 export async function prepareMobileAudio(
   timeline: Timeline,
   range: { from: number; to: number },
-  options: { loudnorm: boolean; pcmPath: string },
+  options: { loudnorm: boolean; pcmPath: string; assetBaseUrl?: string | null },
 ): Promise<MobileAudioInfo> {
   const fps = timeline.fps;
   const from = range.from;
@@ -208,7 +206,7 @@ export async function prepareMobileAudio(
   for (const event of events) {
     const asset = assetsById.get(event.assetId);
     if (!asset) continue;
-    const buffer = await decodeAsset(decoder, assetUrl(asset.localPath), cache);
+    const buffer = await decodeAsset(decoder, assetUrl(asset.localPath, options.assetBaseUrl), cache);
     const clampedStart = Math.max(event.range.start, from);
     const clampedEnd = Math.min(event.range.end, to);
     if (clampedEnd <= clampedStart) continue;

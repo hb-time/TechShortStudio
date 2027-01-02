@@ -91,7 +91,7 @@ function readSpecFile(relPath: string): unknown {
   }
 }
 
-function resolveVideoFile(resource: string): { file: string; specFromJob?: unknown } {
+function resolveVideoFile(resource: string): { file: string; specFromJob?: unknown; scale?: number } {
   if (!resource) throw new ProgramatterError("INVALID_ARGUMENT", "缺少视频资源");
   if (!resource.startsWith("pm://")) {
     const normalized = resource.replace(/^\.\//, "").replace(/\\/g, "/");
@@ -109,7 +109,12 @@ function resolveVideoFile(resource: string): { file: string; specFromJob?: unkno
   if (parsed.kind === "job" && parsed.jobId) {
     const jobsFile = resolve(root, "studio/renders/jobs.json");
     if (!existsSync(jobsFile)) throw new ProgramatterError("RESOURCE_NOT_FOUND", "渲染历史不存在");
-    const jobs = JSON.parse(readFileSync(jobsFile, "utf8")) as Array<{ id: string; status: string; request?: { outputPath?: string }; metadata?: { file?: string } }>;
+    const jobs = JSON.parse(readFileSync(jobsFile, "utf8")) as Array<{
+      id: string;
+      status: string;
+      request?: { outputPath?: string; scale?: number };
+      metadata?: { file?: string; width?: number; height?: number };
+    }>;
     const job = Array.isArray(jobs) ? jobs.find((item) => item.id === parsed.jobId) : undefined;
     if (!job) throw new ProgramatterError("JOB_NOT_FOUND", `任务 ${parsed.jobId} 不存在`);
     if (job.status !== "done") throw new ProgramatterError("JOB_NOT_FOUND", `任务 ${parsed.jobId} 状态为 ${job.status}，未完成`, { details: { status: job.status } });
@@ -124,7 +129,7 @@ function resolveVideoFile(resource: string): { file: string; specFromJob?: unkno
         specFromJob = undefined;
       }
     }
-    return { file: resolve(root, rel), specFromJob };
+    return { file: resolve(root, rel), specFromJob, scale: typeof job.request?.scale === "number" ? job.request.scale : 1 };
   }
   throw new ProgramatterError("RESOURCE_TYPE_MISMATCH", "需要 job 或 file 资源 URI");
 }
@@ -240,7 +245,7 @@ async function main(): Promise<void> {
       } else {
         throw new ProgramatterError("INVALID_ARGUMENT", "video.avReport 需要 specResource");
       }
-      const report = await analyzeVideoFile(video.file, specRaw, { assetRoot: root });
+      const report = await analyzeVideoFile(video.file, specRaw, { assetRoot: root, scale: video.scale ?? 1 });
       const reportResource = buildPmUri(["files", ...video.file.replace(`${root}/`, "").split("/")]);
       const response = successResult(requestId, {
         ok: report.ok,

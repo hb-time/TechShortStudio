@@ -1,11 +1,13 @@
-import { Audio, Sequence, staticFile } from "remotion";
+import { Audio, Sequence } from "remotion";
 import type { Timeline } from "../compiler/timeline";
+import { buildAssetUrl, useAssetBaseUrl } from "./AssetBaseUrl";
 
 /**
  * Frame-accurate audio bed. Ducking is precomputed by the compiler into
  * volume segments, so the mixer only places events.
  */
 export function AudioMixer({ timeline }: { timeline: Timeline }) {
+  const assetBaseUrl = useAssetBaseUrl();
   return (
     <>
       {timeline.audio.map((event) => {
@@ -33,7 +35,7 @@ export function AudioMixer({ timeline }: { timeline: Timeline }) {
             layout="none"
           >
             <Audio
-              src={staticFile(asset.localPath)}
+              src={buildAssetUrl(asset.localPath, assetBaseUrl)}
               volume={volume}
               startFrom={event.sourceInFrame}
             />

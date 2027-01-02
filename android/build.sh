@@ -65,6 +65,7 @@ fi
 cp -R "$ROOT_DIR/assets/." "$BUILD_DIR/assets/"
 
 echo "[2/8] Linking manifest, resources and bundled assets with aapt2..."
+"$BUILD_TOOLS/aapt2" compile --dir "$ROOT_DIR/res" -o "$BUILD_DIR/res.zip"
 "$BUILD_TOOLS/aapt2" link \
   -o "$BUILD_DIR/base.apk" \
   -I "$ANDROID_JAR" \
@@ -72,7 +73,8 @@ echo "[2/8] Linking manifest, resources and bundled assets with aapt2..."
   -A "$BUILD_DIR/assets" \
   --java "$BUILD_DIR/gen" \
   --min-sdk-version 28 \
-  --target-sdk-version 35
+  --target-sdk-version 35 \
+  "$BUILD_DIR/res.zip"
 
 echo "[3/8] Compiling TechShort Android sources..."
 find "$ROOT_DIR/src" "$BUILD_DIR/gen" -name "*.java" > "$BUILD_DIR/sources.txt"

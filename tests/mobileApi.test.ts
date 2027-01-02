@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { setMobileCatalog, type MobileCatalogAsset } from "../studio/src/mobile/catalog";
 import { api, mediaUrl, resetMobileStoreForTests } from "../studio/src/mobile/api";
-import { handleNativeRenderEvent } from "../studio/src/mobile/renderQueue";
+import { handleNativeRenderEvent, setRenderAssetBytesLoader } from "../studio/src/mobile/renderQueue";
 import { sha256Hex } from "../studio/src/mobile/sha256";
+import { MAX_OUTPUT_DIMENSION, exceedsOutputLimit, scaledOutputDimensions } from "../src/compiler/renderLimits";
 import type { VideoSpec } from "../src/schema/spec";
 
 const restApi = JSON.parse(readFileSync("examples/rest-api.json", "utf8")) as VideoSpec;
@@ -141,6 +142,10 @@ function makeFakeNative(): { fake: FakeNative; bridge: Record<string, unknown> }
     deleteFile: (path: string) => fake.files.delete(path),
     fileExists: (path: string) => fake.files.has(path),
     fileSize: (path: string) => fake.files.get(path)?.length ?? 0,
+    readFileBase64: (path: string) => {
+      const bytes = fake.files.get(path);
+      return bytes ? Buffer.from(bytes).toString("base64") : null;
+    },
     listFiles: (dir: string) => JSON.stringify([...fake.files.keys()].filter((path) => path.startsWith(dir))),
     startRender: (requestJson: string) => {
       const request = JSON.parse(requestJson) as any;
@@ -191,6 +196,14 @@ afterEach(() => {
 });
 
 describe("mobile Studio offline API", () => {
+  it("computes scaled output dimensions and enforces the shared resolution cap", () => {
+    expect(scaledOutputDimensions(1080, 1920, 2)).toEqual({ width: 2160, height: 3840 });
+    expect(scaledOutputDimensions(1081, 1919, 1, true)).toEqual({ width: 1080, height: 1918 });
+    expect(exceedsOutputLimit(scaledOutputDimensions(1080, 1920, 2))).toBe(false);
+    expect(exceedsOutputLimit(scaledOutputDimensions(2160, 3840, 2))).toBe(true);
+    expect(MAX_OUTPUT_DIMENSION).toBe(3840);
+  });
+
   it("lists, opens and validates bundled projects without network", async () => {
     const projects = await api.projects();
     expect(projects.projects).toHaveLength(1);
@@ -300,7 +313,7 @@ describe("mobile Studio offline API", () => {
       expect(fake.files.has(`studio/renders/specs/${still.job.id}.json`)).toBe(true);
       const jobs = await api.jobs();
       expect(jobs.jobs[0]?.id).toBe(still.job.id);
-      expect((await api.renderCache()).assets.referencedVersions).toContain(still.job.id);
+      expect((await api.renderCache()).assets.referencedVersions).toContain(stillDone.assetVersion);
 
       // Video job (silent -> no audio bridge section)
       const video = await api.submitJob(spec, { mode: "video", outputPath: "out/clip.mp4", from: 0, to: 15, crf: 23, scale: 1, loudnorm: true });
@@ -359,6 +372,56 @@ describe("mobile Studio offline API", () => {
     } finally {
       (globalThis as Record<string, unknown>).OfflineAudioContext = originalOffline;
       delete (globalThis as Record<string, unknown>).TechShortNative;
+    }
+  });
+
+  it("freezes asset snapshots for retries, validates output limits and reclaims snapshots", async () => {
+    const { fake, bridge } = makeFakeNative();
+    (globalThis as Record<string, unknown>).window = { TechShortNative: bridge };
+    setRenderAssetBytesLoader(async (localPath) => fake.files.get(`public/${localPath}`) ?? null);
+    try {
+      const svgA =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120" viewBox="0 0 200 120"><rect x="10" y="10" width="80" height="60" fill="#112233"/></svg>';
+      await api.uploadAsset("snap.svg", new File([svgA], "snap.svg", { type: "image/svg+xml" }), false);
+      const spec = withImageAsset(silentSpec(), "snap-img", "assets/uploads/snap.svg");
+      const first = await api.submitJob(spec, { mode: "still", outputPath: "out/snap-a.png", frame: 0, scale: 1 });
+      const firstDone = await waitForJob(first.job.id);
+      expect(firstDone.status).toBe("done");
+      expect(firstDone.assetVersion).toMatch(/^[a-f0-9]{16}$/);
+      const snapshotPath = `studio/renders/assets/${firstDone.assetVersion}/public/assets/uploads/snap.svg`;
+      expect(new TextDecoder().decode(fake.files.get(snapshotPath))).toBe(svgA);
+      expect(fake.files.has(`studio/renders/assets/${firstDone.assetVersion}/.snapshot-ok`)).toBe(true);
+      const firstRequest = fake.requests.find((request) => request.outputPath === "out/snap-a.png");
+      expect(firstRequest.assetBaseUrl).toBe(`/mobile-files/studio/renders/assets/${firstDone.assetVersion}/public`);
+
+      const svgB =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120" viewBox="0 0 200 120"><rect x="10" y="10" width="80" height="60" fill="#cc0000"/></svg>';
+      await api.uploadAsset("snap.svg", new File([svgB], "snap.svg", { type: "image/svg+xml" }), true);
+      const retryOld = await api.retryJob(first.job.id);
+      const retryDone = await waitForJob(retryOld.job.id);
+      expect(retryDone.status).toBe("done");
+      expect(retryDone.assetVersion).toBe(firstDone.assetVersion);
+      expect(new TextDecoder().decode(fake.files.get(snapshotPath))).toBe(svgA);
+      const second = await api.submitJob(spec, { mode: "still", outputPath: "out/snap-b.png", frame: 0, scale: 1 });
+      const secondDone = await waitForJob(second.job.id);
+      expect(secondDone.assetVersion).not.toBe(firstDone.assetVersion);
+      expect(
+        new TextDecoder().decode(fake.files.get(`studio/renders/assets/${secondDone.assetVersion}/public/assets/uploads/snap.svg`)),
+      ).toBe(svgB);
+
+      fake.files.set(snapshotPath, new TextEncoder().encode("corrupted"));
+      await expect(api.retryJob(first.job.id)).rejects.toMatchObject({ code: "ASSET_SNAPSHOT_MISSING", status: 410 });
+
+      const cache = await api.renderCache();
+      expect(cache.assets.referencedVersions).toEqual(expect.arrayContaining([firstDone.assetVersion, secondDone.assetVersion]));
+      const reclaimed = await api.reclaimCache(true);
+      expect(reclaimed.jobs).toEqual([]);
+      expect(reclaimed.gc.removedVersions).toEqual(expect.arrayContaining([firstDone.assetVersion, secondDone.assetVersion]));
+      expect(reclaimed.gc.removedBytes).toBeGreaterThan(0);
+      expect([...fake.files.keys()].some((path) => path.startsWith("studio/renders/assets/"))).toBe(false);
+    } finally {
+      setRenderAssetBytesLoader(null);
+      (globalThis as Record<string, unknown>).window = undefined;
     }
   });
 

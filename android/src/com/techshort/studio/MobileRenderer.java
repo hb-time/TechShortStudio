@@ -16,9 +16,11 @@ import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.Gravity;
+import android.net.Uri;
 import android.view.PixelCopy;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -53,6 +55,7 @@ public final class MobileRenderer implements TechShortRenderBridge.Host {
     private static final String TAG = "PmTechShort";
     private static final long READY_TIMEOUT_MS = 20000;
     private static final long PAGE_TIMEOUT_MS = 20000;
+    private static final int MAX_OUTPUT_DIMENSION = 3840;
 
     public interface EventSink {
         void emitRenderEvent(String eventJson);
@@ -106,8 +109,21 @@ public final class MobileRenderer implements TechShortRenderBridge.Host {
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setSupportMultipleWindows(false);
         renderWebView.addJavascriptInterface(new TechShortRenderBridge(this), "TechShortRender");
         renderWebView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return !isLocalRenderUri(request.getUrl());
+            }
+
+            @Override
+            @SuppressWarnings("deprecation")
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return !isLocalRenderUri(Uri.parse(url));
+            }
+
             @Override
             public void onPageFinished(WebView view, String url) {
                 synchronized (pageLock) {
@@ -298,9 +314,24 @@ public final class MobileRenderer implements TechShortRenderBridge.Host {
         });
     }
 
-    private void setSpec(String specJson) throws Exception {
+    private boolean isLocalRenderUri(Uri uri) {
+        return uri != null
+                && "http".equals(uri.getScheme())
+                && "127.0.0.1".equals(uri.getHost())
+                && webPort > 0
+                && uri.getPort() == webPort;
+    }
+
+    private void setSpec(String specJson, String assetBaseUrl) throws Exception {
         String token = nextToken("spec");
-        evalJs("window.__techshortRenderSetSpec(" + JSONObject.quote(specJson) + "," + JSONObject.quote(token) + ")");
+        evalJs(
+                "window.__techshortRenderSetSpec("
+                        + JSONObject.quote(specJson)
+                        + ","
+                        + JSONObject.quote(token)
+                        + ","
+                        + JSONObject.quote(assetBaseUrl == null ? "" : assetBaseUrl)
+                        + ")");
         waitReady(token, READY_TIMEOUT_MS);
     }
 
@@ -427,9 +458,11 @@ public final class MobileRenderer implements TechShortRenderBridge.Host {
         int frame = request.optInt("frame", 0);
         int width = request.optInt("width", 1080);
         int height = request.optInt("height", 1920);
+        validateOutputDimensions(width, height);
         String outputPath = request.getString("outputPath");
         Object specRaw = request.opt("spec");
         String specJson = specRaw instanceof String ? (String) specRaw : (specRaw == null ? "null" : specRaw.toString());
+        String assetBaseUrl = request.optString("assetBaseUrl", "");
         int timelineWidth = request.optInt("timelineWidth", width);
         int timelineHeight = request.optInt("timelineHeight", height);
         Log.i(TAG, "renderStill job=" + jobId + " frame=" + frame + " size=" + width + "x" + height + " -> " + outputPath);
@@ -450,7 +483,7 @@ public final class MobileRenderer implements TechShortRenderBridge.Host {
         boolean singleTile = width <= viewWidth && height <= viewHeight;
         Log.i(TAG, "renderStill viewport=" + viewWidth + "x" + viewHeight + " scaleCss=" + scaleCss + " singleTile=" + singleTile);
         showOverlay(viewWidth, viewHeight);
-        setSpec(specJson);
+        setSpec(specJson, assetBaseUrl);
         if (isCancelled(jobId)) {
             hideOverlay();
             emitCancelled(jobId);
@@ -802,6 +835,13 @@ public final class MobileRenderer implements TechShortRenderBridge.Host {
         }
     }
 
+    private void validateOutputDimensions(int width, int height) {
+        if (width <= 0 || height <= 0 || width > MAX_OUTPUT_DIMENSION || height > MAX_OUTPUT_DIMENSION) {
+            throw new IllegalArgumentException(
+                    "output dimensions " + width + "x" + height + " exceed limit " + MAX_OUTPUT_DIMENSION + "x" + MAX_OUTPUT_DIMENSION);
+        }
+    }
+
     private void renderVideo(JSONObject request) throws Exception {
         String jobId = request.optString("jobId", "");
         activeJobId = jobId;
@@ -812,10 +852,12 @@ public final class MobileRenderer implements TechShortRenderBridge.Host {
         int height = request.optInt("height", 1920);
         int fps = request.optInt("fps", 30);
         int crf = request.optInt("crf", 19);
+        validateOutputDimensions(width, height);
         String outputPath = request.getString("outputPath");
         JSONObject audioRequest = request.optJSONObject("audio");
         Object specRaw = request.opt("spec");
         String specJson = specRaw instanceof String ? (String) specRaw : (specRaw == null ? "null" : specRaw.toString());
+        String assetBaseUrl = request.optString("assetBaseUrl", "");
         if (to <= from) throw new IllegalArgumentException("invalid video range");
         if (width % 2 != 0 || height % 2 != 0) throw new IllegalArgumentException("video dimensions must be even for H.264");
         int totalFrames = to - from;
@@ -884,7 +926,7 @@ public final class MobileRenderer implements TechShortRenderBridge.Host {
         try {
             MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
             muxer = new MediaMuxer(output.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
-            setSpec(specJson);
+            setSpec(specJson, assetBaseUrl);
             if (singleTile) setView(scaleCss, 0, 0);
             long frameDurationUs = Math.round(1000000.0 / fps);
             boolean inputDone = false;

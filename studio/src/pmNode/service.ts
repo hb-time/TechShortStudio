@@ -1718,10 +1718,10 @@ export class ProgramatterService {
       verifyFile?: (path: string, spec: unknown, range?: { from: number; to: number }) => Promise<{ report: VideoVerificationReport }>;
     };
     let report: VideoVerificationReport;
-    if (mobileApi.verifyFile) {
-      report = (await mobileApi.verifyFile(outputPath, specLoaded.raw, range)).report;
-    } else if (jobId) {
+    if (jobId) {
       report = (await api.verifyJob(jobId)).report;
+    } else if (mobileApi.verifyFile) {
+      report = (await mobileApi.verifyFile(outputPath, specLoaded.raw, range)).report;
     } else {
       throw new ProgramatterError("CAPABILITY_UNAVAILABLE", "当前宿主不支持按文件路径生成验证报告");
     }
