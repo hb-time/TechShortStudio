@@ -166,3 +166,39 @@ npm run studio:ci-render
 Outputs are written to `out/studio30-frame45.png` and
 `out/studio30-acceptance.mp4` (git-ignored); summaries, screenshots and
 reproducible evidence clips are in `docs/studio/`.
+
+
+---
+
+## 2027-01-02 current re-verification (engineering completion round)
+
+Verification commit: `7446b70` (PR #1); remote CI run `https://github.com/hb-time/TechShortStudio/actions/runs/53202972131` (attempt 2) passed 12/12 jobs. This historical acceptance record's counts (238/273 tests) and release verdict were superseded by `FINAL_ACCEPTANCE.md` §0. Current tree re-verified:
+
+- `npm run studio:acceptance` → **76 checks PASS** (450-frame project, real still + 450f H.264/AAC MP4, save/reopen, preflight READY).
+- `npm run studio:e2e` → **208 + 130 checks PASS** and exits cleanly (no hang).
+- `npm run studio:release` → **30 checks PASS**; `studio:ci-render` → **14 checks PASS**.
+- `npm run studio:capabilities` → **38 checks PASS** (real Chromium Studio UI: cross-group custom-order stagger preview/cancel/apply/undo, editable preset params, bindings panel, retime keep/sync + music policy, follow-guide rebake, one-click 540×960 9s (270f) AAC preview export, built-in verification report).
+- Unit tests: 45 files / 347 tests PASS; typecheck/lint/format PASS; `studio:web` health `3.0.0 staticReady true`.
+- Full evidence and before/after matrix: `FINAL_ACCEPTANCE.md` §0.
+- Manual 1× continuous audio-visual review and Safari/iOS real-device verification remain **BLOCKED**; engineering automated acceptance is PASS, formal release acceptance is PARTIAL/BLOCKED until those human/device checks are completed.
+
+
+---
+
+## Programatter Pack addendum (2027-01-02)
+
+The historical 3.0 acceptance above is unchanged. The Programatter Pack
+integration adds a controlled AI/PM Node interface on top of the same
+VideoSpec / EditorCommand / StudioStore / RenderQueue engine:
+
+- **PASS (automated)**: pack strict validate 41 matters; real PM Node contract
+  18 checks incl. MCP stdio; 12 Programatter unit tests; real PM Node + Studio
+  UI + Chromium + RenderQueue E2E **242 checks** covering production flows A–E
+  (REST, Trammel, Product/Technical/Brand, AI/user collaboration, approval
+  failure/reconnect/disk conflict); generated 90f MP4 evidence verified by
+  built-in `studio.verifyJob`; shell `video.avReport` verified a real 90f
+  preview.
+- **BLOCKED**: manual normal-speed 1× audio-visual/subjective review and
+  Safari/iOS real-device checks (unchanged).
+- Details, evidence and commands: [`docs/programatter/ACCEPTANCE.md`](./docs/programatter/ACCEPTANCE.md)
+  and [`FINAL_ACCEPTANCE.md`](./FINAL_ACCEPTANCE.md) §0.6.

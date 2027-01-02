@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { pick } from "../i18n";
 import { formatBytes } from "../model";
 import { mediaUrl } from "../api";
@@ -492,6 +492,47 @@ function PresetsTab() {
   const lang = useStudioSelector((state) => state.lang);
   const selection = useStudioSelector((state) => state.selection);
   const spec = useStudioSelector((state) => state.spec);
+  const previewLabel = useStudioSelector((state) => state.previewLabel);
+  const [presetKind, setPresetKind] = useState<"rise" | "overshoot" | "exit">("rise");
+  const [presetDuration, setPresetDuration] = useState(26);
+  const [presetDelay, setPresetDelay] = useState(0);
+  const [presetFrom, setPresetFrom] = useState(0);
+  const [presetTo, setPresetTo] = useState(1);
+  const [presetEasing, setPresetEasing] = useState<"linear" | "easeInOut" | "easeOut">("easeInOut");
+  const [presetBezier, setPresetBezier] = useState("");
+  const [presetOvershoot, setPresetOvershoot] = useState(0.12);
+  useEffect(() => {
+    const profile = MOTION_PRESET_PROFILES[presetKind];
+    setPresetDuration(profile.durationFrames);
+    setPresetDelay(profile.delayFrames);
+    setPresetFrom(profile.tracks[0]?.from ?? 0);
+    setPresetTo(profile.tracks[0]?.to ?? 1);
+    setPresetEasing("easeInOut");
+    setPresetBezier("");
+    setPresetOvershoot(0.12);
+  }, [presetKind]);
+  const presetOverrides = () => {
+    let bezier: [number, number, number, number] | undefined;
+    if (presetBezier.trim()) {
+      const parts = presetBezier.split(/[,\s]+/).map(Number);
+      if (parts.length === 4 && parts.every(Number.isFinite) && parts[0]! >= 0 && parts[0]! <= 1 && parts[2]! >= 0 && parts[2]! <= 1) {
+        bezier = [parts[0]!, parts[1]!, parts[2]!, parts[3]!];
+      }
+    }
+    return {
+      durationFrames: Math.max(2, Math.round(presetDuration)),
+      delayFrames: Math.max(0, Math.round(presetDelay)),
+      from: presetFrom,
+      to: presetTo,
+      easing: presetEasing,
+      overshoot: presetOvershoot,
+      ...(bezier ? { bezier } : {}),
+    };
+  };
+  useEffect(() => {
+    if (!motionNodeId || previewLabel?.startsWith("preset:") !== true) return;
+    store.previewMotionPreset(presetKind, motionNodeId, presetOverrides());
+  }, [presetDuration, presetDelay, presetFrom, presetTo, presetEasing, presetBezier, presetOvershoot, presetKind, previewLabel]);
   const motionNodeId = (() => {
     const nodeId = selection.svgNodeId;
     if (!nodeId) return null;
@@ -554,6 +595,75 @@ function PresetsTab() {
             </button>
           );
         })}
+      </div>
+      <div className="stack" data-testid="motion-preset-params" style={{ marginTop: 8 }}>
+        <div className="section-title">{langPick("运动预设参数（可编辑 / 实时预览）", "Motion preset parameters (editable / live preview)")}</div>
+        <label className="field">
+          <span className="field-label">{langPick("预设", "Preset")}</span>
+          <select className="input select" data-testid="motion-preset-kind" value={presetKind} onChange={(e) => setPresetKind(e.target.value as "rise" | "overshoot" | "exit")}>
+            <option value="rise">{langPick("入场跃起", "Rise in")}</option>
+            <option value="overshoot">{langPick("强调回弹", "Impact overshoot")}</option>
+            <option value="exit">{langPick("退场收束", "Exit")}</option>
+          </select>
+        </label>
+        <div className="field-grid">
+          <label className="field">
+            <span className="field-label">{langPick("时长 (帧)", "Duration (f)")}</span>
+            <input className="input" data-testid="motion-preset-duration" type="number" min={2} max={180} value={presetDuration} onChange={(e) => setPresetDuration(Number(e.target.value) || 2)} />
+          </label>
+          <label className="field">
+            <span className="field-label">{langPick("延迟 (帧)", "Delay (f)")}</span>
+            <input className="input" data-testid="motion-preset-delay" type="number" min={0} max={180} value={presetDelay} onChange={(e) => setPresetDelay(Math.max(0, Number(e.target.value) || 0))} />
+          </label>
+          <label className="field">
+            <span className="field-label">{langPick("起始值", "From")}</span>
+            <input className="input" data-testid="motion-preset-from" type="number" step={0.01} value={presetFrom} onChange={(e) => setPresetFrom(Number(e.target.value) || 0)} />
+          </label>
+          <label className="field">
+            <span className="field-label">{langPick("结束值", "To")}</span>
+            <input className="input" data-testid="motion-preset-to" type="number" step={0.01} value={presetTo} onChange={(e) => setPresetTo(Number(e.target.value) || 0)} />
+          </label>
+          <label className="field">
+            <span className="field-label">{langPick("缓动", "Easing")}</span>
+            <select className="input select" data-testid="motion-preset-easing" value={presetEasing} onChange={(e) => setPresetEasing(e.target.value as "linear" | "easeInOut" | "easeOut")}>
+              <option value="easeInOut">easeInOut</option>
+              <option value="easeOut">easeOut</option>
+              <option value="linear">linear</option>
+            </select>
+          </label>
+          <label className="field">
+            <span className="field-label">{langPick("回弹量", "Overshoot")}</span>
+            <input className="input" data-testid="motion-preset-overshoot-value" type="number" step={0.01} value={presetOvershoot} onChange={(e) => setPresetOvershoot(Number(e.target.value) || 0)} />
+          </label>
+        </div>
+        <label className="field">
+          <span className="field-label">{langPick("自定义贝塞尔 (x1,y1,x2,y2，可空)", "Custom bezier (x1,y1,x2,y2, optional)")}</span>
+          <input className="input mono" data-testid="motion-preset-bezier" value={presetBezier} placeholder="0.16, 1, 0.3, 1" onChange={(e) => setPresetBezier(e.target.value)} />
+        </label>
+        <div className="row gap wrap">
+          <button
+            type="button"
+            className="btn btn-small"
+            data-testid="motion-preset-preview"
+            disabled={!motionNodeId}
+            onClick={() => {
+              if (motionNodeId) store.previewMotionPreset(presetKind, motionNodeId, presetOverrides());
+            }}
+          >
+            👁 {langPick("实时预览", "Live preview")}
+          </button>
+          <button
+            type="button"
+            className="btn btn-small btn-primary"
+            data-testid="motion-preset-apply-params"
+            disabled={!motionNodeId}
+            onClick={() => {
+              if (motionNodeId) store.applyMotionPreset(presetKind, motionNodeId, presetOverrides());
+            }}
+          >
+            ✦ {langPick("应用参数", "Apply parameters")}
+          </button>
+        </div>
       </div>
       <div className="divider" />
       <div className="section-title">{langPick("添加场景（模板）", "Add scene (templates)")}</div>

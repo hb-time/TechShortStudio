@@ -3,8 +3,8 @@
   "id": "svg-technical-30",
   "spec": "studio/projects/svg-technical-30-studio.json",
   "film": "out/motion-technical-film.mp4",
-  "filmSha256": "a9d59db9a642a52ead3753658ca47cf2eb9507b77eea5236f928f9d7a74fa881",
-  "reviewedAt": "2026-12-25T07:06:57.994Z",
+  "filmSha256": "6241d0aad3948d6e9cc73e0dc15cde315ec121c3312fefd8a28a179a55f619f0",
+  "reviewedAt": "2027-01-01T19:46:55.875Z",
   "output": {
     "width": 1080,
     "height": 1920,
@@ -37,11 +37,11 @@
       "mp4": "docs/studio/motion-design/technical/review-frames/frame-060-mp4.png",
       "mobile": "docs/studio/motion-design/technical/review-frames/frame-060-mobile.png",
       "diff": {
-        "mean": 9.445925925925925,
-        "ratio": 0.8482769097222222,
-        "max": 243
+        "mean": 4.301507523148148,
+        "ratio": 0.12778211805555556,
+        "max": 147
       },
-      "ssim": 0.981075,
+      "ssim": 0.990986,
       "caption": "描边先画出轮廓",
       "captionFontPx375": 13.9
     },
@@ -52,11 +52,11 @@
       "mp4": "docs/studio/motion-design/technical/review-frames/frame-190-mp4.png",
       "mobile": "docs/studio/motion-design/technical/review-frames/frame-190-mobile.png",
       "diff": {
-        "mean": 8.857574749228394,
-        "ratio": 0.8703279320987655,
-        "max": 202
+        "mean": 4.114421778549382,
+        "ratio": 0.10123070987654322,
+        "max": 154
       },
-      "ssim": 0.98235,
+      "ssim": 0.992128,
       "caption": "颜色与曲线一起收束成 Logo",
       "captionFontPx375": 13.9
     },
@@ -67,11 +67,11 @@
       "mp4": "docs/studio/motion-design/technical/review-frames/frame-420-mp4.png",
       "mobile": "docs/studio/motion-design/technical/review-frames/frame-420-mobile.png",
       "diff": {
-        "mean": 9.767088155864197,
-        "ratio": 0.8643938078703703,
-        "max": 229
+        "mean": 4.695829957561728,
+        "ratio": 0.1340576774691358,
+        "max": 162
       },
-      "ssim": 0.970548,
+      "ssim": 0.987642,
       "caption": "芯片与路由器逐个响应",
       "captionFontPx375": 13.9
     },
@@ -82,11 +82,11 @@
       "mp4": "docs/studio/motion-design/technical/review-frames/frame-620-mp4.png",
       "mobile": "docs/studio/motion-design/technical/review-frames/frame-620-mobile.png",
       "diff": {
-        "mean": 10.552667341820987,
-        "ratio": 0.8923085455246914,
-        "max": 242
+        "mean": 5.022483121141975,
+        "ratio": 0.17949652777777778,
+        "max": 159
       },
-      "ssim": 0.97482,
+      "ssim": 0.986677,
       "caption": "多层图形分组后独立运动",
       "captionFontPx375": 13.9
     },
@@ -97,11 +97,11 @@
       "mp4": "docs/studio/motion-design/technical/review-frames/frame-860-mp4.png",
       "mobile": "docs/studio/motion-design/technical/review-frames/frame-860-mobile.png",
       "diff": {
-        "mean": 10.691146797839506,
-        "ratio": 0.886875,
-        "max": 244
+        "mean": 5.317936921296297,
+        "ratio": 0.1796412037037037,
+        "max": 177
       },
-      "ssim": 0.976471,
+      "ssim": 0.98729,
       "caption": "从路径到系统：同一份 VideoSpec 可重开继续编辑",
       "captionFontPx375": 13.9
     }

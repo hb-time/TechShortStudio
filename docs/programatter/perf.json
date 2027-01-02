@@ -1,0 +1,48 @@
+{
+  "generatedAt": "2027-01-02T02:56:09.681Z",
+  "node": "v26.15.0",
+  "platform": "linux-x64",
+  "project": {
+    "id": "perf-60s-120",
+    "frames": 1800,
+    "elements": 129
+  },
+  "metrics": [
+    {
+      "label": "validateCommandShape x1000",
+      "iterations": 1000,
+      "totalMs": 20.31,
+      "avgMs": 0.02,
+      "p95Ms": 0.019
+    },
+    {
+      "label": "listProjectResources depth=2 limit=200 x30",
+      "iterations": 30,
+      "totalMs": 36.34,
+      "avgMs": 1.211,
+      "p95Ms": 1.664
+    },
+    {
+      "label": "describeSpecResource scene x500",
+      "iterations": 500,
+      "totalMs": 14.08,
+      "avgMs": 0.028,
+      "p95Ms": 0.051
+    },
+    {
+      "label": "diffSpecs 60s/129-element x20",
+      "iterations": 20,
+      "totalMs": 23.47,
+      "avgMs": 1.173,
+      "p95Ms": 4.064
+    }
+  ],
+  "budgets": {
+    "validateCommandAvgMs": 5,
+    "listResourcesAvgMs": 50,
+    "describeResourceAvgMs": 5,
+    "diffAvgMs": 100
+  },
+  "failures": [],
+  "ok": true
+}

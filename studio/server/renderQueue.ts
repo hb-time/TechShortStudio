@@ -205,7 +205,7 @@ class JobWatchdog {
 
 export interface RenderQueueHooks {
   ensureBundle: (assetVersion?: string, signal?: AbortSignal) => Promise<string>;
-  selectComposition: (args: { serveUrl: string; inputProps: Record<string, unknown>; browserExecutable?: string; signal: AbortSignal }) => Promise<Awaited<ReturnType<typeof selectComposition>>>;
+  selectComposition: (args: { serveUrl: string; inputProps: Record<string, unknown>; browserExecutable?: string; signal: AbortSignal; cancelSignal?: ReturnType<typeof makeCancelSignal>["cancelSignal"] }) => Promise<Awaited<ReturnType<typeof selectComposition>>>;
   renderStill: (args: { composition: Awaited<ReturnType<typeof selectComposition>>; serveUrl: string; output: string; frame: number; inputProps: Record<string, unknown>; scale: number; cancelSignal: ReturnType<typeof makeCancelSignal>["cancelSignal"]; signal: AbortSignal; browserExecutable?: string }) => Promise<void>;
   renderMedia: (args: { composition: Awaited<ReturnType<typeof selectComposition>>; serveUrl: string; output: string; inputProps: Record<string, unknown>; crf: number; concurrency: number; frameRange?: [number, number]; scale: number; cancelSignal: ReturnType<typeof makeCancelSignal>["cancelSignal"]; signal: AbortSignal; browserExecutable?: string; onProgress: (progress: number) => void }) => Promise<void>;
   normalizeLoudness: (file: string, durationSec: number, options: LoudnessAsyncOptions) => Promise<LoudnessMeasurement>;
@@ -459,6 +459,18 @@ export class RenderQueue {
     return this.jobs.find((job) => job.id === id);
   }
 
+  /** Stored spec snapshot for a job (in-memory or persisted input). */
+  getStoredSpec(id: string): unknown | undefined {
+    const stored = this.stored.get(id);
+    if (stored) return stored.spec;
+    try {
+      const raw = JSON.parse(readFileSync(resolve(this.persistDir, "specs", `${id}.json`), "utf8")) as StoredJob;
+      return raw.spec;
+    } catch {
+      return undefined;
+    }
+  }
+
   /** Validates and enqueues a render. Rejects invalid spec/request immediately. */
   submit(rawSpec: unknown, request: RenderRequest, options: { assetVersion?: string } = {}): RenderJob {
     const parsed = VideoSpecSchema.safeParse(rawSpec);
@@ -662,6 +674,7 @@ export class RenderQueue {
           serveUrl,
           id: "TechShort",
           inputProps,
+          cancelSignal: cancel.cancelSignal,
           ...(browserExecutable ? { browserExecutable } : {}),
         }),
         controller.signal,
@@ -896,11 +909,12 @@ export class RenderQueue {
       const browserExecutable = resolveBrowserExecutable();
       const composition = await raceWithAbort(
         this.hooks.selectComposition
-          ? this.hooks.selectComposition({ serveUrl, inputProps, ...(browserExecutable ? { browserExecutable } : {}), signal })
+          ? this.hooks.selectComposition({ serveUrl, inputProps, ...(browserExecutable ? { browserExecutable } : {}), signal, cancelSignal })
           : selectComposition({
               serveUrl,
               id: "TechShort",
               inputProps,
+              cancelSignal,
               ...(browserExecutable ? { browserExecutable } : {}),
             }),
         signal,

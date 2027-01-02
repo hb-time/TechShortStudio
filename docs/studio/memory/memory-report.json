@@ -1,10 +1,10 @@
 {
-  "ranAt": "2026-12-25T07:09:19.629Z",
+  "ranAt": "2027-01-01T19:45:23.252Z",
   "machine": {
-    "platform": "win32",
+    "platform": "linux",
     "arch": "x64",
-    "node": "v24.24.0",
-    "browser": "121.0.6167.57",
+    "node": "v26.15.0",
+    "browser": "161.0.8219.4",
     "viewport": "1440×900",
     "note": "JS heap from CDP JSHeapUsedSize after explicit GC; server RSS from Node process; chrome RSS is the sum of chrome.exe working sets on this machine (no other Chrome instance running during the probe)."
   },
@@ -17,38 +17,38 @@
   "samples": [
     {
       "label": "baseline",
-      "heapMb": 9.52,
-      "serverRssMb": 237.53,
-      "chromeRssMb": 329.95
+      "heapMb": 10.36,
+      "serverRssMb": 267.21,
+      "chromeRssMb": 1165.8
     },
     {
       "label": "cycle-10",
-      "heapMb": 11.56,
-      "serverRssMb": 148.9,
-      "chromeRssMb": 359.14
+      "heapMb": 12.67,
+      "serverRssMb": 265.73,
+      "chromeRssMb": 1186.47
     },
     {
       "label": "cycle-20",
-      "heapMb": 11.58,
-      "serverRssMb": 158.18,
-      "chromeRssMb": 352.27
+      "heapMb": 12.98,
+      "serverRssMb": 265.33,
+      "chromeRssMb": 1185.89
     },
     {
       "label": "cycle-30",
-      "heapMb": 11.72,
-      "serverRssMb": 160.34,
-      "chromeRssMb": 354.72
+      "heapMb": 13.18,
+      "serverRssMb": 266.78,
+      "chromeRssMb": 1190.96
     },
     {
       "label": "end",
-      "heapMb": 11.71,
-      "serverRssMb": 160.38,
-      "chromeRssMb": 354.44
+      "heapMb": 13.18,
+      "serverRssMb": 266.78,
+      "chromeRssMb": 1190.83
     }
   ],
-  "heapTrendMb": 2.19,
-  "chromePeakMb": 359.14,
-  "chromeDeltaMb": 178.06,
+  "heapTrendMb": 2.82,
+  "chromePeakMb": 1190.96,
+  "chromeDeltaMb": 313.01,
   "threshold": {
     "maxHeapGrowthMb": 16,
     "maxChromeGrowthMb": 512

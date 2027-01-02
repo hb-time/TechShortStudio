@@ -101,6 +101,9 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
     (state) => ({
       lang: state.lang,
       spec: state.spec,
+      previewSpec: state.previewSpec,
+      previewTimeline: state.previewTimeline,
+      previewLabel: state.previewLabel,
       timeline: state.timeline,
       selection: state.selection,
       playhead: state.playhead,
@@ -129,6 +132,9 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
   const lang = s.lang;
   const spec = s.spec;
   const timeline = s.timeline;
+  const previewSpec = s.previewSpec;
+  const activeTimeline = s.previewTimeline ?? timeline;
+  const playerSpec = previewSpec ?? spec;
 
   // Measure the available stage area.
   useLayoutEffect(() => {
@@ -159,13 +165,13 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
 
   const inputProps = useMemo(
     () => ({
-      spec,
+      spec: playerSpec,
       debug: false,
       useSubsetFont: false,
       editorHiddenIds: s.editorHidden,
       editorSoloId: s.editorSolo,
     }),
-    [spec, s.editorHidden, s.editorSolo],
+    [playerSpec, s.editorHidden, s.editorSolo],
   );
 
   const currentScene = useMemo(() => {
@@ -992,6 +998,17 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
         </div>
       ) : null}
 
+      {previewSpec ? (
+        <div className="preview-banner" role="status" data-testid="preview-banner" style={{ display: "flex", gap: 8, alignItems: "center", padding: "6px 10px", margin: "4px 8px", border: "1px solid var(--accent)", borderRadius: 6 }}>
+          <span>{pick(lang, `实时预览：${s.previewLabel ?? "preview"}（未写入历史）`, `Live preview: ${s.previewLabel ?? "preview"} (not committed)`)}</span>
+          <button type="button" className="btn btn-tiny btn-primary" data-testid="preview-apply" onClick={() => store.applyPreview()}>
+            {pick(lang, "应用", "Apply")}
+          </button>
+          <button type="button" className="btn btn-tiny" data-testid="preview-cancel" onClick={() => store.cancelPreview()}>
+            {pick(lang, "取消", "Cancel")}
+          </button>
+        </div>
+      ) : null}
       <div className="canvas-viewport" ref={viewportRef}>
         {renderable && timeline && currentScene ? (
           <div
@@ -1013,10 +1030,10 @@ export function CanvasArea({ onDialog }: { onDialog: (kind: DialogKind) => void 
                 ref={playerRef}
                 component={TechShortVideo as unknown as React.ComponentType<Record<string, unknown>>}
                 inputProps={inputProps}
-                durationInFrames={timeline.durationInFrames}
-                fps={timeline.fps}
-                compositionWidth={timeline.width}
-                compositionHeight={timeline.height}
+                durationInFrames={activeTimeline ? activeTimeline.durationInFrames : timeline.durationInFrames}
+                fps={activeTimeline ? activeTimeline.fps : timeline.fps}
+                compositionWidth={activeTimeline ? activeTimeline.width : timeline.width}
+                compositionHeight={activeTimeline ? activeTimeline.height : timeline.height}
                 controls={false}
                 clickToPlay={false}
                 doubleClickToFullscreen={false}

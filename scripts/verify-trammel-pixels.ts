@@ -14,7 +14,7 @@ import { ease } from "../src/engine/easing";
 import type { SvgElement } from "../src/schema/elements";
 import { VideoSpecSchema } from "../src/schema/spec";
 import type { CompiledScene } from "../src/compiler/timeline";
-import { applyMatrix, evaluateSingleNode, trackValue } from "../src/svg/evaluate";
+import { applyMatrix, evaluateSingleNode } from "../src/svg/evaluate";
 import { pointAtProgress, samplePathData } from "../src/svg/path";
 import { flagString, parseArgs, readJson } from "./lib";
 
@@ -33,7 +33,6 @@ const W = 1080;
 const H = 1920;
 const O = { x: 540, y: 1000 };
 const CIRCLE_END = 207;
-const PAUSE_END = 276;
 const ELLIPSE_END = 414;
 
 const vpAt = (frame: number) => cameraViewportAt(scene, frame, W, H, ease);
@@ -56,10 +55,23 @@ const expect = (ok: boolean, label: string, detail: string) => {
   if (!ok) fail.push(`${label}: ${detail}`);
 };
 
-function ffprobe(file: string) {
+interface ProbeStream {
+  codec_type?: string;
+  codec_name?: string;
+  sample_rate?: string;
+  width?: number;
+  height?: number;
+  nb_frames?: string;
+}
+
+interface ProbeResult {
+  streams: ProbeStream[];
+}
+
+function ffprobe(file: string): ProbeResult {
   const result = spawnSync("ffprobe", ["-v", "error", "-print_format", "json", "-show_streams", "-count_frames", resolve(file)], { encoding: "utf8" });
   if (result.status !== 0) throw new Error(String(result.stderr));
-  return JSON.parse(result.stdout) as any;
+  return JSON.parse(result.stdout) as ProbeResult;
 }
 const cache = new Map<string, Buffer>();
 function rawFrame(file: string, frame: number, width = W): Buffer {
@@ -96,8 +108,8 @@ function orangeNear(buf: Buffer, width: number, point: { x: number; y: number },
 }
 
 const probe = ffprobe(mp4);
-const video = probe.streams.find((s: any) => s.codec_type === "video");
-const audio = probe.streams.find((s: any) => s.codec_type === "audio");
+const video = probe.streams.find((s) => s.codec_type === "video");
+const audio = probe.streams.find((s) => s.codec_type === "audio");
 expect(Number(video?.nb_frames) === 554 && Number(video?.width) === 1080 && Number(video?.height) === 1920, "output is 554f / 1080×1920", `${video?.nb_frames} f · ${video?.width}×${video?.height}`);
 expect(audio?.codec_name === "aac" && Number(audio?.sample_rate) === 48000, "48 kHz AAC audio track", `${audio?.codec_name} ${audio?.sample_rate} Hz`);
 
@@ -142,7 +154,6 @@ for (const [frame, nodeId, radiusX, radiusY] of [[CIRCLE_END, "trail-circle", 25
   const frame = 340;
   const small = rawFrame(mp4, frame, 375);
   const tip = screenAt(frame, nodeTip("pen", frame));
-  const scale = 375 / W;
   const dot = orangeNear(small, 375, tip, 22, orangeLoose);
   expect(dot.count >= 3, "375px pen/trail visible at f340", `${dot.count} loose orange px in a 22px/1080 radius around the tip`);
 }
@@ -224,7 +235,7 @@ if (retimed) {
       return { x: (point.x - vp.x) * (W / vp.w), y: (point.y - vp.y) * (H / vp.h) };
     };
     const p = ffprobe(retimed);
-    const v = p.streams.find((s: any) => s.codec_type === "video");
+    const v = p.streams.find((s) => s.codec_type === "video");
     expect(Number(v?.nb_frames) >= 534, "retimed film decodes", `${v?.nb_frames} f`);
     const buf = rawFrame(retimed, 394);
     let hits = 0;

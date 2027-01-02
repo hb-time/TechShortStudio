@@ -1,6 +1,6 @@
 {
-  "ranAt": "2026-12-25T07:17:17.565Z",
-  "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+  "ranAt": "2027-01-01T21:32:58.257Z",
+  "browser": "playwright-chromium-1260",
   "checks": 208,
   "checkNames": [
     "health endpoint reports static build ready",
@@ -38,7 +38,7 @@
     "ArrowRight steps one frame",
     "End jumps to last frame",
     "timeline ruler has a bounding box",
-    "Player plays and advances the playhead (40 → 66)",
+    "Player plays and advances the playhead (40 → 65)",
     "Player pauses and playhead stops",
     "play button returns to play state",
     "timeline ruler has a bounding box",
@@ -142,7 +142,7 @@
     "saving over an example without explicit confirmation is refused",
     "examples/rest-api.json bytes are unchanged after refused overwrite",
     "storyboard renders one card per scene",
-    "7 real 1080×1920 thumbnails loaded via media endpoint (55ms)",
+    "7 real 1080×1920 thumbnails loaded via media endpoint (165ms)",
     "screenshot saved docs/studio/03-storyboard-1366.png",
     "storyboard Markdown preview reflects compiled scenes",
     "storyboard .md download writes real file",
@@ -220,8 +220,8 @@
   "still": {
     "outputPath": "out/studio-e2e-frame.png",
     "metadata": {
-      "file": "D:\\Project\\CodingMe\\techshort-engine\\out\\studio-e2e-frame.png",
-      "bytes": 118035,
+      "file": "./out/studio-e2e-frame.png",
+      "bytes": 121510,
       "width": 1080,
       "height": 1920,
       "fps": null,
@@ -234,13 +234,13 @@
       "loudness": null,
       "kind": "still"
     },
-    "sha256": "4487e6936587de3cca9f57f8bf805706b976bc80553b4462925f94301f15d64e"
+    "sha256": "986b1d59d068d50563944a70fbdfa95e9a4143910ac50a2d38e3a280ebab1dbc"
   },
   "clip": {
     "outputPath": "out/studio-e2e-clip.mp4",
     "metadata": {
-      "file": "D:\\Project\\CodingMe\\techshort-engine\\out\\studio-e2e-clip.mp4",
-      "bytes": 366097,
+      "file": "./out/studio-e2e-clip.mp4",
+      "bytes": 357554,
       "width": 1080,
       "height": 1920,
       "fps": 30,
@@ -256,22 +256,22 @@
       },
       "kind": "video"
     },
-    "sha256": "da48dea7469030020d701bbd4ff89aa554762b265478fa26b70b130fa229eb4a"
+    "sha256": "7778082874c16a39030f9bd3b8abb2adb97ab1927073ba1a294a944224697a67"
   },
   "determinism": {
-    "secondStillSha256": "4487e6936587de3cca9f57f8bf805706b976bc80553b4462925f94301f15d64e",
+    "secondStillSha256": "986b1d59d068d50563944a70fbdfa95e9a4143910ac50a2d38e3a280ebab1dbc",
     "identical": true
   },
   "frozenRender": {
-    "jobId": "job_06082040",
+    "jobId": "job_9baba171",
     "specHash": "f4d03bb95e7f",
     "nbFrames": 180,
     "editedDuringRender": true
   },
   "cancel": {
-    "runningJob": "job_b4b490c1",
-    "retriedJob": "job_8e80dc79",
-    "queuedCancelledJob": "job_b79d57e7"
+    "runningJob": "job_52a55a36",
+    "retriedJob": "job_a42249dd",
+    "queuedCancelledJob": "job_fb875eae"
   },
   "snapshots": {
     "total": 2,
@@ -300,6 +300,6 @@
     "[error] Failed to load resource: the server responded with a status of 404 (Not Found)"
   ],
   "dialogs": [
-    "用快照 2026-12-25T07-16-20-199Z.json 覆盖 studio/projects/studio-e2e-rest.json 并重新打开？当前文件会先另存一份快照。"
+    "用快照 2027-01-01T21-31-20-388Z.json 覆盖 studio/projects/studio-e2e-rest.json 并重新打开？当前文件会先另存一份快照。"
   ]
 }

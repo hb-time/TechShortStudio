@@ -15,7 +15,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { compileSpec } from "../src/compiler/compile";
-import { cameraAt } from "../src/compiler/camera";
+import { cameraViewportAt } from "../src/compiler/cameraFollow";
 import { resolveCameraKeyframes } from "../src/svg/cameraTracking";
 import { svgWorldRect } from "../src/svg/evaluate";
 import { ease } from "../src/engine/easing";
@@ -69,12 +69,16 @@ const scenes = timeline.scenes.map((scene) => {
   const trackedNode = scene.actions
     .filter((item) => item.action.kind === "camera" && "payload" in item.action && item.action.payload)
     .flatMap((item) => {
-      const payload = (item.action as { payload: { targetId?: string; nodeId?: string } }).payload;
-      return payload.targetId && payload.nodeId ? [{ elementId: payload.targetId, nodeId: payload.nodeId }] : [];
+      const payload = (item.action as {
+        payload: { targetId?: string; nodeId?: string; follow?: { targetId?: string; nodeId?: string } };
+      }).payload;
+      const targetId = payload.follow?.targetId ?? payload.targetId;
+      const nodeId = payload.follow?.nodeId ?? payload.nodeId;
+      return targetId && nodeId ? [{ elementId: targetId, nodeId }] : [];
     });
 
-  const sceneStartViewport = cameraAt(camera, 0, timeline.width, timeline.height, ease);
-  const sceneEndViewport = cameraAt(camera, end - start - 1, timeline.width, timeline.height, ease);
+  const sceneStartViewport = cameraViewportAt(scene, start, timeline.width, timeline.height, ease);
+  const sceneEndViewport = cameraViewportAt(scene, end - 1, timeline.width, timeline.height, ease);
   if (previous) {
     const dx = Math.abs(sceneStartViewport.x - previous.viewport.x);
     const dy = Math.abs(sceneStartViewport.y - previous.viewport.y);
@@ -91,12 +95,12 @@ const scenes = timeline.scenes.map((scene) => {
 
   for (let frame = start; frame < end; frame += 1) {
     const local = frame - start;
-    const viewport = cameraAt(camera, local, timeline.width, timeline.height, ease);
+    const viewport = cameraViewportAt(scene, frame, timeline.width, timeline.height, ease);
     const zoom = timeline.width / Math.max(1, viewport.w);
     minZoom = Math.min(minZoom, zoom);
     maxZoom = Math.max(maxZoom, zoom);
     if (frame > start) {
-      const prior = cameraAt(camera, local - 1, timeline.width, timeline.height, ease);
+      const prior = cameraViewportAt(scene, frame - 1, timeline.width, timeline.height, ease);
       const pan = Math.abs(viewport.x - prior.x) + Math.abs(viewport.y - prior.y);
       if (pan > maxPan) {
         maxPan = pan;

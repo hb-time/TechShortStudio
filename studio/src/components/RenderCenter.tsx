@@ -43,6 +43,12 @@ export function RenderCenter() {
   const [scale, setScale] = useState(1);
   const [loudnorm, setLoudnorm] = useState(true);
   const [confirmWarnings, setConfirmWarnings] = useState(false);
+  const [previewSeconds, setPreviewSeconds] = useState(6);
+  const [previewWidth, setPreviewWidth] = useState(spec?.output.width ?? 1080);
+  const [previewHeight, setPreviewHeight] = useState(spec?.output.height ?? 1920);
+  const [previewMute, setPreviewMute] = useState(true);
+  const [previewHideCaptions, setPreviewHideCaptions] = useState(false);
+  const [previewBusy, setPreviewBusy] = useState(false);
   type Preflight = { ok: boolean; status: "READY" | "NEEDS_SETUP" | "BLOCKED"; node: string; browserExecutable: string | null; checks: { id: string; ok: boolean; state: string; detail: string; source: string }[] };
   const [preflight, setPreflight] = useState<Preflight | null>(null);
   const [preflightError, setPreflightError] = useState<string | null>(null);
@@ -64,6 +70,12 @@ export function RenderCenter() {
     setOutputPath(`out/studio-${spec.id}-${mode === "still" ? "frame" : "video"}.${mode === "still" ? "png" : "mp4"}`);
     setConfirmWarnings(false);
   }, [spec?.id, mode]);
+
+  useEffect(() => {
+    if (!spec) return;
+    setPreviewWidth(spec.output.width);
+    setPreviewHeight(spec.output.height);
+  }, [spec?.id, spec?.output.width, spec?.output.height]);
 
   useEffect(() => {
     if (!timeline) return;
@@ -243,6 +255,60 @@ export function RenderCenter() {
           </div>
         )}
 
+        <div className="panel-block" data-testid="preview-export" style={{ border: "1px solid var(--border, #333)", borderRadius: 8, padding: 10, marginTop: 10 }}>
+          <div className="row between">
+            <strong>{pick(lang, "一键预览导出（独立预览工程，不修改原项目）", "One-click preview export (standalone preview project, original untouched)")}</strong>
+          </div>
+          <div className="field-grid">
+            <label className="field">
+              <span className="field-label">{pick(lang, "预览时长 (秒)", "Preview duration (s)")}</span>
+              <input className="input" data-testid="preview-seconds" type="number" min={0.5} max={Math.max(0.5, duration / (timeline?.fps ?? 30))} step={0.5} value={previewSeconds} onChange={(e) => setPreviewSeconds(Math.max(0.5, Number(e.target.value) || 1))} />
+            </label>
+            <label className="field">
+              <span className="field-label">{pick(lang, "宽度", "Width")}</span>
+              <input className="input" data-testid="preview-width" type="number" min={320} max={3840} step={2} value={previewWidth} onChange={(e) => setPreviewWidth(Math.max(320, Math.min(3840, Math.round(Number(e.target.value) || 1080))))} />
+            </label>
+            <label className="field">
+              <span className="field-label">{pick(lang, "高度", "Height")}</span>
+              <input className="input" data-testid="preview-height" type="number" min={320} max={3840} step={2} value={previewHeight} onChange={(e) => setPreviewHeight(Math.max(320, Math.min(3840, Math.round(Number(e.target.value) || 1920))))} />
+            </label>
+          </div>
+          <div className="row gap wrap">
+            <label className="check-line">
+              <input type="checkbox" data-testid="preview-mute" checked={previewMute} onChange={(e) => setPreviewMute(e.target.checked)} />
+              <span>{pick(lang, "静音（移除旁白/音乐/音效）", "Mute (remove voice/music/SFX)")}</span>
+            </label>
+            <label className="check-line">
+              <input type="checkbox" data-testid="preview-hide-captions" checked={previewHideCaptions} onChange={(e) => setPreviewHideCaptions(e.target.checked)} />
+              <span>{pick(lang, "去字幕", "Hide captions")}</span>
+            </label>
+            <button
+              type="button"
+              className="btn btn-small btn-primary"
+              data-testid="preview-export-submit"
+              disabled={previewBusy || !spec || !timeline}
+              onClick={async () => {
+                if (!spec || !timeline) return;
+                setPreviewBusy(true);
+                try {
+                  await store.submitPreview({
+                    durationFrames: Math.max(1, Math.min(timeline.durationInFrames, Math.round(previewSeconds * timeline.fps))),
+                    width: previewWidth,
+                    height: previewHeight,
+                    mute: previewMute,
+                    hideCaptions: previewHideCaptions,
+                  });
+                } finally {
+                  setPreviewBusy(false);
+                }
+              }}
+            >
+              ⚡ {pick(lang, "导出预览", "Export preview")}
+            </button>
+          </div>
+          <span className="hint-text">{pick(lang, "独立工程写入 studio/exports/previews/，输出默认写入 out/previews/；原项目与历史不变。", "Standalone project is written under studio/exports/previews/, output under out/previews/; the original project stays untouched.")}</span>
+        </div>
+
         <div className="field">
           <span className="field-label">{pick(lang, "输出路径（相对项目根，仅允许 out/ 或 studio/exports/）", "Output path (relative, out/ or studio/exports/ only)")}</span>
           <div className="row gap">
@@ -330,6 +396,9 @@ function JobCard({ job, lang }: { job: RenderJob; lang: "zh" | "en" }) {
   const active = job.status === "running" || job.status === "queued";
   const m = job.metadata;
   const percent = Math.round((job.status === "done" ? 1 : job.progress) * 100);
+  const [report, setReport] = useState<import("../types").VideoVerificationReport | null>(null);
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
   return (
     <article className={`job-card status-${job.status}`} data-job-id={job.id} data-job-status={job.status}>
       <header className="job-head">
@@ -384,6 +453,49 @@ function JobCard({ job, lang }: { job: RenderJob; lang: "zh" | "en" }) {
             {pick(lang, "打开输出", "Open output")}
           </a>
         ) : null}
+        {job.status === "done" && job.request.mode === "video" ? (
+          <button
+            type="button"
+            className="btn btn-small"
+            data-testid="job-verify"
+            disabled={reportBusy}
+            onClick={async () => {
+              setReportBusy(true);
+              setReportError(null);
+              try {
+                const res = await api.verifyJob(job.id);
+                setReport(res.report);
+              } catch (error) {
+                setReportError(error instanceof Error ? error.message : String(error));
+              } finally {
+                setReportBusy(false);
+              }
+            }}
+          >
+            {reportBusy ? pick(lang, "验证中…", "Verifying…") : pick(lang, "生成验证报告", "Verify output")}
+          </button>
+        ) : null}
+        {report ? (
+          <details open data-testid="job-verify-report" style={{ width: "100%" }}>
+            <summary>
+              {report.ok ? "✅" : "❌"} {pick(lang, "成片验证报告", "Verification report")} · {report.checks.filter((c) => c.ok).length}/{report.checks.length} · SHA256 {report.sha256.slice(0, 12)}…
+            </summary>
+            <ul>
+              {report.checks.map((check) => (
+                <li key={check.id} className={check.ok ? "" : "is-bad"}><span className="mono">{check.id}</span> · {check.ok ? "PASS" : "FAIL"} · {check.detail}</li>
+              ))}
+            </ul>
+            <pre className="code-block scroll" style={{ maxHeight: 180 }}>{JSON.stringify({ loudness: report.loudness, sync: report.sync, timeline: report.timeline }, null, 2)}</pre>
+            <a
+              className="btn btn-tiny"
+              href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(report, null, 2))}`}
+              download={`${job.id}-verify.json`}
+            >
+              {pick(lang, "下载报告 JSON", "Download report JSON")}
+            </a>
+          </details>
+        ) : null}
+        {reportError ? <div className="error-box">{reportError}</div> : null}
         <details className="job-logs">
           <summary>{pick(lang, "日志", "Logs")} ({job.logs.length})</summary>
           <pre className="code-block scroll">{job.logs.join("\n")}</pre>

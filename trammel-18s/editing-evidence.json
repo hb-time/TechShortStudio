@@ -9,8 +9,9 @@
       0.6,
       1.4
     ],
-    "undoCount": 6,
-    "redoCount": 6
+    "undoCount": 1,
+    "redoCount": 1,
+    "linkedBindings": 7
   },
   "retime": {
     "start": 276,
@@ -19,14 +20,18 @@
     "scope": "scene",
     "frames": 554
   },
-  "reverseSeekDelta": 0,
-  "playedTo": 196,
+  "reverseSeekDelta": {
+    "max": 9,
+    "changedPixels": 2,
+    "pixels": 125286
+  },
+  "playedTo": 204,
   "retimedClosure": 394,
   "retimedFilm": {
     "path": "retimed.mp4",
     "frames": 554,
     "duration": 18.467,
-    "sha256": "775b9cc62aecd637835ef7bba28c8a3c74e21369fa1bb233bc22659cd179408a"
+    "sha256": "285b2ec7bee91bce2efc7098c331781b77e8fdd0435dafc06810d8fd9586595d"
   },
   "checks": [
     "project is 554 frames / 18.47 s",
@@ -51,9 +56,9 @@
     "queue accepted still f300",
     "still f300 rendered",
     "still f300 exists",
-    "seven Undos restore pen-x 125",
-    "seven Undos restore the ellipse scale pair",
-    "seven Redos re-apply the clamp move",
+    "one linked Undo restores pen-x 125 at all three keys",
+    "one linked Undo restores the ellipse scale pair at f256/f553",
+    "one linked Redo re-applies the clamp and scale pair",
     "playhead at f394",
     "ellipse trim completion moves to f394",
     "moved trim key is still exactly 1",
@@ -72,10 +77,10 @@
     "one Undo restores both camera chapters",
     "Redo re-applies the retimed scene",
     "playhead at f150",
-    "1× playback advanced the playhead (f196)",
+    "1× playback advanced the playhead (f204)",
     "playhead at f200",
     "reverse seek lands back on f150",
-    "f150 matches after play + reverse seek (max channel Δ0)",
+    "f150 matches after play + reverse seek (max channel Δ9, 2/125286 pixels)",
     "saved project opens from disk",
     "saved project keeps 554 frames",
     "reopened project keeps the −20 retime",

@@ -1,9 +1,142 @@
 # FINAL ACCEPTANCE｜TechShortStudio 发布前独立复盘
 
+> **2027-01-02 当前复验（修复分支 `fix/engineering-completion-v3`）**：本文件 §1–§14 是 2026-12-25 在基线 `2ea1a03` 上的历史独立验收（当时结论 NO-GO）。本轮已完成 P0 工程修复、Studio 能力补齐、真实项目/成片重渲染与自动化回归；当前结论与证据见下方 **§0**。历史章节保留用于追溯，不再代表当前树状态。
+
+## 0. 当前复验（2027-01-02，修复后）
+
+基线：分支 `fix/engineering-completion-v3`，验证提交 `7446b70`（父提交 `4db6867`；其后仅 docs 验收记录提交）；PR [`#1`](https://github.com/hb-time/TechShortStudio/pull/1)；远端 CI Run [`53202972131`](https://github.com/hb-time/TechShortStudio/actions/runs/53202972131)（attempt 2，12/12 jobs success）。本机环境：Ubuntu 26.04、Node `v26.15.0`、npm `11.21.3`、ffmpeg/ffprobe `7.0.2-static`、Playwright Chromium `161.0.8219.4`（Chromium 1260）；远端 CI 使用 Node 20/24 + Ubuntu + Playwright Chromium + ffmpeg。
+
+### 0.1 修复前后对照
+
+| 项 | 修复前（`4db6867`） | 修复后（本提交） | 证据 |
+|---|---|---|---|
+| `studio/server/process.ts` | 文件缺失，3 处 import 失败 | 完整实现进程执行/二进制输出/超时/AbortSignal/输出上限/进程组清理 | `studio/server/process.ts`；`tests/process.test.ts` 8 tests |
+| `npm run typecheck` | 5 errors | 0 errors | 命令退出码 0 |
+| `npm run lint` | 11 errors（trammel 脚本） | 0 errors / 0 warnings | 命令退出码 0 |
+| `npm test` | 247 pass / 4 suites fail（37 files） | **45 files / 347 tests pass** | `npm test` |
+| `npm run studio:web` | `ERR_MODULE_NOT_FOUND ./process` | 启动成功；`GET /api/health` 200 `version 3.0.0 staticReady true` | 实测 |
+| `examples/trammel-18s-2026.json` validate | 缺 6 个音频素材失败 | 0 errors / 0 warnings（6 个 CC0 音频已随仓库提交） | `npm run validate` |
+| Chrome 161 大 JSON 编辑 | 44k 行 textarea 挂死（Chromium 1260） | `formatJsonForEditor` 压缩小对象/数组 + 延迟渲染详情；正常编辑 | `studio/src/model.ts`、`studio/src/components/Inspector.tsx` |
+| 相机/跟踪包围盒（P0-1） | `nodeWorldBounds` 用静态几何，morph/trim 偏差 74.5–88px | 使用 `nodeEvaluatedLocalBounds`；`svgNodeBoxes` 同步；`motion-audit` 改用 `cameraViewportAt` 并识别 follow | `src/svg/evaluate.ts`、`scripts/motion-audit.ts`、`tests/svgRenderSemantics.test.ts` |
+| Studio GAPS B1–B9 | linked keys/rebake/retime trim/multi-field undo/dependency view/preview export/audio sync/music policy 缺失 | 全部实现并验证（见 0.2/0.3） | 下方矩阵 |
+| README HTTPS 帧数 | 写 1058 帧，实际 1050 帧 | 修正为 1050 帧 / 35s | `README.md` |
+
+### 0.2 自动化验收矩阵（本机真实执行）
+
+| 检查 | 结果 | 证据 |
+|---|---|---|
+| `npm ci` | PASS（424 packages） | 退出码 0 |
+| `npm run typecheck` | PASS | 退出码 0 |
+| `npm run lint` | PASS | 退出码 0 |
+| `npm run format:check` | PASS | 见最终提交日志 |
+| `npm test` | **PASS — 45 files / 347 tests** | `tests/process.test.ts`、`bindings`、`preview`、`avReport`、`musicPolicy`、`followGuide`、`staggerPreset`、`studioCapabilities` 等 |
+| `npm run validate`（17 examples） | PASS（0 errors；既有警告保留） | 含 trammel/https/svg-feature/shape-v3 |
+| `npm run lint:design:strict`（9 baseline fixtures） | PASS 0 errors / 0 warnings | 退出码 0 |
+| `npm run studio:build` | PASS | Vite build |
+| `npm run studio:web` + `/api/health` | PASS | `{"ok":true,"name":"TechShort Studio","version":"3.0.0","staticReady":true}` |
+| `npm run studio:ci-render` | PASS 14 checks | real PNG + 45f H.264/AAC MP4 |
+| `npm run studio:e2e` | PASS 208 + 130 checks（不挂起） | `docs/studio/e2e-summary.json`、`editing-summary-chromium.json` |
+| `npm run studio:acceptance` | PASS 76 checks | 450f 项目 + real MP4 |
+| `npm run studio:release` | PASS 30 checks | snapshot retry + real AAC trim |
+| `npm run studio:perf` / `studio:svg-perf` | PASS 12 / 10 checks | `perf-studio30.json` / `svg-perf.json` |
+| `npm run studio:svg-demos` / `verify:visuals` | PASS 3 / 8 real renders | `docs/studio/svg-motion/`、`docs/studio/visuals/` |
+| `npm run studio:scroll-action` | PASS 8 checks | `docs/studio/scroll-action/` |
+| `npm run studio:memory` | PASS（30 cycles，heap 趋势低于 16MB 阈值） | `docs/studio/memory/memory-report.json` |
+| `npm run studio:svg-e2e` | PASS 80 checks | `docs/studio/svg-motion/svg-motion-e2e.json` |
+| `npm run studio:svg-feature` | PASS 40 checks；744f / 24.80s / 1080×1920 / H.264+AAC 48k / −15.4 LUFS / −1.4 dBTP；SHA-256 `f679e810…08b378` | `docs/studio/svg-feature/` |
+| `npm run studio:motion:product` | PASS 60 checks；450f / 1920×1080 / H.264+AAC 48k / −15.1 LUFS / −1.5 dBTP；SHA-256 `5f848e7c…08fde0` | `docs/studio/motion-design/product/` |
+| `npm run studio:motion:technical` | PASS 59 checks；900f / 1080×1920 / H.264+AAC 48k / −15.2 LUFS / −1.1 dBTP；SHA-256 `6241d0aa…f619f0` | `docs/studio/motion-design/technical/` |
+| `npm run studio:motion:brand` | PASS 58 checks；300f / 1920×1080 / H.264+AAC 48k / −15.0 LUFS / −1.5 dBTP；SHA-256 `99241818…a08f3d` | `docs/studio/motion-design/brand/` |
+| `npm run studio:capabilities` | PASS 38 checks（真实 Chromium + Studio UI + queue + MP4 + 验证报告） | `docs/studio/capabilities/summary.json`、`preview-verify-report.json`、`preview-export.mp4` |
+| `npx tsx scripts/motion-audit.ts`（三支 Motion） | product 0 flags；brand 0 flags；technical anchor max 2.38px / mean 1.0px（原 74.5–88px），3 flags（设计释放段 2.1/2.3% zoom-spike；转场边界 scene-jump） | `docs/studio/motion-design/*/motion-audit.json` |
+| `studio/e2e/trammelDelivery.e2e.ts` | PASS 65 checks（linked 参数联动 + retime + save/reopen + retimed film + recording） | `trammel-18s/editing-evidence.json`、`retimed.mp4`、`retimed-project.json` |
+| `npx tsx scripts/verify-trammel.ts` | PASS 23 / 0 failures | `trammel-18s/verify-geometry.json` |
+| `npx tsx scripts/verify-trammel-retimed.ts` | PASS 12 / 0 failures | `trammel-18s/verify-retimed.json` |
+| `npm run av-report -- --file trammel-18s/retimed.mp4 --spec trammel-18s/retimed-project.json` | PASS 9/9 checks；5 SFX events max |offset| 0.15f；−15.0 LUFS / −2.9 dBTP | `trammel-18s/retimed-verify-report.json` |
+| 干净 worktree 复验 | PASS（detached `7446b70`：`npm ci` 424 packages；typecheck / lint / format / 45 files 347 tests / `studio:build` / main E2E 208；另 detached `4273d4d` 覆盖 validate 17 / strict design lint 9 / `studio:ci-render` 14 / `studio:web` health `3.0.0 staticReady true`，detached `9bd215d` 覆盖 editing 130） | 见 §0.5 |
+| 远端 CI（PR） | PASS — 12/12 jobs（check Node 20/24、studio-smoke、studio-render、studio-editing、studio-release、studio-feature、studio-perf、motion product/technical/brand、studio-capabilities；attempt 2 重跑 2 个因 GitHub runner setup apt 挂起的 jobs） | https://github.com/hb-time/TechShortStudio/actions/runs/53202972131 |
+
+> **CI 迭代记录**：首轮 PR run `53192603013` 仅 `studio-editing` 失败——Ubuntu ffprobe 下 `click.mp3` 裁后为 1 帧（8px），测试固定点击 `x=12` 落在片段外，被时间轴轨道拦截。修复为按真实 boundingBox 中心点击并增加可点击框断言（130 checks）。复跑中 `npm run studio:e2e` 在 GitHub runner 曾挂起；CI 先拆为 build+main E2E 与 editing E2E 两个各 `timeout-minutes: 12` 的步骤，随后日志定位到主 E2E 打印 `PASSED 208` 后进程仍不退出：取消任务时 `selectComposition` 未收到 Remotion `cancelSignal`，被 `raceWithAbort` 放弃的 composition 选择仍可能留下 Chromium 句柄。已在 `RenderQueue` 将 `cancelSignal` 传入 `selectComposition`（含缩略图路径）并新增取消回归测试；修复后验证 run `53202972131` 12/12 全绿（attempt 2 重跑 feature/product 两个 runner setup 挂起的 jobs）。`trammel-18s/SHA256SUMS.txt` 已按 25 个已提交文件重新生成并通过 `sha256sum -c`。
+
+### 0.3 真实项目与成片验收
+
+- **Trammel-18s**：f276–414 → f394 retime 验证三种时长策略：`keep` = 554 帧（保留 20f 尾帧）、`sync` = 534 帧、`trim` = 534 帧；相机 `cam-ellipse` 138→118f、`cam-finale` 394f、字幕 `cap-same` 312f、音效 `sfx-ellipse-close` 394f / `sfx-final` 438f、音乐策略 `keep/follow/trim/fit` 均已断言；参数绑定 `penX` 125→100 一次联动 pen-x f276/f553 与 ellipse scale-x/y f256/f553，一次 Undo 全部恢复、一次 Redo 全部重放；相机引导重烘焙按求值后 pen 位置重写 guide-d；预览导出真实 540×960 9s 270f AAC MP4（A/V sync 验证 3 个事件，max |offset| 0.45f）并通过内置验证报告；final 成片 554f / 1080×1920 / H.264+AAC / −15.1 LUFS / −2.8 dBTP / SHA-256 `838f65c4…0f9b`（av-report 9/9，5 SFX max |offset| 0.15f）；retimed 成片 554f / 1080×1920 / H.264+AAC / −15.0 LUFS / −2.9 dBTP / SHA-256 `285b2ec7…6595d`（av-report 9/9，5 SFX max |offset| 0.15f）；capabilities preview 270f / 540×960 / AAC / −15.0 LUFS / −3.4 dBTP / SHA-256 `7016a5bd…a644`（av-report 9/9，3 events max |offset| 0.45f）。
+- **Product / Technical / Brand 三支 Motion 成片**：三支作品均通过 Studio 真实 UI 编辑（Inspector 关键帧 + Curve lane + Save As/reopen + Preset 单次 Undo + Stagger 单次 Undo）、Player/queue/CLI 同帧像素对照、真实队列全片 H.264/AAC 导出与 ffprobe/解码；评审抽帧与 spec still SSIM ≥ 0.982；product 60 / technical 59 / brand 58 checks 全部通过。SHA-256 分别为 `5f848e7c…08fde0`、`6241d0aa…f619f0`、`99241818…a08f3d`。
+- **SVG Feature 成片**：744 帧 / 24.80s / 1080×1920 / H.264+AAC 48k / −15.4 LUFS / −1.4 dBTP；SHA-256 `f679e810ad753f1854bba3f86d8e3185cf9ade213284bcc89e2856c86108b378`；Studio 真实 UI 加关键帧/曲线、Save As/重开、Player 反序 seek 一致、queue 两次 still 一致、queue=CLI 像素一致、Player vs queue 0.00% changed、40 checks 全部通过。
+- 可播放成片路径：`docs/studio/motion-design/product/product.mp4`、`docs/studio/motion-design/technical/technical.mp4`、`docs/studio/motion-design/brand/brand.mp4`、`trammel-18s/retimed.mp4`、`docs/studio/svg-feature/svg-feature-film.mp4`、`docs/studio/capabilities/preview-export.mp4`、`trammel-18s/final.mp4`。
+
+### 0.4 人工验收（明确 BLOCKED）
+
+- **正常速度 1× 连续视听评审 / 人工听审：BLOCKED**。本执行环境为无头自动化环境，无法由人工以 1× 连续观看并主观听审；抽帧、SSIM、像素探针、自动解码与自动 A/V 同步报告仅作为辅助证据，不冒充连续观看。待人工验收清单见 `docs/studio/MANUAL_REVIEW_CHECKLIST.md`：① 三支 Motion 成片与 trammel/SVG feature 全片 1× 播放（构图、视觉统一、叙事、节奏、运动、遮挡、字幕可读性、移动端表现）；② 音频主观听审（旁白自然度、音乐/音效平衡）；③ 逐条核对 `docs/studio/motion-design/*/review.json` 的人工评分与理由；④ Safari/iOS 真机触控与音频。
+- **Safari / iOS 真机：BLOCKED**（无设备；无头 WebKit 不等同真机）。
+
+### 0.5 剩余风险与最终判定
+
+- **干净 worktree 复验**：`git worktree add --detach` 于 `/tmp/opencode/clean-final2` 检出最新验证提交 `7446b70`，执行 `npm ci`（424 packages）、`npm run typecheck`、`npm run lint`、`npm run format:check`、`npm test`（45 files / 347 tests）、`npm run studio:build`、`studio/e2e/studio.e2e.ts`（208 checks）全部通过；另于 detached `4273d4d` 完成 `validate` 17 examples / strict design lint 9 fixtures / `studio:ci-render` 14 checks / `studio:web` health `3.0.0 staticReady true` 的干净复验，于 detached `9bd215d` 完成 `studio:e2e` 208+130 的干净复验。无未提交必要文件、无本地缓存依赖。
+- **工程自动验收：PASS**（上述全部自动化检查通过、远端 CI 全绿、干净 checkout 可复现）。
+- **本地桌面自动回归：PASS**（Chromium/Edge/Firefox/WebKit 引擎既有证据 + 本轮 Chromium 真实渲染回归）。
+- **正式发布验收：PARTIAL / BLOCKED**——人工 1× 连续视听评审与 Safari/iOS 真机验收未完成，**不得宣称正式发布验收全部完成**；仅可判定工程自动化与本地桌面自动回归通过。
+- 其他风险：Chromium 161 对超大 textarea 的布局回归已用紧凑 JSON 格式化规避，但未来浏览器仍需回归；`motion-audit` 对旧版非 follow 相机仍使用解析关键帧，新增 follow 相机已支持；技术片修正后的锚点误差仍为 max 2.38px（原 74.5–88px），略高于 2px 目标；设计释放段存在 2.1–2.3%/帧 zoom-spike 与转场边界相机差异，需人工 1× 复核接受度；`npm audit --omit=dev` 为 0，但完整 dev 依赖审计仍报告 9 项（2 moderate / 6 high / 1 critical，待依赖升级专项处理）；本机使用 Node 26，远端 CI 同时覆盖 Node 20/24。
+
+---
+
+
 日期：2026-12-25（本机）
 角色：独立 QA / 代码审查 / Motion Design 评审
 机器可读矩阵：[`docs/studio/qa/acceptance-matrix.json`](./qa/acceptance-matrix.json)
 本报告不复用此前的自评、测试数量或功能说明作为当前结论；所有 PASS 都要求能在本仓库当前树上复现。
+
+
+### 0.6 Programatter Pack 复验（2027-01-02，追加）
+
+在 §0 工程修复与 Studio 能力补齐之后，本轮追加完整 **Programatter Pack** 集成（验证代码提交 `eb31495d9e70fd1497a8305b33436e9f5b3ba52e`；其后仅验收文档提交）。所有写入仍走统一 `VideoSpec` / `EditorCommand` / `StudioStore` / `RenderQueue`，不维护第二套 AI 时间轴或工程副本；AI 标注只存在于 DOM 覆盖层。
+
+| 项 | 本机实际结果 | 证据 |
+|---|---|---|
+| Pack strict validate | PASS — `pm-pack/pack.yaml` 41 matters（36 app / 5 shell） | `npm run pm:check` → `pack 'techshort-engine' v1.0.0 ok` |
+| 命令注册表 | PASS — 40 个 `EditorCommand` 类型均有 Zod 严格 Schema/示例/资源字段/动态风险；全部示例在真实 fixture 上执行成功 | `npm run pm:test` → **12 tests PASS**；`tests/programatter.test.ts` |
+| 真实 PM Node 契约 + MCP | PASS — **18 checks**：validate/list/describe/listCommands/video.validate/video.preflight(READY)/video.designLint + 真实 `pm-node mcp` stdio initialize/tools/list/tools/call | `npm run pm:contract` → `docs/programatter/contract.json` |
+| 性能基线 | PASS — 4 项预算：validate x1000 avg 0.02ms、listResources depth2/limit200 avg 1.2ms、describe avg 0.03ms、diff 60s/129el avg 1.2ms | `npm run pm:perf` → `docs/programatter/perf.json` |
+| 真实 PM Node + Studio + Chromium + RenderQueue E2E | PASS — **242 checks**；含发现/资源分页/别名/错误码、L1/L2 审批与拒绝、会话记忆作用域、真实键盘用户编辑与 stale plan、审批期间用户 Ctrl+Z 触发 `binding_changed`、10 命令原子回滚、保存/另存/重开、快照/替换/恢复、`captureFrame`、events、Flow A–E | `npm run pm:e2e` → `docs/programatter/e2e-summary.json`、5 张 `e2e-*.png` |
+| Flow A REST 真实渲染 | PASS — 90f 1080×1920 H.264+AAC MP4，SHA-256 `2caa8f31381c146dabcbb440d53302a2ac9811323131f82046e053c36c7e29c0`（149074 bytes）；`studio.verifyJob` 内置报告通过（含 A/V sync） | `docs/programatter/render-evidence.json`、`docs/programatter/evidence-rest-90f.mp4` |
+| Flow B Trammel | PASS — SVG node/track/keyframe 资源、`moveSvgKeyframes` 后旧帧 URI `RESOURCE_STALE`、keyframe+caption 原子 batch + 单次 Undo、90f 360×640 真实 preview 由 shell `video.avReport` 验证、`cancelJob` 清理半成品 | `docs/programatter/e2e-summary.json`（evidence.preview） |
+| Flow C Product/Technical/Brand | PASS — 三支 Motion 工程逐一打开，`applyStagger`/`applyMotionPreset` 生成普通 SVG 轨道，真实 RenderQueue still 480×270 / 270×480 / 480×270，单次 Undo 移除轨道 | `docs/programatter/e2e-summary.json`（evidence.flows.motion） |
+| Flow D AI/用户协作 | PASS — L1 session grant 仅相同页面会话+project UID+argsHash 复用，换路径重新审批；L2 不显示/不接受记忆；真实键盘 ArrowRight 用户编辑；用户编辑后旧 plan 返回 `REVISION_CONFLICT`；审批弹窗期间真实 Ctrl+Z 导致 `approval_denied` + `binding_changed` 且无孤儿提交/无 session grant | `studio/e2e/pmNodePack.e2e.ts` [13] |
+| Flow E 审批失败/重连/磁盘冲突 | PASS — 待审批动作遇 PM Node 被杀自动取消（health watch fail-closed），重启后自动重连，身份/快照/事务持久化，事件 `studio.disconnected`/`studio.connected` 与 `sinceSeq` 续接、seq 单调；`reclaimCache` L2 逐次审批；外部磁盘修改返回 `DISK_VERSION_CONFLICT` 且不覆盖文件；页面刷新清空内存 session grant | `studio/e2e/pmNodePack.e2e.ts` [16] |
+| 完整单测/验证/构建 | PASS — 46 files / **359 tests**；validate 18 examples；strict design lint 9 fixtures 0/0；typecheck/lint/format；`studio:build` | 本机命令输出 |
+| 干净 checkout 复验 | PASS — detached clean worktree：`npm ci`；`npm run pm:acceptance`（pack strict + typecheck/lint/format + 12 tests + 18 contract incl. MCP + 4 perf budgets + **242 E2E**，冷缓存）PASS；`npm test` **46 files / 359 tests** PASS；validate 18 examples exit 0；strict design lint 9 fixtures 0/0 | 见下方干净 checkout 记录 |
+| 远端 CI | PASS — run `53243498410`（head `eb31495d9e70fd1497a8305b33436e9f5b3ba52e`）**14/14 jobs success**，含 `programatter-contract` / `programatter-e2e` 与全部既有 Studio/motion/render jobs | https://github.com/hb-time/TechShortStudio/actions/runs/53243498410 |
+
+#### 实现要点与修复
+
+- `pm-pack/pack.yaml`（41 Matter）+ `scripts/pm-node-adapter.ts`（shell 只读 5 Matter）+ 官方 `hb-pm-node` 0.1.0 Linux x64 二进制（MIT，`tools/pm-node/`，可由 `PM_NODE_BIN` 覆盖）；真实 MCP stdio 入口 41 工具。
+- `src/programatter/`：errors、resources（27 资源类型、稳定 UID/路径 URI、别名、分页、路径安全、revision-scoped 关键帧）、commands（40 类型 + `applyMotionPreset`/`applyStagger` 接入真实 `EditorCommand` 引擎）、policy（L0/L1/L2、session grant、审批绑定漂移检测）、diff、matters。
+- `studio/src/pmNode/`：vendored Web Bridge/Overlay 协议客户端（MIT）、`ProgramatterService` 全部 app Matter 处理器、审批队列/弹窗（来源/Matter/资源/revision/输出路径/可撤销性/风险/Diff 计数）、AI 注意力覆盖层与 TopBar 暂停/清除控制、idempotency/revision/plan/transaction/report/snapshot 持久化、render/preview/cancel/verify/captureFrame、事件与重连语义。
+- 安全修复：session grant 绑定 project UID + argsHash 且只在审批绑定有效后写入；审批弹窗等待期间健康探测 PM Node，节点失联时取消待审批并 fail-closed，避免孤儿写入；审批期间真实用户编辑 → `binding_changed` 拒绝。
+- 干净 checkout 首次冷缓存渲染暴露 `studio.captureFrame` pack `timeout_ms: 30000` 小于其默认 120s 等待：已在 `pm-pack/pack.yaml` 提升到 180000 并重新从冷缓存通过完整 `pm:acceptance`（242 E2E）。
+- `studio/server/avReport.ts` 支持片段渲染范围校验（`studio.verifyJob` 对 90f 片段按请求 from/to 校验，不再误用全片帧数）；`vitest.config.ts` testTimeout 15s 避免并行重测试抖动。
+- 文档：`docs/programatter/` 13 份文档、contract/perf/e2e/render 证据与 90f 可播放样本；CI 新增 `programatter-contract` / `programatter-e2e`（PR/push/nightly/release 复用）。
+
+#### 干净 checkout 记录
+
+`git worktree add --detach /tmp/opencode/clean-programatter 43a9d24`（与最终提交代码一致；验证期间仅另含下方 `pack.yaml` timeout 修复与验收文档）→ `npm ci` → 清空 `studio/cache`、`studio/renders`、`studio/programatter` 后执行：
+
+```text
+npm run pm:acceptance   # pack 41 matters; typecheck/lint/format PASS; 12 tests; 18 contract incl. MCP; 4 perf budgets; pm:e2e PASSED 242 checks (冷缓存)
+npm test                # Test Files 46 passed (46) / Tests 359 passed (359)
+npm run validate -- <18 examples>   # exit 0 (既有 SVG_MORPH_RESAMPLE / NODE_TITLE_OVERFLOW 警告保留)
+npm run lint:design:strict -- <9 baseline fixtures>  # 9 files, 0 errors / 0 warnings
+```
+
+#### 边界（如实说明）
+
+- **BLOCKED**：人工正常速度 1× 连续视听评审/主观听审（无头环境不能替代真人）；提供 `docs/programatter/evidence-rest-90f.mp4` 与既有成片/`docs/studio/MANUAL_REVIEW_CHECKLIST.md`，仍待人工复核。
+- **BLOCKED**：Safari/iOS 真机验证（无设备；headless WebKit 不等同真机）。
+- `captureFrame` 仅支持真实 RenderQueue 静帧（`mode=render`）；Player DOM 截图模式返回 `CAPABILITY_UNAVAILABLE`，未伪造。
+- 事件历史保存在 Studio 页面内存（TTL 15min，最多 1000 条）；刷新/服务重启重置事件流，但工程身份/plan/transaction/report/snapshot/idempotency 持久化在 `studio/programatter/state.json`（运行时忽略）。
+- PM Node Web Bridge 按顺序处理 app job：审批弹窗打开期间其他 app Matter 排队；shell 只读 Matter 可独立运行。
+- 未实现多标签页共享 StudioStore；通过 revision 与磁盘 hash 冲突拒绝静默覆盖。
+- Programatter 自动验收为 **PASS**；正式发布验收仍受上述人工/真机 BLOCKED 项限制，保持 **PARTIAL / BLOCKED**（与 §0.5 一致）。
 
 ---
 

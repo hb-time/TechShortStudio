@@ -1,11 +1,11 @@
 {
   "checks": 76,
-  "browser": "edge",
-  "version": "159.0.4402.78",
+  "browser": "chromium",
+  "version": "161.0.8219.4",
   "frames": 450,
   "still": {
-    "file": "D:\\Project\\CodingMe\\techshort-engine\\out\\studio30-frame45.png",
-    "bytes": 105865,
+    "file": "./out/studio30-frame45.png",
+    "bytes": 107537,
     "width": 1080,
     "height": 1920,
     "fps": null,
@@ -19,8 +19,8 @@
     "kind": "still"
   },
   "video": {
-    "file": "D:\\Project\\CodingMe\\techshort-engine\\out\\studio30-acceptance.mp4",
-    "bytes": 623728,
+    "file": "./out/studio30-acceptance.mp4",
+    "bytes": 612670,
     "width": 1080,
     "height": 1920,
     "fps": 30,
@@ -39,67 +39,67 @@
   "preflight": {
     "ok": true,
     "status": "READY",
-    "node": "v24.24.0",
-    "browserExecutable": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "node": "v26.15.0",
+    "browserExecutable": "playwright-chromium-1260",
     "checks": [
       {
         "id": "ffmpeg",
         "ok": true,
         "state": "ok",
-        "detail": "ffmpeg version 7.0-essentials_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg developers",
+        "detail": "ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers",
         "source": "PATH"
       },
       {
         "id": "ffprobe",
         "ok": true,
         "state": "ok",
-        "detail": "ffprobe version 7.0-essentials_build-www.gyan.dev Copyright (c) 2007-2024 the FFmpeg developers",
+        "detail": "ffprobe version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2007-2024 the FFmpeg developers",
         "source": "PATH"
       },
       {
         "id": "network",
         "ok": true,
         "state": "ok",
-        "detail": "检测到 2 个网络接口",
+        "detail": "检测到 3 个网络接口",
         "source": "node:os.networkInterfaces"
       },
       {
         "id": "output",
         "ok": true,
         "state": "ok",
-        "detail": "可写: D:\\Project\\CodingMe\\techshort-engine\\studio\\exports",
+        "detail": "可写: ./studio/exports",
         "source": "studio/exports"
       },
       {
         "id": "resources",
         "ok": true,
         "state": "ok",
-        "detail": "资源目录存在: D:\\Project\\CodingMe\\techshort-engine\\public\\assets；内存 1.8 / 15.2 GB 可用",
+        "detail": "资源目录存在: ./public/assets；内存 5.3 / 15.0 GB 可用",
         "source": "public/assets + node:os"
       },
       {
         "id": "disk",
         "ok": true,
         "state": "ok",
-        "detail": "输出磁盘可用 326643 MB",
-        "source": "D:\\Project\\CodingMe\\techshort-engine\\studio\\exports"
+        "detail": "输出磁盘可用 60365 MB",
+        "source": "./studio/exports"
       },
       {
         "id": "assets",
         "ok": true,
         "state": "ok",
-        "detail": "资源目录存在: D:\\Project\\CodingMe\\techshort-engine\\public\\assets",
+        "detail": "资源目录存在: ./public/assets",
         "source": "public/assets"
       },
       {
         "id": "browser",
         "ok": true,
         "state": "ok",
-        "detail": "实际启动 159.0.4402.78（C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe）",
-        "source": "local browser candidate"
+        "detail": "实际启动 161.0.8219.4（playwright-chromium-1260）",
+        "source": "STUDIO_BROWSER_EXECUTABLE"
       }
     ],
-    "checkedAt": "2026-12-26T02:16:03.680Z"
+    "checkedAt": "2027-01-01T17:55:29.309Z"
   },
   "checksNames": [
     "project is 450 frames (15s @ 30fps) (450)",
@@ -157,7 +157,7 @@
     "preflight verifies ffmpeg",
     "preflight verifies ffprobe",
     "preflight actually launches the browser",
-    "render center shows preflight READY (环境预检\nREADY\n重新检测\nffmpeg · ok · ffmpeg version 7.0-essentials_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg develo)",
+    "render center shows preflight READY (环境预检\nREADY\n重新检测\nffmpeg · ok · ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/ Copyright (c) 2000-2024 the )",
     "acceptance project saved",
     "reopen kept narration text",
     "reopen kept music volume",

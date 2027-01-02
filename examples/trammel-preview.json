@@ -41,6 +41,7 @@
     "maxLines": 1,
     "style": "plain"
   },
+  "bindings": [],
   "scenes": [
     {
       "id": "trammel-preview",

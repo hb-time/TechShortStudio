@@ -7,8 +7,11 @@ import { formatDiagnostics, type Diagnostic } from "../../src/schema/diagnostics
 import { VideoSpecSchema } from "../../src/schema/spec";
 import { APP_NAME, APP_VERSION } from "../../src/version";
 import { importedSvgElementData } from "../../src/svg/import";
+import { derivePreviewSpec, type PreviewOptions } from "../../src/compiler/preview";
+import { analyzeVideoFile } from "./avReport";
 import { RenderQueue, type RenderRequest } from "./renderQueue";
 import { runRenderPreflight } from "./renderPreflight";
+import { checkProjectDisk, deleteRecord, ensureProjectIdentity, getProjectIdentity, getRecord, listRecords, putRecord, updateProjectIdentity } from "./programatter";
 import { assertJsonSize, resolveInside, StudioError } from "./security";
 import {
   audioWaveformAsync,
@@ -22,6 +25,7 @@ import {
   missingAssetsFor,
   openProject,
   readRecovery,
+  resolveOutputAbsolute,
   restoreSnapshot,
   saveProject,
   saveUploadedAssetAsync,
@@ -283,6 +287,70 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
         clearRecovery(root, id);
         return sendJson(res, 200, { ok: true });
       }
+      if (path === "/api/pm-bridge/config" && method === "GET") {
+        const urlValue = process.env.PM_NODE_BRIDGE_URL ?? "";
+        return sendJson(res, 200, {
+          enabled: Boolean(urlValue),
+          url: urlValue,
+          token: process.env.PM_NODE_BRIDGE_TOKEN ?? "",
+          siteId: process.env.PM_NODE_BRIDGE_SITE_ID ?? "techshort-studio",
+          pollWaitMs: Number(process.env.PM_NODE_BRIDGE_POLL_MS ?? 15000),
+        });
+      }
+      if (path === "/api/pg/projects/ensure" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.path !== "string") throw new StudioError(400, "VALIDATION", "需要 path");
+        return sendJson(res, 200, { identity: ensureProjectIdentity(root, body.path) });
+      }
+      if (path === "/api/pg/projects/update" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.uid !== "string") throw new StudioError(400, "VALIDATION", "需要 uid");
+        return sendJson(res, 200, {
+          identity: updateProjectIdentity(root, body.uid, {
+            path: typeof body.path === "string" ? body.path : undefined,
+            revision: typeof body.revision === "number" ? body.revision : undefined,
+            savedRevision: typeof body.savedRevision === "number" ? body.savedRevision : undefined,
+            diskHash: typeof body.diskHash === "string" ? body.diskHash : undefined,
+            recomputeHash: body.recomputeHash === true,
+          }),
+        });
+      }
+      if (path === "/api/pg/projects/check" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.uid !== "string") throw new StudioError(400, "VALIDATION", "需要 uid");
+        return sendJson(res, 200, checkProjectDisk(root, body.uid));
+      }
+      if (path === "/api/pg/projects/lookup" && method === "POST") {
+        const body = await readJson(req);
+        return sendJson(res, 200, {
+          identity: getProjectIdentity(root, {
+            uid: typeof body.uid === "string" ? body.uid : undefined,
+            path: typeof body.path === "string" ? body.path : undefined,
+          }),
+        });
+      }
+      if (path === "/api/pg/records/get" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.collection !== "string" || typeof body.id !== "string") throw new StudioError(400, "VALIDATION", "需要 collection 与 id");
+        return sendJson(res, 200, { record: getRecord(root, body.collection, body.id) });
+      }
+      if (path === "/api/pg/records/put" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.collection !== "string" || typeof body.id !== "string") throw new StudioError(400, "VALIDATION", "需要 collection 与 id");
+        putRecord(root, body.collection, body.id, body.value, typeof body.ttlMs === "number" ? body.ttlMs : undefined);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (path === "/api/pg/records/delete" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.collection !== "string" || typeof body.id !== "string") throw new StudioError(400, "VALIDATION", "需要 collection 与 id");
+        deleteRecord(root, body.collection, body.id);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (path === "/api/pg/records/list" && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.collection !== "string") throw new StudioError(400, "VALIDATION", "需要 collection");
+        return sendJson(res, 200, { records: listRecords(root, body.collection) });
+      }
       if (path === "/api/validate" && method === "POST") {
         const body = await readJson(req);
         const parsed = VideoSpecSchema.safeParse(body.spec);
@@ -389,6 +457,55 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
         const gc = queue.reclaimAssets();
         return sendJson(res, 200, { removedJobs: 0, gc, assets: queue.assetStoreStatus(), jobs: queue.list() });
       }
+      if (path === "/api/render/preview" && method === "POST") {
+        const body = await readJson(req);
+        const rawOptions = (body.options ?? {}) as Record<string, unknown>;
+        const options: PreviewOptions = {};
+        if (rawOptions.durationFrames !== undefined) {
+          if (typeof rawOptions.durationFrames !== "number") throw new StudioError(400, "VALIDATION", "durationFrames 必须是数字");
+          options.durationFrames = rawOptions.durationFrames;
+        }
+        if (rawOptions.width !== undefined || rawOptions.height !== undefined) {
+          if (typeof rawOptions.width !== "number" || typeof rawOptions.height !== "number") {
+            throw new StudioError(400, "VALIDATION", "width/height 必须是数字");
+          }
+          options.width = rawOptions.width;
+          options.height = rawOptions.height;
+        }
+        if (rawOptions.mute !== undefined) options.mute = rawOptions.mute === true;
+        if (rawOptions.hideCaptions !== undefined) options.hideCaptions = rawOptions.hideCaptions === true;
+        const parsedSpec = VideoSpecSchema.safeParse(body.spec);
+        if (!parsedSpec.success) throw new StudioError(422, "SCHEMA_INVALID", "spec 未通过 schema 校验");
+        const derived = derivePreviewSpec(parsedSpec.data, options);
+        if (!derived.ok) throw new StudioError(422, derived.code, derived.error);
+        const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+        const projectPath = `studio/exports/previews/${derived.spec.id}-${stamp}.json`;
+        saveProject(root, { path: projectPath, spec: derived.spec });
+        const outputPath =
+          typeof body.outputPath === "string" && body.outputPath.trim().length > 0
+            ? body.outputPath.trim()
+            : `out/previews/${derived.spec.id}-${stamp}.mp4`;
+        const job = queue.submit(derived.spec, {
+          mode: "video",
+          outputPath,
+          from: 0,
+          to: derived.durationFrames,
+          crf: typeof body.crf === "number" ? body.crf : 20,
+          concurrency: typeof body.concurrency === "number" ? body.concurrency : 2,
+          scale: 1,
+          loudnorm: options.mute ? false : body.loudnorm !== false,
+        });
+        return sendJson(res, 200, {
+          preview: {
+            spec: derived.spec,
+            notes: derived.notes,
+            durationFrames: derived.durationFrames,
+            projectPath,
+            outputPath,
+          },
+          job,
+        });
+      }
       if (path === "/api/render/jobs" && method === "GET") {
         return sendJson(res, 200, { jobs: queue.list(), assets: queue.assetStoreStatus() });
       }
@@ -401,7 +518,7 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
         const job = queue.submit(body.spec, request);
         return sendJson(res, 200, { job });
       }
-      const jobMatch = /^\/api\/render\/jobs\/([A-Za-z0-9_]+)(\/cancel|\/retry)?$/.exec(path);
+      const jobMatch = /^\/api\/render\/jobs\/([A-Za-z0-9_]+)(\/cancel|\/retry|\/verify)?$/.exec(path);
       if (jobMatch) {
         const id = jobMatch[1] as string;
         if (!jobMatch[2] && method === "GET") {
@@ -414,6 +531,21 @@ export function createStudioServer(options: StudioServerOptions): StudioServerHa
         }
         if (jobMatch[2] === "/retry" && method === "POST") {
           return sendJson(res, 200, { job: queue.retry(id) });
+        }
+        if (jobMatch[2] === "/verify" && method === "POST") {
+          const job = queue.get(id);
+          if (!job) throw new StudioError(404, "JOB_NOT_FOUND", `任务不存在: ${id}`);
+          if (job.status !== "done" || job.request.mode !== "video") {
+            throw new StudioError(409, "JOB_NOT_DONE", "只有已完成的视频任务可以生成验证报告");
+          }
+          const storedSpec = queue.getStoredSpec(id);
+          if (storedSpec === undefined) throw new StudioError(410, "JOB_SPEC_GONE", "该任务的历史输入已不存在");
+          const abs = resolveOutputAbsolute(root, job.request.outputPath);
+          const report = await analyzeVideoFile(abs, storedSpec, {
+            assetRoot: root,
+            ...(job.request.mode === "video" && job.request.to !== undefined ? { range: { from: job.request.from ?? 0, to: job.request.to } } : {}),
+          });
+          return sendJson(res, 200, { report });
         }
       }
       if (path === "/api/thumbnails" && method === "POST") {

@@ -45,7 +45,11 @@ const SCREENSHOTS = {
 
 function browserCandidates(): string[] {
   const fromEnv = process.env.STUDIO_E2E_BROWSER;
+  const pinned = [process.env.STUDIO_CHROMIUM_PATH, process.env.STUDIO_BROWSER_EXECUTABLE].filter(
+    (value): value is string => Boolean(value),
+  );
   return [
+    ...pinned,
     ...(fromEnv ? [fromEnv] : []),
     "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
     "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { IdSchema, SchemaVersionSchema, TemplateSchema, ThemeIdSchema } from "./common";
 import { AssetSchema, MusicSchema, NarrationSchema, SceneSchema, SourceSchema } from "./scene";
+import { BindingSchema } from "./bindings";
 
 export const OutputSchema = z.object({
   width: z.number().int().min(320).max(3840),
@@ -40,6 +41,8 @@ export const VideoSpecSchema = z.object({
   narration: z.array(NarrationSchema).default([]),
   music: MusicSchema.optional(),
   captions: CaptionsSchema,
+  /** Optional numeric parameter bindings (Studio / compiler). */
+  bindings: z.array(BindingSchema).optional(),
   scenes: z.array(SceneSchema).min(1),
 });
 export type VideoSpec = z.infer<typeof VideoSpecSchema>;

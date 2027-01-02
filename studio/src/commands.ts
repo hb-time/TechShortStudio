@@ -9,6 +9,12 @@ import { formatDiagnostics } from "../../src/schema/diagnostics";
 import { safeAreaRect } from "../../src/theme/layout";
 import { getTheme } from "../../src/theme/themes";
 import { trackValue } from "../../src/svg/evaluate";
+import { expressionReferences, resolveBindings } from "../../src/compiler/bindings";
+import type { ParameterBinding } from "../../src/schema/bindings";
+import { applyMusicPolicy, type MusicPolicy } from "../../src/compiler/musicPolicy";
+import { sampleFollowGuide } from "../../src/compiler/followGuide";
+import { MOTION_PRESET_PROFILES, buildMotionPresetTracks, type MotionPresetKind, type MotionPresetOptions } from "../../src/motion/presetParams";
+import { buildStaggerTracks, type StaggerEasing, type StaggerOrder, type StaggerProperty } from "../../src/motion/stagger";
 
 /**
  * Pure command/patch layer for the Studio editor.
@@ -95,7 +101,26 @@ export type EditorCommand =
       /** element = that SVG element only; scene = every SVG element, link,
        *  action (camera zoom stages, audio, caption) in the scene. */
       scope?: "element" | "scene";
+      /** keep = preserve scene duration (grow only if needed); sync = shift scene
+       *  duration by the retime delta; trim = cut scene to the last effective frame. */
+      durationMode?: "keep" | "sync" | "trim";
+      /** Explicit background-music handling when retiming a scene. */
+      musicPolicy?: MusicPolicy;
     }
+  | { type: "setBinding"; binding: ParameterBinding }
+  | { type: "removeBinding"; bindingId: string }
+  | {
+      type: "rebakeFollowGuide";
+      sceneId: string;
+      elementId: string;
+      actionId: string;
+      sourceNodeId: string;
+      guideNodeId?: string;
+      offsetX?: number;
+      offsetY?: number;
+      noClamp?: boolean;
+    }
+  | { type: "batch"; commands: EditorCommand[]; label?: string }
   | { type: "duplicateSvgKeyframes"; sceneId: string; elementId: string; items: { trackId: string; frame: number }[]; offsetFrames?: number }
   | { type: "groupSvgNodes"; sceneId: string; elementId: string; nodeIds: string[] }
   | { type: "ungroupSvgNode"; sceneId: string; elementId: string; nodeId: string }
@@ -107,6 +132,31 @@ export type EditorCommand =
       viewBox: { x: number; y: number; w: number; h: number };
       nodes: SvgNode[];
       defs: SvgDefs;
+    }
+  | {
+      type: "applyMotionPreset";
+      sceneId: string;
+      elementId: string;
+      kind: MotionPresetKind;
+      nodeId: string;
+      options?: Partial<Omit<MotionPresetOptions, "sceneDurationFrames">>;
+    }
+  | {
+      type: "applyStagger";
+      sceneId: string;
+      elementId: string;
+      nodeIds: string[];
+      options: {
+        property: StaggerProperty;
+        order: StaggerOrder;
+        durationFrames: number;
+        staggerFrames: number;
+        easing?: StaggerEasing;
+        startFrame?: number;
+        from?: number;
+        to?: number;
+        idPrefix?: string;
+      };
     };
 
 export type CommandResult =
@@ -405,6 +455,45 @@ function allElementIds(spec: VideoSpec): Set<string> {
   return new Set(spec.scenes.flatMap((scene) => scene.elements.map((element) => element.id)));
 }
 
+function bindingForKeyframe(
+  spec: VideoSpec,
+  sceneId: string,
+  elementId: string,
+  trackId: string,
+  frame: number,
+): ParameterBinding | undefined {
+  return (spec.bindings ?? []).find(
+    (binding) =>
+      binding.enabled !== false &&
+      binding.target.kind === "svgKeyframe" &&
+      binding.target.sceneId === sceneId &&
+      binding.target.elementId === elementId &&
+      binding.target.trackId === trackId &&
+      binding.target.frame === frame,
+  );
+}
+
+function updateBindingFrames(
+  spec: VideoSpec,
+  sceneId: string,
+  elementId: string,
+  trackId: string,
+  oldFrame: number,
+  newFrame: number,
+): void {
+  for (const binding of spec.bindings ?? []) {
+    if (
+      binding.target.kind === "svgKeyframe" &&
+      binding.target.sceneId === sceneId &&
+      binding.target.elementId === elementId &&
+      binding.target.trackId === trackId &&
+      binding.target.frame === oldFrame
+    ) {
+      binding.target.frame = newFrame;
+    }
+  }
+}
+
 function uniqueId(base: string, used: Set<string>): string {
   let candidate = base;
   let index = 1;
@@ -484,11 +573,15 @@ function validateResult(spec: VideoSpec, beforeCompiled: boolean, command: strin
   if (!parsed.success) {
     return fail("SCHEMA_INVALID", `${command}: ${parsed.error.issues.map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`).join("; ")}`);
   }
-  const compiled = compileSpec(parsed.data);
+  const resolved = resolveBindings(parsed.data);
+  if (!resolved.ok) {
+    return fail("BINDING_INVALID", `${command}: ${formatDiagnostics(resolved.diagnostics)}`);
+  }
+  const compiled = compileSpec(resolved.spec);
   if (!compiled.ok && beforeCompiled) {
     return fail("COMPILE_INVALID", `${command}: ${formatDiagnostics(compiled.diagnostics)}`);
   }
-  return { ok: true, spec: parsed.data };
+  return { ok: true, spec: resolved.spec };
 }
 
 export interface CommandSelection {
@@ -516,6 +609,94 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
   const beforeCompiled = compileSpec(spec).ok;
 
   switch (command.type) {
+    case "batch": {
+      if (command.commands.length === 0) return fail("EMPTY_BATCH", "批量事务没有命令");
+      let current = draft;
+      for (let index = 0; index < command.commands.length; index += 1) {
+        const sub = command.commands[index] as EditorCommand;
+        if (sub.type === "batch") return fail("NESTED_BATCH", "批量事务不能嵌套");
+        const result = applyEditorCommand(current, sub, context);
+        if (!result.ok) {
+          return fail(result.code, `batch[${index}] ${sub.type}: ${result.error}`);
+        }
+        current = result.spec;
+      }
+      return validateResult(current, beforeCompiled, `batch(${command.commands.length})`);
+    }
+    case "setBinding": {
+      const binding = clone(command.binding);
+      const list = draft.bindings ?? [];
+      const index = list.findIndex((item) => item.id === binding.id);
+      if (index >= 0) list[index] = binding;
+      else list.push(binding);
+      draft.bindings = list;
+      return validateResult(draft, beforeCompiled, `setBinding ${binding.id}`);
+    }
+    case "removeBinding": {
+      const list = draft.bindings ?? [];
+      if (!list.some((item) => item.id === command.bindingId)) return fail("BINDING_NOT_FOUND", `绑定 ${command.bindingId} 不存在`);
+      let kept = list.filter((item) => item.id !== command.bindingId);
+      let changed = true;
+      while (changed) {
+        changed = false;
+        const ids = new Set(kept.map((item) => item.id));
+        const next = kept.filter((item) => {
+          if (!item.expression?.trim()) return true;
+          try {
+            return expressionReferences(item.expression).every((ref) => ids.has(ref));
+          } catch {
+            return false;
+          }
+        });
+        if (next.length !== kept.length) {
+          kept = next;
+          changed = true;
+        }
+      }
+      if (kept.length > 0) draft.bindings = kept;
+      else delete draft.bindings;
+      return validateResult(draft, beforeCompiled, `removeBinding ${command.bindingId}`);
+    }
+    case "rebakeFollowGuide": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const element = findSvgElement(scene, command.elementId);
+      if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      const action = scene.actions.find((item) => item.id === command.actionId);
+      if (!action || action.kind !== "camera") return fail("ACTION_NOT_FOUND", `相机动作 ${command.actionId} 不存在`);
+      if (!action.payload.follow) return fail("NOT_FOLLOW", "只有 follow 相机动作可以重烘焙引导关键帧");
+      const guideNodeId = command.guideNodeId ?? action.payload.follow.nodeId;
+      const result = sampleFollowGuide({
+        action,
+        element,
+        sourceNodeId: command.sourceNodeId,
+        guideNodeId,
+        sceneDurationFrames: scene.durationFrames,
+        width: draft.output.width,
+        height: draft.output.height,
+        offsetX: command.offsetX,
+        offsetY: command.offsetY,
+        noClamp: command.noClamp,
+      });
+      if (!result.ok) return fail(result.code, result.error);
+      for (const [property, keys] of [["x", result.xKeys], ["y", result.yKeys]] as const) {
+        const existing = element.tracks.find((track) => track.targetId === guideNodeId && track.property === property && track.stopIndex === undefined);
+        if (existing) {
+          existing.keyframes = keys;
+        } else {
+          const used = new Set(element.tracks.map((track) => track.id));
+          let id = `${guideNodeId}-${property}`.replace(/[^A-Za-z0-9._-]/g, "-");
+          let suffix = 1;
+          while (used.has(id)) {
+            id = `${id}-${suffix}`;
+            suffix += 1;
+          }
+          element.tracks.push({ id, targetId: guideNodeId, property, keyframes: keys });
+        }
+      }
+      const validated = validateResult(draft, beforeCompiled, "rebakeFollowGuide");
+      return validated.ok ? { ...validated, message: `已重烘焙 ${guideNodeId} 的相机引导（${result.frames} 帧采样，来自 ${command.sourceNodeId}）` } : validated;
+    }
     case "updateElement": {
       const scene = findScene(draft, command.sceneId);
       if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
@@ -602,8 +783,15 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
     case "updateSvgKeyframe": {
       const target = svgKeyframeTarget(command.sceneId, command.elementId, draft, command.trackId);
       if (!target) return fail("TRACK_NOT_FOUND", `属性轨道 ${command.trackId} 不存在`);
+      const binding = bindingForKeyframe(draft, command.sceneId, command.elementId, command.trackId, command.frame);
+      if (binding && binding.expression?.trim() && command.patch.value !== undefined) {
+        return fail("BOUND_TARGET", `关键帧由绑定 ${binding.id} 驱动；请编辑源参数或先解除绑定`);
+      }
       const error = applySvgKeyframeUpdate(target.element, target.track, command.frame, command.patch, target.scene.durationFrames - 1, target.scene.actions);
       if (error) return fail("KEYFRAME_NOT_FOUND", error);
+      if (typeof command.patch.frame === "number" && command.patch.frame !== command.frame) {
+        updateBindingFrames(draft, command.sceneId, command.elementId, command.trackId, command.frame, command.patch.frame);
+      }
       return validateResult(draft, beforeCompiled, "updateSvgKeyframe");
     }
     case "updateSvgKeyframes": {
@@ -611,8 +799,19 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
       const element = findSvgElement(scene, command.elementId);
       if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      for (const update of command.updates) {
+        const binding = bindingForKeyframe(draft, command.sceneId, command.elementId, update.trackId, update.frame);
+        if (binding && binding.expression?.trim() && update.patch.value !== undefined) {
+          return fail("BOUND_TARGET", `关键帧由绑定 ${binding.id} 驱动；请编辑源参数或先解除绑定`);
+        }
+      }
       const error = applySvgKeyframeBatch(element, command.updates, scene.durationFrames - 1, scene.actions);
       if (error) return fail("KEYFRAME_NOT_FOUND", error);
+      for (const update of command.updates) {
+        if (typeof update.patch.frame === "number" && update.patch.frame !== update.frame) {
+          updateBindingFrames(draft, command.sceneId, command.elementId, update.trackId, update.frame, update.patch.frame);
+        }
+      }
       return validateResult(draft, beforeCompiled, "updateSvgKeyframes");
     }
     case "setSvgLinkEnabled": {
@@ -634,7 +833,38 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
         const track = element.tracks.find((entry) => entry.id === item.trackId);
         if (!track) continue;
         track.keyframes = track.keyframes.filter((keyframe) => keyframe.frame !== item.frame);
+        draft.bindings = (draft.bindings ?? []).filter(
+          (binding) =>
+            !(
+              binding.target.kind === "svgKeyframe" &&
+              binding.target.sceneId === command.sceneId &&
+              binding.target.elementId === command.elementId &&
+              binding.target.trackId === item.trackId &&
+              binding.target.frame === item.frame
+            ),
+        );
       }
+      // Remove bindings whose expressions depended on bindings removed above.
+      let pruned = draft.bindings ?? [];
+      let changedBindings = true;
+      while (changedBindings) {
+        changedBindings = false;
+        const ids = new Set(pruned.map((binding) => binding.id));
+        const next = pruned.filter((binding) => {
+          if (!binding.expression?.trim()) return true;
+          try {
+            return expressionReferences(binding.expression).every((ref) => ids.has(ref));
+          } catch {
+            return false;
+          }
+        });
+        if (next.length !== pruned.length) {
+          pruned = next;
+          changedBindings = true;
+        }
+      }
+      if (pruned.length > 0) draft.bindings = pruned;
+      else delete draft.bindings;
       element.tracks = element.tracks.filter((track) => track.keyframes.length > 0);
       return validateResult(draft, beforeCompiled, "deleteSvgKeyframes");
     }
@@ -655,13 +885,19 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       if (updates.length > 0) {
         const error = applySvgKeyframeBatch(element, updates, scene.durationFrames - 1, scene.actions);
         if (error) return fail("KEYFRAME_NOT_FOUND", error);
+        for (const update of updates) {
+          if (typeof update.patch.frame === "number" && update.patch.frame !== update.frame) {
+            updateBindingFrames(draft, command.sceneId, command.elementId, update.trackId, update.frame, update.patch.frame);
+          }
+        }
       }
       for (const track of element.tracks) sortKeyframes(track);
       return validateResult(draft, beforeCompiled, "moveSvgKeyframes");
     }
     case "retimeSegment": {
-      const scene = findScene(draft, command.sceneId);
-      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const sceneIndex = draft.scenes.findIndex((item) => item.id === command.sceneId);
+      if (sceneIndex < 0) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const scene = draft.scenes[sceneIndex] as SceneSpec;
       const element = findSvgElement(scene, command.elementId);
       if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
       const startFrame = Math.round(command.startFrame);
@@ -675,18 +911,16 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       }
       const delta = newEndFrame - endFrame;
       const ratio = (newEndFrame - startFrame) / (endFrame - startFrame);
-      // Segment time-warp: any frame inside (start, end] is rescaled onto
-      // (start, newEnd]; everything after end moves by delta. Applied to keys,
-      // linked events, scene actions and camera zoom stages as one edit.
       const warp = (frame: number): number => {
         if (frame <= startFrame) return frame;
         if (frame <= endFrame) return startFrame + Math.round((frame - startFrame) * ratio);
         return frame + delta;
       };
-      // Scope is explicit: "element" only retimes the selected SVG element;
-      // "scene" ripples every SVG element, link, camera zoom stage, audio and
-      // caption action. Never a silent half-move.
       const scope = command.scope ?? "scene";
+      const durationMode = command.durationMode ?? "keep";
+      if (scope === "element" && durationMode !== "keep") {
+        return fail("DURATION_SCOPE", "仅场景范围（scope=scene）支持 sync / trim 场景时长策略");
+      }
       const targets = scope === "scene" ? scene.elements.filter((item): item is SvgElement => item.type === "svg") : [element];
       const warpElement = (target: SvgElement): number => {
         let keys = 0;
@@ -704,10 +938,7 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
           const byFrame = new Map<number, (typeof kept)[number]>();
           for (const keyframe of kept) {
             const existing = byFrame.get(keyframe.frame);
-            if (existing) {
-              // Keep the later value so the warped curve stays monotone.
-              Object.assign(existing, keyframe);
-            }
+            if (existing) Object.assign(existing, keyframe);
             byFrame.set(keyframe.frame, keyframe);
           }
           track.keyframes = [...byFrame.values()].sort((a, b) => a.frame - b.frame);
@@ -725,7 +956,8 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       if (scope === "scene") {
         for (const action of scene.actions) {
           const oldStart = action.atFrame;
-          const oldEnd = action.atFrame + Math.max(0, action.durationFrames);
+          const oldDuration = action.durationFrames;
+          const oldEnd = oldStart + Math.max(0, oldDuration);
           const newStart = warp(oldStart);
           const newEnd = warp(oldEnd);
           const changed = newStart !== oldStart || newEnd !== oldEnd;
@@ -737,14 +969,37 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
             if (follow) {
               follow.zoomStages = (follow.zoomStages ?? []).map((stage) => {
                 const absolute = oldStart + stage.atFrame;
-                return { ...stage, atFrame: warp(absolute) - newStart };
+                return { ...stage, atFrame: Math.max(0, warp(absolute) - newStart) };
               });
             }
+            if (action.payload.pathStepFrames && action.payload.pathStepFrames.length > 0) {
+              let cursor = oldStart;
+              const warpedSteps = action.payload.pathStepFrames.map((step) => {
+                const stepStart = cursor;
+                const stepEnd = cursor + step;
+                cursor = stepEnd;
+                return Math.max(1, warp(stepEnd) - warp(stepStart));
+              });
+              const sum = warpedSteps.reduce((total, value) => total + value, 0);
+              const difference = action.durationFrames - sum;
+              if (difference !== 0 && warpedSteps.length > 0) {
+                const lastIndex = warpedSteps.length - 1;
+                const adjusted = (warpedSteps[lastIndex] as number) + difference;
+                if (adjusted >= 1) warpedSteps[lastIndex] = adjusted;
+                else delete action.payload.pathStepFrames;
+              }
+              if (action.payload.pathStepFrames) action.payload.pathStepFrames = warpedSteps;
+            }
+          }
+          if (action.kind === "audio") {
+            if (action.payload.sourceOutFrame !== undefined) {
+              action.payload.sourceOutFrame = (action.payload.sourceInFrame ?? 0) + Math.max(1, action.durationFrames);
+            }
+            if (action.payload.fadeInFrames !== undefined) action.payload.fadeInFrames = Math.min(action.payload.fadeInFrames, action.durationFrames);
+            if (action.payload.fadeOutFrames !== undefined) action.payload.fadeOutFrames = Math.min(action.payload.fadeOutFrames, action.durationFrames);
           }
         }
       }
-      // A later completion pushes the tail past the old scene end: grow the
-      // scene instead of clamping the finale.
       let maxFrame = 0;
       for (const target of targets) {
         for (const track of target.tracks) for (const keyframe of track.keyframes) maxFrame = Math.max(maxFrame, keyframe.frame);
@@ -753,12 +1008,73 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       if (scope === "scene") {
         for (const action of scene.actions) maxFrame = Math.max(maxFrame, action.atFrame + Math.max(0, action.durationFrames - 1));
       }
-      if (maxFrame > scene.durationFrames - 1) scene.durationFrames = maxFrame + 1;
-      return validateResult(
+      const oldDuration = scene.durationFrames;
+      const oldTotalFrames = draft.scenes.reduce(
+        (total, item, index) => total + item.durationFrames - (index === 0 ? 0 : item.transitionIn.durationFrames),
+        0,
+      );
+      const sceneStartFrame = draft.scenes.slice(0, sceneIndex).reduce(
+        (total, item, index) => total + item.durationFrames - (index === 0 ? 0 : item.transitionIn.durationFrames),
+        0,
+      );
+      if (durationMode === "keep") {
+        if (maxFrame > scene.durationFrames - 1) scene.durationFrames = maxFrame + 1;
+      } else if (durationMode === "sync") {
+        const nextDuration = oldDuration + delta;
+        if (nextDuration < 1) return fail("DURATION_TOO_SHORT", "同步调整后场景时长必须大于 0");
+        if (maxFrame > nextDuration - 1) {
+          return fail("DURATION_TOO_SHORT", `同步调整后场景 ${nextDuration} 帧容纳不下最后内容 f${maxFrame}；请使用 keep 或 trim 策略`);
+        }
+        scene.durationFrames = nextDuration;
+      } else {
+        if (maxFrame < 0) return fail("EMPTY_RESULT", "裁剪后没有有效内容");
+        scene.durationFrames = Math.max(1, maxFrame + 1);
+      }
+      // For multi-scene retimes, shift narration entries that start after the
+      // retimed segment so subsequent scenes keep their voice alignment.
+      if (scope === "scene" && delta !== 0) {
+        const fps = draft.output.fps;
+        const endMs = (endFrame / fps) * 1000;
+        const deltaMs = (delta / fps) * 1000;
+        for (const item of draft.narration) {
+          if (item.startMs >= endMs) {
+            item.startMs = Math.max(0, Math.round((item.startMs + deltaMs) * 1000) / 1000);
+            item.endMs = Math.max(item.startMs + 1, Math.round((item.endMs + deltaMs) * 1000) / 1000);
+          }
+        }
+      }
+      const newTotalFrames = draft.scenes.reduce(
+        (total, item, index) => total + item.durationFrames - (index === 0 ? 0 : item.transitionIn.durationFrames),
+        0,
+      );
+      if (scope === "scene" && command.musicPolicy) {
+        applyMusicPolicy(draft, command.musicPolicy, {
+          deltaFrames: delta,
+          sceneStartFrame,
+          oldTotalFrames,
+          newTotalFrames,
+        });
+      }
+      // Keep parameter bindings attached to warped keyframes.
+      for (const binding of draft.bindings ?? []) {
+        if (binding.target.kind !== "svgKeyframe") continue;
+        if (binding.target.sceneId !== command.sceneId) continue;
+        if (!targets.some((target) => target.id === binding.target.elementId)) continue;
+        const frame = binding.target.frame;
+        if (frame > endFrame) binding.target.frame = frame + delta;
+        else if (frame > startFrame && frame <= endFrame) binding.target.frame = Math.max(startFrame + 1, warp(frame));
+      }
+      const validated = validateResult(
         draft,
         beforeCompiled,
-        `retimeSegment f${startFrame}–f${endFrame} → f${startFrame}–f${newEndFrame} · scope=${scope} · ${movedKeys} keys / ${targets.length} SVG · ${movedActions} actions`,
+        `retimeSegment f${startFrame}–f${endFrame} → f${startFrame}–f${newEndFrame} · scope=${scope} · duration=${durationMode} · ${movedKeys} keys / ${targets.length} SVG · ${movedActions} actions`,
       );
+      return validated.ok
+        ? {
+            ...validated,
+            message: `retime ${scope}/${durationMode}: scene ${oldDuration} → ${scene.durationFrames}f, total ${oldTotalFrames} → ${newTotalFrames}f${command.musicPolicy ? `, music=${command.musicPolicy}` : ""}`,
+          }
+        : validated;
     }
     case "duplicateSvgKeyframes": {
       const scene = findScene(draft, command.sceneId);
@@ -1328,6 +1644,46 @@ export function applyEditorCommand(spec: VideoSpec, command: EditorCommand, cont
       Object.assign(scene, command.patch);
       const result = validateResult(draft, beforeCompiled, "updateScene");
       return result.ok ? { ...result, message: `更新场景 ${scene.id}` } : result;
+    }
+    case "applyMotionPreset": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const element = findSvgElement(scene, command.elementId);
+      if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      if (!findSvgNode(element.nodes, command.nodeId)) return fail("NODE_NOT_FOUND", `SVG 节点 ${command.nodeId} 不存在`);
+      const profile = MOTION_PRESET_PROFILES[command.kind];
+      if (!profile) return fail("PRESET_NOT_FOUND", `未知运动预设: ${String(command.kind)}`);
+      const blocked = profile.tracks.find((entry) => element.tracks.some((track) => track.targetId === command.nodeId && track.property === entry.property && track.stopIndex === undefined));
+      if (blocked) return fail("TRACK_EXISTS", `${command.nodeId} 已有 ${blocked.property} 轨道，不能应用会覆盖它的预设`);
+      const used = new Set(element.tracks.map((track) => track.id));
+      const built = buildMotionPresetTracks(command.kind, command.nodeId, { ...(command.options ?? {}), startFrame: command.options?.startFrame ?? 0, sceneDurationFrames: scene.durationFrames }, used);
+      if (!built.ok) return fail(built.code, built.error);
+      for (const track of built.tracks) {
+        element.tracks.push(track);
+        sortKeyframes(track);
+      }
+      return validateResult(draft, beforeCompiled, `applyMotionPreset ${command.kind}`);
+    }
+    case "applyStagger": {
+      const scene = findScene(draft, command.sceneId);
+      if (!scene) return fail("SCENE_NOT_FOUND", `场景 ${command.sceneId} 不存在`);
+      const element = findSvgElement(scene, command.elementId);
+      if (!element) return fail("ELEMENT_NOT_FOUND", `SVG 元素 ${command.elementId} 不存在`);
+      const built = buildStaggerTracks(element, command.nodeIds, {
+        ...command.options,
+        startFrame: command.options.startFrame ?? 0,
+        sceneDurationFrames: scene.durationFrames,
+        idPrefix: command.options.idPrefix ?? "stagger",
+      });
+      if (!built.ok) return fail(built.code, built.error);
+      for (const track of built.tracks) {
+        if (element.tracks.some((existing) => existing.id === track.id)) return fail("DUPLICATE_TRACK", `轨道 ${track.id} 已存在`);
+      }
+      for (const track of built.tracks) {
+        element.tracks.push(track);
+        sortKeyframes(track);
+      }
+      return validateResult(draft, beforeCompiled, `applyStagger(${built.tracks.length})`);
     }
     default: {
       const exhaustive: never = command;

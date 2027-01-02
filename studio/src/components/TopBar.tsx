@@ -1,4 +1,5 @@
 import { pick } from "../i18n";
+import { PmBridgeBadge } from "../pmNode/PmBridgeUi";
 import type { ViewName } from "../store";
 import { shallowEqual, useStudioSelector, useStudioStore } from "../useStudio";
 
@@ -103,6 +104,7 @@ export function TopBar({
       <button type="button" className="btn" onClick={onPalette} title={pick(lang, "命令面板 (Ctrl+K)", "Command palette (Ctrl+K)")}>
         ⌘ {pick(lang, "命令", "Commands")}
       </button>
+      <PmBridgeBadge />
       <button
         type="button"
         className={`btn diag-badge ${s.errorCount + s.missingCount > 0 ? "is-error" : s.warningCount > 0 ? "is-warn" : "is-ok"}`}

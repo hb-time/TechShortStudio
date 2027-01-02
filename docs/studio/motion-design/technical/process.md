@@ -39,7 +39,7 @@
 | 视觉统一 | 8 | All three scenes keep the same palette, card radius, caption box and stroke weights at 9:16; the network cards now match the other scenes' title-only layout. Deduction: the network scene still uses 240–280px cards, so its information density is slightly higher than the logo and composite scenes. |
 | 叙事清晰度 | 9 | Captions name the mechanism in order (draw outline, close into the logo, chip and router respond, groups animate, outro returns to one editable VideoSpec), and the dashed path plus signal dot follow the same route the captions describe. |
 | 节奏 | 8 | Three scenes of 300/300/326 frames with fade and slide transitions; the logo close-up settles before the network cut, and the outro holds the composite. Deduction: the three scenes are near-equal in length and the logo draw-to-morph pause is short. |
-| 运动流畅度 | 8 | The 16.7% zoom pop at the fade seam is gone (logo exits at 1:1, network starts at 1:1), group opacity renders correctly, and the 1.9× close-up now holds a steady 20-frame tracking segment with 0 px anchor error (audit). The designed release back to 1.0 peaks at 2.3%/frame and starts from zero velocity. Deduction: the morph still emits a resample warning. |
+| 运动流畅度 | 8 | The 16.7% zoom pop at the fade seam is gone (logo exits at 1:1, network starts at 1:1), group opacity renders correctly, and the corrected evaluated-bounds audit of the 1.9× close-up now measures max 2.38 px anchor error (mean 1.0 px), down from the earlier 74.5–88 px measurement artifact. The designed release back to 1.0 peaks at 2.3%/frame and starts from zero velocity. Deduction: residual 2.38 px tracking error and the morph resample warning. |
 
 ## 已知问题（不隐藏）
 

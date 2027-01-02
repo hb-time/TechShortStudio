@@ -17,48 +17,17 @@ import type { Diagnostic } from "../../src/schema/diagnostics";
 import type { SvgElement } from "../../src/schema/elements";
 import type { SvgKeyframe, SvgProperty, SvgNode, SvgTrack } from "../../src/schema/svg";
 import { SvgKeyframeSchema } from "../../src/schema/svg";
-import { basePose } from "../../src/svg/evaluate";
 import { SvgElementSchema } from "../../src/schema/elements";
-import { MOTION_EASE, exitPreset, overshootPreset, risePreset } from "../../src/motion/presets";
+import { buildStaggerTracks, type StaggerEasing, type StaggerOrder, type StaggerProperty } from "../../src/motion/stagger";
+import { MOTION_PRESET_PROFILES, buildMotionPresetTracks, type MotionPresetKind, type MotionPresetOptions } from "../../src/motion/presetParams";
+import { resolveBindings } from "../../src/compiler/bindings";
 import { pick, type Lang } from "./i18n";
 
-export type MotionPresetKind = "rise" | "overshoot" | "exit";
-
-/** Editable defaults for the Studio motion preset cards. */
-export const MOTION_PRESET_PROFILES: Record<
-  MotionPresetKind,
-  {
-    nameZh: string;
-    nameEn: string;
-    durationFrames: number;
-    tracks: { property: SvgProperty; from: number; to: number; builder: "rise" | "overshoot" | "exit" }[];
-  }
-> = {
-  rise: {
-    nameZh: "入场跃起",
-    nameEn: "Rise in",
-    durationFrames: 26,
-    tracks: [{ property: "opacity", from: 0, to: 1, builder: "rise" }],
-  },
-  overshoot: {
-    nameZh: "强调回弹",
-    nameEn: "Impact overshoot",
-    durationFrames: 22,
-    tracks: [
-      { property: "scaleX", from: 0.86, to: 1, builder: "overshoot" },
-      { property: "scaleY", from: 0.86, to: 1, builder: "overshoot" },
-    ],
-  },
-  exit: {
-    nameZh: "退场收束",
-    nameEn: "Exit",
-    durationFrames: 12,
-    tracks: [{ property: "opacity", from: 1, to: 0, builder: "exit" }],
-  },
-};
+export type { MotionPresetKind };
+export { MOTION_PRESET_PROFILES };
 
 export type ViewName = "workspace" | "storyboard" | "timeline" | "render";
-export type RightTab = "props" | "json" | "diagnostics";
+export type RightTab = "props" | "json" | "diagnostics" | "bindings";
 export type LeftTab = "projects" | "scenes" | "assets" | "presets";
 export type UiTheme = "dark" | "light";
 
@@ -107,6 +76,10 @@ export interface StudioState {
   references: Record<string, string[]>;
   projectPath: string | null;
   spec: VideoSpec | null;
+  /** Non-destructive preview overlay (stagger / preset live preview). */
+  previewSpec: VideoSpec | null;
+  previewTimeline: Timeline | null;
+  previewLabel: string | null;
   originalSchemaVersion: string | null;
   needsMigration: boolean;
   savedJson: string | null;
@@ -233,16 +206,6 @@ function findSvgNode(nodes: SvgNode[], id: string): SvgNode | null {
   return null;
 }
 
-function nodeBaseValue(node: SvgNode, property: "opacity" | "x" | "y" | "scaleX" | "scaleY" | "rotation"): number {
-  const pose = basePose(node);
-  if (property === "opacity") return pose.opacity;
-  if (property === "x") return pose.x;
-  if (property === "y") return pose.y;
-  if (property === "scaleX") return pose.scaleX;
-  if (property === "scaleY") return pose.scaleY;
-  return pose.rotation;
-}
-
 export class StudioStore {
   state: StudioState;
   private listeners = new Set<() => void>();
@@ -276,6 +239,9 @@ export class StudioStore {
       references: {},
       projectPath: null,
       spec: null,
+      previewSpec: null,
+      previewTimeline: null,
+      previewLabel: null,
       originalSchemaVersion: null,
       needsMigration: false,
       savedJson: null,
@@ -474,6 +440,9 @@ export class StudioStore {
     this.set({
       projectPath: opened.path,
       spec,
+      previewSpec: null,
+      previewTimeline: null,
+      previewLabel: null,
       originalSchemaVersion: opened.originalSchemaVersion ?? spec.schemaVersion,
       needsMigration: Boolean(opened.needsMigration),
       savedJson,
@@ -761,7 +730,8 @@ export class StudioStore {
       );
       return false;
     }
-    const spec = parsed.data;
+    const resolved = resolveBindings(parsed.data);
+    const spec = resolved.ok ? resolved.spec : parsed.data;
     const prev = this.state.spec ? JSON.stringify(this.state.spec) : "";
     if (pushHistory && prev) {
       this.undoStack.push(prev);
@@ -784,6 +754,9 @@ export class StudioStore {
     const musicSelected = Boolean(spec.music) && Boolean(selection.musicSelected);
     this.set({
       spec,
+      previewSpec: null,
+      previewTimeline: null,
+      previewLabel: null,
       dirty: savedJson === null ? true : JSON.stringify(spec) !== savedJson,
       timeline: nextTimeline,
       compileDiagnostics: analysis.compileDiagnostics,
@@ -815,6 +788,60 @@ export class StudioStore {
   /** Non-undoable variant for continuous drags (used only when committing final state). */
   commitSpec(next: VideoSpec, label?: string): boolean {
     return this.setSpecWithHistory(next, true, label);
+  }
+
+  /** Show a non-destructive candidate spec in the Player (no dirty/undo change). */
+  beginPreview(nextSpec: VideoSpec, label: string): boolean {
+    const parsed = VideoSpecSchema.safeParse(nextSpec);
+    if (!parsed.success) {
+      this.toast("error", pick(this.state.lang, `预览未通过 schema 校验：${parsed.error.issues[0]?.message ?? ""}`, `Preview failed schema validation: ${parsed.error.issues[0]?.message ?? ""}`));
+      return false;
+    }
+    const resolved = resolveBindings(parsed.data);
+    if (!resolved.ok) {
+      this.toast("warn", pick(this.state.lang, "预览未应用：绑定校验失败。", "Preview not applied: binding validation failed."));
+      return false;
+    }
+    const analysis = analyze(resolved.spec, { skipLint: true, fallbackLint: this.state.lint });
+    if (!analysis.timeline) {
+      const first = analysis.compileDiagnostics.find((item) => item.severity === "error");
+      this.toast("warn", pick(this.state.lang, `预览未应用：${first?.message ?? "编译失败"}`, `Preview not applied: ${first?.message ?? "compile failed"}`));
+      return false;
+    }
+    if (this.state.playing) this.pause();
+    this.set({ previewSpec: resolved.spec, previewTimeline: analysis.timeline, previewLabel: label });
+    return true;
+  }
+
+  /** Cancel a live preview and restore the committed spec view. */
+  cancelPreview(): void {
+    if (!this.state.previewSpec) return;
+    this.set({ previewSpec: null, previewTimeline: null, previewLabel: null });
+  }
+
+  /** Commit the current preview as one undoable edit. */
+  applyPreview(): boolean {
+    const spec = this.state.previewSpec;
+    if (!spec) return false;
+    const label = this.state.previewLabel ?? "preview";
+    this.set({ previewSpec: null, previewTimeline: null, previewLabel: null });
+    const ok = this.setSpecWithHistory(spec, true, label);
+    if (ok) this.toast("ok", pick(this.state.lang, "已应用预览（一次撤销可回退）。", "Preview applied (one undo reverts it)."));
+    return ok;
+  }
+
+  /** Execute several commands as one atomic transaction/undo entry. */
+  executeBatch(commands: EditorCommand[], label = "batch"): boolean {
+    if (commands.length === 0) return false;
+    return this.executeCommand({ type: "batch", commands, label }, { silent: false });
+  }
+
+  setBinding(binding: import("../../src/schema/bindings").ParameterBinding): boolean {
+    return this.executeCommand({ type: "setBinding", binding }, { silent: false });
+  }
+
+  removeBinding(bindingId: string): boolean {
+    return this.executeCommand({ type: "removeBinding", bindingId }, { silent: false });
   }
 
   /**
@@ -884,6 +911,9 @@ export class StudioStore {
     const analysis = analyze(spec);
     this.set({
       spec,
+      previewSpec: null,
+      previewTimeline: null,
+      previewLabel: null,
       dirty: this.state.savedJson === null ? true : JSON.stringify(spec) !== this.state.savedJson,
       timeline: analysis.timeline ?? this.state.timeline,
       compileDiagnostics: analysis.compileDiagnostics,
@@ -907,6 +937,9 @@ export class StudioStore {
     const analysis = analyze(spec);
     this.set({
       spec,
+      previewSpec: null,
+      previewTimeline: null,
+      previewLabel: null,
       dirty: this.state.savedJson === null ? true : JSON.stringify(spec) !== this.state.savedJson,
       timeline: analysis.timeline ?? this.state.timeline,
       compileDiagnostics: analysis.compileDiagnostics,
@@ -1284,65 +1317,64 @@ export class StudioStore {
     this.selectSvgKeys([{ trackId, frame: localFrame }]);
   }
 
+  private localPlayheadFrame(scene: SceneSpec, sceneId: string): number {
+    const timeline = this.state.timeline;
+    const range = timeline?.scenes.find((item) => item.id === sceneId)?.range;
+    return Math.max(0, Math.min(scene.durationFrames - 1, this.state.playhead - (range?.start ?? 0)));
+  }
+
+  private buildPresetTracksFor(
+    current: { sceneId: string; element: SvgElement },
+    scene: SceneSpec,
+    kind: MotionPresetKind,
+    nodeId: string,
+    options: Omit<MotionPresetOptions, "sceneDurationFrames">,
+  ): { ok: true; tracks: SvgTrack[] } | { ok: false; error: string } {
+    const profile = MOTION_PRESET_PROFILES[kind];
+    const blocked = profile.tracks.find((entry) =>
+      current.element.tracks.some((track) => track.targetId === nodeId && track.property === entry.property && track.stopIndex === undefined),
+    );
+    if (blocked) return { ok: false, error: `${nodeId} 已有 ${blocked.property} 轨道，请直接编辑该轨道的关键帧与曲线。` };
+    const used = new Set(current.element.tracks.map((track) => track.id));
+    const result = buildMotionPresetTracks(kind, nodeId, { ...options, sceneDurationFrames: scene.durationFrames }, used);
+    if (!result.ok) return { ok: false, error: result.error };
+    return { ok: true, tracks: result.tracks };
+  }
+
   /**
    * Applies a reusable motion preset to one SVG node at the playhead.
-   * The result is plain editable SvgTrack keyframes (values, easing, bezier),
-   * never a baked effect; one command/undo covers all tracks of the preset.
+   * Supports editable delay/duration/from/to/easing parameters and still emits
+   * plain editable SvgTrack keyframes; one command/undo covers all tracks.
    */
-  applyMotionPreset(kind: MotionPresetKind, nodeId: string): void {
+  applyMotionPreset(kind: MotionPresetKind, nodeId: string, overrides: Partial<Omit<MotionPresetOptions, "startFrame" | "sceneDurationFrames">> & { startFrame?: number } = {}): void {
     const spec = this.state.spec;
     const current = this.currentSvg();
-    const timeline = this.state.timeline;
     if (!spec || !current) return;
     const scene = spec.scenes.find((item) => item.id === current.sceneId);
     if (!scene) return;
-    const range = timeline?.scenes.find((item) => item.id === scene.id)?.range;
-    const localFrame = Math.max(0, Math.min(scene.durationFrames - 1, this.state.playhead - (range?.start ?? 0)));
+    const localFrame = this.localPlayheadFrame(scene, current.sceneId);
+    const profile = MOTION_PRESET_PROFILES[kind];
     const remaining = scene.durationFrames - 1 - localFrame;
-    if (remaining < 4) {
+    if (remaining < 2) {
       this.toast("warn", pick(this.state.lang, "播放头太靠后，无法容纳一个运动预设。", "The playhead is too late for a motion preset."));
       return;
     }
-    const profile = MOTION_PRESET_PROFILES[kind];
-    const slots = new Set(current.element.tracks.map((track) => `${track.targetId}|${track.property}|${track.stopIndex ?? ""}`));
-    const blocked = profile.tracks.find((entry) => slots.has(`${nodeId}|${entry.property}|`));
-    if (blocked) {
-      this.toast(
-        "warn",
-        pick(
-          this.state.lang,
-          `${nodeId} 已有 ${blocked.property} 轨道，请直接编辑该轨道的关键帧与曲线。`,
-          `${nodeId} already has a ${blocked.property} track; edit its keyframes/curve instead.`,
-        ),
-      );
+    const requestedDuration = overrides.durationFrames ?? profile.durationFrames;
+    const built = this.buildPresetTracksFor(current, scene, kind, nodeId, {
+      ...overrides,
+      startFrame: overrides.startFrame ?? localFrame,
+      durationFrames: Math.min(requestedDuration, remaining - (overrides.delayFrames ?? 0)),
+    });
+    if (!built.ok) {
+      this.toast("warn", pick(this.state.lang, `未应用：${built.error}`, `Not applied: ${built.error}`));
       return;
     }
-    const used = new Set(current.element.tracks.map((track) => track.id));
-    const durationFrames = Math.min(profile.durationFrames, remaining);
-    const tracks: SvgTrack[] = profile.tracks.map((entry) => {
-      const builder = entry.builder === "overshoot" ? overshootPreset : entry.builder === "exit" ? exitPreset : risePreset;
-      let id = `${nodeId}-preset-${kind}-${entry.property}`.replace(/[^A-Za-z0-9._-]/g, "-");
-      let suffix = 1;
-      while (used.has(id)) {
-        id = `${id}-${suffix}`;
-        suffix += 1;
-      }
-      used.add(id);
-      return builder({
-        id,
-        targetId: nodeId,
-        property: entry.property,
-        start: localFrame,
-        from: entry.from,
-        to: entry.to,
-        durationFrames,
-        ...(entry.builder === "overshoot" ? { overshoot: 0.12 } : {}),
-      });
-    });
+    const tracks = built.tracks;
     this.executeCommand({ type: "addSvgTracks", sceneId: current.sceneId, elementId: current.element.id, tracks }, { silent: true });
     const first = tracks[0];
     if (first) this.selectSvgKeys(first.keyframes.slice(0, 1).map((keyframe) => ({ trackId: first.id, frame: keyframe.frame })));
-    const frames = `f${localFrame}–f${localFrame + durationFrames}`;
+    const start = overrides.startFrame ?? localFrame;
+    const frames = `f${start}–f${start + (overrides.durationFrames ?? profile.durationFrames)}`;
     this.toast(
       "ok",
       pick(
@@ -1353,114 +1385,128 @@ export class StudioStore {
     );
   }
 
+  /** Live preview a motion preset without committing history. */
+  previewMotionPreset(kind: MotionPresetKind, nodeId: string, overrides: Partial<Omit<MotionPresetOptions, "startFrame" | "sceneDurationFrames">> & { startFrame?: number } = {}): boolean {
+    const spec = this.state.spec;
+    const current = this.currentSvg();
+    if (!spec || !current) return false;
+    const scene = spec.scenes.find((item) => item.id === current.sceneId);
+    if (!scene) return false;
+    const localFrame = this.localPlayheadFrame(scene, current.sceneId);
+    const profile = MOTION_PRESET_PROFILES[kind];
+    const built = this.buildPresetTracksFor(current, scene, kind, nodeId, {
+      ...overrides,
+      startFrame: overrides.startFrame ?? localFrame,
+      durationFrames: overrides.durationFrames ?? profile.durationFrames,
+    });
+    if (!built.ok) {
+      this.toast("warn", pick(this.state.lang, `预览失败：${built.error}`, `Preview failed: ${built.error}`));
+      return false;
+    }
+    const draft = structuredClone(spec) as VideoSpec;
+    const draftScene = draft.scenes.find((item) => item.id === current.sceneId);
+    const draftElement = draftScene?.elements.find((item) => item.id === current.element.id);
+    if (!draftElement || draftElement.type !== "svg") return false;
+    draftElement.tracks.push(...structuredClone(built.tracks));
+    return this.beginPreview(draft, `preset:${kind}`);
+  }
+
   /**
-   * Applies a stagger across the direct children of the selected group.
-   * Output is ordinary editable SvgTrack keyframes; nothing is baked. One
-   * command/undo covers every child track. Conflicts, too-small groups and
-   * out-of-range windows are rejected with an actionable toast.
+   * Applies a stagger to arbitrary selected SVG nodes (cross-group supported).
+   * A string argument keeps the legacy group behaviour (all direct children).
    */
   applyStagger(
-    groupId: string,
+    targetOrGroup: string | string[],
     options: {
-      property: "opacity" | "x" | "y" | "scaleX" | "scaleY" | "rotation";
-      order: "forward" | "reverse" | "center" | "outside";
+      property: StaggerProperty;
+      order: StaggerOrder;
       durationFrames: number;
       staggerFrames: number;
-      easing?: "glide" | "snap" | "press" | "linear";
+      easing?: StaggerEasing;
+      startFrame?: number;
+      from?: number;
+      to?: number;
     },
   ): void {
     const current = this.currentSvg();
     const spec = this.state.spec;
-    const timeline = this.state.timeline;
     if (!current || !spec) return;
     const scene = spec.scenes.find((item) => item.id === current.sceneId);
     if (!scene) return;
-    const node = findSvgNode(current.element.nodes, groupId);
-    if (!node || node.type !== "g" || node.children.length < 2) {
-      this.toast("warn", pick(this.state.lang, "请选中有至少两个子节点的组。", "Select a group with at least two children."));
-      return;
-    }
-    const children = node.children;
-    const { property, order, durationFrames, staggerFrames, easing = "glide" } = options;
-    if (children.some((child) => current.element.tracks.some((track) => track.targetId === child.id && track.property === property))) {
-      this.toast(
-        "warn",
-        pick(
-          this.state.lang,
-          `部分子节点已有 ${property} 轨道，未应用（避免覆盖）。`,
-          `Some children already animate ${property}; nothing was applied.`,
-        ),
-      );
-      return;
-    }
-    const range = timeline?.scenes.find((item) => item.id === scene.id)?.range;
-    const start = Math.max(0, Math.min(scene.durationFrames - 1, this.state.playhead - (range?.start ?? 0)));
-    const span = durationFrames + Math.max(0, children.length - 1) * staggerFrames;
-    if (start + span > scene.durationFrames - 1) {
-      this.toast(
-        "warn",
-        pick(
-          this.state.lang,
-          `越界：需要到 f${start + span}，场景只到 f${scene.durationFrames - 1}。`,
-          `Out of range: needs frame ${start + span}, scene ends at ${scene.durationFrames - 1}.`,
-        ),
-      );
-      return;
-    }
-    const indices = children.map((_, index) => index);
-    const orderMap = (index: number): number => {
-      if (order === "reverse") return children.length - 1 - index;
-      if (order === "center") return Math.abs(index - (children.length - 1) / 2);
-      if (order === "outside") return -Math.abs(index - (children.length - 1) / 2);
-      return index;
-    };
-    const sorted = [...indices].sort((a, b) => orderMap(a) - orderMap(b));
-    const rank = new Map<number, number>();
-    sorted.forEach((index, position) => rank.set(index, position));
-    const used = new Set(current.element.tracks.map((track) => track.id));
-    const tracks: SvgTrack[] = children.map((child, index) => {
-      const base = nodeBaseValue(child, property);
-      const from =
-        property === "opacity"
-          ? 0
-          : property === "x"
-            ? base - 24
-            : property === "y"
-              ? base + 20
-              : property === "rotation"
-                ? base - 12
-                : base * 0.86;
-      const delay = (rank.get(index) ?? index) * staggerFrames;
-      let id = `${groupId}-stagger-${property}-${child.id}`.replace(/[^A-Za-z0-9._-]/g, "-");
-      let suffix = 1;
-      while (used.has(id)) {
-        id = `${id}-${suffix}`;
-        suffix += 1;
+    let targetIds: string[];
+    let idPrefix = "selection";
+    if (typeof targetOrGroup === "string") {
+      const node = findSvgNode(current.element.nodes, targetOrGroup);
+      if (node && node.type === "g" && node.children.length >= 1) {
+        targetIds = node.children.map((child) => child.id);
+        idPrefix = targetOrGroup;
+      } else {
+        targetIds = [targetOrGroup];
       }
-      used.add(id);
-      const bezier = easing === "linear" ? undefined : easing === "snap" ? MOTION_EASE.snap : easing === "press" ? MOTION_EASE.emphasis : MOTION_EASE.glide;
-      return risePreset({
-        id,
-        targetId: child.id,
-        property,
-        start: start + delay,
-        from,
-        to: base,
-        durationFrames,
-        bezier,
-        easing: easing === "linear" ? "linear" : "easeInOut",
-      });
+    } else {
+      targetIds = [...targetOrGroup];
+    }
+    if (targetIds.length === 0) {
+      this.toast("warn", pick(this.state.lang, "请先选择至少一个 SVG 节点。", "Select at least one SVG node."));
+      return;
+    }
+    const start = options.startFrame ?? this.localPlayheadFrame(scene, current.sceneId);
+    const built = buildStaggerTracks(current.element, targetIds, {
+      ...options,
+      startFrame: start,
+      sceneDurationFrames: scene.durationFrames,
+      idPrefix,
     });
-    this.executeCommand({ type: "addSvgTracks", sceneId: current.sceneId, elementId: current.element.id, tracks }, { silent: true });
-    this.selectSvgKeys(tracks.slice(0, 1).map((track) => ({ trackId: track.id, frame: start })));
+    if (!built.ok) {
+      this.toast("warn", pick(this.state.lang, `未应用：${built.error}`, `Not applied: ${built.error}`));
+      return;
+    }
+    this.executeCommand({ type: "addSvgTracks", sceneId: current.sceneId, elementId: current.element.id, tracks: built.tracks }, { silent: true });
+    this.selectSvgKeys(built.tracks.slice(0, 1).map((track) => ({ trackId: track.id, frame: start })));
     this.toast(
       "ok",
       pick(
         this.state.lang,
-        `已对 ${tracks.length} 个子节点应用 stagger（${property}，${order}），一次撤销可回退。`,
-        `Applied stagger to ${tracks.length} children (${property}, ${order}); one undo reverts it.`,
+        `已对 ${built.tracks.length} 个子节点应用 stagger（${options.property}，${options.order}），一次撤销可回退。`,
+        `Applied stagger to ${built.tracks.length} nodes (${options.property}, ${options.order}); one undo reverts it.`,
       ),
     );
+  }
+
+  /** Live preview a stagger over arbitrary selected nodes without committing. */
+  previewStagger(
+    targetIds: string[],
+    options: {
+      property: StaggerProperty;
+      order: StaggerOrder;
+      durationFrames: number;
+      staggerFrames: number;
+      easing?: StaggerEasing;
+      startFrame?: number;
+      idPrefix?: string;
+    },
+  ): boolean {
+    const current = this.currentSvg();
+    const spec = this.state.spec;
+    if (!current || !spec) return false;
+    const scene = spec.scenes.find((item) => item.id === current.sceneId);
+    if (!scene) return false;
+    const start = options.startFrame ?? this.localPlayheadFrame(scene, current.sceneId);
+    const built = buildStaggerTracks(current.element, targetIds, {
+      ...options,
+      startFrame: start,
+      sceneDurationFrames: scene.durationFrames,
+    });
+    if (!built.ok) {
+      this.toast("warn", pick(this.state.lang, `预览失败：${built.error}`, `Preview failed: ${built.error}`));
+      return false;
+    }
+    const draft = structuredClone(spec) as VideoSpec;
+    const draftScene = draft.scenes.find((item) => item.id === current.sceneId);
+    const draftElement = draftScene?.elements.find((item) => item.id === current.element.id);
+    if (!draftElement || draftElement.type !== "svg") return false;
+    draftElement.tracks.push(...structuredClone(built.tracks));
+    return this.beginPreview(draft, `stagger:${options.property}`);
   }
 
   updateSvgKeyframe(trackId: string, frame: number, patch: Partial<SvgKeyframe>): void {
@@ -2379,6 +2425,31 @@ export class StudioStore {
       if (!this.jobEventSource) this.startJobPolling();
       this.toast("ok", pick(this.state.lang, `渲染任务已排队：${res.job.id}`, `Render job queued: ${res.job.id}`));
       return res.job;
+    } catch (error) {
+      this.fail(error);
+      return null;
+    }
+  }
+
+  async submitPreview(
+    options: { durationFrames?: number; width?: number; height?: number; mute?: boolean; hideCaptions?: boolean },
+  ): Promise<{ projectPath: string; outputPath: string; jobId: string } | null> {
+    const spec = this.state.spec;
+    if (!spec) return null;
+    try {
+      const res = await api.submitPreview(spec, options);
+      this.connectRenderEvents();
+      await this.refreshJobs();
+      if (!this.jobEventSource) this.startJobPolling();
+      this.toast(
+        "ok",
+        pick(
+          this.state.lang,
+          `已创建独立预览工程 ${res.preview.projectPath} 并排队 ${res.job.id}`,
+          `Created standalone preview project ${res.preview.projectPath} and queued ${res.job.id}`,
+        ),
+      );
+      return { projectPath: res.preview.projectPath, outputPath: res.preview.outputPath, jobId: res.job.id };
     } catch (error) {
       this.fail(error);
       return null;

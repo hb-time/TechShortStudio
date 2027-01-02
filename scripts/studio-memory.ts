@@ -21,9 +21,38 @@ const PROJECT_ID = "svg-stress-100";
 const CYCLES = 30;
 
 function chromeRssMb(): number {
-  const result = spawnSync("powershell", ["-NoProfile", "-Command", "(Get-Process chrome -ErrorAction SilentlyContinue | Measure-Object WorkingSet64 -Sum).Sum"], { encoding: "utf8" });
-  const value = Number((result.stdout ?? "").trim());
-  return Number.isFinite(value) ? value / 1024 / 1024 : 0;
+  if (process.platform === "win32") {
+    const result = spawnSync("powershell", ["-NoProfile", "-Command", "(Get-Process chrome -ErrorAction SilentlyContinue | Measure-Object WorkingSet64 -Sum).Sum"], { encoding: "utf8" });
+    const value = Number((result.stdout ?? "").trim());
+    return Number.isFinite(value) ? value / 1024 / 1024 : 0;
+  }
+  // Linux/macOS: sum RSS (KiB) of Chromium descendants of this Node process
+  // only, excluding unrelated browsers on the same machine.
+  const result = spawnSync("ps", ["-eo", "pid=,ppid=,rss=,comm="], { encoding: "utf8" });
+  const rows = (result.stdout ?? "")
+    .split("\n")
+    .map((line) => /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(.+)$/.exec(line))
+    .filter((match): match is RegExpExecArray => Boolean(match))
+    .map((match) => ({ pid: Number(match[1]), ppid: Number(match[2]), rssKb: Number(match[3]), comm: (match[4] ?? "").toLowerCase() }));
+  const children = new Map<number, typeof rows>();
+  for (const row of rows) {
+    const list = children.get(row.ppid) ?? [];
+    list.push(row);
+    children.set(row.ppid, list);
+  }
+  const queue = [process.pid];
+  const seen = new Set<number>();
+  let totalKb = 0;
+  while (queue.length > 0) {
+    const parent = queue.shift() as number;
+    for (const child of children.get(parent) ?? []) {
+      if (seen.has(child.pid)) continue;
+      seen.add(child.pid);
+      queue.push(child.pid);
+      if (child.comm.includes("chrome") || child.comm.includes("chromium") || child.comm.includes("headless")) totalKb += child.rssKb;
+    }
+  }
+  return totalKb / 1024;
 }
 
 async function main(): Promise<void> {

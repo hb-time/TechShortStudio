@@ -1,7 +1,7 @@
 {
   "work": "brand",
-  "ranAt": "2026-12-25T07:08:41.079Z",
-  "browser": "121.0.6167.57",
+  "ranAt": "2027-01-01T19:51:10.568Z",
+  "browser": "161.0.8219.4",
   "checks": [
     "brand compiles",
     "brand passes design lint (1 scenes / 4 elements)",
@@ -32,7 +32,7 @@
     "queue stills are deterministic",
     "CLI still rendered ()",
     "queue and CLI decode identically",
-    "Player vs queue: 1.40% changed, mean 3.99",
+    "Player vs queue: 0.00% changed, mean 0.00",
     "job accepted: out/motion-brand-film.mp4",
     "full MP4 rendered ()",
     "full MP4 is H.264 1920×1080",
@@ -41,10 +41,10 @@
     "full MP4 has AAC 48kHz audio",
     "full MP4 loudness was measured",
     "reviewed 4 delivered frames",
-    "frame 40 matches the spec (SSIM 0.9653)",
-    "frame 120 matches the spec (SSIM 0.9628)",
-    "frame 240 matches the spec (SSIM 0.9586)",
-    "frame 290 matches the spec (SSIM 0.9589)",
+    "frame 40 matches the spec (SSIM 0.9880)",
+    "frame 120 matches the spec (SSIM 0.9876)",
+    "frame 240 matches the spec (SSIM 0.9850)",
+    "frame 290 matches the spec (SSIM 0.9856)",
     "caption renders 17.6px at 375px width",
     "human review record exists (review.json)",
     "composition scored 9 (>=8)",
@@ -78,9 +78,9 @@
     }
   },
   "playerVsQueue": {
-    "mean": 3.991629533179012,
-    "ratio": 0.014039834104938271,
-    "max": 658
+    "mean": 0,
+    "ratio": 0,
+    "max": 0
   },
   "playerVsPlayer": {
     "size": {
@@ -91,8 +91,8 @@
     "ratio": 0,
     "max": 0
   },
-  "queuePixelHash": "68d66a93a0fff35af594d4eb94647c248cdf7ff7e0bbf89923c9588a797cdd61",
-  "cliPixelHash": "68d66a93a0fff35af594d4eb94647c248cdf7ff7e0bbf89923c9588a797cdd61",
+  "queuePixelHash": "b4516ef1d8670a49064187f26d19e4b2fb21c02264fa7e0884c08d9d34b96d41",
+  "cliPixelHash": "b4516ef1d8670a49064187f26d19e4b2fb21c02264fa7e0884c08d9d34b96d41",
   "mp4": {
     "codec": "h264",
     "width": 1920,
@@ -139,25 +139,25 @@
       {
         "frame": 40,
         "second": 1.33,
-        "ssim": 0.9653,
+        "ssim": 0.988,
         "caption": null
       },
       {
         "frame": 120,
         "second": 4,
-        "ssim": 0.9628,
+        "ssim": 0.9876,
         "caption": null
       },
       {
         "frame": 240,
         "second": 8,
-        "ssim": 0.9586,
+        "ssim": 0.985,
         "caption": "TechShort · 把技术讲清楚"
       },
       {
         "frame": 290,
         "second": 9.67,
-        "ssim": 0.9589,
+        "ssim": 0.9856,
         "caption": null
       }
     ],

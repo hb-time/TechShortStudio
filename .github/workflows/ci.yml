@@ -1,8 +1,15 @@
 name: CI
 
 on:
-  push:
   pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -13,65 +20,56 @@ jobs:
         node: ["20", "24"]
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup-studio
         with:
           node-version: ${{ matrix.node }}
-          cache: npm
-      - run: npm ci
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+          install-browser: "false"
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
-      - run: npm run validate -- examples/rest-api.json examples/comparison.json examples/code-execution.json examples/product-demo.json examples/data-story.json examples/v02-features.json examples/studio-3-0-acceptance.json examples/perf-60s-120.json examples/svg-demo-a-icon.json examples/svg-demo-b-network.json examples/svg-demo-c-composite.json examples/svg-stress-100.json
-      - run: npm run lint:design:strict -- examples/rest-api.json examples/comparison.json examples/code-execution.json examples/product-demo.json examples/data-story.json examples/v02-features.json examples/svg-demo-a-icon.json examples/svg-demo-b-network.json examples/svg-demo-c-composite.json
+      - name: Validate all examples
+        run: >-
+          npm run validate --
+          examples/rest-api.json examples/comparison.json examples/code-execution.json
+          examples/product-demo.json examples/data-story.json examples/v02-features.json
+          examples/studio-3-0-acceptance.json examples/perf-60s-120.json
+          examples/svg-demo-a-icon.json examples/svg-demo-b-network.json
+          examples/svg-demo-c-composite.json examples/svg-stress-100.json
+          examples/https-first-request-2026.json examples/trammel-18s-2026.json
+          examples/trammel-preview.json examples/svg-feature-film.json
+          examples/shape-of-a-signal-v3.json examples/programatter-fixture.json
+      - name: Strict design lint on baseline fixtures
+        run: >-
+          npm run lint:design:strict --
+          examples/rest-api.json examples/comparison.json examples/code-execution.json
+          examples/product-demo.json examples/data-story.json examples/v02-features.json
+          examples/svg-demo-a-icon.json examples/svg-demo-b-network.json
+          examples/svg-demo-c-composite.json
       - run: npm run studio:build
 
   studio-smoke:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-          cache: npm
-      - run: npm ci
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: node node_modules/playwright-core/cli.js install --with-deps chromium
+      - uses: ./.github/actions/setup-studio
       - run: npm run studio:build
       - run: npm run studio:smoke
-        env:
-          STUDIO_E2E_BROWSER: chromium
 
   studio-render:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-          cache: npm
-      - run: npm ci
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: node node_modules/playwright-core/cli.js install --with-deps chromium
-      - name: Pin the installed Chromium for Studio, CLI and preflight
-        run: echo "STUDIO_BROWSER_EXECUTABLE=$(node -e 'console.log(require("playwright-core").chromium.executablePath())')" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup-studio
       - run: npm run studio:build
       - run: npm run studio:ci-render
       - run: npm run studio:acceptance
-        env:
-          STUDIO_E2E_BROWSER: chromium
       - run: npm run studio:svg-demos
       - run: npm run studio:svg-e2e
-        env:
-          STUDIO_E2E_BROWSER: chromium
       - run: npm run studio:svg-perf
-        env:
-          STUDIO_E2E_BROWSER: chromium
-      - name: Upload real render evidence
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
           name: studio-render-evidence
           path: |
@@ -80,6 +78,153 @@ jobs:
             docs/studio/*.png
             docs/studio/*.mp4
             docs/studio/svg-motion/
+            docs/studio/scroll-action/
             out/ci-render-still.png
             out/ci-render-short.mp4
+          if-no-files-found: warn
+
+  studio-editing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-studio
+      - name: Build Studio and run main E2E
+        timeout-minutes: 12
+        run: npm run studio:build && npx tsx studio/e2e/studio.e2e.ts
+      - name: Run Studio editing E2E
+        timeout-minutes: 12
+        run: npx tsx studio/e2e/editing.e2e.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-editing-evidence
+          path: |
+            docs/studio/e2e-summary.json
+            docs/studio/editing-summary.json
+            docs/studio/editing-summary-chromium.json
+            docs/studio/evidence-edit-still.png
+            docs/studio/evidence-edit-clip.mp4
+            docs/studio/06-editing*.png
+            docs/studio/06-editing*.mp4
+          if-no-files-found: warn
+
+  studio-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-studio
+      - run: npm run studio:release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-release-evidence
+          path: |
+            docs/studio/release-cache-audio.json
+            docs/studio/evidence-release-*.mp4
+            docs/studio/evidence-release-*.png
+          if-no-files-found: warn
+
+  studio-feature:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-studio
+      - run: npm run studio:svg-feature
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-feature-evidence
+          path: |
+            docs/studio/svg-feature/
+          if-no-files-found: warn
+
+  studio-perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-studio
+      - run: npm run studio:perf
+      - run: npm run studio:scroll-action
+      - run: npm run studio:memory
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-perf-evidence
+          path: |
+            docs/studio/perf-studio30.json
+            docs/studio/scroll-action/
+            docs/studio/memory/
+          if-no-files-found: warn
+
+  studio-motion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        work: [product, technical, brand]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-studio
+      - run: npm run studio:motion:${{ matrix.work }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-motion-${{ matrix.work }}-evidence
+          path: |
+            docs/studio/motion-design/${{ matrix.work }}/
+          if-no-files-found: warn
+
+  programatter-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-studio
+        with:
+          install-browser: "false"
+      - run: npm run pm:test
+      - run: npm run pm:contract
+      - run: npm run pm:perf
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-programatter-contract-evidence
+          path: |
+            docs/programatter/contract.json
+            docs/programatter/perf.json
+          if-no-files-found: warn
+
+  programatter-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-studio
+      - run: npm run pm:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-programatter-evidence
+          path: |
+            docs/programatter/
+          if-no-files-found: warn
+
+  studio-capabilities:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-studio
+      - run: npm run studio:capabilities
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-capabilities-evidence
+          path: |
+            docs/studio/capabilities/
           if-no-files-found: warn

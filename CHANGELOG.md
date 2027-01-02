@@ -4,6 +4,56 @@ All notable changes are listed here. Dates use the local development date.
 This file records verified behavior, not planned work; see
 [ROADMAP.md](./ROADMAP.md) for future candidates.
 
+## Unreleased — engineering completion & Studio capability closure (2027-01-02)
+
+### Added
+
+- Restored `studio/server/process.ts` (async/buffer process execution, timeout, AbortSignal, output caps, process-group cleanup) with unit tests.
+- VideoSpec optional `bindings`: root/derived numeric parameter bindings with a restricted recursive-descent expression evaluator (no eval), cycle/unknown/invalid-target diagnostics, keyframe-frame sync on move/delete/retime, and derived-target edit protection (`BOUND_TARGET`).
+- Studio Bindings panel (dependency graph, expression edit, enable/disable, unbind, add binding, diagnostics).
+- Cross-group arbitrary-node Stagger with custom drag/up-down order, non-destructive live preview/cancel, conflict detection, single Undo/Redo.
+- Editable Motion Preset parameters (duration, delay, from/to, easing, bezier, overshoot) with live preview and atomic apply.
+- Generic atomic `batch` command transaction across tracks/fields with rollback on failure and one Undo/Redo.
+- Scene retime strategies `keep` / `sync` / `trim`, multi-scene narration shift, binding-frame tracking, camera path step warping, and explicit music policies `keep` / `follow` / `trim` / `fit` plus `analyzeMusicAccentAlignment`.
+- Follow-camera guide rebaking command (`rebakeFollowGuide`) and SVG Inspector UI.
+- Standalone one-click preview export (`derivePreviewSpec`, `POST /api/render/preview`, Render Center UI): duration, resolution, mute, hide captions, independent project under `studio/exports/previews/`.
+- Built-in final-video verification report (`studio/server/avReport.ts`, `scripts/av-report.ts`, `POST /api/render/jobs/:id/verify`, Render Center job card): probe, SHA-256, loudness/true-peak checks and PCM onset-vs-event A/V sync analysis.
+- `studio:capabilities` real-browser E2E (38 checks) and `av-report` CLI.
+- CI workflows split into PR/push `ci.yml` (including studio:e2e, release, perf, svg-feature, scroll-action, memory, three motion works, capabilities), `nightly.yml`, and `release.yml`.
+
+### Fixed
+
+- Restored missing `studio/server/process.ts`; fixed 11 ESLint errors in trammel scripts; fixed all TypeScript/format/unit-test failures.
+- Evaluated SVG bounds (`nodeWorldBounds` / `svgNodeRect` / editor boxes) now include morph/trim/parent poses; motion-audit handles follow cameras via `cameraViewportAt`.
+- Chromium 161 (Playwright 1260) hangs on huge indented JSON textareas; JSON editor now uses compact inline formatting for small objects/arrays (`formatJsonForEditor`) and lazy `<details>` payloads.
+- trammel example now ships its generated CC0 audio assets and 7 parameter bindings; validation passes cleanly in a fresh clone.
+- RenderQueue now forwards `cancelSignal` into `selectComposition` (and thumbnail composition selection), preventing a cancelled render from leaving a Chromium process/event-loop handle behind; added a cancellation regression test in `tests/studioCapabilities.test.ts`.
+- Corrected README HTTPS frame count (1058 → 1050).
+
+### Programatter Pack integration (2027-01-02)
+
+- Added real PM Node Pack `pm-pack/pack.yaml` (41 matters: 36 app + 5 shell), shell adapter `scripts/pm-node-adapter.ts`, and bundled official `pm-node` 0.1.0 binary with MIT license (`tools/pm-node/`), overridable via `PM_NODE_BIN`.
+- Added unified 40-command Programatter registry (`src/programatter/commands.ts`, Zod schemas, executable examples, resource fields, dynamic risk tiers, JSON Schema export) and extended the `EditorCommand` union with `applyMotionPreset` / `applyStagger`.
+- Added `pm://techshort/` resource model (`src/programatter/resources.ts`): 27 resource types, canonical stable UID + path URIs, `@current`/`@active`/`@selected` aliases, project pagination, revision-scoped SVG keyframes, path/security validation and structured error codes.
+- Added trusted policy/approval (`src/programatter/policy.ts`, `src/diff.ts`), Studio approval modal (source, matter, resources, revision, output path, undoability, risk, diff/counts, L1 session grant scoped to page session + project UID + argsHash; L2 never remembered), plan/diff/atomic batch transactions, revisions, stale-plan and disk-conflict detection, persistent idempotency with TTL, snapshots, reports and events.
+- Added browser-side `ProgramatterService` + vendored PM Web Bridge/Overlay client (`studio/src/pmNode/`): all 41 Matter handlers, real EditorCommand/StudioStore mutations, RenderQueue still/video/preview/cancel/verify + `captureFrame`, AI attention overlay isolation (never enters VideoSpec/Undo/render), pending-approval health watch fail-closed on PM Node disconnect, and automatic Web Bridge reconnect.
+- Added persistent Studio server state/records API (`studio/server/programatter.ts`, `/api/pg/*`, `/api/pm-bridge/config`).
+- Added tests/scripts: `pm:build`, `pm:check`, `pm:test` (12 tests), `pm:contract` (18 checks incl. real MCP stdio), `pm:resources`, `pm:transactions`, `pm:permissions`, `pm:perf`, `pm:e2e`, `pm:render`, `pm:acceptance`. Real E2E (`studio/e2e/pmNodePack.e2e.ts`) passes **242 checks** across production flows A–E (REST, Trammel, Product/Technical/Brand, AI/user collaboration, approval failure/reconnect/disk conflict) with screenshots + render/preview/motion evidence.
+- Added 13 docs under `docs/programatter/` and CI jobs `programatter-contract` / `programatter-e2e`; nightly packages Programatter evidence and release bundles `docs/programatter`.
+- Debug fix: `avReport` supports range verification for partial renders (used by `studio.verifyJob` for clip renders); `vitest` timeout raised to 15s to avoid heavy shared-suite flakiness.
+
+### Verified
+
+- Programatter local gates: `npm run pm:check`, `npm run pm:test` (12/12), `npm run pm:contract` (18/18 incl. MCP), `npm run pm:perf` (4 budgets), `npm run pm:e2e` (**242 checks**, render 90f 1080×1920 H.264+AAC verify PASS; preview 90f 360×640 shell avReport PASS; 3 Motion stills + tracks PASS; reconnect/disk-conflict PASS).
+- Local full regression: typecheck, lint, format:check, **46 test files / 359 tests**, validate 18 examples, strict design lint 9 fixtures, studio:build, studio:web, studio:ci-render 14, studio:e2e 208+130 (此轮重跑 Chromium 208+130 PASS；3 分钟超时下分开运行 editing), studio:acceptance 76, studio:release 30, studio:perf 12, studio:svg-perf 10, studio:svg-feature 40, studio:scroll-action 8, studio:memory, studio:capabilities 38, studio:motion:product/technical/brand, trammelDelivery; evidence under `docs/studio/` and `docs/programatter/`.
+- Clean checkout: detached worktree `npm ci` + cold-cache `npm run pm:acceptance` PASS (242 E2E), full `npm test` 359 PASS, validate 18 examples, strict design lint 9 fixtures; clean run exposed/fixed captureFrame pack timeout 30s→180s.
+- Remote PR CI (Programatter commit `eb31495`): `https://github.com/hb-time/TechShortStudio/actions/runs/53243498410` — **14/14 jobs success**, including `programatter-contract` and `programatter-e2e` (plus all existing check/studio/motion jobs). Baseline prior run: `53202972131` 12/12 on `7446b70`.
+
+### Known limits
+
+- Human normal-speed 1× audio-visual review and subjective listening remain BLOCKED in this headless environment; playable MP4s and checklists are provided.
+- Safari/iOS real-device verification remains BLOCKED (no device; headless WebKit is not a real-device claim).
+
 ## Unreleased — post-3.0.0 maintenance (2026-12-24)
 
 These changes are verified locally but deliberately not published as a release.

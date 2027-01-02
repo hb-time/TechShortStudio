@@ -1,7 +1,7 @@
 {
   "browser": "chromium",
-  "version": "121.0.6167.57",
-  "executablePath": "C:\\Users\\12523\\AppData\\Local\\ms-playwright\\chromium-1097\\chrome-win\\chrome.exe",
+  "version": "161.0.8219.4",
+  "executablePath": "playwright-chromium-1260",
   "checks": 13,
   "checkNames": [
     "project list rendered",
@@ -23,5 +23,5 @@
   "consoleIssues": [],
   "allowedConsoleIssues": [],
   "pageErrors": [],
-  "ranAt": "2026-12-24T04:14:36.889Z"
+  "ranAt": "2027-01-01T19:48:04.487Z"
 }

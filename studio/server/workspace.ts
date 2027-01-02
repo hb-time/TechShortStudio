@@ -58,7 +58,7 @@ export interface SnapshotInfo {
   id: string;
 }
 
-const PROJECT_PREFIXES = ["examples", "studio/projects"];
+const PROJECT_PREFIXES = ["examples", "studio/projects", "studio/exports/previews"];
 const WRITE_PREFIXES = ["studio/projects", "examples", "studio/exports"];
 const MAX_SNAPSHOTS = 30;
 
@@ -873,7 +873,7 @@ export async function audioWaveformAsync(
     { signal: options.signal, timeoutMs: options.timeoutMs ?? 30_000, maxBufferBytes: 64 * 1024 * 1024 },
   );
   if (res.code !== 0) {
-    throw new StudioError(500, "WAVEFORM_FAILED", `ffmpeg 波形解码失败: ${res.stderr.trim() || `exit ${res.code}`}`);
+    throw new StudioError(500, "WAVEFORM_FAILED", `ffmpeg 波形解码失败: ${res.stderr.toString("utf8").trim() || `exit ${res.code}`}`);
   }
   const normalized = computePeaksFromPcm(res.stdout, bins);
   cacheWaveform(key, normalized);

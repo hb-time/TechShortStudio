@@ -3,6 +3,8 @@
 > **2026-12-25 独立复验更正**：本文件第 3 节的“0px 锚点误差”是测量伪影（`motion-audit` 与相机共用未形变包围盒）。
 > 独立像素测量 f180/190/200 = 74.5/82.5/88.0px，≤2px 未达成；三支作品的题材/Stagger/MP4 色阶问题见
 > [`FINAL_ACCEPTANCE.md`](../../../FINAL_ACCEPTANCE.md) §5.3、§7、§12。本文件保留为第三轮历史记录。
+>
+> **2027-01-02 工程补齐状态**：跨组 Stagger/预览/自定义顺序、Preset 参数表单/预览、求值后包围盒（技术片锚点误差 max 2.38px，原 74.5–88px）已在 `fix/engineering-completion-v3` 实现并复验；剩余人工 1× 视听评审与 Safari/iOS 真机仍为 **BLOCKED**，详见 `FINAL_ACCEPTANCE.md` §0。
 
 基线：本地提交 `90fec27`（含 `3c2b04c`）。本轮只做“可验证的改进”，未重做三支作品的题材
 （产品 BLE/ESP32-C3、技术 HTTPS、品牌新编排仍列为 GAP，见 §6）。
@@ -112,3 +114,13 @@
   内存趋势均有可复现证据；全量回归见 `docs/studio/MOTION_DESIGN.md` §8 与本轮日志。
 - **本轮 DoD：NO-GO** — 三支成片题材未按本轮要求重做，Stagger 预览/跨组、超时与曲线批量复核仍缺。
 - **远端发布 / 专业 Motion Design 能力：NO-GO** — 无远端 CI 证据，题材与编排能力仍有上述 GAP。
+
+
+---
+
+> 2027-01-02 Programatter addendum: the three motion works (product /
+> technical / brand) are also verified through the real PM Node + Studio bridge
+> flow C — `applyStagger`/`applyMotionPreset` generate ordinary editable SVG
+> tracks, real RenderQueue stills (480×270 / 270×480 / 480×270) are produced,
+> and single Undo removes the generated tracks. Evidence:
+> `docs/programatter/e2e-summary.json` and `docs/programatter/ACCEPTANCE.md`.

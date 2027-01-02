@@ -20,6 +20,7 @@ import type {
   Timeline,
 } from "./timeline";
 import { computeSceneRanges, validateSpec } from "./validate";
+import { resolveBindings } from "./bindings";
 
 export type CompileResult =
   | { ok: true; timeline: Timeline; diagnostics: Diagnostic[] }
@@ -430,10 +431,11 @@ function buildTimeline(
 export function compileSpec(raw: unknown): CompileResult {
   const parsed = parseSpec(raw);
   if ("diagnostics" in parsed) return { ok: false, diagnostics: parsed.diagnostics };
-  const spec = parsed.spec;
+  const bindingResolution = resolveBindings(parsed.spec);
+  const spec = bindingResolution.spec;
 
   const rangesResult = computeSceneRanges(spec.scenes);
-  const diagnostics: Diagnostic[] = [...rangesResult.diagnostics];
+  const diagnostics: Diagnostic[] = [...rangesResult.diagnostics, ...bindingResolution.diagnostics];
   diagnostics.push(...validateSpec(spec, rangesResult.ranges, rangesResult.totalFrames));
 
   if (hasErrors(diagnostics)) return { ok: false, diagnostics };

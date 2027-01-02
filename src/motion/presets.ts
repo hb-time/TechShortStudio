@@ -56,7 +56,7 @@ export function overshootPreset(options: PresetTrackOptions): SvgTrack {
     targetId: options.targetId,
     property: options.property,
     keyframes: [
-      keyframe(start, numericFrom, options.bezier ?? MOTION_EASE.snap),
+      keyframe(start, numericFrom, options.bezier ?? MOTION_EASE.snap, options.easing ?? "easeInOut"),
       keyframe(start + Math.round(options.durationFrames * 0.62), overshoot, MOTION_EASE.emphasis),
       keyframe(start + options.durationFrames, numericTo),
     ],
@@ -70,7 +70,10 @@ export function exitPreset(options: PresetTrackOptions): SvgTrack {
     id: options.id,
     targetId: options.targetId,
     property: options.property,
-    keyframes: [keyframe(start, options.from), keyframe(start + options.durationFrames, options.to, MOTION_EASE.exit)],
+    keyframes: [
+      keyframe(start, options.from, options.bezier ?? MOTION_EASE.exit, options.easing ?? "easeInOut"),
+      keyframe(start + options.durationFrames, options.to, MOTION_EASE.exit),
+    ],
   };
 }
 

@@ -1,7 +1,7 @@
 {
   "work": "product",
-  "ranAt": "2026-12-25T07:04:37.543Z",
-  "browser": "121.0.6167.57",
+  "ranAt": "2027-01-01T19:30:43.853Z",
+  "browser": "161.0.8219.4",
   "checks": [
     "product compiles",
     "product passes design lint (1 scenes / 5 elements)",
@@ -33,7 +33,7 @@
     "queue stills are deterministic",
     "CLI still rendered ()",
     "queue and CLI decode identically",
-    "Player vs queue: 1.11% changed, mean 3.08",
+    "Player vs queue: 0.01% changed, mean 0.01",
     "job accepted: out/motion-product-film.mp4",
     "full MP4 rendered ()",
     "full MP4 is H.264 1920×1080",
@@ -42,11 +42,11 @@
     "full MP4 has AAC 48kHz audio",
     "full MP4 loudness was measured",
     "reviewed 5 delivered frames",
-    "frame 40 matches the spec (SSIM 0.9621)",
-    "frame 130 matches the spec (SSIM 0.9629)",
-    "frame 280 matches the spec (SSIM 0.9640)",
-    "frame 360 matches the spec (SSIM 0.9614)",
-    "frame 430 matches the spec (SSIM 0.9610)",
+    "frame 40 matches the spec (SSIM 0.9870)",
+    "frame 130 matches the spec (SSIM 0.9873)",
+    "frame 280 matches the spec (SSIM 0.9855)",
+    "frame 360 matches the spec (SSIM 0.9821)",
+    "frame 430 matches the spec (SSIM 0.9824)",
     "caption renders 17.6px at 375px width",
     "human review record exists (review.json)",
     "composition scored 8 (>=8)",
@@ -80,9 +80,9 @@
     }
   },
   "playerVsQueue": {
-    "mean": 3.076498360339506,
-    "ratio": 0.011087962962962963,
-    "max": 646
+    "mean": 0.014519193672839506,
+    "ratio": 0.00013310185185185186,
+    "max": 469
   },
   "playerVsPlayer": {
     "size": {
@@ -93,8 +93,8 @@
     "ratio": 0,
     "max": 0
   },
-  "queuePixelHash": "f79ca57a4f8840864afb3bb2e38d64014b7150501bfcd6b4691c710a3b1d0143",
-  "cliPixelHash": "f79ca57a4f8840864afb3bb2e38d64014b7150501bfcd6b4691c710a3b1d0143",
+  "queuePixelHash": "5f907d957c059528c61821bef8da2067f722ab0061d46d278f79d92b10db61a2",
+  "cliPixelHash": "5f907d957c059528c61821bef8da2067f722ab0061d46d278f79d92b10db61a2",
   "mp4": {
     "codec": "h264",
     "width": 1920,
@@ -142,31 +142,31 @@
       {
         "frame": 40,
         "second": 1.33,
-        "ssim": 0.9621,
+        "ssim": 0.987,
         "caption": "BREEZE KEYS · 一次输入，只发送给选中的设备"
       },
       {
         "frame": 130,
         "second": 4.33,
-        "ssim": 0.9629,
+        "ssim": 0.9873,
         "caption": "ESP32 把按键编码成 HID 报文"
       },
       {
         "frame": 280,
         "second": 9.33,
-        "ssim": 0.964,
+        "ssim": 0.9855,
         "caption": "选中 Device B，只向它发送 HID 输入"
       },
       {
         "frame": 360,
         "second": 12,
-        "ssim": 0.9614,
+        "ssim": 0.9821,
         "caption": "Device B 已接收；A / C 没有收到输入"
       },
       {
         "frame": 430,
         "second": 14.33,
-        "ssim": 0.961,
+        "ssim": 0.9824,
         "caption": "BREEZE KEYS · 一次输入，一个目标"
       }
     ],

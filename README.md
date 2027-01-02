@@ -50,6 +50,9 @@ npm run studio
 npm run studio:build
 npm run studio:web
 npm run studio:e2e
+npm run studio:capabilities
+npm run pm:acceptance    # Programatter Pack：pack/type/lint/contract/MCP/perf + 真实 PM Node + Studio E2E 242 checks
+npm run av-report -- --file out/rest-api.mp4 --spec examples/rest-api.json --out out/rest-api-report.json
 npm run still -- --spec examples/rest-api.json --frame 30 --out out/hook.png
 npm run render -- --spec examples/rest-api.json --out out/rest-api.mp4
 npm run qa -- --file out/rest-api.mp4 --spec examples/rest-api.json
@@ -87,9 +90,9 @@ npm run device:cover -- --file out/rest-api.mp4 --spec examples/rest-api.json --
 npm run studio:build     # 构建 studio/src → studio/dist（Vite 6）
 npm run studio:web       # 启动本地服务 http://127.0.0.1:4310（仅 localhost；dist 缺失时自动构建）
 npm run studio:web -- --port 4311   # 自定义端口
-npm run studio:e2e       # 构建 + 真实 Edge/Chromium + 真实 Remotion 渲染：Edge 208 + 129 = 337 项 E2E（约 3 分钟）
-                         # Chromium/Firefox/WebKit 各跑同一套 129 项：$env:STUDIO_E2E_BROWSER="firefox"; node node_modules/tsx/dist/cli.mjs studio/e2e/editing.e2e.ts
-npm run studio:acceptance  # 450 帧 / 15s / 130 BPM 真实验收（64 项，见 STUDIO_3_0_ACCEPTANCE.md）
+npm run studio:e2e       # 构建 + 真实 Chromium/Edge + 真实 Remotion 渲染：208 + 130 = 338 项 E2E
+                         # 切换引擎跑同套编辑闭环：STUDIO_E2E_BROWSER=firefox node node_modules/tsx/dist/cli.mjs studio/e2e/editing.e2e.ts（历史多引擎基线为 129 项，本轮 Chromium 130 项）
+npm run studio:acceptance  # 450 帧 / 15s / 130 BPM 真实验收（76 项，当前复验见 FINAL_ACCEPTANCE.md §0）
 npm run studio:smoke     # 四浏览器冒烟（默认本机 Edge；STUDIO_E2E_BROWSER=edge|chromium|firefox|webkit）
 ```
 
@@ -108,10 +111,36 @@ npm run studio:smoke     # 四浏览器冒烟（默认本机 Edge；STUDIO_E2E_B
 
 **安全与数据**：服务只监听 `127.0.0.1`；API 需要 `x-techshort-studio: techshort-studio` 请求头并校验 Origin；`/api/media/file` 额外允许 `?token=` 仅用于 `<img>/<video>/<audio>` 只读播放；文件读写用 `resolveInside` 限制在项目/媒体前缀并校验符号链接逃逸；覆盖 `examples/` 必须显式确认且先写快照。`Project = VideoSpec + UI 状态`，UI 状态不写入文件；所有渲染仍由确定性引擎完成（JSON 不执行代码）。v0.3 增量字段（`actions[].easingBezier`、音频 `sourceInFrame/sourceOutFrame/fadeInFrames/fadeOutFrames`、`scenes[].hideElements`）均为可选，旧 0.1/0.2 项目无需迁移即可加载。
 
-**完整文档**：[docs/studio.md](./docs/studio.md)（架构、API、完成矩阵、安全边界、未实现/只读清单、E2E 记录）。**Studio 3.0 验收**：[STUDIO_3_0_ACCEPTANCE.md](./STUDIO_3_0_ACCEPTANCE.md)（64 项真实验收 + 450 帧导出）。**发布就绪与 P0 证据**：[docs/studio/RELEASE_READINESS.md](./docs/studio/RELEASE_READINESS.md)。**覆盖矩阵**：[docs/studio/COVERAGE_MATRIX.md](./docs/studio/COVERAGE_MATRIX.md)。**24.8s 完整成片**：[docs/studio/svg-feature/](./docs/studio/svg-feature/)（PNG、MP4、最终 Studio VideoSpec）。 **Motion Design 专项**：[docs/studio/MOTION_DESIGN.md](./docs/studio/MOTION_DESIGN.md)（Attention/Camera/Choreography/Rhythm + 三支真实成片）。
-**证据**：`docs/studio/e2e-summary.json`（208 检查）、`editing-summary.json`（129 检查，含对齐/分布/批量复制删除/播放时编辑暂停/字幕与音效轨框选/整组时长缩放）、`editing-summary-chromium.json` / `-firefox.json` / `-webkit.json`（同套 129 项）、`01-workspace-1366.png`、`02-workspace-1920.png`、`03-storyboard-1366.png`、`04-render-center-1366.png`、`05-command-palette-1366.png`、`06-editing-1366.png`、`06-editing-chromium-1366.png` / `-firefox` / `-webkit`、`06-editing-player-frame45.png`、`07-browser-edge-1366.png`、`07-browser-chromium-1366.png`、`07-browser-firefox-1366.png`、`07-browser-webkit-1366.png`、`browser-smoke-edge.json`、`browser-smoke-chromium.json`、`browser-smoke-firefox.json`、`browser-smoke-webkit.json`、`evidence-still.png`、`evidence-clip.mp4`（1080×1920 / 30fps / 180 帧 / 6.00s / H.264+AAC / −15.1 LUFS / −1.5 dBTP）、`evidence-edit-still.png`（与 Player 同帧 45 的 1080×1920 真实渲染）、`evidence-edit-clip.mp4`（2 秒 / 60 帧 / H.264+AAC）。
+**完整文档**：[docs/studio.md](./docs/studio.md)（架构、API、完成矩阵、安全边界、未实现/只读清单、E2E 记录）。**Studio 3.0 验收**：[STUDIO_3_0_ACCEPTANCE.md](./STUDIO_3_0_ACCEPTANCE.md)（76 项真实验收 + 450 帧导出；当前复验见 FINAL_ACCEPTANCE.md §0）。**发布就绪与 P0 证据**：[docs/studio/RELEASE_READINESS.md](./docs/studio/RELEASE_READINESS.md)。**覆盖矩阵**：[docs/studio/COVERAGE_MATRIX.md](./docs/studio/COVERAGE_MATRIX.md)。**24.8s 完整成片**：[docs/studio/svg-feature/](./docs/studio/svg-feature/)（PNG、MP4、最终 Studio VideoSpec）。 **Motion Design 专项**：[docs/studio/MOTION_DESIGN.md](./docs/studio/MOTION_DESIGN.md)（Attention/Camera/Choreography/Rhythm + 三支真实成片）。
+**证据**：`docs/studio/e2e-summary.json`（208 检查）、`editing-summary-chromium.json`（130 检查，含对齐/分布/批量复制删除/播放时编辑暂停/字幕与音效轨框选/整组时长缩放）、`editing-summary.json` / `-firefox.json` / `-webkit.json`（历史引擎基线 129 项）、`01-workspace-1366.png`、`02-workspace-1920.png`、`03-storyboard-1366.png`、`04-render-center-1366.png`、`05-command-palette-1366.png`、`06-editing-1366.png`、`06-editing-chromium-1366.png` / `-firefox` / `-webkit`、`06-editing-player-frame45.png`、`07-browser-edge-1366.png`、`07-browser-chromium-1366.png`、`07-browser-firefox-1366.png`、`07-browser-webkit-1366.png`、`browser-smoke-edge.json`、`browser-smoke-chromium.json`、`browser-smoke-firefox.json`、`browser-smoke-webkit.json`、`evidence-still.png`、`evidence-clip.mp4`（1080×1920 / 30fps / 180 帧 / 6.00s / H.264+AAC / −15.1 LUFS / −1.5 dBTP）、`evidence-edit-still.png`（与 Player 同帧 45 的 1080×1920 真实渲染）、`evidence-edit-clip.mp4`（2 秒 / 60 帧 / H.264+AAC）。
 
 **如实说明的边界**：画布支持 Shift 多选/框选与批量移动、复制、删除、对齐、分布；时间轴镜头/动作/字幕/音效轨支持空白处框选（Shift 追加），选中动作可整组按 ×0.5/×0.75/×1.5/×2 缩放（跨场景、越界或与未选中动作重叠会被整条拒绝，不产生半更新）；镜头路径中间 step 可拖动改步长；narration 字幕/旁白轨可移动、裁剪、改文本，音乐轨可移动/裁剪/音量/ducking；缓动曲线按 action 配置，无逐 step 独立曲线；无音频录制/波形编辑，只有本地素材裁剪窗口；Safari 真机/iOS 触摸与音频按维护者决定暂缓验证（WebKit 引擎无头全量通过）；无账号/云/协作。所有不可用入口均禁用或隐藏，不显示假进度/假数据。运行时目录（`studio/projects/` 内容、`studio/cache/`、`studio/renders/`、`studio/snapshots/`、`studio/recovery/`、`studio/exports/`、`studio/dist/`）已加入 `.gitignore`，首次启动自动创建。
+
+### 工程修复与 Studio 能力补齐（2027-01）
+
+- **P0 工程修复**：恢复 `studio/server/process.ts`（进程执行、二进制输出、超时、AbortSignal、最大缓冲与进程组清理）；typecheck / ESLint / format / 单元测试全部通过；全新 checkout 下 `studio:web` 可启动。
+- **Stagger**：跨组任意节点多选、自定义拖拽/上下排序、应用前实时预览与取消恢复、冲突检测、单次 Undo/Redo。
+- **Motion Presets**：可编辑时长、延迟、起止值、缓动/贝塞尔与回弹量，支持实时预览和单次事务应用。
+- **参数绑定**：VideoSpec 可选 `bindings`（根参数 / 受限算术表达式），安全递归下降求值器（无 eval）、依赖图视图、循环/失效诊断、解除绑定与联动更新；trammel 工程内置 7 条绑定，一次根参数编辑联动 7 个关键帧并一次撤销。
+- **Scene retime**：`keep`（保持原时长，仅必要时增长）/ `sync`（场景时长 ±delta）/ `trim`（裁剪至最后有效动作）三种策略；同步处理 SVG 关键帧、联动事件、相机缩放与路径步长、字幕、音效、旁白、音乐与后续场景；同步维护绑定目标帧。
+- **音乐床策略**：`keep` / `follow` / `trim` / `fit` 与重音对齐报告（`analyzeMusicAccentAlignment`）。
+- **相机引导重烘焙**：`rebakeFollowGuide` 命令 + SVG Inspector 面板，按源节点当前求值位置逐帧重生成引导节点 x/y 轨道（受缩放视口钳制），一次 Undo 可回退。
+- **通用批量事务**：`batch` 命令原子执行跨元素/跨轨道/跨字段修改，失败整批回滚，成功一次 Undo/Redo。
+- **一键预览导出**：Render Center 一键生成独立预览工程（`studio/exports/previews/`）并排队渲染（指定时长、分辨率、静音、去字幕），不修改原项目；纯函数 `derivePreviewSpec`。
+- **内置音画验证报告**：`npm run av-report`、`POST /api/render/jobs/:id/verify` 与 Render Center 按钮；ffprobe 元数据、SHA-256、EBU R128 响度/真峰值、事件与解码 PCM 波形起点的偏差检测（异常定位）。
+- **兼容性**：旧 0.1/0.2/0.3 工程无需迁移；整数帧时间轴、确定性渲染、保存重载一致；中英文 UI 覆盖新面板。
+- **验证**：`npm run studio:capabilities`（真实 Chromium + 真实 Studio UI + 真实渲染队列 38 项，证据 `docs/studio/capabilities/`）；trammel-18s 参数联动/retime/引导重烘焙/预览导出/成片验证；完整回归记录见 `FINAL_ACCEPTANCE.md` 当前复验段。
+
+## Programatter Pack（PM Node 受控 AI 协作，2027-01）
+
+Studio 现在通过真实 **PM Node**（`pm-pack/pack.yaml`，41 个 Matter = 36 app + 5 shell）和 `pm://techshort/` 资源向 AI Agent 暴露受控接口：发现能力/命令/Schema/示例、读取与描述资源、生成 Plan/Diff、在 Studio UI 中审批（L0/L1/L2，L2 逐次审批不可记忆）、原子提交、Undo/Redo、真实渲染队列/成片验证、读取事件、AI 注意力标注与 `captureFrame`。所有写入仍走统一 `EditorCommand` → `StudioStore`/`VideoSpec`，不维护第二套时间轴；AI 标注只存在于 DOM `PmWebOverlay` 覆盖层，不进入 VideoSpec/Undo/渲染。
+
+- **统一命令注册表**：40 个 `EditorCommand` 类型（含 `applyMotionPreset`/`applyStagger`）均有 Zod 严格 Schema、可执行示例、资源字段与动态风险计算；单元测试在真实 fixture 上逐一执行全部示例。
+- **资源系统**：`pm://techshort/` 覆盖 workspace/project/scene/element/action/narration/music/binding/svg-node/svg-link/svg-track/svg-keyframe/project-asset/asset/job/file/ui/command/commands/snapshot/revision/transaction/plan/report/preview/session，支持稳定工程 UID、`@current`/`@active`/`@selected` 别名、分页与安全路径校验。
+- **可信权限与事务**：L1 审批弹窗展示来源/Matter/资源/Revision/输出路径/可撤销性/风险/Diff；可选会话记忆绑定当前页面会话 + 工程 UID + 规范化参数；L2 永不记忆；审批期间真实用户编辑触发 `binding_changed` 并使审批失效；PM Node 断开时健康探测自动取消待审批、fail-closed；Plan 冻结 revision/资源/参数，冲突返回 `REVISION_CONFLICT`，外部磁盘修改返回 `DISK_VERSION_CONFLICT`，幂等键持久化/TTL。
+- **渲染与验证**：`studio.render`/`preview`/`jobStatus`/`waitForJob`/`cancelJob`/`verifyJob` 与 `captureFrame` 全部走真实 RenderQueue/FFmpeg；shell `video.preflight`/`validate`/`designLint`/`avReport` + `studio.listCommands` 可脱离浏览器运行；真实 MCP stdio 入口（41 工具）验证通过。
+- **验证**：`npm run pm:acceptance` = pack strict validate + typecheck/lint/format + 12 单测 + 真实 PM Node 18 contract checks（含 MCP）+ 性能基线 + 真实 PM Node/Studio/Chromium/RenderQueue E2E **242 checks**（生产流程 A REST、B Trammel、C Product/Technical/Brand、D AI/用户协作、E 审批失败/重连/磁盘冲突）。完整文档：[docs/programatter/README.md](./docs/programatter/README.md)；验收与证据：[docs/programatter/ACCEPTANCE.md](./docs/programatter/ACCEPTANCE.md)、`docs/programatter/render-evidence.json`、`docs/programatter/evidence-rest-90f.mp4`。
+- **仍为 BLOCKED**：人工 1× 连续视听评审/听审、Safari/iOS 真机验证；`captureFrame` 仅支持真实 RenderQueue 静帧（`mode=render`），Player DOM 截图返回 `CAPABILITY_UNAVAILABLE`；事件历史保存在页面内存（TTL 15min），页面刷新重置。
 
 ## v0.2 新特性
 
@@ -166,7 +195,7 @@ schema 0.1 的文件不需要修改即可编译（编译器自动规范化到当
 
 | 文件 | 模板 | 画布 / 主题 | 时长 / 节拍 | 内容 | 验证与交付 |
 |---|---|---|---|---|---|
-| `examples/https-first-request-2026.json` | mechanism | 1080×1920 9:16 · clean-dark | 1058 帧 / 35s · 120 BPM · 2 场景 | 一次 HTTPS 请求的时序复盘 | `https-delivery/`（工程、provenance、事实核查） |
+| `examples/https-first-request-2026.json` | mechanism | 1080×1920 9:16 · clean-dark | 1050 帧 / 35s · 120 BPM · 2 场景 | 一次 HTTPS 请求的时序复盘 | `https-delivery/`（工程、provenance、事实核查） |
 | `examples/trammel-18s-2026.json` | mechanism | 1080×1920 9:16 · clean-light | **554 帧 / 18.47s** · 130 BPM · 40 拍 · 1 场景 | 阿基米德椭圆规：同一机构先画圆、再画椭圆 | `trammel-18s/`（几何 23、像素/音效 30、重定时 12、Studio E2E 65） |
 | `examples/trammel-preview.json` | mechanism | 1080×1920 9:16 · clean-light | 180 帧 / 6.000s · 静音 | 主片派生预览：微距 → 拉远 → 两滑块 / 连杆 → 圆轨迹 | 同一 Studio 队列导出；`trammel-18s/preview-6s.mp4` |
 
@@ -181,7 +210,7 @@ npx tsx scripts/verify-trammel-pixels.ts --mp4 trammel-18s/final.mp4 --retimed t
 npx tsx scripts/verify-trammel-retimed.ts
 ```
 
-成片 `final.mp4`、`retimed.mp4`、`preview-6s.mp4`、录屏、关键帧与 `trammel-18s.zip` 按仓库惯例不提交，保留在本地交付目录；提交的是生成脚本、VideoSpec、验证 JSON、probe 与文档。
+本轮已把可播放成片 `trammel-18s/final.mp4`、`retimed.mp4`、`studio-operation-record.mp4`、`keyframes-retimed/` 与验证报告一并提交；`preview-6s.mp4`、完整 `keyframes/` 与 `trammel-18s.zip` 仍为本地生成/归档，不在当前提交。生成脚本、VideoSpec、验证 JSON、probe 与文档同样在仓库内。
 
 下面的最小例子直接使用当前 schema 0.3；0.1 文件无需修改仍可编译（编译器会规范化为 0.3）。
 
@@ -358,6 +387,9 @@ techshort-engine/
 - 重排是自动流式布局，不是人工精修；关键帧需要人工检查。
 - 真机验证：`npm run device:check`（contain/默认播放）与 `npm run device:cover`（点击播放器全屏控件，cover 铺满）已在 PHK110（Android 16，19.5:9）实测；BKL-AL20（Android 10，18:9）做了 contain 验证。`device:cover` 的全屏控件坐标按 ColorOS 16 推算，其他 ROM 可用 `--fullscreen-x/--fullscreen-y` 覆盖。尚未在抖音/视频号等第三方 App 内实际预览。
 - 只支持本地 CLI / Studio，不含数据库、账号、云渲染或发布。
+- **人工 1× 连续视听评审**：本仓库的无头自动化环境只能提供抽帧、SSIM、像素/波形探针、自动解码与内置 A/V 同步报告；人工连续观看与主观听审标记为 **BLOCKED**，可播放成片与待验收清单见 `FINAL_ACCEPTANCE.md` §0.4。
+- Chromium 161（Playwright 1260）对超大 textarea 的布局回归已通过 `formatJsonForEditor`（小对象/数组紧凑内联）与延迟渲染详情规避，CI 使用同一 Chromium 版本。
+
 - 修改 `output.fps` 会改变同一份帧数对应的真实秒数；需要保持秒数时应按比例重写场景帧数。
 
 验证与真实渲染记录见 [docs/verification.md](./docs/verification.md)。
@@ -384,6 +416,7 @@ techshort-engine/
 
 ## 参与贡献与变更记录
 
+- CI 工作流：`.github/workflows/ci.yml`（PR / push master / 手动：check Node 20/24、studio-smoke、studio-render、studio-editing、studio-release、studio-feature、studio-perf、studio-motion 三片矩阵、studio-capabilities、**programatter-contract / programatter-e2e**）；`nightly.yml`（每日完整回归 + Programatter 证据包）；`release.yml`（tag / 手动完整回归 + 含 Programatter 的证据打包与 SHA256SUMS）。
 - 开发、测试、提交规范与浏览器 E2E 运行方式见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
 - 版本变更见 [CHANGELOG.md](./CHANGELOG.md)；后续计划见 [ROADMAP.md](./ROADMAP.md)。
 - 内容/设计/工程硬性规则见 [AGENTS.md](./AGENTS.md)。
