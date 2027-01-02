@@ -127,5 +127,5 @@ cp dist/hb-pm-node-android-0.1.0-web-bridge.aar /path/to/TechShortStudio/android
 - 移动数据使用 WebView `localStorage`，清除 App 数据会重置本地工程/身份/节点 token（内置示例不受影响）。
 - 视频渲染不在 APK 内实现（没有嵌入 Chromium/FFmpeg/Node），移动端定位为离线编辑/预览/Programatter 协作端；桌面 Studio 仍是渲染主机。
 - 真机 E2E 依赖一台已解锁、允许 USB 安装的 Android 设备；当前验证设备为 Xiaomi 23113RKC6C / Android 16 / arm64-v8a，未验证其他厂商 ROM 与 iOS。
-- CI：`.github/workflows/ci.yml` 新增 `android-apk` job（`npm run android:acceptance`，上传 APK 与 `apk-check.json` 证据）；本地干净 checkout 已按 `npm ci` + `android:acceptance` 验证。
+- CI：`.github/workflows/ci.yml` 新增 `android-apk` job（`npm run android:acceptance`，上传 APK 与 `apk-check.json` 证据）；本地干净 checkout 已按 `npm ci` + `android:acceptance` 验证；PR #2 CI run `53253019985` **15/15 jobs success**（含 `android-apk`）。
 - WebView 调试已开启（`WebView.setWebContentsDebuggingEnabled(true)`），生产发布前应关闭。

@@ -150,6 +150,7 @@ npm run lint:design:strict -- <9 baseline fixtures>  # 9 files, 0 errors / 0 war
 | AAR 修复 | PASS — upstream `1da1eee` + `android/patches/hb-pm-node-web-bridge-android.patch` 重编 AAR；Android JNI `kind: app` 在 Web Bridge 注册 action/approval 时走 Web Bridge（Studio 36 actions），否则走原生 AAR handler（13 Android extension actions） | `android/libs/hb-pm-node-android-0.1.0.aar`（sha256 `db9771a7…f4bc0`）、`android/libs/PM-NODE-LICENSE.txt` |
 | 文档 | PASS | `docs/mobile/ANDROID_APK.md`、`android/README.md`、README/CHANGELOG/THIRD_PARTY_NOTICES |
 | 干净 checkout 构建 | PASS — detached worktree `e44011a`（代码提交）：`npm ci` + `npm run android:acceptance`（4 mobile API tests + Vite mobile build + 54-matter pack `pm-node --strict` + APK ~27.5 MB + 25 静态 checks）PASS；`npm test` 47 files / 363 tests PASS | `android/build/techshort-studio-mobile.apk`（clean worktree 产物） |
+| 远端 CI | PASS — run `53253019985`（head `65881f4`，PR #2）**15/15 jobs success**，含新增 `android-apk` job（构建 APK + 25 静态 checks）及原有 check/studio/motion/programatter jobs | https://github.com/hb-time/TechShortStudio/actions/runs/53253019985 |
 
 #### Android 边界（如实说明）
 
