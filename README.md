@@ -52,6 +52,8 @@ npm run studio:web
 npm run studio:e2e
 npm run studio:capabilities
 npm run pm:acceptance    # Programatter Pack：pack/type/lint/contract/MCP/perf + 真实 PM Node + Studio E2E 242 checks
+npm run android:acceptance # 离线移动 API tests + Android APK 构建 + 25 项 APK 静态检查
+npm run android:device-e2e # 真机 Android 设备 E2E（77 checks，需已安装 APK 且设备解锁）
 npm run av-report -- --file out/rest-api.mp4 --spec examples/rest-api.json --out out/rest-api-report.json
 npm run still -- --spec examples/rest-api.json --frame 30 --out out/hook.png
 npm run render -- --spec examples/rest-api.json --out out/rest-api.mp4
@@ -141,6 +143,19 @@ Studio 现在通过真实 **PM Node**（`pm-pack/pack.yaml`，41 个 Matter = 36
 - **渲染与验证**：`studio.render`/`preview`/`jobStatus`/`waitForJob`/`cancelJob`/`verifyJob` 与 `captureFrame` 全部走真实 RenderQueue/FFmpeg；shell `video.preflight`/`validate`/`designLint`/`avReport` + `studio.listCommands` 可脱离浏览器运行；真实 MCP stdio 入口（41 工具）验证通过。
 - **验证**：`npm run pm:acceptance` = pack strict validate + typecheck/lint/format + 12 单测 + 真实 PM Node 18 contract checks（含 MCP）+ 性能基线 + 真实 PM Node/Studio/Chromium/RenderQueue E2E **242 checks**（生产流程 A REST、B Trammel、C Product/Technical/Brand、D AI/用户协作、E 审批失败/重连/磁盘冲突）。完整文档：[docs/programatter/README.md](./docs/programatter/README.md)；验收与证据：[docs/programatter/ACCEPTANCE.md](./docs/programatter/ACCEPTANCE.md)、`docs/programatter/render-evidence.json`、`docs/programatter/evidence-rest-90f.mp4`。
 - **仍为 BLOCKED**：人工 1× 连续视听评审/听审、Safari/iOS 真机验证；`captureFrame` 仅支持真实 RenderQueue 静帧（`mode=render`），Player DOM 截图返回 `CAPABILITY_UNAVAILABLE`；事件历史保存在页面内存（TTL 15min），页面刷新重置。
+
+## Android APK（TechShort Studio Mobile + PM Node AAR + 原生离线渲染，2027-01）
+
+可离线运行的 Android APK（`com.techshort.studio`，`3.0.0-mobile.2`，debug 签名开发版）：将离线版 Studio SPA（同一套 VideoSpec 编译器 / EditorCommand / StudioStore / Player 预览 / 本地持久化）打包进 APK WebView，集成真实官方 **`hb-pm-node` Android AAR**，并补全离线渲染/混音/验证/上传下载能力。
+
+- **完整离线 Studio**：22 个内置示例 + 素材离线打开/预览/编辑/快照/另存/恢复；素材上传 + SVG 可编辑导入 + 系统文件选择器；导出 Blob 下载经 MediaStore 保存到 `Download/TechShortStudio/`；修改/身份/记录存 localStorage，素材/输出/spec/音频 PCM 存应用私有 `mobile-fs`（loopback 服务器支持 `/mobile-files` Range）。
+- **54/54 PM Node matters 可执行**：真实 `pm-node 0.1.0`（`PmNode.start`）加载 54 条全 app matters —— 41 个 Studio Web Bridge actions（36 核心 + 5 个桌面 shell Matter 的离线改写：`video.preflight`/`video.validate`/`video.designLint`/`video.avReport`/`studio.listCommands`）+ 13 个 Android AAR Java/JNI actions（`PmWebViewAction`、`PmUiAction`、`PmAnnotationController`、原生审批弹窗）。桌面 `pm-pack/pack.yaml` 仍保持 36 app + 5 shell 不变。
+- **原生离线渲染引擎（无 Remotion/Chromium/FFmpeg/Node）**：独立 `render.html` WebView 用共享 `TechShortVideo` + Player Thumbnail 绘制精确帧 → `PixelCopy` 捕获 → 超出屏幕尺寸自动分块拼接（0.5×/1×/1.5×/2×，已验证 2160×3840 2× 与 1920×1080 横屏临时旋转）；`MediaCodec` H.264/yuv420p + `MediaMuxer` MP4；WebAudio `OfflineAudioContext` 离线混音 + BS.1770 响度归一化 → MediaCodec AAC-LC 48k；支持 still/video/preview/缩略图/`captureFrame`/取消/重试/缓存清理/`READY` preflight。
+- **真实成片验证**：`studio.verifyJob` / `video.avReport` 对输出 MP4 执行 MediaExtractor probe + 帧计数/SHA-256 + MediaCodec AAC 解码 PCM + BS.1770 响度/真峰值 + 事件模板互相关 A/V 同步（实测 9 项 checks 全 PASS）。
+- **AAR 修复**：基于 upstream `1da1eee` + `android/patches/hb-pm-node-web-bridge-android.patch` 重编 AAR，补齐 Android JNI 路径的 Web Bridge action/approval 回退。
+- **验证**：`npm run android:acceptance`（6 mobile API tests + `android:apk` 构建 + 32 静态 APK 检查）；真机 `npm run android:device-e2e` **77 checks PASS**（Xiaomi 23113RKC6C / Android 16 / arm64；含真实 PNG/MP4 渲染、缩略图、验证、预览、取消、2× 分块、16:9 横屏、文件选择器上传 SVG、MediaStore 下载、原生审批/标注、0 console/page error）。
+- **边界**：APK 使用 Android WebView/PixelCopy/MediaCodec 渲染，不承诺与桌面 Remotion/Chromium/FFmpeg 像素级一致；CRF 映射为 VBR 码率近似，AAC 有约 64ms 尾部填充（verify duration 容差 0.08s），BS.1770 为 JS 实现（与 ffmpeg 差异约 0.6 LU 内）；1080p 约 4fps，长片批量导出仍建议桌面；debug 签名、单 WebView/无多标签共享；其他 ROM/iOS 未验证；人工 1× 视听与 Safari/iOS 真机验收仍 BLOCKED。
+- **文档与证据**：[`docs/mobile/ANDROID_APK.md`](./docs/mobile/ANDROID_APK.md)、`docs/mobile/evidence/`（`device-studio.png`、`device-native-approval.png`、`device-native-annotation.png`、`device-render-thumbnails.png`、`device-e2e.json`、`apk-check.json`）、`docs/mobile/fixtures/upload-fixture.svg`；AAR 在 `android/libs/`（MIT，`PM-NODE-LICENSE.txt`）。
 
 ## v0.2 新特性
 

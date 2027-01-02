@@ -22,3 +22,7 @@ studio/exports/
 studio/programatter/
 studio/projects/*
 !studio/projects/.gitkeep
+
+# Android APK generated assets/build outputs
+android/assets/
+android/build/

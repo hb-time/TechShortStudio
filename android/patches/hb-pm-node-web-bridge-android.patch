@@ -1,0 +1,75 @@
+diff --git a/src/matters/app.rs b/src/matters/app.rs
+index e25c7a7..adb955e 100644
+--- a/src/matters/app.rs
++++ b/src/matters/app.rs
+@@ -314,6 +314,30 @@ fn invoke_action(
+         )
+         .matter(matter_id.to_string()));
+     }
++    if !android_registry::is_registered(action) {
++        if crate::web_bridge::has_action(action) {
++            return crate::web_bridge::invoke_action(action, &payload, timeout_ms).map_err(
++                |mut exc| {
++                    if exc.matter.is_none() {
++                        exc.matter = Some(matter_id.to_string());
++                    }
++                    exc
++                },
++            );
++        }
++        let available = android_registry::registered_actions();
++        let bridge_actions = crate::web_bridge::available_actions();
++        return Err(MatterError::new(
++            "app_action_not_registered",
++            format!("app action '{}' is not registered", action),
++        )
++        .matter(matter_id.to_string())
++        .details(json!({
++            "action": action,
++            "available_actions": available,
++            "web_bridge_actions": bridge_actions,
++        })));
++    }
+     let args_json = json_text(&payload, false);
+     let cancelled = std::sync::Arc::new(AtomicBool::new(false));
+     let (reply_tx, reply_rx) = mpsc::channel();
+@@ -375,6 +399,25 @@ fn request_approval(
+     timeout_ms: u64,
+     matter_id: &str,
+ ) -> Result<(), MatterError> {
++    // Browser/WebView actions registered through the PM Web Bridge use the
++    // page's approval handler (Studio modal); native Android actions fall
++    // through to the AAR Java approval handler below.
++    if crate::web_bridge::has_action(action) && crate::web_bridge::has_approval() {
++        return match crate::web_bridge::invoke_approval(action, payload, timeout_ms) {
++            Ok(true) => Ok(()),
++            Ok(false) => Err(MatterError::new(
++                "approval_denied",
++                format!("app action '{}' was denied", action),
++            )
++            .matter(matter_id.to_string())),
++            Err(mut exc) => {
++                if exc.matter.is_none() {
++                    exc.matter = Some(matter_id.to_string());
++                }
++                Err(exc)
++            }
++        };
++    }
+     let action_name = action.to_string();
+     let args_json = json_text(payload, false);
+     let (tx, rx) = mpsc::channel();
+@@ -814,6 +857,13 @@ pub(crate) mod android_registry {
+         names
+     }
+ 
++    pub(crate) fn is_registered(name: &str) -> bool {
++        actions()
++            .lock()
++            .map(|guard| guard.contains_key(name.trim()))
++            .unwrap_or(false)
++    }
++
+     fn approval_slot() -> &'static Mutex<Option<Arc<RegisteredAction>>> {
+         static APPROVAL: OnceLock<Mutex<Option<Arc<RegisteredAction>>>> = OnceLock::new();
+         APPROVAL.get_or_init(|| Mutex::new(None))

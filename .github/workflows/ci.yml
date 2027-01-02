@@ -179,6 +179,27 @@ jobs:
             docs/studio/motion-design/${{ matrix.work }}/
           if-no-files-found: warn
 
+  android-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - name: Build and statically verify Android APK
+        run: npm run android:acceptance
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-apk-evidence
+          path: |
+            android/build/techshort-studio-mobile.apk
+            docs/mobile/evidence/apk-check.json
+          if-no-files-found: warn
+
   programatter-contract:
     runs-on: ubuntu-latest
     timeout-minutes: 20

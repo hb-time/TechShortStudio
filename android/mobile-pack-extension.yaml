@@ -1,0 +1,225 @@
+# TechShort Android APK extension matters.
+# Appended to pm-pack/pack.yaml by scripts/build-android.ts so the embedded
+# pm-node AAR exposes the full TechShort Pack plus native Android/WebView and
+# annotation-overlay actions implemented through the AAR Java/JNI handlers.
+
+- id: android.deviceInfo
+  kind: app
+  action: androidDeviceInfo
+  title: Android 设备信息
+  description: 返回设备型号、Android API、ABI、屏幕尺寸、应用版本和内嵌 PM Node 端口（不含 token）。
+  risk: read
+  requires_approval: false
+  params: {}
+  tags:
+  - level:L0
+  - android
+
+- id: android.status
+  kind: app
+  action: androidStatus
+  title: Android 宿主状态
+  description: 返回嵌入节点运行状态、Pack 版本、已注册/缺失 action 数量、WebView 与原生覆盖层状态。
+  risk: read
+  requires_approval: false
+  params: {}
+  tags:
+  - level:L0
+  - android
+
+- id: web.read
+  kind: app
+  action: webRead
+  title: 读取 WebView 文档
+  description: 通过 AAR PmWebViewAction 读取当前 Studio WebView 的 title/url/text/html。
+  risk: read
+  requires_approval: false
+  params: {}
+  tags:
+  - level:L0
+  - webview
+
+- id: web.input
+  kind: app
+  action: webInput
+  title: 写入 WebView 输入
+  description: 通过 AAR PmWebViewAction 设置 WebView DOM 输入框并触发 input 事件。
+  risk: write
+  requires_approval: true
+  params:
+    selector:
+      type: string
+      required: true
+      description: CSS selector
+    text:
+      type: string
+      required: true
+      description: 输入文本
+  tags:
+  - level:L1
+  - webview
+
+- id: web.click
+  kind: app
+  action: webClick
+  title: 点击 WebView 元素
+  description: 通过 AAR PmWebViewAction 点击当前 Studio WebView 中的 DOM 元素。
+  risk: write
+  requires_approval: true
+  params:
+    selector:
+      type: string
+      required: true
+      description: CSS selector
+  tags:
+  - level:L1
+  - webview
+
+- id: app.setTitle
+  kind: app
+  action: setTitle
+  title: 设置应用顶部标题
+  description: 通过 AAR PmUiAction 在 Android 主线程更新原生标题栏文本（需要原生审批弹窗）。
+  risk: write
+  requires_approval: true
+  params:
+    text:
+      type: string
+      required: true
+      description: 新标题
+  tags:
+  - level:L1
+  - native-ui
+
+- id: ui.annotate
+  kind: app
+  action: annotationDraw
+  title: 原生注意力标注
+  description: 通过 AAR PmAnnotationController 在原生标题栏与 Studio WebView 上绘制高亮/箭头/步骤标注。
+  risk: read
+  requires_approval: false
+  params:
+    text:
+      type: string
+      default: "PM Node 正在标注 TechShort Studio"
+    takeover:
+      type: boolean
+      default: false
+  tags:
+  - level:L0
+  - overlay
+
+- id: ui.takeover
+  kind: app
+  action: annotationTakeover
+  title: 原生接管灰层
+  description: 开关 AAR 的触摸阻断灰层（z=20）及其顶层注解。
+  risk: read
+  requires_approval: false
+  params:
+    enabled:
+      type: boolean
+      default: true
+    hint:
+      type: string
+    text:
+      type: string
+  tags:
+  - level:L0
+  - overlay
+
+- id: ui.clear
+  kind: app
+  action: annotationClear
+  title: 清除原生标注
+  description: 清除 AAR 覆盖层标注、focus 与 takeover 状态。
+  risk: read
+  requires_approval: false
+  params: {}
+  tags:
+  - level:L0
+  - overlay
+
+- id: ui.tracking
+  kind: app
+  action: annotationTracking
+  title: 原生跟踪模式
+  description: 开关 AAR 的 UI 动作跟踪高亮（支持 dwell/transition/pulse/maxQueue）。
+  risk: read
+  requires_approval: false
+  params:
+    enabled:
+      type: boolean
+      default: true
+    clearFocus:
+      type: boolean
+      default: false
+    dwellMs:
+      type: integer
+    transitionMs:
+      type: integer
+    pulseMs:
+      type: integer
+    maxQueue:
+      type: integer
+  tags:
+  - level:L0
+  - overlay
+
+- id: ui.trackingState
+  kind: app
+  action: annotationState
+  title: 原生跟踪状态
+  description: 读取 AAR 原生覆盖层的 tracking/focus/drawMode/z-order 状态。
+  risk: read
+  requires_approval: false
+  params: {}
+  tags:
+  - level:L0
+  - overlay
+
+- id: ui.remoteAnnotate
+  kind: app
+  action: annotationRemote
+  title: 远程原生标注
+  description: 渲染由外部控制器/PM Node 下发的任意 AAR 标注、状态卡、stack/clear 模式与 takeover。
+  risk: read
+  requires_approval: false
+  params:
+    status:
+      type: string
+    subtitle:
+      type: string
+    hint:
+      type: string
+    mode:
+      type: string
+    clear:
+      type: boolean
+    durationMs:
+      type: integer
+    delayMs:
+      type: integer
+    takeover:
+      type: boolean
+    visible:
+      type: boolean
+    annotation:
+      type: object
+    annotations:
+      type: array
+  tags:
+  - level:L0
+  - overlay
+
+- id: ui.drawNext
+  kind: app
+  action: annotationNext
+  title: 原生标注下一步
+  description: 完成当前 AAR stack/clear 绘制步骤并推进到队列下一步。
+  risk: read
+  requires_approval: false
+  params: {}
+  tags:
+  - level:L0
+  - overlay

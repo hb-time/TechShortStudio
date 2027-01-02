@@ -34,6 +34,14 @@ Pack tests and local runs; `PM_NODE_BIN` can point at another official build.
 The Programatter web client protocol code under `studio/src/pmNode/vendor/`
 is an adapted copy of the official PM Node web SDK/overlay client (MIT).
 
+`android/libs/hb-pm-node-android-0.1.0.aar` is the official `hb-pm-node` 0.1.0
+Android library (Java facade + JNI `libpm_node.so` + DejaVu overlay fonts,
+MIT) rebuilt from upstream commit `1da1eee` with
+`android/patches/hb-pm-node-web-bridge-android.patch` (Web Bridge fallback in
+the Android JNI app path). License text: `android/libs/PM-NODE-LICENSE.txt`.
+The bundled overlay fonts are DejaVu Sans (license included in the AAR at
+`assets/pmnode/fonts/LICENSE-DejaVu.txt`).
+
 ## Audio
 
 All audio files in `public/assets/audio/` are generated locally by

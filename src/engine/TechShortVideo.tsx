@@ -27,6 +27,8 @@ export type TechShortVideoProps = {
   editorHiddenIds?: string[];
   /** Editor-preview only: show only this element locally (solo mode). */
   editorSoloId?: string | null;
+  /** Disable audio tags when rendering silent frames in a plain DOM (mobile still/frame capture). */
+  disableAudio?: boolean;
 };
 
 export function compileOrThrow(spec: unknown): Timeline {
@@ -47,6 +49,7 @@ export function TechShortVideo({
   useSubsetFont = false,
   editorHiddenIds,
   editorSoloId = null,
+  disableAudio = false,
 }: TechShortVideoProps) {
   const timeline = useMemo(() => compileOrThrow(spec), [spec]);
   const theme = getTheme(timeline.themeId);
@@ -73,7 +76,7 @@ export function TechShortVideo({
           </Sequence>
         ))}
         <Captions timeline={timeline} />
-        <AudioMixer timeline={timeline} />
+        {disableAudio ? null : <AudioMixer timeline={timeline} />}
         {debug ? <DebugOverlay timeline={timeline} /> : null}
       </Stage>
     </CodeTokensContext.Provider>

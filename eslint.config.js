@@ -9,6 +9,8 @@ export default tseslint.config(
       ".remotion/**",
       "studio/dist/**",
       "studio/projects/**",
+      "android/assets/**",
+      "android/build/**",
       // Local delivery bundles and one-off generation scripts are not repo source.
       "breezekeys-20s/**",
       "breezekeys-recut-20s/**",

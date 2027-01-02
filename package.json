@@ -8,6 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "postinstall": "node scripts/patch-remotion-renderer.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format:check": "tsx scripts/check-format.ts",
@@ -63,7 +64,13 @@
     "pm:e2e": "npm run studio:build && tsx studio/e2e/pmNodePack.e2e.ts",
     "pm:render": "npm run studio:build && tsx studio/e2e/pmNodePack.e2e.ts",
     "pm:acceptance": "npm run pm:check && npm run pm:test && npm run pm:contract && npm run pm:perf && npm run pm:e2e",
-    "pm:perf": "tsx scripts/pm-perf.ts"
+    "pm:perf": "tsx scripts/pm-perf.ts",
+    "android:web": "tsx scripts/build-android.ts",
+    "android:apk": "npm run android:web && bash android/build.sh",
+    "android:check": "tsx scripts/android-check.ts",
+    "android:test": "vitest run tests/mobileApi.test.ts",
+    "android:device-e2e": "node scripts/android-device-e2e.mjs",
+    "android:acceptance": "npm run android:test && npm run android:apk && npm run android:check"
   },
   "dependencies": {
     "@remotion/player": "^4.0.551",

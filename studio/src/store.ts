@@ -2358,8 +2358,10 @@ export class StudioStore {
 
   private connectRenderEvents(): void {
     if (typeof EventSource === "undefined" || this.jobEventSource) return;
+    const eventsUrl = api.renderEventsUrl();
+    if (!eventsUrl) return;
     try {
-      const es = new EventSource(api.renderEventsUrl());
+      const es = new EventSource(eventsUrl);
       es.addEventListener("jobs", (event) => {
         try {
           const payload = JSON.parse((event as MessageEvent).data as string) as { jobs?: RenderJob[] };
